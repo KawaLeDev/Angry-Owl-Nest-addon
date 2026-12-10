@@ -97,7 +97,7 @@ local function build(page)
     ui.none:SetPoint("CENTER", ui.list, "CENTER")
     ui.none:SetWidth(400)
     ui.none:SetWordWrap(true)
-    ui.none:SetText(L["No one yet. Add an enemy: when anyone in the guild sees them, they get a skull, a sound, and the guild is told where."])
+    ui.none:SetText(L["No one yet. Add an enemy: when anyone in the guild sees them, they get an alert, a sound, and the guild is told where."])
 
     local panel = W.Panel(page, "surfaceRaised")
     panel:SetPoint("TOPRIGHT", -8, -4)

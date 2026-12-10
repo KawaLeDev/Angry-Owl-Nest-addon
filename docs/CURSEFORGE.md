@@ -26,7 +26,7 @@ The interface is in French and English.
 - **Shared banlist**: report a player with a reason, or import your whole ignore list in one click. Warnings
   in their tooltip, when they join your group, invite you or whisper you.
 - **Kill on sight**: put an enemy on the list (right-click, or `/nest kos` on your target). When anyone in
-  the guild sees them: a skull, a sound, and the guild is told where.
+  the guild sees them: an on-screen alert, a sound, and the guild is told where.
 - **Guild bank**: what the guild owns, where it is (guild bank tabs and officer-named banker characters),
   and the farm goals compared with the stock.
 - **Guild farm and donations**: officers post what to farm (and where it drops); gifts go into a ledger kept

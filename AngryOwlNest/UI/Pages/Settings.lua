@@ -64,7 +64,7 @@ local function build(page)
     local t5 = toggle(left, L["Banlist warnings (tooltip, group, whispers)"],
         function() return s.banAlerts end, function(v) s.banAlerts = v end)
     t5:SetPoint("TOPLEFT", t4, "BOTTOMLEFT", 0, -6)
-    local t5b = toggle(left, L["Kill on sight: skull, sound, guild sightings"],
+    local t5b = toggle(left, L["Kill on sight: alert, sound, guild sightings"],
         function() return s.kos ~= false end, function(v) s.kos = v end)
     t5b:SetPoint("TOPLEFT", t5, "BOTTOMLEFT", 0, -6)
     local t5c = toggle(left, L["Crafting orders: tell me about new orders and their progress"],

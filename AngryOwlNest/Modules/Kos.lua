@@ -9,8 +9,8 @@
 --
 -- When my add-on sees a listed player (nameplate, mouse-over, target):
 --   * a raid-warning style message on MY screen and a sound;
---   * a skull on them, when the game lets me mark (marks are local when
---     solo; in a group only the leader or an assistant can mark);
+--   * no raid mark: SetRaidTarget is protected since 12.0 and WoW Forever
+--     forbids add-ons that mark automatically (review 2026-12-10);
 --   * the guild's add-ons are told "X seen at Zone" (an add-on message, never
 --     chat), and they show a short line with a sound.
 -- One alert per name every two minutes. Nothing is ever sent to the enemy.
@@ -26,7 +26,6 @@ Kos.MAX_MINE = 60
 Kos.NOTE_MAX = 80
 Kos.MAX_CLEARED = 200
 Kos.QUIET = 120              -- seconds between two alerts for one name
-Kos.SKULL = 8
 
 local S = Schema
 local NAME = S.Text(48)
@@ -233,10 +232,6 @@ function Kos.Check(unit)
     lastAlert[key] = now
     local where = zone()
     seen[key] = { at = now, zone = where, by = ns.Transport.MyKey() }
-    -- A skull, if the game lets me (and they do not wear it already).
-    if SetRaidTarget and not (GetRaidTargetIndex and readable(GetRaidTargetIndex(unit)) == Kos.SKULL) then
-        pcall(SetRaidTarget, unit, Kos.SKULL)
-    end
     alertOnScreen(string.format(ns.L["KILL ON SIGHT: %s"], k.name))
     ns.Print(ns.Theme.Hex("danger", ns.L["Kill on sight"] .. " : ") .. k.name
         .. (k.by[1] and k.by[1].t and ("  (" .. k.by[1].t .. ")") or ""))

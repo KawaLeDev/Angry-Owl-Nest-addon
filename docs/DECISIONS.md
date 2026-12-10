@@ -183,8 +183,8 @@ de Blizzard ; si quelqu'un les applique quand même à la nôtre, le dernier ré
 
 ## D33 — Tuer à vue
 Le pendant de la banlist pour les ennemis : même partage (une liste par compte, record `kos`, effacement
-par un officier `kosmod`). Quand un membre voit un nom de la liste (barre de nom, survol, cible) : crâne
-(si le jeu le permet), son, message à l'écran, et un message d'add-on `kosseen` à la guilde avec la zone.
+par un officier `kosmod`). Quand un membre voit un nom de la liste (barre de nom, survol, cible) : son,
+message à l'écran (plus de crâne : voir D42), et un message d'add-on `kosseen` à la guilde avec la zone.
 Une alerte par nom toutes les 2 minutes. Un `kosseen` sur un nom absent de la liste est ignoré. Aucun
 message n'est jamais envoyé dans le chat ni à l'ennemi. Les noms de joueurs restent lisibles en monde
 ouvert sous Midnight ; un nom secret est simplement ignoré.
@@ -244,3 +244,10 @@ précédent et avant la version stable du même numéro (0.9.0). Une version sta
 feu vert de Kawa) porte un numéro simple (0.9.0, 1.0.0) ; juste après, le numéro de base passe au suivant
 (0.9.1) pour que les builds de test suivants soient « plus récents ». Le message en jeu « une version plus
 récente est dans la guilde » marche donc aussi pour ceux qui installent à la main.
+
+## D42 — Pas de marque automatique (tuer à vue)
+Retiré le 2026-12-10, avant l'accès anticipé : l'add-on ne pose plus de crâne sur un ennemi de la liste.
+`SetRaidTarget` est une fonction protégée depuis le patch 12.0 (warcraft.wiki.gg, API:SetRaidTarget) et
+Blizzard a annoncé que WoW Forever restreint les add-ons qui marquent automatiquement. Garder l'appel aurait
+affiché « action bloquée » à chaque rencontre et mis en risque la validation CurseForge. Restent : son,
+message à l'écran, message à la guilde. Validé par Kawa.

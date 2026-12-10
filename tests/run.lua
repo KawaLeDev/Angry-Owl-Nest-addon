@@ -1155,19 +1155,23 @@ check("add an enemy", kA.ns.Kos.Add("grim-reaper", "camps the flight master") ==
 W19:run(30)
 local gk = kB.ns.Kos.Get("grim reaper")
 check("the guild has the name", gk and gk.name == "Grim Reaper" and gk.by[1].t == "camps the flight master")
--- Bob targets Grim Reaper in Ashenvale: skull, alert, and the guild is told.
+-- Bob targets Grim Reaper in Ashenvale: alert and the guild is told, never a raid mark (protected).
 local marks = {}
 kB.env.UnitIsPlayer = function() return true end
 kB.env.UnitName = function(unit)
     if unit == "player" then return "Bob", "Doe" end
     if unit == "target" then return "Grim", "Reaper" end
 end
+local alerts = 0
 kB.env.SetRaidTarget = function(unit, i) marks[#marks + 1] = unit .. ":" .. i end
+kB.env.RaidNotice_AddMessage = function() alerts = alerts + 1 end
+kB.env.RaidWarningFrame, kB.env.ChatTypeInfo = {}, { RAID_WARNING = {} }
 kB.env.GetZoneText = function() return "Ashenvale" end
 kB:event("PLAYER_TARGET_CHANGED")
-check("skull put on the enemy", marks[1] == "target:8", marks[1])
+check("alert on screen", alerts == 1, alerts)
+check("never a raid mark (protected since 12.0)", #marks == 0, marks[1])
 kB:event("PLAYER_TARGET_CHANGED")
-check("one alert every two minutes", #marks == 1)
+check("one alert every two minutes", alerts == 1, alerts)
 W19:run(10)
 local seenA = kA.ns.Kos.Seen("grim reaper")
 check("the guild learns where", seenA and seenA.zone == "Ashenvale" and seenA.by == "bob doe",
@@ -1176,11 +1180,11 @@ check("the guild learns where", seenA and seenA.zone == "Ashenvale" and seenA.by
 kB.ns.Protocol.Send("kosseen", { n = "Some One", z = "x" }, { channel = "GUILD" })
 W19:run(10)
 check("unknown name ignored", kA.ns.Kos.Seen("some one") == nil)
--- Settings off: no skull.
+-- Settings off: no alert.
 kB.ns.Store.Settings().kos = false
 kB.ns.Kos._Reset()
 kB:event("PLAYER_TARGET_CHANGED")
-check("turned off: nothing", #marks == 1)
+check("turned off: nothing", alerts == 1 and #marks == 0)
 kB.ns.Store.Settings().kos = true
 -- Withdraw and officer clear.
 kB.ns.Kos.Add("Vile Rogue")

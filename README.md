@@ -61,10 +61,9 @@ taille normale). Pour la rendre plus petite : Réglages › Taille de la fenêtr
     les confirmer ou corriger.
 - **Kill on sight** (PvP) : la liste des ennemis à abattre. Pour en ajouter un : clic droit
   sur lui › « Add to kill on sight », ou `/nest kos` avec lui en cible (marche dans une macro).
-  - Dès qu'un membre le croise (barre de nom, survol, cible) : un **crâne** sur lui, un son, un message à
-    l'écran, et toute la guilde reçoit « Untel repéré à tel endroit ».
+  - Dès qu'un membre le croise (barre de nom, survol, cible) : un son, un message à l'écran, et toute la guilde reçoit « Untel repéré à tel endroit ».
   - Une alerte par nom toutes les 2 minutes. Se coupe dans Réglages.
-  - Le crâne : seul, il n'est visible que par toi ; en groupe, seuls le chef et les assistants peuvent marquer.
+  - Pas de crâne automatique : le jeu l'interdit aux add-ons sur WoW Forever.
 - **Farm de guilde** : les officiers publient ce qu'il faut farmer (objet, quantité, où le trouver), ou un
   objet fabriqué avec tous ses composants. Chacun voit l'infobulle réelle de l'objet, le met en lien dans le
   chat (Maj+clic), ouvre sa page Wowhead, et voit la progression et qui a donné. L'infobulle de l'objet,
