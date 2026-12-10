@@ -248,7 +248,25 @@ function W.Input(parent, placeholder, width)
     box:SetScript("OnEditFocusLost", function(self) self:SetBorderColor("line") end)
     box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-    box:HookScript("OnTextChanged", function(self) hint:SetShown(self:GetText() == "") end)
+    -- The grey hint hides as soon as there is text. Pages may set their own
+    -- OnTextChanged later: SetScript is wrapped so the hint keeps working.
+    local setScript = box.SetScript
+    box.SetScript = function(self, name, fn)
+        if name == "OnTextChanged" then
+            return setScript(self, name, function(b, ...)
+                hint:SetShown((b:GetText() or "") == "")
+                if fn then return fn(b, ...) end
+            end)
+        end
+        return setScript(self, name, fn)
+    end
+    box:SetScript("OnTextChanged", nil)
+    local setText = box.SetText
+    box.SetText = function(self, text)
+        setText(self, text)
+        hint:SetShown((text or "") == "")
+    end
+    box.hint = hint
     return box
 end
 

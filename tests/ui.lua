@@ -293,6 +293,16 @@ end
 print("log window: " .. tostring(logShown))
 if not logShown then errors = errors + 1 end
 
+-- Input hint: hidden once there is text, even when a page set its own OnTextChanged.
+local tb = ns.Widgets.Input(UIParent, "hint")
+tb:SetScript("OnTextChanged", function() end)
+tb:SetText("Bob Doe")
+local hintHidden = tb.hint:IsShown() == false
+tb:SetText("")
+local hintBack = tb.hint:IsShown() ~= false
+print("input hint: hidden with text " .. tostring(hintHidden) .. ", back when empty " .. tostring(hintBack))
+if not (hintHidden and hintBack) then errors = errors + 1 end
+
 -- The full export of this guild (it has a tailor) matches the contract.
 env.date = os.date
 local fx = io.open("/tmp/aonest-export-ui.json", "w")
