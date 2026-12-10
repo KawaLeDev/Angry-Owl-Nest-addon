@@ -13,7 +13,7 @@ Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à pers
 | **Guilde** (s'ouvre dessus) | Roster · Agenda · Farm · Dons · Contribution · Boutique · Disponibilités · Officiers |
 | **Perso** | Mes persos (résumé, métiers, économie, équipement, contribution) · Profil (étiquettes par perso) |
 | **Économie** | Or passif · Banque · Prix |
-| **Artisanat** | Recettes de la guilde · Artisans · Commandes *(bientôt)* |
+| **Artisanat** | Recettes de la guilde · Artisans · Commandes |
 | **Raid** | Guides (raids et donjons) · Vérification (avant le pull) |
 | **Banlist** | Banlist · Tuer à vue · Alliances *(bientôt)* |
 | **Réglages** | partage, mini-carte, infobulles, transparence, taille de la fenêtre, diagnostic |
@@ -39,6 +39,9 @@ taille normale). Pour la rendre plus petite : Réglages › Taille de la fenêtr
   - Chaque signalement est signé. Tu peux retirer le tien ; un officier peut effacer un nom.
   - **Importer mes ignorés** (page Banlist) : un clic ajoute toute ta liste d'ignorés du jeu, signée par
     toi (motif Autre). Chaque membre peut le faire.
+- **Commandes** (Artisanat) : sur une recette, un clic sur **Commander** (quantité 1, modifiable ensuite).
+  Les artisans de la guilde qui connaissent la recette sont prévenus ; l'un clique **Je m'en occupe**, puis
+  **Fait**. Tu es prévenu, tu cliques **Reçu**.
 - **Guides** (Raid › Guides) : les raids et donjons de Forever, lisibles en jeu. Clic sur un raid : sa
   présentation et la liste des boss ; clic sur un boss : la stratégie, l'équipement et les consommables.
   - Un membre clique **Proposer une modification** : un officier la vérifie, la corrige si besoin, et

@@ -117,6 +117,7 @@ local function fillDetail()
     d.makes:SetText(rec[2] > 0 and string.format(L["Makes %s x%d"], itemName(rec[2]), rec[3] or 1) or L["An enchant"])
     d.reagents:SetItems(ns.Crafting.Reagents(id))
     d.crafters:SetItems(ns.Crafting.CraftersOf(id))
+    d.order.label:SetText(L["Order"])
 end
 
 local function fillRecipes()
@@ -227,7 +228,21 @@ local function buildRecipes(page)
     d.prof:SetPoint("BOTTOMLEFT", d.icon, "BOTTOMRIGHT", 10, 2)
     d.makes = W.Text(c, "small", "goldPale")
     d.makes:SetPoint("TOPLEFT", d.icon, "BOTTOMLEFT", 0, -10)
-    d.makes:SetPoint("RIGHT")
+    d.makes:SetPoint("RIGHT", -96, 0)
+    -- One click: order it from the guild's crafters (Crafting > Orders).
+    d.order = W.Button(c, L["Order"], "primary", function(self)
+        if not R.selected then return end
+        local key, err = ns.Orders.Place(R.selected, 1)
+        if key then
+            ns.Print(string.format(L["Ordered: %s. Change the quantity in Crafting > Orders."], ns.Crafting.RecipeName(R.selected)))
+            self.label:SetText(L["Ordered"])
+        else
+            ns.Print(L[err])
+        end
+    end)
+    d.order:SetSize(90, 22)
+    d.order:SetPoint("TOP", d.makes, "TOP", 0, 5)
+    d.order:SetPoint("RIGHT")
 
     local h1 = W.Text(c, "label", "inkMuted")
     h1:SetPoint("TOPLEFT", d.makes, "BOTTOMLEFT", 0, -14)
@@ -360,4 +375,3 @@ ns.Window.AddPage({ section = "crafting", key = "recipes", title = "Guild recipe
     build = buildRecipes, show = function() fillRecipes() end })
 ns.Window.AddPage({ section = "crafting", key = "crafters", title = "Crafters", order = 20,
     build = buildCrafters, show = function() fillCrafters() end })
-ns.Window.AddPage({ section = "crafting", key = "orders", title = "Orders", order = 30, soon = true })

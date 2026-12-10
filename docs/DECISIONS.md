@@ -196,3 +196,9 @@ raids de Forever ont ouvert le 9 décembre 2026 : leurs stratégies ne sont pas 
 écrit. Officiers : record `guide` (la version d'officier la plus récente gagne, une page peut être ajoutée
 ou retirée). Membres : `guidesub`, une proposition que seuls les officiers voient ; approuver = l'officier
 l'enregistre (corrigée si besoin) ; refuser = `guidemod`. Section d'export `guides`.
+
+## D35 — Commandes d'artisanat
+Un clic sur une recette crée une commande (quantité 1). Record `order` par personnage (10 commandes
+ouvertes au plus, 14 jours), réponses des artisans dans `orderack` (pris / fait, la plus récente gagne).
+Seuls les artisans qui connaissent la recette la voient et sont prévenus ; le membre est prévenu quand
+elle est prise et faite. Aucun message n'est envoyé dans le chat : chuchoter reste un bouton.

@@ -941,6 +941,54 @@
               }
             }
           }
+        },
+        "orders": {
+          "type": "array",
+          "description": "Open crafting orders (14 days max): who ordered what, and which crafter took it.",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "by",
+              "recipe_id",
+              "quantity",
+              "at",
+              "status"
+            ],
+            "properties": {
+              "by": {
+                "type": "string"
+              },
+              "recipe_id": {
+                "type": "integer"
+              },
+              "item_id": {
+                "type": "integer"
+              },
+              "quantity": {
+                "type": "integer"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "at": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "description": "open, taken or done"
+              },
+              "crafter": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
         }
       },
       "required": [],

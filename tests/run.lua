@@ -1263,5 +1263,54 @@ check("beta2 newer than beta1", P.IsNewer("1.0.0-beta2", "1.0.0-beta1"))
 check("same version is not newer", not P.IsNewer("1.0.0", "1.0.0") and not P.IsNewer("garbage", "1.0.0"))
 end
 
+----------------------------------------------------------------------
+section("crafting orders")
+----------------------------------------------------------------------
+do
+local W21 = World.new()
+local cT = W21:client("Tia Fil", { rank = 4 })
+cT.profSlots = { 1 }
+cT.profs = { { name = "Tailoring", rank = 300, max = 300, line = 197 } }
+cT.spells = { [18560] = true }
+local cM = W21:client("Mem Ber", { rank = 4 })
+local cX = W21:client("Xav Ier", { rank = 4 })       -- no tailoring
+W21:run(150)
+cT.ns.Crafting.Invalidate()
+cM.ns.Crafting.Invalidate()
+local key21 = cM.ns.Orders.Place(18560)
+check("order in one click (quantity 1)", key21 == "mem ber#1" and cM.ns.Orders.Mine()[1].qty == 1, tostring(key21))
+check("quantity changes", cM.ns.Orders.SetQty(1, 3) and cM.ns.Orders.Mine()[1].qty == 3)
+W21:run(30)
+cT.ns.Crafting.Invalidate()
+local fm = cT.ns.Orders.ForMe()
+check("the crafter sees it", #fm == 1 and fm[1].qty == 3 and fm[1].by == "mem ber", #fm)
+check("someone who cannot craft it does not", #cX.ns.Orders.ForMe() == 0)
+local said21 = false
+for _, l in ipairs(cT.chat or {}) do if l:find("Mem Ber", 1, true) then said21 = true end end
+check("the crafter is told", said21)
+check("crafter takes it", fm[1] and cT.ns.Orders.Answer(fm[1].key, "taken"))
+W21:run(30)
+local mo = cM.ns.Orders.Mine()[1]
+check("member sees who is on it", mo and mo.status == "taken" and mo.crafter == "tia fil")
+if fm[1] then cT.ns.Orders.Answer(fm[1].key, "done") end
+W21:run(30)
+check("member sees it done", cM.ns.Orders.Mine()[1].status == "done")
+check("member closes it", cM.ns.Orders.Close(1))
+W21:run(30)
+cT.ns.Crafting.Invalidate()
+check("closed order gone for the crafter", #cT.ns.Orders.ForMe() == 0)
+check("unknown recipe refused", cM.ns.Orders.Place(1) == nil)
+for _ = 1, 10 do cM.ns.Orders.Place(18560) end
+check("open orders limited", cM.ns.Orders.Place(18560) == nil and #cM.ns.Orders.Mine() == 10)
+cM.env.date = os.date
+local fx21 = io.open("/tmp/aonest-export-orders.json", "w")
+fx21:write((cM.ns.Export.Text({ "orders" })))
+fx21:close()
+local ok21 = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('contracts/export-1.schema.json')); "
+    .. "d=json.load(open('/tmp/aonest-export-orders.json')); jsonschema.validate(d,s); "
+    .. "assert len(d['sections']['orders'])==10\"")
+check("orders export matches the contract", ok21 == 0 or ok21 == true)
+end
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

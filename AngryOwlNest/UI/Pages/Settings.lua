@@ -67,9 +67,12 @@ local function build(page)
     local t5b = toggle(left, L["Kill on sight: skull, sound, guild sightings"],
         function() return s.kos ~= false end, function(v) s.kos = v end)
     t5b:SetPoint("TOPLEFT", t5, "BOTTOMLEFT", 0, -6)
+    local t5c = toggle(left, L["Crafting orders: tell me about new orders and their progress"],
+        function() return s.orderAlerts ~= false end, function(v) s.orderAlerts = v end)
+    t5c:SetPoint("TOPLEFT", t5b, "BOTTOMLEFT", 0, -6)
     local t6 = toggle(left, L["Rounded corners (after /reload)"],
         function() return s.round ~= false end, function(v) s.round = v end)
-    t6:SetPoint("TOPLEFT", t5b, "BOTTOMLEFT", 0, -6)
+    t6:SetPoint("TOPLEFT", t5c, "BOTTOMLEFT", 0, -6)
 
     -- Background transparency: one button cycles 100 / 90 / 80 / 70 %.
     local STEPS = { 1, 0.9, 0.8, 0.7 }
