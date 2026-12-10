@@ -14,10 +14,10 @@ L'add-on est entièrement en anglais (choix de la guilde). Les noms ci-dessous s
 |---|---|
 | **Guild** (s'ouvre dessus) | Calendar · Roster · Bank · Charter · Officers |
 | **User** | Availability · My characters · Passive gold · Profile (étiquettes par perso) · My schedule |
-| **Crafting** | Guild recipes · Crafters · Orders · Prices |
+| **Crafting** | Guild recipes · Crafters · Orders · Farm · Prices |
 | **Raid** | Guides · Raid events · Pre-raid check · Roster rules · Raiding elsewhere |
 | **PvP** | Kill on sight · PvP events · Sightings |
-| **Shop** | Shop · Contribution · Farm · Donations |
+| **Shop** | Shop · Contribution · Donations |
 | **Banlist** | Banlist · Alliances *(bientôt)* |
 | **Settings** | partage, mini-carte, infobulles, transparence, taille de la fenêtre, diagnostic |
 

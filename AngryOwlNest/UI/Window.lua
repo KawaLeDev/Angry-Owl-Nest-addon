@@ -28,7 +28,7 @@ Window.SECTIONS = {
     { key = "crafting", title = "Crafting" },
     { key = "raid", title = "Raid" },
     { key = "pvp", title = "PvP" },
-    { key = "shop", title = "Shop" },             -- the points chain: shop, contribution, farm, donations
+    { key = "shop", title = "Shop" },             -- the points chain: shop, contribution, donations (farm is under crafting)
     -- Bottom group, stacked upwards: Settings at the very bottom, Banlist above it.
     { key = "settings", title = "Settings", bottom = true },
     { key = "banlist", title = "Banlist", bottom = true },

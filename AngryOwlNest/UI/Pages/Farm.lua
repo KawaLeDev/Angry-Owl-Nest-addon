@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Shop > Farm and Shop > Donations
+-- Angry Owl Nest - Crafting > Farm and Shop > Donations
 --   Farm       what the guild needs: item (real tooltip, link for the chat,
 --              Wowhead), how many, where it drops, progress, who gave.
 --              Officers post goals (an item, or a crafted item with its
@@ -390,7 +390,7 @@ local function buildFarm(page)
     ok:SetPoint("BOTTOMRIGHT")
 end
 
-ns.Window.AddPage({ section = "shop", key = "farm", title = "Farm", order = 30,
+ns.Window.AddPage({ section = "crafting", key = "farm", title = "Farm", order = 35,
     build = buildFarm, show = function() if fs.mode ~= "add" then farmMode("view") end; fillFarm() end })
 
 ----------------------------------------------------------------------
@@ -606,9 +606,9 @@ ns.Window.AddPage({ section = "shop", key = "donations", title = "Donations", or
 
 ns.Bus.On("Farm.Changed", function()
     local cur = ns.Window.Current and ns.Window.Current()
-    if cur == "shop/farm" or cur == "shop/donations" then ns.Window.Redraw() end
+    if cur == "crafting/farm" or cur == "shop/donations" then ns.Window.Redraw() end
 end)
 ns.Bus.On("GET_ITEM_INFO_RECEIVED", function()
     local cur = ns.Window.Current and ns.Window.Current()
-    if cur == "shop/farm" or cur == "shop/donations" then ns.Coalesce("farm.items", 0.5, ns.Window.Redraw) end
+    if cur == "crafting/farm" or cur == "shop/donations" then ns.Coalesce("farm.items", 0.5, ns.Window.Redraw) end
 end)

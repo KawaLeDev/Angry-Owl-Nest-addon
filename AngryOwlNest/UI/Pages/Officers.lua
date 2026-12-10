@@ -10,7 +10,7 @@ local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local P, R = ns.Points, ns.Rules
 
 local DETAIL_W = 310
-local OFFICER_TIPS = "Shop > Farm: post what to farm.\n"
+local OFFICER_TIPS = "Crafting > Farm: post what to farm.\n"
     .. "Shop > Donations: record gifts (after a trade to you, the add-on asks).\n"
     .. "Banlist: clear a name for the whole guild.\nSettings: export everything for the Discord bot."
 
