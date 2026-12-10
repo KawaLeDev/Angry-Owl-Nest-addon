@@ -1,253 +1,246 @@
-# Décisions
+# Decisions
 
-Chaque décision : le choix, pourquoi, ce que ça coûte. Les plus récentes en bas.
+Each decision: the choice, why, and what it costs. Newest at the bottom.
 
-## D1 — Réécrire plutôt que forker GuildOS
-GuildOS (200 000 lignes, 106 modules) a les bonnes idées mais ses propres notes listent des défauts de
-structure qu'il ne peut plus corriger (accès direct à la base partout, types de messages éparpillés, pas
-de bus d'événements). On reprend ses connaissances (docs/analysis/01-guildos.md) et son catalogue de
-recettes (MIT), pas son code. **Coût :** il faut tout réécrire et tout re-tester.
+## D1 — Rewrite rather than fork GuildOS
+GuildOS (200,000 lines, 106 modules) has the right ideas, but its own notes list structural flaws it can no
+longer fix (direct database access everywhere, message types scattered, no event bus). We take its knowledge
+(docs/analysis/01-guildos.md) and its recipe catalogue (MIT), not its code. **Cost:** everything must be
+rewritten and re-tested.
 
-## D2 — Aucune bibliothèque externe
-Pas de LibSerialize, LibDeflate, ChatThrottleLib ni Ace3. Un codec texte maison (`Net/Codec.lua`) borné
-pour des entrées hostiles, sans compression (donc sans bombe de décompression), et un régulateur de débit
-interne calé sur la règle du serveur (10 messages puis 1 par seconde par préfixe). **Coût :** des messages
-un peu plus longs ; les listes de recettes sont compactées à la main (écarts en base 36).
+## D2 — No external library
+No LibSerialize, LibDeflate, ChatThrottleLib or Ace3. A home-made text codec (`Net/Codec.lua`) bounded for
+hostile input, without compression (so no decompression bomb), and an internal rate limiter set to the
+server's rule (10 messages, then 1 per second per prefix). **Cost:** slightly longer messages; recipe lists
+are packed by hand (base-36 gaps).
 
-## D3 — Une donnée n'est crue que de son auteur
-Le jeu dit qui a envoyé un message, pas qui a écrit son contenu (leçon de Leather Gear Solid). Chaque
-enregistrement porte son auteur ; il est « confirmé » si l'expéditeur est l'auteur, ou un officier qui s'en
-porte garant. Une copie confirmée n'est jamais remplacée par une copie non confirmée. **Coût :** un perso
-jamais croisé en ligne n'est connu que par copie non confirmée, jusqu'à ce qu'un officier relaie.
+## D3 — A record is believed only from its author
+The game says who sent a message, not who wrote its content (lesson from Leather Gear Solid). Every record
+carries its author; it is "confirmed" if the sender is the author, or an officer who vouches for it. A
+confirmed copy is never replaced by an unconfirmed one. **Cost:** a character never met online is only known
+through an unconfirmed copy, until an officer relays it.
 
-## D4 — Rerolls liés par preuve mutuelle
-Deux persos ne forment un joueur que si chacun liste l'autre dans son propre enregistrement confirmé, avec
-le même identifiant de compte. **Coût :** un reroll n'apparaît rattaché qu'après s'être connecté une fois
-avec l'add-on.
+## D4 — Alts linked by mutual proof
+Two characters form one player only if each lists the other in its own confirmed record, with the same
+account id. **Cost:** an alt shows as linked only after logging in once with the add-on.
 
-## D5 — Officiers lus dans les permissions du jeu
-Les officiers sont la suite de rangs du haut qui lisent le chat officier (drapeau de rang 3). Jamais cru
-d'un message. Si le jeu ne répond pas : rangs 0 et 1.
+## D5 — Officers read from the game's permissions
+Officers are the run of ranks from the top that can read officer chat (rank flag 3). Never believed from a
+message. If the game does not answer: ranks 0 and 1.
 
-## D6 — Chuchotements : nom exact, serveur compris
-Sur Forever, le même prénom-nom sur un autre serveur est quelqu'un d'autre. Un chuchotement n'est lu que
-si son expéditeur correspond au nom complet du roster, partie serveur comprise, et on répond à ce nom-là.
+## D6 — Whispers: exact name, server included
+On Forever, the same first name and surname on another server is someone else. A whisper is read only if
+its sender matches the roster's full name, server part included, and we answer to that name.
 
-## D7 — Recettes par `IsPlayerSpell` sur un catalogue
-Méthode découverte par GuildOS (leur ADR-0022) : pas besoin d'ouvrir la fenêtre de métier. Le catalogue
-doit être régénéré quand Blizzard ajoute des recettes (`tools/gen_recipes.py`).
+## D7 — Recipes through `IsPlayerSpell` on a catalogue
+Method found by GuildOS (their ADR-0022): no need to open the profession window. The catalogue must be
+regenerated when Blizzard adds recipes (`tools/gen_recipes.py`).
 
-## D8 — Revenu passif : la méthode publiée par Kami-Labs
-Gain par recharge = produit × prix × 0,95 − réactifs ; par mois = gain × 720 h ÷ durée de la recharge.
-Les transmutations partagent une recharge : une seule compte, la meilleure. Prix : Auctionator, puis TSM,
-puis le dernier prix vu, ou un prix saisi qui passe devant.
+## D8 — Passive income: the method published by Kami-Labs
+Gain per cooldown = product × price × 0.95 − reagents; per month = gain × 720 h ÷ cooldown length.
+Transmutes share one cooldown: only the best one counts. Prices: Auctionator, then TSM, then the last price
+seen, or a typed price that takes precedence.
 
-## D9 — Pas de bouton « Soutenir »
-La politique de Blizzard interdit de demander des dons dans un add-on.
+## D9 — No "Support" button
+Blizzard's policy forbids asking for donations in an add-on.
 
-## D10 — Un seul dépôt pour le bot et l'add-on
-(Remplacé le 10/12 : l'add-on a son propre dépôt public, voir D24.) L'add-on vivait dans `addon/` du dépôt du bot. Ils partagent le logo, la doc et, plus tard, le format
-d'échange (compagnon). L'add-on a sa propre licence MIT ; le bot garde la sienne.
+## D10 — One repository for the bot and the add-on
+(Replaced on 2026-12-10: the add-on has its own public repository, see D24.) The add-on lived in `addon/`
+of the bot's repository. They share the logo, the docs and, later, the exchange format (companion). The
+add-on has its own MIT license; the bot keeps its own.
 
-## D11 — Couleurs du logo officiel
-Les couleurs viennent de `docs/design/angry-owl-logo.png` (`docs/UI.md`) : Owl Gold `#CD9F43` en
-principal. L'emblème de la fenêtre et de la mini-carte est le hibou seul (recadré du logo), le sceau
-complet est réservé aux grandes tailles.
+## D11 — Colours of the official logo
+Colours come from `docs/design/angry-owl-logo.png` (`docs/UI.md`): Owl Gold `#CD9F43` as main colour. The
+window and minimap emblem is the owl alone (cropped from the logo); the full seal is kept for large sizes.
 
-## D12 — Menu à deux niveaux, pages déclarées
-Sections fixes, pages ajoutées par fichier (`Window.AddPage`). Les pages à venir sont affichées « bientôt ».
-Le composant `PlayerView` sert trois pages (Mes persos, Or passif, Roster) au lieu d'être recopié.
+## D12 — Two-level menu, declared pages
+Fixed sections, pages added per file (`Window.AddPage`). Upcoming pages are shown as "soon". The
+`PlayerView` component serves three pages (My characters, Passive gold, Roster) instead of being copied.
 
-## D13 — Artisanat sans trafic supplémentaire
-L'index « qui sait fabriquer quoi » est calculé localement à partir des enregistrements `prof` déjà
-synchronisés et du catalogue (qui contient les composants). Contrairement à GuildForge, rien ne circule
-en plus pour les composants. « Personne ne l'a » vient du catalogue, sans visite chez les maîtres.
+## D13 — Crafting without extra traffic
+The "who can craft what" index is computed locally from the `prof` records already synced and the catalogue
+(which holds the reagents). Unlike GuildForge, nothing extra travels for reagents. "Nobody has it" comes
+from the catalogue, without visiting trainers.
 
-## D14 — Tamis à sel = recharge d'objet
-Lu avec `C_Container.GetItemCooldown`, puis `C_Item.GetItemCooldown`, puis `GetItemCooldown`, comme
-Ultimate Profession Master : une API qui ne répond rien ne veut pas dire « prêt ».
+## D14 — Salt Shaker = item cooldown
+Read with `C_Container.GetItemCooldown`, then `C_Item.GetItemCooldown`, then `GetItemCooldown`, like
+Ultimate Profession Master: an API that answers nothing does not mean "ready".
 
-## D15 — Banlist : partagée dans la guilde, signée, modérée
-Tout membre peut signaler (c'est voulu : rapide). Contreparties : chaque signalement est signé de son
-auteur et il ne peut parler qu'en son nom (même règle que les autres enregistrements), il peut le
-retirer, et un officier peut effacer un nom pour toute la guilde.
-Pas encore de partage entre guildes : hors de la guilde, il n'y a ni roster ni officiers pour savoir à qui
-faire confiance, donc n'importe qui pourrait inonder ou fausser la liste. À décider : alliances de guildes
-approuvées par les officiers (en jeu ou via le bot Discord). La page « Alliances » est affichée
-« bientôt » en attendant. Piste retenue : un texte d'export avec aperçu avant import (modèle Global Ignore
-List, `docs/analysis/04-banlist-banque-points.md`).
+## D15 — Banlist: shared in the guild, signed, moderated
+Any member can report (on purpose: fast). In return: each report is signed by its author, who can only speak
+in their own name (same rule as other records), can withdraw it, and an officer can clear a name for the
+whole guild. No sharing between guilds yet: outside the guild there is no roster and no officers to know
+whom to trust, so anyone could flood or skew the list. To decide: guild alliances approved by officers (in
+game or through the Discord bot). The "Alliances" page shows "soon" meanwhile. Chosen lead: an export text
+with a preview before import (Global Ignore List model, `docs/analysis/04-banlist-bank-points.md`).
 
-## D16 — Disponibilités : collecter en jeu, calculer dehors
-Une grille par joueur (heures locales + décalage UTC), partagée comme les autres enregistrements.
-Le jeu sert à saisir et à voir ; le planning « idéal » se calcule hors du jeu (export JSON, fichier de
-sauvegarde), avec Claude ou le bot. Granularité : l'heure (suffisant pour caler un raid, 168 cases).
+## D16 — Availability: collect in game, compute outside
+One grid per player (local hours + UTC offset), shared like the other records. The game is for entering and
+viewing; the "ideal" schedule is computed outside the game (JSON export, saved variables), with Claude or
+the bot. Granularity: one hour (enough to set a raid, 168 cells).
 
-## D17 — Coins arrondis, verre noir, grand sceau
-Demande de Kawa (10/12) : noir et or partout, coins plus ronds, un peu de transparence, le logo complet
-en grand. Les coins arrondis sont de petites images blanches (`Media/Round*.tga`, `Ring*.tga`, générées
-par `tools/make_shapes.py`) étirées par découpage de texture (`SetTextureSliceMargins`) : les coins gardent
-leur taille. Si le client ne sait pas faire, ou si le rendu déplaît, Réglages › « Coins arrondis » revient
-aux coins carrés. Le fond de la fenêtre a une opacité réglable (100 / 90 / 80 / 70 %). Le sceau complet
-(168 px) est en haut de la barre latérale ; la mini-carte garde le hibou seul, en plus grand.
+## D17 — Rounded corners, black glass, big seal
+Kawa's request (2026-12-10): black and gold everywhere, rounder corners, a little transparency, the full
+logo in large. Rounded corners are small white images (`Media/Round*.tga`, `Ring*.tga`, made by
+`tools/make_shapes.py`) stretched with texture slicing (`SetTextureSliceMargins`): corners keep their size.
+If the client cannot do it, or the look displeases, Settings › "Rounded corners" goes back to square
+corners. The window background has an adjustable opacity (100 / 90 / 80 / 70 %). The full seal (168 px) is
+at the top of the sidebar; the minimap keeps the owl alone, larger.
 
-## D18 — Dons : les officiers tiennent le registre
-Le futur système de récompenses dépendra de ce registre, donc personne ne doit pouvoir gonfler ses propres
-dons : seuls les officiers écrivent (comme un trésorier). L'échange vers un officier est enregistré tout
-seul pour que ce soit sans effort ; un achat (l'officier donne de l'or ou un objet) n'est pas un don.
-Collecter dès maintenant, décider du barème plus tard : le registre garde tout, avec la date et la source.
-Limite connue : si un officier perd son grade, ses enregistrements ne comptent plus (on ne connaît que les
-grades actuels) ; à revoir avec le système de récompenses.
+## D18 — Donations: officers keep the ledger
+The future rewards system will rely on this ledger, so nobody must be able to inflate their own gifts: only
+officers write (like a treasurer). A trade to an officer is recorded with little effort; a purchase (the
+officer gives gold or an item) is not a donation. Collect now, decide the scale later: the ledger keeps
+everything, with date and source. Known limit: if an officer loses their rank, their entries no longer
+count (only current ranks are known); to revisit with the rewards system.
 
-## D19 — Un contrat d'export versionné, prêt pour le bot et le site
-Revue d'architecture du 10/12 avant le passage en public. Les deux exports existants (dispos, dons) avaient
-chacun leur format et leur code JSON : remplacés par un encodeur unique (`Core/Json.lua`) et une enveloppe
-commune (`Modules/Export.lua`), décrite par un JSON Schema (`contracts/`) que le bot pourra valider (zod).
-L'export complet est aussi écrit dans les SavedVariables à la déconnexion : base d'un compagnon automatique.
-Les noms sont mis en minuscules comme en JavaScript (accents compris) pour que le slug soit identique à
-celui du bot ; corrigé avant la diffusion, sans migration.
+## D19 — A versioned export contract, ready for the bot and the website
+Architecture review of 2026-12-10 before going public. The two existing exports (availability, donations)
+each had their own format and JSON code: replaced by one encoder (`Core/Json.lua`) and a shared envelope
+(`Modules/Export.lua`), described by a JSON Schema (`contracts/`) the bot can validate (zod). The full export
+is also written to the saved variables at logout: the base of an automatic companion. Names are lower-cased
+like JavaScript does (accents included) so the slug matches the bot's; fixed before release, no migration.
 
-## D20 — Tolérance entre versions
-Une valeur d'énumération inconnue faisait rejeter tout l'enregistrement par les anciennes versions
-(ex. un nouveau motif de banlist). Remplacé par `S.Tag()` et des limites acceptées plus larges que celles
-écrites. Voir ARCHITECTURE §13.
+## D20 — Tolerance between versions
+An unknown enum value made older versions reject the whole record (e.g. a new banlist reason). Replaced by
+`S.Tag()` and accepted limits wider than the written ones. See ARCHITECTURE §13.
 
-## D21 — Panneau des officiers d'abord, points calculés
-Récompenses, farm et planning dépendent de « ce que les officiers ont décidé » : un enregistrement `rules`
-unique, lisible par tous (transparence). Les points ne sont pas stockés mais recalculés depuis le registre
-des dons : le barème peut changer sans corrompre l'historique. Le piège connu des systèmes à dons (donner
-des objets sans valeur) est évité : un objet ne vaut que ce que les officiers décident (0 par défaut).
+## D21 — Officers' panel first, computed points
+Rewards, farm and planning depend on "what the officers decided": one `rules` record, readable by everyone
+(transparency). Points are not stored but recomputed from the donations ledger: the scale can change
+without corrupting history. The known trap of donation systems (giving worthless items) is avoided: an item
+is only worth what officers decide (0 by default).
 
-## D22 — Agenda : vite et pour tout le monde
-Le but est de déclencher des sorties de guilde : deux clics pour proposer, une alerte pour tous les membres
-en ligne, un clic pour venir, invitation d'un clic. Tout le monde propose des donjons et des farms ; les
-raids sont aux officiers par défaut, réglable type par type (`rules.perm`). Les présences pourront plus
-tard rapporter des points (même registre, même barème).
+## D22 — Calendar: fast and for everyone
+The goal is to trigger guild outings: two clicks to post, an alert to all online members, one click to come,
+one-click invite. Everyone posts dungeons and farms; raids are for officers by default, adjustable type by
+type (`rules.perm`). Attendance may later earn points (same ledger, same scale).
 
-## D23 — Cibles de chuchotement avec des tirets
-Découvert en relisant GuildOS pour l'agenda : un nom Forever avec espace n'est pas une cible valide. Corrigé
-partout (`Guild.WhisperName`) et le simulateur rendu aussi strict que le jeu. À confirmer en jeu, mais
-GuildOS, conçu pour Forever, fait exactement ainsi.
+## D23 — Whisper targets with hyphens
+Found while re-reading GuildOS for the calendar: a Forever name with a space is not a valid target. Fixed
+everywhere (`Guild.WhisperName`) and the simulator made as strict as the game. To confirm in game, but
+GuildOS, built for Forever, does exactly this.
 
-## D24 — Dépôt public à part
-Le 10/12, l'add-on part dans son propre dépôt public (KawaLeDev/Angry-Owl-Nest-addon), avec un historique
-neuf ; le bot Discord reste privé. Le contrat `contracts/export-1.schema.json` est la seule chose que le bot
-lit de l'add-on. Vérification avant publication : aucun mot de passe, jeton, clé, courriel ou adresse IP
-dans les fichiers.
+## D24 — A separate public repository
+On 2026-12-10 the add-on moved to its own public repository (KawaLeDev/Angry-Owl-Nest-addon), with a fresh
+history; the Discord bot stays private. The contract `contracts/export-1.schema.json` is the only thing the
+bot reads from the add-on. Check before publishing: no password, token, key, email or IP address in the
+files.
 
-## D25 — Présences validées par les officiers ; « Points » devient « Contribution »
-Les présences rapportent des points de guilde, donc seuls les officiers les valident (un organisateur ne
-peut pas distribuer des points à ses amis). Les points ont quitté Économie pour Guilde › Contribution :
-Kawa les prenait pour des points JcJ ; ce sont des points de guilde (dons + présences).
+## D25 — Attendance confirmed by officers; "Points" becomes "Contribution"
+Attendance earns guild points, so only officers confirm it (an organiser cannot hand points to friends).
+Points left Economy for the Contribution page: Kawa took them for PvP points; they are guild points
+(donations + attendance).
 
-## D26 — Vérification avant raid : chacun répond pour soi, hors combat
-Le client moderne cache les données de combat, et aucun add-on ne lit la durabilité d'un autre joueur. Donc
-la vérification marche comme un appel entre add-ons : le chef demande (canal de guilde, avec la liste du
-groupe), chaque add-on répond avec son propre état (chuchotement), au plus une fois toutes les 20 s par
-demandeur. Ce qu'un joueur dit de lui-même est sa parole : assez pour voir qui a oublié de réparer.
-Une nouvelle section « Raid » accueille ce genre d'outils (un add-on jumeau reste possible plus tard).
+## D26 — Pre-raid check: everyone answers for themselves, out of combat
+The modern client hides combat data, and no add-on can read another player's durability. So the check works
+like a roll call between add-ons: the leader asks (guild channel, with the group list), each add-on answers
+with its own state (whisper), at most once every 20 s per asker. What a player says about themselves is their
+word: enough to see who forgot to repair. A new "Raid" section hosts this kind of tool.
 
-## D27 — Boutique : demander ne coûte rien, seul l'officier débite
-Les points ne bougent qu'au moment où un officier enregistre la remise (registre `spend`, officiers seuls),
-après l'avoir faite en jeu : pas de points perdus pour une récompense jamais reçue, pas d'achat sans
-officier. On distingue les points gagnés (le classement, la contribution) du solde (ce qui reste).
+## D27 — Shop: asking costs nothing, only the officer charges
+Points move only when an officer records the hand-over (`spend` ledger, officers only), after doing it in
+game: no points lost for a reward never received, no purchase without an officer. Points earned (the
+ranking, the contribution) are kept apart from the balance (what is left).
 
-## D28 — Banque : deux sources, aucune saisie
-Forever ne documente pas clairement sa banque de guilde, et beaucoup de guildes y utilisent des personnages
-banquiers. L'add-on lit donc les deux : la banque de guilde quand un membre l'ouvre (vue la plus récente par
-onglet) et les sacs/banque des personnages que les officiers désignent. Personne ne tape de quantités :
-le stock est ce que le jeu montre, daté et signé par celui qui l'a vu.
+## D28 — Bank: two sources, no typing
+Forever does not clearly document its guild bank, and many guilds use banker characters. So the add-on reads
+both: the guild bank when a member opens it (newest view per tab) and the bags/bank of characters named by
+officers. Nobody types quantities: the stock is what the game shows, dated and signed by whoever saw it.
 
-## D29 — Les membres ne font rien, la Guilde ouvre la fenêtre
-Règle de Kawa : un membre n'a aucune saisie ni synchro à faire, tout se partage tout seul. La fenêtre
-s'ouvre sur Guilde › Roster (première section du menu) ; les sections du menu sont des boutons encadrés aux
-coins arrondis, texte centré, blanc au repos et or quand sélectionné.
+## D29 — Members do nothing; the window opens on Guild
+Kawa's rule: a member has nothing to type or sync; everything is shared on its own. The window opens on the
+Guild section (first in the menu); menu sections are framed buttons with rounded corners, centred text,
+white at rest and gold when selected.
 
-## D30 — Étiquettes par personnage
-Kawa : « ce perso-là est mon perso JcJ, celui-là mon artisan ». Chaque personnage a ses étiquettes ; on
-peut étiqueter un reroll depuis son main (le champ `ct` du record liste les étiquettes de tous les persos du
-compte, compté seulement pour les persos liés du même joueur). Les étiquettes d'un joueur = celles de tous
-ses persos (filtre du roster, public des événements). Les anciennes étiquettes de compte (0.8) sont copiées
-une fois sur chaque perso.
+## D30 — Tags per character
+Kawa: "this character is my PvP one, that one my crafter". Each character has its tags; an alt can be tagged
+from the main (the record's `ct` field lists the tags of all the account's characters, counted only for
+linked characters of the same player). A player's tags = those of all their characters (roster filter,
+event audience). Old account tags (0.8) are copied once onto each character.
 
-## D31 — Importer sa liste d'ignorés : un clic, pas automatique
-Chaque membre peut verser sa liste d'ignorés du jeu (50 noms au plus) dans la banlist, signée par lui, motif
-« Autre ». C'est un bouton et non un import automatique : on ignore parfois quelqu'un pour une raison
-personnelle (un ami bavard), et un signalement doit rester un choix. La limite de signalements par compte
-passe de 40 à 60 (les versions plus anciennes en acceptent 64).
+## D31 — Import your ignore list: one click, not automatic
+Each member can add their in-game ignore list (50 names at most) to the banlist, signed by them, reason
+"Other". It is a button, not an automatic import: people sometimes ignore someone for a personal reason (a
+chatty friend), and a report must stay a choice. The report limit per account goes from 40 to 60 (older
+versions accept 64).
 
-## D32 — Fenêtre redimensionnable sans autre add-on
-Un coin à tirer (en bas à droite) agrandit la fenêtre ; on ne descend pas sous la taille d'origine, pour
-laquelle les pages sont dessinées. Pour plus petit, Réglages › Taille de la fenêtre (échelle 80–130 %).
-Aucun conflit avec les add-ons qui déplacent les fenêtres (BlizzMove, MoveAny…) : ils visent les fenêtres
-de Blizzard ; si quelqu'un les applique quand même à la nôtre, le dernier réglage gagne, rien ne casse.
+## D32 — Resizable window without another add-on
+A corner to drag (bottom right) makes the window bigger; it never goes below the original size the pages
+are drawn for. For smaller: Settings › Window size (scale 80–130 %). No conflict with add-ons that move
+windows (BlizzMove, MoveAny…): they target Blizzard's windows; if someone applies them to ours anyway, the
+last setting wins, nothing breaks.
 
-## D33 — Tuer à vue
-Le pendant de la banlist pour les ennemis : même partage (une liste par compte, record `kos`, effacement
-par un officier `kosmod`). Quand un membre voit un nom de la liste (barre de nom, survol, cible) : son,
-message à l'écran (plus de crâne : voir D42), et un message d'add-on `kosseen` à la guilde avec la zone.
-Une alerte par nom toutes les 2 minutes. Un `kosseen` sur un nom absent de la liste est ignoré. Aucun
-message n'est jamais envoyé dans le chat ni à l'ennemi. Les noms de joueurs restent lisibles en monde
-ouvert sous Midnight ; un nom secret est simplement ignoré.
+## D33 — Kill on sight
+The banlist's twin for enemies: same sharing (one list per account, record `kos`, cleared by an officer
+with `kosmod`). When a member sees a listed name (nameplate, mouse-over, target): sound, on-screen message
+(no skull any more: see D42), and an add-on message `kosseen` to the guild with the zone. One alert per name
+every 2 minutes. A `kosseen` about a name not on the list is ignored. Nothing is ever sent to chat or to the
+enemy. Player names stay readable in the open world under Midnight; a secret name is simply skipped.
 
-## D34 — Guides de raids et donjons : livrés + écrits par la guilde
-Une encyclopédie en jeu (Raid › Guides). Le texte de base est livré avec l'add-on (`Data/Guides.lua`) :
-seulement des faits vérifiés (taille, niveau, entrées, liste des boss) et la stratégie d'Onyxia. Les
-raids de Forever ont ouvert le 9 décembre 2026 : leurs stratégies ne sont pas inventées, la guilde les
-écrit. Officiers : record `guide` (la version d'officier la plus récente gagne, une page peut être ajoutée
-ou retirée). Membres : `guidesub`, une proposition que seuls les officiers voient ; approuver = l'officier
-l'enregistre (corrigée si besoin) ; refuser = `guidemod`. Section d'export `guides`.
+## D34 — Raid and dungeon guides: shipped + written by the guild
+An in-game encyclopedia (Raid › Guides). The base text ships with the add-on (`Data/Guides.lua`): only
+checked facts (size, level, entrances, boss list) and Onyxia's strategy. Forever's raids opened on
+9 December 2026: their strategies are not invented, the guild writes them. Officers: record `guide` (the
+newest officer version wins; a page can be added or removed). Members: `guidesub`, a proposal only officers
+see; approving = the officer saves it (fixed if needed); refusing = `guidemod`. Export section `guides`.
 
-## D35 — Commandes d'artisanat
-Un clic sur une recette crée une commande (quantité 1). Record `order` par personnage (10 commandes
-ouvertes au plus, 14 jours), réponses des artisans dans `orderack` (pris / fait, la plus récente gagne).
-Seuls les artisans qui connaissent la recette la voient et sont prévenus ; le membre est prévenu quand
-elle est prise et faite. Aucun message n'est envoyé dans le chat : chuchoter reste un bouton.
+## D35 — Crafting orders
+One click on a recipe creates an order (quantity 1). Record `order` per character (10 open orders at most,
+14 days), crafters' answers in `orderack` (taken / done, newest wins). Only crafters who know the recipe see
+it and are told; the member is told when it is taken and done. Nothing is sent to chat: whispering stays a
+button.
 
-## D36 — Charte de la guilde
-Règles de la guilde (tout le monde) et du roster raid (raideurs), écrites par les officiers (record
-`charter`, la plus récente d'un officier gagne ; texte de départ rédigé d'après Kawa). Chaque joueur accepte
-en un clic (`sign`, pour tout son compte) ; la fenêtre s'ouvre sur la charte tant que les règles de la guilde
-ne sont pas acceptées, et à nouveau quand elles changent. La synchro n'est jamais bloquée. Règle de Kawa :
-on peut utiliser son ID hors de la guilde à condition de prévenir au moins une semaine avant (`away`) ;
-sinon on sort du roster raid. L'add-on signale les avis tardifs aux officiers.
+## D36 — Guild charter
+Guild rules (everyone) and raid roster rules (raiders), written by officers (record `charter`, the newest
+from an officer wins; starting text drafted from Kawa). Each player accepts with one click (`sign`, for their
+whole account); the window opens on the charter until the guild rules are accepted, and again when they
+change. Sync is never blocked. Kawa's rule: you may use your lockout outside the guild if you tell the
+officers at least a week ahead (`away`); otherwise you leave the raid roster. The add-on flags late notices
+to officers.
 
-## D37 — Add-on en anglais uniquement ; charte sur trois pages
-Kawa veut une interface 100 % anglaise : la traduction française est retirée (plus de `frFR.lua`, plus de
-choix de langue ; le texte intégré des guides et de la charte est en anglais). La charte est découpée :
-Guild › Charter ne montre que les règles de la guilde (seule page imposée à l'ouverture) ; Raid › Roster
-rules (règles du roster, et pour les officiers qui a accepté quoi) ; Raid › Raiding elsewhere (les avis).
-Un build « dev » est republié automatiquement sur GitHub à chaque changement testé (CurseForge : seulement
-sur le feu vert de Kawa).
+## D37 — English-only add-on; charter on three pages
+Kawa wants a 100 % English interface: the French translation is removed (no more `frFR.lua`, no language
+choice; the built-in guide and charter text is in English). The charter is split: Guild › Charter shows only
+the guild rules (the only page forced at opening); Raid › Roster rules (roster rules, and for officers who
+accepted what); Raid › Raiding elsewhere (the notices). A "dev" build is republished automatically on GitHub
+after each tested change (CurseForge: only on Kawa's go).
 
-## D38 — Un échange n'est plus jamais compté tout seul ; la boutique a sa section
-Un échange d'enchantement a été compté comme des dons. Désormais, après un échange où l'officier reçoit sans
-rien donner, l'add-on demande « record as a guild donation? » (un clic) ; les échanges avec la case « ne sera
-pas échangé » (services) ne sont pas proposés. La boutique quitte Guild et devient sa propre section (Shop).
-Les filtres de l'agenda partagent la place à gauche du bouton « Post an event » (ils se chevauchaient).
+## D38 — A trade is never counted on its own; the shop gets its section
+An enchanting trade was counted as donations. Now, after a trade where the officer receives without giving,
+the add-on asks "record as a guild donation?" (one click); trades with the "will not be traded" slot
+(services) are not offered. The shop leaves Guild and becomes its own section (Shop). The calendar filters
+share the space left of the "Post an event" button (they overlapped).
 
-## D39 — Plus de section Économie
-L'or passif est personnel : il va dans Character. La banque est à la guilde : Guild › Bank. Les prix vont
-dans Crafting. Les onglets se resserrent tout seuls quand il y en a trop pour la largeur.
+## D39 — No more Economy section
+Passive gold is personal: it goes to the User section. The bank belongs to the guild: Guild › Bank. Prices
+go to Crafting. Tabs tighten on their own when there are too many for the width.
 
-## D40 — Menu en six sections, un seul agenda, heures AM/PM
+## D40 — Menu in six sections, one calendar, AM/PM times
 Guild (Calendar, Roster, Bank, Charter, Officers) · User (Availability, My characters, Passive gold, Profile,
 My schedule) · Crafting · Raid (Guides, Raid events, Pre-raid check, Roster rules, Raiding elsewhere) · PvP
-(Kill on sight, PvP events, Sightings) · Shop (Shop, Contribution, Farm, Donations) ; en bas Banlist et
-Settings. Un seul agenda (Guild › Calendar) : My schedule, Raid events et PvP events n'en sont que des filtres,
-pour ne pas éparpiller l'information. Heures en 12 h (AM/PM) et dates en anglais (« Dec 10 ») ; la saisie
-accepte « 9pm », « 9:30 PM » ou « 21:00 ».
+(Kill on sight, PvP events, Sightings) · Shop (Shop, Contribution, Farm, Donations); Banlist and Settings at
+the bottom. One calendar (Guild › Calendar): My schedule, Raid events and PvP events are only filters of it,
+so information is not scattered. Times in 12 h (AM/PM) and dates in English ("Dec 10"); input accepts
+"9pm", "9:30 PM" or "21:00".
 
-## D41 — Numéros de version
-Chaque changement est enregistré (historique GitHub) et chaque build de test a son numéro :
-« version-devN » (N = nombre de changements), par ex. 0.9.0-dev214. Un build de test passe après le
-précédent et avant la version stable du même numéro (0.9.0). Une version stable (publiée sur CurseForge sur le
-feu vert de Kawa) porte un numéro simple (0.9.0, 1.0.0) ; juste après, le numéro de base passe au suivant
-(0.9.1) pour que les builds de test suivants soient « plus récents ». Le message en jeu « une version plus
-récente est dans la guilde » marche donc aussi pour ceux qui installent à la main.
+## D41 — Version numbers
+Every change is recorded (GitHub history) and every test build has its number: "version-devN" (N = number of
+changes), e.g. 0.9.0-dev214. A test build sorts after the previous one and before the stable version of the
+same number (0.9.0). A stable version (published on CurseForge on Kawa's go) has a plain number (0.9.0,
+1.0.0); right after, the base number moves to the next one (0.9.1) so later test builds are "newer". The
+in-game notice "a newer version is in the guild" therefore also works for people who install by hand.
 
-## D42 — Pas de marque automatique (tuer à vue)
-Retiré le 2026-12-10, avant l'accès anticipé : l'add-on ne pose plus de crâne sur un ennemi de la liste.
-`SetRaidTarget` est une fonction protégée depuis le patch 12.0 (warcraft.wiki.gg, API:SetRaidTarget) et
-Blizzard a annoncé que WoW Forever restreint les add-ons qui marquent automatiquement. Garder l'appel aurait
-affiché « action bloquée » à chaque rencontre et mis en risque la validation CurseForge. Restent : son,
-message à l'écran, message à la guilde. Validé par Kawa.
+## D42 — No automatic marking (kill on sight)
+Removed on 2026-12-10, before early access: the add-on no longer puts a skull on a listed enemy.
+`SetRaidTarget` is a protected function since patch 12.0 (warcraft.wiki.gg, API:SetRaidTarget), and Blizzard
+announced that WoW Forever restricts add-ons that mark automatically. Keeping the call would have shown
+"action blocked" at every encounter and put the CurseForge review at risk. What stays: sound, on-screen
+message, message to the guild. Approved by Kawa.
+
+## D43 — Everything in English; early-access release
+Kawa (2026-12-10): every file, description and metadata is in English, docs included (French player docs
+translated, files renamed: `AVAILABILITY.md`, `IDEAS.md`, analysis files). Early access: while CurseForge
+reviews the project, a frozen build is published as a normal GitHub release with the tag `early-access`
+(`.github/workflows/early-access.yml` fills it in: tests, zip, install steps). Kawa creates the release in
+the GitHub page; nothing goes to CurseForge.

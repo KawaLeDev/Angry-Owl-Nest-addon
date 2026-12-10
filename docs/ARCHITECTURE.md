@@ -1,324 +1,304 @@
 # Angry Owl Nest — Architecture
 
-Add-on de guilde tout-en-un pour **Angry Owl** (WoW: Forever, Horde, RP-PvP).
-Licence MIT. Interface `16001`. Lua 5.1. Aucune bibliothèque externe.
+All-in-one guild add-on for **Angry Owl** (WoW: Forever, Horde, RP-PvP).
+MIT license. Interface `16001`. Lua 5.1. No external library.
 
-Ce document est la référence technique. Les décisions et leurs raisons sont dans `docs/DECISIONS.md`,
-l'étude des add-ons existants dans `docs/analysis/`.
+This document is the technical reference. Decisions and their reasons are in `docs/DECISIONS.md`, the
+study of existing add-ons in `docs/analysis/`.
 
 ---
 
-## 1. Principes
+## 1. Principles
 
-1. **Sûr par défaut.** Tout ce qui arrive du réseau est hostile jusqu'à preuve du contraire : borné,
-   validé par schéma, rattaché à son expéditeur. Voir §5.
-2. **Modulaire.** Un noyau minuscule, des modules indépendants qui ne se parlent que par le bus
-   d'événements et des API publiques. Un module qui plante n'arrête pas les autres.
-3. **Réutilisable.** Le noyau ne connaît pas Angry Owl : nom, couleurs et textes sont dans `Brand/` et
-   `Locales/`. Une autre guilde peut forker en changeant ces deux dossiers.
-4. **Conforme à Blizzard.** Gratuit, code lisible, aucune demande de dons, aucune action protégée,
-   aucune automatisation de jeu. Les actions de chat ne partent que d'un clic.
-5. **Discret.** Pas de pop-up, de son ni de spam. Une fenêtre qu'on ouvre, des lignes d'infobulle.
-6. **Zéro effort pour les membres.** Un membre ne saisit rien et ne clique sur aucun « synchroniser » :
-   l'add-on lit ce que le jeu montre déjà (métiers, sacs, banque, échanges) et partage tout seul, sans
-   que le joueur le voie. Seuls les officiers font quelques réglages.
-7. **Testé hors jeu.** Chaque module logique a ses tests `lua5.1` avec un client simulé, y compris des
-   tests de sûreté à plusieurs clients.
+1. **Safe by default.** Everything that comes from the network is hostile until proven otherwise: bounded,
+   validated by schema, tied to its sender. See §5.
+2. **Modular.** A tiny core, independent modules that only talk through the event bus and public APIs. A
+   module that fails does not stop the others.
+3. **Reusable.** The core does not know Angry Owl: name, colours and texts are in `Brand/` and `Locales/`.
+   Another guild can fork by changing these two folders.
+4. **Blizzard-compliant.** Free, readable code, no donation requests, no protected actions, no gameplay
+   automation. Chat actions only happen on a click.
+5. **Quiet.** No pop-ups, sounds or spam beyond the alerts a player can turn off. A window you open,
+   tooltip lines.
+6. **Zero effort for members.** A member types nothing and clicks no "sync": the add-on reads what the game
+   already shows (professions, bags, bank, trades) and shares it on its own, unseen. Only officers make a
+   few settings.
+7. **Tested outside the game.** Every logic module has `lua5.1` tests with a simulated client, including
+   multi-client safety tests.
 
-## 2. Arborescence
+## 2. Tree
 
 ```
 AngryOwlNest/
   AngryOwlNest.toc
-  Brand/Brand.lua          nom, couleurs, emblème (seul fichier propre à Angry Owl avec Locales)
+  Brand/Brand.lua          name, colours, emblem (the only Angry Owl-specific file with Locales)
   Core/
-    Boot.lua               démarrage (chargé en dernier), commande /nest
-    Namespace.lua          table privée `ns`, version, registre de modules, démarrage isolé
-    Util.lua               valeurs secrètes, nettoyage de texte, noms Forever, temps, tables
-    Schema.lua             validation déclarative des données reçues
-    Bus.lua                bus d'événements interne + aiguillage des événements du jeu
-    Store.lua              SavedVariables : version de schéma, migrations, espaces par module, plafonds
-    Locale.lua             `ns.L`, repli sur la clé
-    Guild.lua              roster, rangs, qui est officier, appartenance
+    Boot.lua               start-up (loaded last), /nest command
+    Namespace.lua          private table `ns`, version, module registry, isolated start-up
+    Util.lua               secret values, text cleaning, Forever names, time, tables
+    Schema.lua             declarative validation of received data
+    Bus.lua                internal event bus + routing of game events
+    Store.lua              SavedVariables: schema version, migrations, spaces per module, caps
+    Locale.lua             `ns.L`, falls back to the key (English only)
+    Guild.lua              roster, ranks, who is an officer, membership
   Net/
-    Codec.lua              sérialisation texte maison, sûre et bornée (pas de LibSerialize)
-    Transport.lua          préfixe, découpage en morceaux, débit 10 + 1/s, file en verrouillage
-    Protocol.lua           enveloppe, types de messages, politique canal/autorité, déduplication
-    Replica.lua            réplication générique d'enregistrements (hello / demande / envoi)
+    Codec.lua              home-made text serialization, safe and bounded (no LibSerialize)
+    Transport.lua          prefix, splitting into parts, rate 10 + 1/s, queue during lockdown
+    Protocol.lua           envelope, message kinds, channel/authority policy, de-duplication
+    Replica.lua            generic record replication (hello / request / send)
   Data/
-    Recipes.lua            catalogue des recettes par métier (généré, tools/gen_recipes.py)
-    Cooldowns.lua          recharges de métier (sort, durée, objets produits, réactifs)
-  Modules/
-    Characters.lua         mes persos (compte), fiche de perso (niveau, classe, or, stuff)
-    Professions.lua        métiers et rangs, recettes connues, recharges
-    Economy.lua            prix (Auctionator ou saisie), or passif estimé
-    Players.lua            joueurs de la guilde = regroupement des persos par compte, confirmé
-    Crafting.lua           index « qui sait fabriquer quoi » sur les enregistrements prof + le catalogue
-    Farm.lua               farm de guilde (objectifs) et registre des dons (officiers), export JSON
-    Availability.lua       disponibilités : ma grille (compte), enregistrements avail, export JSON
-    Banlist.lua            banlist partagée : mes signalements (compte), enregistrements ban / banmod
-    (Contribution.lua)     phase 1b : banque de guilde, grand livre, points
+    Recipes.lua            recipe catalogue per profession (generated, tools/gen_recipes.py)
+    Cooldowns.lua          profession cooldowns (spell, duration, products, reagents)
+    Guides.lua             built-in raid and dungeon guide texts
+  Modules/                 one file per feature (Characters, Professions, Economy, Players, Crafting,
+                           Farm, Availability, Banlist, Kos, Events, Attendance, Points, Shop, Bank,
+                           Guides, Orders, Charter, Rules, RaidCheck, Export)
   UI/
-    Theme.lua              jetons noir et or, polices, tailles
-    Widgets.lua            briques : panneau, bouton, onglet, liste défilante, barre, badge
-    Window.lua             fenêtre : sections (barre latérale) et pages (onglets)
-    Minimap.lua            bouton de mini-carte (sans bibliothèque)
-    Tooltips.lua           « Angry Owl : Ana, Bob +2 » sur les objets fabricables
-    Pages/PlayerView.lua   composant réutilisable : un joueur, ses persos, ses fiches
-    Pages/Character.lua    Perso › Mes persos
-    Pages/Economy.lua      Économie › Or passif, Banque, Points, Prix
-    Pages/Crafting.lua     Artisanat › Recettes de la guilde, Artisans, Commandes
-    Pages/Guild.lua        Guilde › Roster, Agenda, Officiers
-    Pages/Banlist.lua      Banlist (section à part, au-dessus des Réglages) : liste, formulaire, Alliances
-    Pages/Farm.lua         Guilde › Farm et Guilde › Dons
-    Pages/Availability.lua Guilde › Disponibilités (ma semaine, toute la guilde, export)
-    Pages/Settings.lua     Réglages
-  Locales/frFR.lua, enUS.lua
-  Media/                   emblème et textures (TGA)
-tests/                     client simulé + tests unitaires + tests multi-clients
+    Theme.lua              black and gold tokens, fonts, sizes
+    Widgets.lua            building blocks: panel, button, tab, scrolling list, bar, badge
+    Window.lua             window: sections (sidebar) and pages (tabs)
+    Minimap.lua            minimap button (no library)
+    Tooltips.lua           "Angry Owl: Ana, Bob +2" on craftable items; banlist line; unit menu
+    Pages/                 one file per page; PlayerView.lua is a reusable player view
+  Locales/enUS.lua
+  Media/                   emblem and textures (TGA)
+tests/                     simulated client + unit tests + multi-client tests
 docs/
 ```
 
-## 3. Cycle de vie
+## 3. Life cycle
 
-1. Chaque fichier enregistre son module : `ns:Module("Name", { deps = {...} })`.
-2. `ADDON_LOADED` → `Store` ouvre la base, applique les migrations.
-3. `PLAYER_LOGIN` → les modules sont initialisés dans l'ordre des dépendances, chacun sous `xpcall`.
-   Un échec est noté (`/nest status`) et les modules qui en dépendent restent éteints.
-4. `PLAYER_ENTERING_WORLD` (premier) → `OnEnable` : abonnements aux événements, premiers scans différés.
+1. Each file registers its module: `ns:Module("Name", { deps = {...} })`.
+2. `ADDON_LOADED` → `Store` opens the database, applies migrations.
+3. `PLAYER_LOGIN` → modules are initialized in dependency order, each under `xpcall`. A failure is noted
+   (`/nest status`) and the modules that depend on it stay off.
+4. `PLAYER_ENTERING_WORLD` (first) → `OnEnable`: event subscriptions, first delayed scans.
 
-## 4. Données
+## 4. Data
 
-### 4.1 SavedVariables `AngryOwlNestDB` (au niveau du compte)
+### 4.1 SavedVariables `AngryOwlNestDB` (account-wide)
 
 ```lua
 AngryOwlNestDB = {
-  schema = 1,                 -- version du format, migrations dans Store.lua
-  account = {                 -- ce qui appartient à ce compte WoW
-    id = "k3j9...",           -- identifiant aléatoire du compte (pas un secret)
-    chars = { [charKey] = CharRecord },   -- mes persos, écrits par eux-mêmes
+  schema = 1,                 -- format version, migrations in Store.lua
+  account = {                 -- what belongs to this WoW account
+    id = "k3j9...",           -- random account id (not a secret)
+    chars = { [charKey] = CharRecord },   -- my characters, written by themselves
   },
   guilds = {
-    [guildKey] = {            -- une base par guilde (clé : nom de guilde en minuscules)
-      records = { [kind] = { [id] = StoredRecord } },   -- tout ce qui est répliqué
-      seen = { ... },         -- état de réplication
-      prices = { ... },       -- prix saisis par la guilde
+    [guildKey] = {            -- one database per guild (key: guild name in lower case)
+      records = { [kind] = { [id] = StoredRecord } },   -- everything replicated
+      prices = { ... },       -- prices typed by the guild
     },
   },
-  settings = { ... },         -- réglages de l'interface
+  settings = { ... },         -- interface settings
 }
 ```
 
-### 4.2 Enregistrement stocké
+### 4.2 Stored record
 
 ```lua
 StoredRecord = {
-  a = "ana costa",   -- auteur (clé de perso) : à qui appartient l'enregistrement
-  r = 17,            -- révision (heure serveur, strictement croissante pour un auteur)
-  d = { ... },       -- données validées par le schéma du type
-  c = true,          -- confirmé : reçu de l'auteur lui-même, ou garanti par un officier
-  via = "bob",       -- qui nous l'a transmis (si relayé)
-  at = 1733750000,   -- reçu à
+  a = "ana costa",   -- author (character key): whom the record belongs to
+  r = 17,            -- revision (server time, strictly increasing for an author)
+  d = { ... },       -- data validated by the kind's schema
+  c = true,          -- confirmed: received from the author, or vouched for by an officer
+  via = "bob",       -- who passed it to us (if relayed)
+  at = 1733750000,   -- received at
 }
 ```
 
-### 4.3 Identité
+### 4.3 Identity
 
-- **Clé de perso** : nom complet en minuscules, « prénom nom » (`Util.CharKey`). Les formes « Prénom-Nom »
-  (expéditeur), « Prénom Nom-Serveur » (roster, chuchotement) s'y ramènent. Les majuscules accentuées sont
-  aussi mises en minuscules (`Util.Lower`, « Élise » → « élise »), comme le fait le bot.
-- **Slug** (`Util.Slug`) : la clé avec des tirets, « ana-costa ». C'est **la même clé que le bot Discord**
-  (`normalizeSlug` dans le dépôt du bot), vérifiée par un test qui lance Node.
-- **Joueur** : une personne = un compte WoW = plusieurs persos. Chaque perso publie l'identifiant de son
-  compte et la liste des persos de ce compte. Deux persos sont reliés **seulement si chacun liste l'autre
-  dans un enregistrement confirmé**. Un perso ne peut donc pas s'attacher au compte de quelqu'un d'autre.
-  Un officier peut aussi désigner le perso principal.
+- **Character key**: full name in lower case, "first surname" (`Util.CharKey`). The forms "First-Surname"
+  (sender) and "First Surname-Server" (roster, whisper) map to it. Accented capitals are lower-cased too
+  (`Util.Lower`, "Élise" → "élise"), as the bot does.
+- **Slug** (`Util.Slug`): the key with hyphens, "ana-costa". It is **the same key as the Discord bot**
+  (`normalizeSlug` in the bot's repository), checked by a test that runs Node.
+- **Player**: one person = one WoW account = several characters. Each character publishes its account id
+  and the list of the account's characters. Two characters are linked **only if each lists the other in a
+  confirmed record**. So a character cannot attach itself to someone else's account. An officer can also
+  set the main character.
 
-## 5. Modèle de sécurité
+## 5. Security model
 
-### Menaces
-Un membre de la guilde avec un add-on modifié ; un joueur hors guilde qui chuchote ; une vieille version ;
-une donnée corrompue dans les SavedVariables ; un client qui sature la mémoire ou le processeur.
+### Threats
+A guild member with a modified add-on; a player outside the guild who whispers; an old version; corrupted
+data in the SavedVariables; a client that floods memory or CPU.
 
-### Défenses
-| Couche | Règle |
+### Defences
+| Layer | Rule |
 |---|---|
-| Transport | Message ≤ 255 octets ; ≤ 32 morceaux par message ; `1 ≤ i ≤ n` ; ≤ 4 messages en cours par expéditeur, 64 au total ; expiration 30 s ; aucune décompression |
-| Codec | Profondeur ≤ 6 ; ≤ 2 000 éléments ; texte ≤ 1 024 ; seulement nombres finis, textes, booléens, tables ; aucune exécution de code |
-| Protocole | Version, type connu, `id` dédupliqué ; canal permis par type ; expéditeur dans le roster ; horodatage ≤ maintenant + 15 min |
-| Autorité | `self` : l'auteur doit être l'expéditeur pour être confirmé ; `officer` : l'expéditeur doit être officier ; copie relayée = non confirmée |
-| Schéma | Chaque type déclare ses champs, types et bornes ; le reste est ignoré |
-| Affichage | Tout texte reçu passe par `Util.CleanText` (codes `|c`, `|T`, `|H`, `|K`, retours à la ligne retirés) |
-| Officiers | Calculés depuis le roster du jeu (rangs) ; jamais crus d'un message |
-| Actions | Aucune fonction protégée ; aucune action de chat sans clic |
-| Valeurs secrètes | `Util.Readable(...)` avant toute comparaison ou calcul |
+| Transport | Message ≤ 255 bytes; ≤ 32 parts per message; `1 ≤ i ≤ n`; ≤ 4 messages in flight per sender, 64 in total; 30 s timeout; no decompression |
+| Codec | Depth ≤ 8; ≤ 2,000 items; text ≤ 1,024; only finite numbers, strings, booleans, tables; no code execution |
+| Protocol | Version, known kind, `id` de-duplicated; channel allowed per kind; sender in the roster; timestamp ≤ now + 15 min |
+| Authority | `self`: the author must be the sender to be confirmed; `officer`: the sender must be an officer; relayed copy = unconfirmed |
+| Schema | Each kind declares its fields, types and bounds; the rest is dropped |
+| Display | Every received text goes through `Util.CleanText` (codes `|c`, `|T`, `|H`, `|K`, line breaks removed) |
+| Officers | Computed from the game's roster (ranks); never believed from a message |
+| Actions | No protected function; no chat action without a click |
+| Secret values | `Util.Readable(...)` before any comparison or arithmetic |
 
-## 6. Réplication (Net/Replica.lua)
+## 6. Replication (Net/Replica.lua)
 
-Chaque type d'enregistrement (`char`, `prof`, `cd`…) se déclare avec : schéma, autorité, taille max,
-durée de vie. La réplication est générique :
+Each record kind (`char`, `prof`, `cd`…) is declared with: schema, authority, maximum size. Replication is
+generic:
 
-1. **Hello** (GUILD, 15 s après la connexion puis toutes les 15 min) : pour chaque type, un résumé
-   `{ nombre, empreinte }` de ce qu'on détient.
-2. Si l'empreinte diffère : **inventaire** `{ id → révision }` (par paquets) demandé par chuchotement au
-   pair, ou annoncé en GUILD.
-3. On **demande** les enregistrements plus récents ; le détenteur **envoie**, après une attente aléatoire
-   (pour qu'un seul réponde), en sautant ce qui a déjà circulé.
-4. À chaque changement local, le propriétaire **publie** son enregistrement (confirmé pour tous les
-   clients en ligne).
+1. **Hello** (GUILD, 15 s after login, again 30 s later, then every 15 min): for each kind, a summary
+   `{ count, digest }` of what we hold.
+2. If the digest differs: an **inventory** `{ id → revision }` (in pages) is asked from the peer by whisper.
+3. We **request** the newer records; the holder **sends** them, with rate limits per asker.
+4. On each local change, the owner **publishes** its record (confirmed for every online client).
 
-« La révision la plus haute gagne », bornée à maintenant + 15 min. Une copie confirmée n'est jamais
-remplacée par une copie non confirmée de même révision.
+"The highest revision wins", capped at now + 15 min. A confirmed copy is never replaced by an unconfirmed
+copy of the same revision.
 
 ## 7. Interface
 
-Fenêtre unique, plate et moderne, noir et or (couleurs mesurées sur le logo officiel, `docs/UI.md`).
+One window, flat and modern, black and gold (colours measured on the official logo, `docs/UI.md`).
 
-Deux niveaux : les **sections** de la barre latérale sont fixes (`Window.SECTIONS` : Perso, Économie,
-Artisanat, Guilde, puis en bas Banlist et Réglages) ; les **pages** sont des onglets, déclarées par les fichiers de `UI/Pages/`
-avec `Window.AddPage{ section, key, title, order, build, show, soon }`. Une page `soon` est visible mais
-pas cliquable : tout le monde voit ce qui arrive. Ajouter une fonction = ajouter une page, sans toucher au
-reste. `Window.Show(section, page, args)` ouvre une page (par exemple la fiche d'un artisan).
+Two levels: the sidebar **sections** are fixed (`Window.SECTIONS`: Guild, User, Crafting, Raid, PvP, Shop,
+then Banlist and Settings at the bottom); **pages** are tabs, declared by the files in `UI/Pages/` with
+`Window.AddPage{ section, key, title, order, build, show, soon }`. A `soon` page is visible but not
+clickable: everyone sees what is coming. Adding a feature = adding a page, without touching the rest.
+`Window.Show(section, page, args)` opens a page (for example a crafter's profile).
 
-Une page est construite à sa première ouverture, et redessinée (au plus deux fois par seconde) quand les
-données changent.
+A page is built the first time it opens, and redrawn (at most twice a second) when data changes.
 
 ## 8. Banlist
 
-- **Mes signalements** sont dans `AngryOwlNestDB.account.bans` (`{ u, e = { {n, k, t, at} } }`), donc
-  communs à tous mes persos. Chacun de mes persos les publie comme enregistrement `ban` (au plus 40).
-- **Agrégat** : pour chaque joueur (persos regroupés par `Players`), seul son enregistrement le plus
-  récent compte ; un joueur = au plus un signalement par nom.
-- **Motifs** : `scam`, `ninja`, `toxic`, `other` (précision obligatoire). Noms et précisions passent par
-  `S.Text` (codes d'échappement retirés), 48 et 80 caractères.
-- **Modération** : un officier publie un enregistrement `banmod` `{ x = { nom = date } }` ; il cache les
-  signalements faits jusqu'à cette date. Compté seulement si son auteur est officier aujourd'hui.
-- **Alertes** (réglage `banAlerts`) : infobulle de joueur, entrée dans le groupe, chuchotement reçu ;
-  une fois par nom et par session ; jamais rien d'envoyé au joueur signalé.
-- **Portée** : la guilde (comme tout `Replica`). Le partage entre guildes est une décision à part (D15).
+- **My reports** are in `AngryOwlNestDB.account.bans` (`{ u, e = { {n, k, t, at} } }`), so shared by all
+  my characters. Each of my characters publishes them as a `ban` record (at most 60 written, 64 accepted).
+- **Aggregate**: for each player (characters grouped by `Players`), only their newest record counts; one
+  player = at most one report per name.
+- **Reasons**: `scam`, `ninja`, `toxic`, `other` (note required). Names and notes go through `S.Text`
+  (escape codes removed), 48 and 80 characters.
+- **Moderation**: an officer publishes a `banmod` record `{ x = { name = date } }`; it hides the reports
+  made up to that date. Counted only if its author is an officer today.
+- **Alerts** (setting `banAlerts`): player tooltip, joining the group, whisper received, group invite; once
+  per name per session; nothing is ever sent to the reported player.
+- **Scope**: the guild (like all `Replica`). Sharing between guilds is a separate decision (D15).
 
-## 9. Disponibilités
+## 9. Availability
 
-- Ma grille est dans `AngryOwlNestDB.account.avail` : `{ u, tz, g, n }`. `g` = 168 caractères `0/1/2`
-  (lundi 0 h … dimanche 23 h, heure locale), `tz` = décalage UTC en minutes, `n` = précision (80).
-- Publiée comme enregistrement `avail` ; un joueur = sa grille la plus récente, tous persos confondus.
-- **Fuseaux** : la carte de la guilde décale chaque grille de (mon décalage − le sien). Le décalage est
-  rafraîchi à chaque connexion (heure d'été), sans toucher aux heures.
-- **Export** : `Availability.Export()` → JSON `angry-owl-nest/availability/1` (`docs/AVAILABILITY.md`).
-  Le module ne fait que collecter ; le calcul du planning se fait hors du jeu.
+- My grid is in `AngryOwlNestDB.account.avail`: `{ u, tz, g, n }`. `g` = 168 characters `0/1/2` (Monday
+  0:00 … Sunday 23:00, local time), `tz` = UTC offset in minutes, `n` = note (80).
+- Published as an `avail` record; one player = their newest grid, all characters together.
+- **Time zones**: the guild map shifts each grid by (my offset − theirs). The offset is refreshed at each
+  login (daylight saving time), without touching the hours.
+- **Export**: `Availability.Export()` → JSON (`docs/AVAILABILITY.md`). The module only collects; the
+  schedule is computed outside the game.
 
-## 10. Farm de guilde et dons
+## 10. Guild farm and donations
 
-- **Objectifs** : enregistrement `farm` par officier `{ u, g = { {id, i, w, t, p, x} } }` (objet, quantité
-  voulue, où le trouver, pour quel objet fabriqué, terminé). Comptés seulement si l'auteur est officier.
-- **Registre** : enregistrements `don`, plusieurs pages par officier (`"ana costa#3"`, `idOk` vérifie que
-  la page est bien à son auteur). Entrée `{ w = donneur, i = objet (0 = or), n, t, s = trade|mail|bank|manual, c }`.
-  Une page est pleine à 100 entrées **ou** 6,8 ko (elle doit tenir dans un message) ; envoi regroupé
-  (au plus une fois toutes les 2 s par page).
-- **Confiance** : seuls les officiers écrivent ; un membre ne peut ni écrire dans la page d'un officier
-  (auteur = expéditeur), ni faire compter la sienne.
-- **Échanges** : chez un officier, `TRADE_SHOW` (partenaire membre de la guilde), photo des objets et de
-  l'or reçus à chaque changement, validation sur le message `ERR_TRADE_COMPLETE`. Rien n'est compté si
-  l'officier a donné quelque chose (achat). Réglage `farmTrades`.
-- **Progression** d'un objectif = dons de cet objet depuis sa publication. Le registre ne fait que
-  grandir : le futur système de récompenses le lira tel quel.
-- *Plus tard* : courrier (`MAIL_*`) et journal de la banque de guilde.
+- **Goals**: `farm` record per officer `{ u, g = { {id, i, w, t, p, x} } }` (item, wanted quantity, where to
+  find it, for which crafted item, done). Counted only if the author is an officer.
+- **Ledger**: `don` records, several pages per officer (`"ana costa#3"`, `idOk` checks the page belongs to
+  its author). Entry `{ w = giver, i = item (0 = gold), n, t, s = trade|mail|bank|manual, c }`. A page is full
+  at 100 entries **or** 6.8 KB (it must fit in one message); sending is batched (at most once every 2 s per
+  page).
+- **Trust**: only officers write; a member can neither write in an officer's page (author = sender) nor make
+  their own count.
+- **Trades**: on an officer's client, `TRADE_SHOW` (partner is a guild member), snapshot of the items and
+  gold received at each change, confirmed on the `ERR_TRADE_COMPLETE` message, then a one-click question
+  "record as a guild donation?". Nothing is offered if the officer gave something (purchase) or for service
+  trades. Setting `farmTrades`.
+- **Progress** of a goal = donations of that item since it was posted. The ledger only grows: the future
+  rewards system will read it as is.
+- *Later*: mail (`MAIL_*`) and the guild bank log.
 
-## 11. Règles de guilde et points
+## 11. Guild rules and points
 
-- **Règles** (`Modules/Rules.lua`) : enregistrement `rules` par officier ; les règles de la guilde sont le
-  plus récent écrit par un officier actuel. Aujourd'hui : valeur en points d'une pièce d'or, d'un objet
-  non listé, d'objets précis, et multiplicateur « liste de farm ». Demain : planning de raid, boutique…
-  (nouveaux champs optionnels). Lisibles par tous dans Guilde › Officiers.
-- **Points** (`Modules/Points.lua`) : jamais stockés, **recalculés** à partir du registre des dons et des
-  règles. Changer un barème s'applique à tout l'historique ; rien à réparer. Les dépenses (boutique,
-  enchères) seront des entrées d'officier soustraites au même endroit.
-- Valeurs entières : points en centièmes (250 = 2,5), bonus en pourcentage (150 = ×1,5).
+- **Rules** (`Modules/Rules.lua`): `rules` record per officer; the guild's rules are the newest one written
+  by a current officer. Today: point value of a gold coin, of an unlisted item, of specific items, the
+  "farm list" multiplier, event points, posting permissions, banker characters. Tomorrow: new optional
+  fields. Readable by everyone in Guild › Officers.
+- **Points** (`Modules/Points.lua`): never stored, **recomputed** from the donations and attendance ledgers
+  and the rules. Changing a scale applies to all history; nothing to repair. Spending (shop) is subtracted in
+  the same place.
+- Whole numbers: points in hundredths (250 = 2.5), bonuses in percent (150 = ×1.5).
 
-## 11 bis. Agenda
+## 11a. Calendar
 
-- `evt` : un enregistrement par auteur, ses événements `{id, k, t, at, d, n, max, x}` (20 ouverts au plus),
-  comptés seulement si l'auteur a le droit de proposer ce type (`Rules.MayPost` ; `rules.perm`, par
-  défaut raid = officiers). Retirés un jour après leur début.
-- `rsvp` : un enregistrement par perso, ses réponses `{ ["auteur#id"] = {s = yes|maybe|no, r = tank|heal|dps} }`.
-- Alertes (réglage `eventAlerts`) : nouvel événement reçu en cours de session (pas l'arriéré de la
-  connexion), puis rappel 15 min avant pour ceux qui viennent.
-- Annonce en guilde et invitations : seulement sur un clic de l'organisateur, une invitation par clic.
-- **Hebdomadaire** (`w`) : `at` est la première date ; l'occurrence affichée est calculée (`Events.Occurrence`),
-  le calendrier se recalcule au moins chaque minute. Les réponses portent l'occurrence (`o`, optionnel : les
-  anciennes versions l'omettent et leur réponse vaut pour la semaine en cours). Les présences sont
-  distinctes par occurrence (`ev` + `at`). L'organisateur vient chaque semaine sauf réponse contraire.
-- **Public** (`aud`, une étiquette) : seuls les joueurs qui l'ont sont alertés ; tout le monde voit l'événement.
+- `evt`: one record per author, their events `{id, k, t, at, d, n, max, x}` (20 open at most), counted only
+  if the author may post that kind (`Rules.MayPost`; `rules.perm`, default raid = officers). Removed one day
+  after they start.
+- `rsvp`: one record per character, their answers `{ ["author#id"] = {s = yes|maybe|no, r = tank|heal|dps} }`.
+- Alerts (setting `eventAlerts`): new event received during the session (not the backlog at login), then a
+  reminder 15 min before for those coming.
+- Guild announcement and invitations: only on the organiser's click, one invitation per click.
+- **Weekly** (`w`): `at` is the first date; the shown occurrence is computed (`Events.Occurrence`), the
+  calendar recomputes at least every minute. Answers carry the occurrence (`o`, optional: old versions omit
+  it and their answer counts for the current week). Attendance is kept per occurrence (`ev` + `at`). The
+  organiser comes every week unless they answer otherwise.
+- **Audience** (`aud`, a tag): only players with it are alerted; everyone sees the event.
 
-## 11 ter. Présences
+## 11b. Attendance
 
-- `att` : registre des officiers (plusieurs pages, comme `don`). Entrée `{ ev, k, t, at, v, w }` : l'événement,
-  son type, son titre, son début, la date de validation, les présents. Seuls les officiers écrivent ; une
-  nouvelle validation du même événement remplace l'ancienne (la plus récente compte).
-- Points : chaque joueur présent (une fois par événement, persos regroupés) reçoit `rules.pts.event[type]`.
-  Le registre survit aux événements, qui quittent l'agenda un jour après leur début.
+- `att`: officers' ledger (several pages, like `don`). Entry `{ ev, k, t, at, v, w }`: the event, its kind,
+  its title, its start, the confirmation date, those present. Only officers write; a new confirmation of the
+  same event replaces the old one (the newest counts).
+- Points: each player present (once per event, characters grouped) gets `rules.pts.event[kind]`. The ledger
+  outlives the events, which leave the calendar one day after they start.
 
-## 11 quater. Boutique
+## 11c. Shop
 
-- `shop` : les offres d'un officier `{ id, t, i, p, s, n, x }` (prix en centièmes de point, stock, fermé).
-- `ask` : les demandes d'un perso `{ [offre] = { at, n } }` ; une demande ne déplace aucun point.
-- `spend` : registre des officiers (pages) `{ o, w, p, t, at, c }` ; seul ce registre fait baisser un solde.
-- Solde = points gagnés (Points) − dépensés ; une remise est refusée si le solde ne suffit pas. Une demande
-  est close par une remise postérieure ; le stock restant = stock − remises.
+- `shop`: an officer's offers `{ id, t, i, p, s, n, x }` (price in hundredths of a point, stock, closed).
+- `ask`: a character's requests `{ [offer] = { at, n } }`; a request moves no points.
+- `spend`: officers' ledger (pages) `{ o, w, p, t, at, c }`; only this ledger lowers a balance.
+- Balance = points earned (Points) − spent; a hand-over is refused if the balance is too low. A request is
+  closed by a later hand-over; remaining stock = stock − hand-overs.
 
-## 11 quinquies. Banque
+## 11d. Bank
 
-- `gbank` : une vue d'un onglet de la banque de guilde `{ u, n, m, i }` (nom d'onglet, or en cuivre,
-  objet → nombre), id « perso#onglet ». N'importe quel membre qui ouvre la banque la lit et la partage ;
-  pour chaque onglet, la vue la plus récente gagne.
-- `bstock` : le stock d'un personnage banquier, page 1 = sacs (+ son or), page 2 = banque (lue à chaque
-  ouverture). Compté seulement si le perso figure dans `rules.bankers` (désignés par les officiers).
-- Au plus 300 objets différents par page (~4 Ko). Économie › Banque montre le total par objet, où il est,
-  l'âge de chaque source, et les objectifs de farm comparés au stock. Section d'export `bank`.
+- `gbank`: one view of a guild bank tab `{ u, n, m, i }` (tab name, gold in copper, item → count), id
+  "character#tab". Any member who opens the bank reads and shares it; for each tab the newest view wins.
+- `bstock`: a banker character's stock, page 1 = bags (+ their gold), page 2 = bank (read at each opening).
+  Counted only if the character is in `rules.bankers` (named by officers).
+- At most 300 different items per page (~4 KB). Guild › Bank shows the total per item, where it is, the age
+  of each source, and the farm goals compared with the stock. Export section `bank`.
 
-## 12. Le contrat avec l'extérieur (bot, site)
+## 12. The contract with the outside (bot, website)
 
-Un add-on ne peut pas aller sur Internet. Il donne ses données dans **un seul format JSON versionné**,
-décrit par `contracts/export-1.schema.json` (JSON Schema) et vérifié par les tests sur une vraie sortie.
+An add-on cannot reach the Internet. It gives its data in **one versioned JSON format**, described by
+`contracts/export-1.schema.json` (JSON Schema) and checked by the tests on a real output.
 
-- **Enveloppe** : `{ format: "angry-owl-nest/export", version: 1, addon_version, guild, exported_at,
-  exported_by, sections: { players, professions, banlist, availability, farm_goals, donations, points, events, attendance, shop } }`.
-- **Sections déclarées par les modules** : `ns.Export.Section("nom", fn)`. Une nouvelle fonction ajoute sa
-  section sans toucher au reste.
-- **Deux sorties** :
-  1. copier-coller : Réglages › Tout exporter, ou le bouton Exporter d'une page (mêmes sections) ;
-  2. fichier : à la déconnexion, l'export complet est écrit dans `AngryOwlNestDB.export.json`
-     (SavedVariables). Un petit programme compagnon pourra le lire et l'envoyer au bot.
-- **Règles du contrat** : seulement ce que la guilde partage déjà en jeu ; persos identifiés par slug ;
-  dates ISO 8601 UTC ; on peut **ajouter** des champs (le lecteur ignore ceux qu'il ne connaît pas) ;
-  changer le sens d'un champ = version 2.
-- **Sens retour (bot → jeu)**, plus tard : un texte à coller dans le jeu ou un fichier
-  `AngryOwlNestBridgeDB` écrit jeu fermé, **validé comme une donnée réseau** (jamais cru sur parole).
+- **Envelope**: `{ format: "angry-owl-nest/export", version: 1, addon_version, guild, exported_at,
+  exported_by, sections: { players, professions, banlist, availability, farm_goals, donations, points,
+  events, attendance, shop, … } }`.
+- **Sections declared by modules**: `ns.Export.Section("name", fn)`. A new feature adds its section without
+  touching the rest.
+- **Two outputs**:
+  1. copy-paste: Settings › Export everything (JSON), or a page's Export button (same sections);
+  2. file: at logout, the full export is written to `AngryOwlNestDB.export.json` (SavedVariables). A small
+     companion program can read it and send it to the bot.
+- **Contract rules**: only what the guild already shares in game; characters identified by slug; dates ISO
+  8601 UTC; fields may be **added** (the reader ignores unknown ones); changing a field's meaning = version 2.
+- **Way back (bot → game)**, later: a text to paste in game or an `AngryOwlNestBridgeDB` file written with
+  the game closed, **validated like network data** (never taken on trust).
 
-## 13. Compatibilité entre versions de l'add-on
+## 13. Compatibility between add-on versions
 
-Une guilde aura toujours des membres sur des versions différentes. Règles :
+A guild will always have members on different versions. Rules:
 
-- **Champ nouveau = optionnel** (`S.Opt`). Les anciennes versions ignorent les champs inconnus.
-- **Listes qui pourront grandir** (motifs de banlist, sources de dons) : `S.Tag()`, n'importe quel mot
-  bien formé est accepté ; l'interface montre un mot inconnu comme « Autre ». On n'**écrit** que les
-  valeurs connues.
-- **Limites** : on accepte plus que ce qu'on écrit (ex. banlist : 40 écrits, 64 acceptés), pour qu'une
-  version future puisse relever une limite sans casser les anciennes. La vraie borne reste la taille
-  d'un message.
-- **Nouveau type d'enregistrement** : les anciennes versions l'ignorent sans erreur.
-- **Protocole** : `Protocol.VERSION` ne change que pour une rupture de l'enveloppe ; un message d'une
-  version plus récente est ignoré.
-- **Base locale** : `Store.SCHEMA` + migrations ; une base plus récente que l'add-on est mise de côté,
-  jamais écrasée.
-- Chaque perso publie sa version d'add-on : Guilde › Officiers montre qui doit mettre à jour.
-- **Demandes d'inventaire** : la limite par demandeur grandit avec le nombre de types d'enregistrement
-  (2 par type), sinon chaque nouvelle fonction réduirait ce qu'un retardataire peut rattraper.
+- **New field = optional** (`S.Opt`). Old versions ignore unknown fields.
+- **Lists that may grow** (banlist reasons, donation sources): `S.Tag()`, any well-formed word is accepted;
+  the interface shows an unknown word as "Other". Only known values are **written**.
+- **Limits**: accept more than we write (e.g. banlist: 60 written, 64 accepted), so a future version can
+  raise a limit without breaking old ones. The real bound stays the size of a message.
+- **New record kind**: old versions ignore it without error. Note: a `hello` accepts at most 32 kinds
+  (27 today); a version with more kinds would have its hellos dropped by older versions.
+- **Protocol**: `Protocol.VERSION` changes only for a break in the envelope; a message from a newer version
+  is ignored.
+- **Local database**: `Store.SCHEMA` + migrations; a database newer than the add-on is set aside, never
+  overwritten.
+- Each character publishes its add-on version: Guild › Officers shows who must update.
+- **Inventory requests**: the limit per asker grows with the number of record kinds (2 per kind), otherwise
+  each new feature would shrink what a late member can catch up on.
 
-## 14. Noms pour chuchoter et inviter
+## 14. Names for whispers and invites
 
-Les noms Forever ont un espace ; une cible de chuchotement non. `Guild.WhisperName` remplace les espaces par
-des tirets (« Bob-Doe », « Bob-Doe-12 »), comme GuildOS (`WhisperTarget`). Vaut pour `/w`, les invitations
-et les chuchotements entre add-ons. Le simulateur de test refuse désormais une cible avec un espace :
-l'ancienne forme cassait tout le rattrapage par chuchotement. Une copie reçue de seconde main (non
-confirmée) est redemandée à son auteur s'il est en ligne.
+Forever names have a space; a whisper target cannot. `Guild.WhisperName` replaces spaces with hyphens
+("Bob-Doe", "Bob-Doe-12"), like GuildOS (`WhisperTarget`). Used for `/w`, invitations and add-on whispers.
+The test simulator now refuses a target with a space: the old form broke all catch-up by whisper. A copy
+received second-hand (unconfirmed) is asked again from its author if they are online.
