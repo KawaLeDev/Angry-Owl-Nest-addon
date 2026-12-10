@@ -273,6 +273,17 @@ W:run(1)
 print(string.format("bank: banker named %s, stock seen %d", tostring(ns.Rules.IsBanker("bob doe")), ns.Bank.Count(2589)))
 if not (ns.Rules.IsBanker("bob doe") and ns.Bank.Count(2589) == 33) then errors = errors + 1 end
 
+-- Guides: Tia (officer) opens Onyxia, edits, saves.
+ns.Window.Show("raid", "guides", { page = "onyxias-lair/onyxia" })
+clickAll("Modifier")
+clickAll("Enregistrer")
+W:run(5)
+local onyx = ns.Guides.Get("onyxias-lair/onyxia")
+print("guides: page saved by an officer: " .. tostring(onyx and onyx.at ~= nil))
+if not (onyx and onyx.at) then errors = errors + 1 end
+ns.Window.Show("raid", "guides")
+clickAll("Propositions (0)")
+
 -- The full export of this guild (it has a tailor) matches the contract.
 env.date = os.date
 local fx = io.open("/tmp/aonest-export-ui.json", "w")

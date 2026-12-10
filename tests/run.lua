@@ -1187,5 +1187,68 @@ local ok19 = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('
 check("kos export matches the contract", ok19 == 0 or ok19 == true)
 end
 
+----------------------------------------------------------------------
+section("guides")
+----------------------------------------------------------------------
+do
+local W20 = World.new()
+local gO = W20:client("Off Icer", { rank = 0 })
+local gM = W20:client("Mem Ber", { rank = 4 })
+W20:run(120)
+local G20 = gM.ns.Guides
+local ony = G20.Get("onyxias-lair/onyxia")
+check("built-in pages", G20.Get("barrow-deeps") and #G20.Get("barrow-deeps").bosses == 8
+    and #G20.Get("hyjal-summit").bosses == 13 and ony and ony.o and ony.c)
+check("raids listed first", G20.Instances()[1].kind == "raid" and G20.Instances()[4].kind == "dungeon")
+check("search finds a boss's raid", G20.Search("sonya")[1].id == "barrow-deeps")
+-- A member proposes a strategy: not the guild's text yet.
+check("member cannot edit", G20.Save("barrow-deeps/amethrax", { o = "x" }) == nil)
+check("member proposes", G20.Propose("barrow-deeps/amethrax", { o = "Tank faces it away.", c = "Nature protection" }) == true)
+W20:run(30)
+check("proposal not shown as the guide", G20.Get("barrow-deeps/amethrax").o == nil)
+local props = gO.ns.Guides.Proposals()
+check("officer sees the proposal", #props == 1 and props[1].d.o == "Tank faces it away.", #props)
+check("officer approves with a fix", gO.ns.Guides.Approve(props[1], { o = "Tank faces it away from the raid.",
+    c = props[1].d.c }) == true)
+W20:run(30)
+check("approved text for everyone", G20.Get("barrow-deeps/amethrax").o == "Tank faces it away from the raid.")
+check("proposal closed", #gO.ns.Guides.Proposals() == 0)
+-- Rejection.
+G20.Propose("hyjal-summit/bandalar", { o = "nonsense" })
+W20:run(30)
+local p2 = gO.ns.Guides.Proposals()[1]
+check("officer rejects", p2 and gO.ns.Guides.Reject(p2) == true)
+W20:run(30)
+check("rejected proposal gone", #gO.ns.Guides.Proposals() == 0)
+-- New pages: a member proposes a boss for a dungeon; an officer adds a dungeon.
+local bid = G20.NewId("Thane Ironbeard", "hall-of-thanes")
+check("propose a new boss", G20.Propose(bid, { n = "Thane Ironbeard", o = "Interrupt him." }, "boss", "hall-of-thanes") == true)
+W20:run(30)
+local p3 = gO.ns.Guides.Proposals()[1]
+check("officer sees the new page", p3 and p3.page == nil and p3.d.n == "Thane Ironbeard")
+gO.ns.Guides.Approve(p3)
+local did = gO.ns.Guides.NewId("Gnomeregan Depths")
+check("officer adds a dungeon", gO.ns.Guides.Save(did, { n = "Gnomeregan Depths" }, "dungeon") == true)
+W20:run(30)
+check("new boss under its dungeon", G20.Get(bid) and G20.Get("hall-of-thanes").bosses[1].name == "Thane Ironbeard")
+check("new dungeon listed", G20.Get(did) and G20.Get(did).kind == "dungeon")
+-- A non-officer's "guide" record is ignored.
+gM.ns.Replica.Publish("guide", { u = W20.now + 5, p = "onyxias-lair/onyxia", o = "vandalised" }, "mem ber#1")
+W20:run(30)
+check("member's forged page ignored", gO.ns.Guides.Get("onyxias-lair/onyxia").o ~= "vandalised")
+-- Remove.
+check("officer removes a page", gO.ns.Guides.Remove(did) == true)
+W20:run(30)
+check("removed for everyone", G20.Get(did) == nil)
+gO.env.date = os.date
+local fx20 = io.open("/tmp/aonest-export-guides.json", "w")
+fx20:write((gO.ns.Export.Text({ "guides" })))
+fx20:close()
+local ok20 = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('contracts/export-1.schema.json')); "
+    .. "d=json.load(open('/tmp/aonest-export-guides.json')); jsonschema.validate(d,s); "
+    .. "assert any(p['id']=='barrow-deeps/amethrax' for p in d['sections']['guides'])\"")
+check("guides export matches the contract", ok20 == 0 or ok20 == true)
+end
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

@@ -188,3 +188,11 @@ par un officier `kosmod`). Quand un membre voit un nom de la liste (barre de nom
 Une alerte par nom toutes les 2 minutes. Un `kosseen` sur un nom absent de la liste est ignoré. Aucun
 message n'est jamais envoyé dans le chat ni à l'ennemi. Les noms de joueurs restent lisibles en monde
 ouvert sous Midnight ; un nom secret est simplement ignoré.
+
+## D34 — Guides de raids et donjons : livrés + écrits par la guilde
+Une encyclopédie en jeu (Raid › Guides). Le texte de base est livré avec l'add-on (`Data/Guides.lua`) :
+seulement des faits vérifiés (taille, niveau, entrées, liste des boss) et la stratégie d'Onyxia. Les
+raids de Forever ont ouvert le 9 décembre 2026 : leurs stratégies ne sont pas inventées, la guilde les
+écrit. Officiers : record `guide` (la version d'officier la plus récente gagne, une page peut être ajoutée
+ou retirée). Membres : `guidesub`, une proposition que seuls les officiers voient ; approuver = l'officier
+l'enregistre (corrigée si besoin) ; refuser = `guidemod`. Section d'export `guides`.

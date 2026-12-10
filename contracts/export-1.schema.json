@@ -884,6 +884,63 @@
               }
             }
           }
+        },
+        "guides": {
+          "type": "array",
+          "description": "Raid and dungeon guide pages the guild wrote or changed (officer-approved); the built-in text is not included.",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "id",
+              "kind",
+              "name",
+              "by",
+              "at"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "description": "raid, dungeon or boss"
+              },
+              "name": {
+                "type": "string"
+              },
+              "parent": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "text": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "gear": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "consumables": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "by": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              }
+            }
+          }
         }
       },
       "required": [],

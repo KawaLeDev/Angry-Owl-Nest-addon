@@ -416,6 +416,59 @@ function W.List(parent, rowHeight, makeRow, fillRow)
     return f
 end
 
+-- Read-only text that scrolls (mouse wheel). :SetText(text)
+function W.ScrollText(parent, style)
+    local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
+    local child = CreateFrame("Frame", nil, scroll)
+    child:SetSize(10, 10)
+    scroll:SetScrollChild(child)
+    local text = W.Text(child, style or "body", "ink")
+    text:SetPoint("TOPLEFT")
+    text:SetWordWrap(true)
+    text:SetJustifyV("TOP")
+    scroll.text = text
+    local function fit()
+        local w = (scroll:GetWidth() or 0)
+        if w > 0 then
+            child:SetWidth(w)
+            text:SetWidth(w - 4)
+        end
+        child:SetHeight((text:GetStringHeight() or 0) + 12)
+    end
+    scroll:SetScript("OnSizeChanged", fit)
+    function scroll:SetText(t)
+        text:SetText(t or "")
+        fit()
+        if self.SetVerticalScroll then self:SetVerticalScroll(0) end
+    end
+    return scroll
+end
+
+-- A multi-line input that scrolls. :GetText(), :SetText(text), .box (the EditBox).
+function W.TextArea(parent, maxLetters)
+    local frame = W.Panel(parent, "surfaceSunken")
+    local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 8, -6)
+    scroll:SetPoint("BOTTOMRIGHT", -28, 6)
+    local box = CreateFrame("EditBox", nil, scroll)
+    box:SetMultiLine(true)
+    box:SetAutoFocus(false)
+    if box.SetMaxLetters then box:SetMaxLetters(maxLetters or 0) end
+    box:SetFont(Theme.FONT_BODY, Theme.SIZE.body, "")
+    box:SetTextColor(Theme.Color("ink"))
+    box:SetWidth(300)
+    box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    scroll:SetScrollChild(box)
+    scroll:SetScript("OnSizeChanged", function(self) box:SetWidth(math.max(50, (self:GetWidth() or 300) - 4)) end)
+    -- Click anywhere in the box to type.
+    frame:EnableMouse(true)
+    frame:SetScript("OnMouseDown", function() box:SetFocus() end)
+    frame.box = box
+    function frame:GetText() return box:GetText() end
+    function frame:SetText(t) box:SetText(t or "") end
+    return frame
+end
+
 -- Lay buttons out in one row of equal width filling `width` pixels (whole
 -- pixels; the last one takes the rest). The first is placed with
 -- first:SetPoint(...) by the caller's `place(frame)`, the others follow it.

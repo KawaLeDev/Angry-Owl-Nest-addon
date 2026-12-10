@@ -30,6 +30,7 @@ Net\Replica.lua
 
 Data\Recipes.lua
 Data\Cooldowns.lua
+Data\Guides.lua
 
 Modules\Characters.lua
 Modules\Professions.lua
@@ -48,6 +49,7 @@ Modules\RaidCheck.lua
 Modules\Shop.lua
 Modules\Bank.lua
 Modules\Kos.lua
+Modules\Guides.lua
 
 UI\Theme.lua
 UI\Widgets.lua
@@ -67,6 +69,7 @@ UI\Pages\Farm.lua
 UI\Pages\Officers.lua
 UI\Pages\Calendar.lua
 UI\Pages\Raid.lua
+UI\Pages\Guides.lua
 UI\Pages\Shop.lua
 UI\Pages\Settings.lua
 

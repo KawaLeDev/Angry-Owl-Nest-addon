@@ -14,7 +14,7 @@ Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à pers
 | **Perso** | Mes persos (résumé, métiers, économie, équipement, contribution) · Profil (étiquettes par perso) |
 | **Économie** | Or passif · Banque · Prix |
 | **Artisanat** | Recettes de la guilde · Artisans · Commandes *(bientôt)* |
-| **Raid** | Vérification (avant le pull) |
+| **Raid** | Guides (raids et donjons) · Vérification (avant le pull) |
 | **Banlist** | Banlist · Tuer à vue · Alliances *(bientôt)* |
 | **Réglages** | partage, mini-carte, infobulles, transparence, taille de la fenêtre, diagnostic |
 
@@ -39,6 +39,13 @@ taille normale). Pour la rendre plus petite : Réglages › Taille de la fenêtr
   - Chaque signalement est signé. Tu peux retirer le tien ; un officier peut effacer un nom.
   - **Importer mes ignorés** (page Banlist) : un clic ajoute toute ta liste d'ignorés du jeu, signée par
     toi (motif Autre). Chaque membre peut le faire.
+- **Guides** (Raid › Guides) : les raids et donjons de Forever, lisibles en jeu. Clic sur un raid : sa
+  présentation et la liste des boss ; clic sur un boss : la stratégie, l'équipement et les consommables.
+  - Un membre clique **Proposer une modification** : un officier la vérifie, la corrige si besoin, et
+    l'approuve (Raid › Guides › Propositions). Ensuite toute la guilde la voit.
+  - Un officier modifie directement, ajoute un boss ou un donjon.
+  - Les stratégies des nouveaux raids (ouverts le 9 décembre) ne sont pas encore écrites : à la guilde de
+    les remplir. Onyxia a déjà la sienne (version Classic, à confirmer).
 - **Tuer à vue** (Banlist › Tuer à vue) : la liste des ennemis à abattre. Pour en ajouter un : clic droit
   sur lui › « Ajouter à Tuer à vue », ou `/nest kos` avec lui en cible (marche dans une macro).
   - Dès qu'un membre le croise (barre de nom, survol, cible) : un **crâne** sur lui, un son, un message à
