@@ -3,7 +3,7 @@
 ## Notes: The Angry Owl guild hub: guild recipes, calendar, banlist, guild farm and donations, points, availability.
 ## Notes-frFR: Le repaire d'Angry Owl : recettes de la guilde, agenda, banlist, farm et dons, points, disponibilités.
 ## Author: Angry Owl
-## Version: 1.0.0
+## Version: 0.9.0
 ## SavedVariables: AngryOwlNestDB
 ## IconTexture: Interface\AddOns\AngryOwlNest\Media\Emblem
 ## X-License: MIT
