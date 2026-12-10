@@ -233,10 +233,10 @@ for _, f in ipairs(tia.frames) do
 end
 local offerKey
 if nameBox and priceBox then
-    nameBox:SetText("Flacon des Titans")
+    nameBox:SetText("Flask of the Titans")
     priceBox:SetText("12,5")
     clickAll("Add")
-    for _, o in ipairs(ns.Shop.Offers()) do if o.title == "Flacon des Titans" then offerKey = o.key end end
+    for _, o in ipairs(ns.Shop.Offers()) do if o.title == "Flask of the Titans" then offerKey = o.key end end
 end
 W:run(30)
 if offerKey then bob.ns.Shop.Ask(offerKey, "merci") end

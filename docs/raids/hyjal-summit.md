@@ -1,77 +1,76 @@
-# Sommet d'Hyjal (20 joueurs) — notes NON VÉRIFIÉES (10/12/2026)
+# Hyjal Summit (20 players) — UNVERIFIED notes (2026-12-10)
 
-Au sommet du mont Hyjal, près de Nordrassil. 20 joueurs, niveau 60, 13 boss, pas d'accréditation. Ce
-n'est **pas** le raid de Burning Crusade : les vieux guides TBC ne servent à rien.
+At the top of Mount Hyjal, near Nordrassil. 20 players, level 60, 13 bosses, no attunement. This is **not**
+the Burning Crusade raid: old TBC guides do not apply.
 
-**Plan.** On commence par **Bandalar** (le gardien). Ensuite trois chemins (le Labyrinthe verdoyant, le
-Sous-bois, les Pics du Sud, d'après une quête), à faire dans l'ordre qu'on veut ; les trois ouvrent la fin.
-Le dernier boss est probablement **The Wild King** (pas encore confirmé).
+**Layout.** Start with **Bandalar** (the guardian). Then three paths (the Verdant Labyrinth, the Undergrove,
+the Southern Peaks, per a quest), in any order; all three open the end. The last boss is probably
+**The Wild King** (not confirmed yet).
 
-Composition conseillée : 2 à 3 tanks, 4 à 5 soigneurs.
+Suggested group: 2 to 3 tanks, 4 to 5 healers.
 
-## 1. Bandalar, gardien du sommet (centaure) — tué dès le premier soir
-- Un cycle de 60 s qui se répète : **Force of Nature** (6 tréants élites, le premier ~20 s après le pull),
-  puis ~25 s plus tard **Entangling Roots** (~5 joueurs, magie, à dissiper), puis **Heaven's Wrath**.
-- **Wild Slash** toutes les 20 s devant lui : seul le tank devant.
-- **Heaven's Wrath** : 3 joueurs avec un éclair bleu ; en 6-7 s, sortir du cercle chacun dans une direction
-  différente, laisser exploser, revenir.
-- **Thorns Aura** : taper le boss renvoie des dégâts (plus grosse source de dégâts du raid).
-- Tank principal au bord de la plateforme, boss tourné vers l'extérieur. Les off-tanks ramassent les
-  tréants à côté du boss ; le raid les tue en zone. Vers 10 %, tout sur le boss (les tréants disparaissent).
-- Dissiper d'abord les joueurs enracinés qui ont aussi Heaven's Wrath.
+## 1. Bandalar, Summit Guardian (centaur) — killed on opening night
+- A 60 s cycle that repeats: **Force of Nature** (6 elite treants, the first ~20 s after the pull), then
+  ~25 s later **Entangling Roots** (~5 players, magic, dispel), then **Heaven's Wrath**.
+- **Wild Slash** every 20 s in front of him: only the tank in front.
+- **Heaven's Wrath**: 3 players with blue lightning; within 6-7 s leave the circle, each in a different
+  direction, let it blow, come back.
+- **Thorns Aura**: hitting the boss hurts back (the raid's biggest damage source).
+- Main tank at the platform's edge, boss facing out. Off-tanks gather the treants next to the boss; the raid
+  AoEs them. Around 10 %, all on the boss (the treants vanish).
+- Dispel first the rooted players who also have Heaven's Wrath.
 
-## 2. Ancient of Decay — tué le premier soir
-- **Mycosis** : presque la moitié des dégâts, tue des joueurs.
-- **Marked for Detonation** : un joueur marqué va exploser (s'écarter).
-- Aussi : Rotting Breath (souffle), Putrid Strike, Spore Explosion.
+## 2. Ancient of Decay — killed on opening night
+- **Mycosis**: almost half the damage, kills players.
+- **Marked for Detonation**: a marked player will explode (move away).
+- Also: Rotting Breath, Putrid Strike, Spore Explosion.
 
-## 3. Time-Lost Battalion — pas encore de données
-- Un groupe d'ennemis. **Time-Lost Arrow** : tirs physiques à 50 m, rester écartés.
+## 3. Time-Lost Battalion — no data yet
+- A group of enemies. **Time-Lost Arrow**: physical shots at 50 yd, stay spread.
 
-## 4. Sylvestris Dusksong — pas encore de données
-- Partage sa vie avec « Stormwraith ». Elune's Grace, Stormcharged.
+## 4. Sylvestris Dusksong — no data yet
+- Shares her health with "Stormwraith". Elune's Grace, Stormcharged.
 
-## 5. Old Gloomlurker — tué le premier soir
-- Brume (**Unnerving Mist**) : on ne voit que de près. Le premier qui voit l'add le marque.
-- **Beseech the Mists** (~toutes les 44 s) : un **Mist-Forgotten Horror** (~75 000 PV) apparaît loin du boss
-  et blesse le raid tant qu'il vit. Le tuer avant le suivant.
-- Le boss se soigne de 10 % par seconde près de lui (Renewing Fog) : ne pas amener l'add au boss.
-- Tank : boss au milieu, immobile. 1-2 soigneurs restent avec lui, le reste suit le raid vers l'add.
+## 5. Old Gloomlurker — killed on opening night
+- Mist (**Unnerving Mist**): you only see up close. Whoever sees the add first marks it.
+- **Beseech the Mists** (~every 44 s): a **Mist-Forgotten Horror** (~75,000 HP) appears away from the boss
+  and hurts the raid while it lives. Kill it before the next one.
+- The boss heals 10 % a second near himself (Renewing Fog): never bring the add to the boss.
+- Tank: boss in the middle, not moving. 1-2 healers stay with him, the rest follow the raid to the add.
 
-## 6. Gharalis the Abyssal — tué le premier soir
-- **Rotting Spit** (~toutes les 17 s) : flaque violette, sortir.
-- **Boiling Scream** : dégâts sur tout le raid pendant 30 s ; soins de raid.
-- Quand Gharalis tombe à 0 %, **Kathris** apparaît ~30 s (tout sur elle), puis Gharalis se relève mort-vivant ;
-  le retuer. Deux tanks qui échangent. Attention à l'eau au bord de l'île.
+## 6. Gharalis the Abyssal — killed on opening night
+- **Rotting Spit** (~every 17 s): purple pool, step out.
+- **Boiling Scream**: damage on the whole raid for 30 s; raid healing.
+- When Gharalis hits 0 %, **Kathris** appears ~30 s (all on her), then Gharalis rises undead; kill him again.
+  Two tanks trade. Mind the water at the island's edge.
 
 ## 7. Kathris the Haunted
-- **Shriek** (~toutes les 10 s) : à interrompre, rotation de 3 à 5 interrupteurs.
-- **Shrouding Bolt** sur le tank, se cumule : échange de tanks.
-- **Haunt** : canalisé sur tout le raid, gardez les gros soins de raid.
-- **Tortured Mind** (magie) : dissiper tout de suite. **Soul Rip : NE JAMAIS dissiper** (fait mal et crée un
-  fantôme).
-- À 40, 30, 20 et 10 % : **Soul Tether**, des âmes marchent vers le boss ; chaque âme qui arrive blesse et
-  terrifie le raid. Les regrouper à un endroit, étourdir, tuer en zone.
+- **Shriek** (~every 10 s): interrupt it, rotate 3 to 5 interrupters.
+- **Shrouding Bolt** on the tank stacks: tank swap.
+- **Haunt**: channel on the whole raid, keep the big raid heals.
+- **Tortured Mind** (magic): dispel at once. **Soul Rip: NEVER dispel** (hurts and spawns a phantasm).
+- At 40, 30, 20 and 10 %: **Soul Tether**, souls walk to the boss; each soul that arrives hurts and fears the
+  raid. Gather them in one spot, stun, AoE.
 
-## 8. Anara Chillwind (prêtresse, Pics du Sud)
-- Alterne phase Lunaire et phase Ombreuse. 2 tanks, dissipations essentielles.
-- **Lunar Mark / Umbral Mark** : le marqué s'écarte, se fait dissiper, revient. Il laisse une étoile
-  (ralentit) ou un **trou noir** (mort au contact, reste tout le combat) : le poser loin du raid.
-- Sur le tank, un debuff de feu (~toutes les 31 s, 20 s) explose à la fin ou si on le dissipe : le tank
-  s'écarte d'abord, échange de tanks.
-- **Singularity** (fin de combat) : première cause de mort ; courir vers l'extérieur.
+## 8. Anara Chillwind (priestess, Southern Peaks)
+- Switches between a Lunar and an Umbral phase. 2 tanks, dispels are essential.
+- **Lunar Mark / Umbral Mark**: the marked player steps out, gets dispelled, comes back. A star (slows) or a
+  **black hole** (death on contact, stays all fight) is left there: drop it far from the raid.
+- On the tank, a fire debuff (~every 31 s, 20 s) explodes at the end or when dispelled: the tank steps out
+  first, tank swap.
+- **Singularity** (late in the fight): the top killer; run outward.
 
-## 9. Elder Minderel — pas encore de données
-- Peut être pris dans la glace, alors faible au feu (Crystallize).
+## 9. Elder Minderel — no data yet
+- Can be frozen in ice, then weak to fire (Crystallize).
 
-## 10. Tracker Stillwind — pas encore de données
-- Chasseur, alterne arc et lames. Soigner tout de suite **Serrated Barb**.
+## 10. Tracker Stillwind — no data yet
+- A hunter switching between bow and blades. Heal **Serrated Barb** at once.
 
-## 11. Council of Thorns — tué, pas de tactique publiée
-- Quatre druides en même temps.
+## 11. Council of Thorns — killed, no published tactic
+- Four druids at the same time.
 
-## 12. Nythus the Dreambound — pas encore de données
-- Le Rêve d'émeraude le draine ; quand il se réveille, il prend le double de dégâts.
+## 12. Nythus the Dreambound — no data yet
+- The Emerald Dream drains him; when he wakes he takes double damage.
 
-## 13. The Wild King (Valdrus Blackthorne) — pas encore de données, probablement le dernier
-- Formes de dieu sauvage, esprits sauvages dès 60 %, forme sauvage dès 45 %.
+## 13. The Wild King (Valdrus Blackthorne) — no data yet, probably the last
+- Wild god forms, wild spirits from 60 %, wild form from 45 %.

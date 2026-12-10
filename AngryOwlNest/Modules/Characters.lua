@@ -45,7 +45,7 @@ Characters.SCHEMA = S.Obj({
     ct = S.Opt(S.Map(KEY, S.List(S.Tag(), 16), 25)),
 })
 
--- Tags a player can put on themselves (Perso > Profile). The list may grow:
+-- Tags a player can put on themselves (User > Profile). The list may grow:
 -- older versions accept any well-formed tag and show only the ones they know.
 Characters.TAGS = { "raider", "pvp", "pve", "rp", "crafter", "farmer", "leveling", "casual" }
 Characters.MAX_TAGS = 8
@@ -219,7 +219,7 @@ function Characters.TagText(tags)
     return table.concat(out, ", ")
 end
 
--- Tags are per character (Perso > Profile): my PvP character, my crafter...
+-- Tags are per character (User > Profile): my PvP character, my crafter...
 -- Stored in Store.Account().charTags[key]. Before 0.9 they were account-wide
 -- (Store.Account().tags): the first read copies them onto every character.
 local function tagStore()

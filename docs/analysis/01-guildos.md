@@ -1,183 +1,179 @@
-# Analyse de GuildOS — ce qu'on garde, ce qu'on corrige
+# GuildOS analysis — what we keep, what we fix
 
-Étude du dépôt `danielcosta42/guildos`, commit `6f17065` (8 décembre 2026), licence MIT.
-Taille : ~200 000 lignes de Lua hors bibliothèques (Core 13 k, Modules 75 k, UI 54 k, Locales 53 k),
-106 modules, 68 fichiers d'interface, 298 scripts de test sous `tools/`.
+Study of the repository `danielcosta42/guildos`, commit `6f17065` (8 December 2026), MIT license.
+Size: ~200,000 lines of Lua without libraries (Core 13 k, Modules 75 k, UI 54 k, Locales 53 k), 106 modules,
+68 interface files, 298 test scripts under `tools/`.
 
-Ce document sert de mémoire au projet Angry Owl Nest. On n'y recopie pas le code : on note les
-mécanismes, les pièges qu'ils ont découverts en jeu, et ce qu'on fait mieux.
+This document is the project's memory of Angry Owl Nest's study. We do not copy the code: we note the
+mechanisms, the traps they found in game, and what we do better.
 
 ---
 
-## 1. Faits sur WoW: Forever appris par GuildOS (les plus précieux)
+## 1. Facts about WoW: Forever learnt by GuildOS (the most valuable)
 
-Source : `docs/forever/README.md`, ADR dans `.memory/decisions.md`, et le code.
+Source: `docs/forever/README.md`, ADRs in `.memory/decisions.md`, and the code.
 
-| Fait | Conséquence pour nous |
+| Fact | Consequence for us |
 |---|---|
-| Le client est le client retail (moteur Midnight) avec le type de jeu `camelot`. Ni `classic` ni `mainline`. | On code contre l'API retail. Aucun shim Classic ne charge (`UnitBuff`, `GetTalentInfo` absents). |
-| `## Interface: 16001` (règle `GetBuildInfo` pour 1.60.1). | TOC : `## Interface: 16001`. |
-| Pas de royaumes. Un nom est « Prénom Nom ». L'expéditeur d'un message d'add-on s'écrit « Prénom-Nom » (trait d'union). | Notre clé de personnage n'est jamais « Nom-Royaume ». On normalise : espace ↔ trait d'union, une seule fonction. |
-| `GetRealmName()` peut renvoyer nil ou "". | Ne jamais concaténer un royaume. |
-| ~4 000 entrées d'API ont des valeurs « secrètes » (Secret Values). Comparer, concaténer, indexer ou calculer sur un secret lève une erreur. `UnitName`, `UnitClass`, `UnitGUID`, `UnitStat`… peuvent être secrets. | Toute lecture d'unité ou de chat passe par une garde `IsSecret` (via `issecretvalue`/`canaccessvalue` s'ils existent). |
-| `CHAT_MSG_GUILD`, `WHISPER`, `SYSTEM`… arrivent secrets pendant un « chat lockdown » (rencontre de boss, M+, match PvP). `CHAT_MSG_ADDON` n'est pas marqué secret. | On ne lit jamais le chat pour de la logique. Les messages d'add-on restent fiables. |
-| `SendAddonMessage` refuse un argument secret et renvoie `Enum.SendAddonMessageResult` (11 = `AddOnMessageLockdown`). | Notre transport lit le code retour et remet en file d'attente. |
-| `SendChatMessage` (canal guilde), invitations et `/who` exigent un clic du joueur ; depuis un timer : « Interface action failed because of an AddOn ». | Aucune action qui écrit dans le chat ou invite n'est lancée par un timer. Toujours un bouton. |
-| API métiers Classic disparue (`GetNumTradeSkills`, `GetTradeSkillInfo`, `GetCraftInfo`…). Forever a `C_TradeSkillUI`. | Voir §4. |
-| Infobulles : `OnTooltipSetItem` n'existe plus. On utilise `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn)`. | Idem pour nous. |
-| `InviteUnit`, `GetItemQualityColor`, `GetItemCount` globaux supprimés → `C_PartyInfo.InviteUnit`, `C_Item.*`. | Couche Compat minimale dès le départ. |
-| Talents : un seul arbre de traits par classe (`C_ClassTalents`, `C_Traits`), les trois arbres classiques côte à côte (colonnes séparées de >2200 en `PosX`). | Pour la « spé » affichée, on compte les points par bande de position. Plus tard. |
-| La guilde est un « club » : `C_Club.GetGuildClubId()`, historique du chat guilde lisible via `C_Club` hors lockdown. | Option future (fil d'actualité). |
-| Banque de guilde : présente si `C_GuildBank.IsGuildBankEnabled()` répond vrai. Journal limité à 25 lignes par onglet. | Notre module banque teste cette fonction et dort sinon. |
-| Les SavedVariables ne se rechargeaient pas sur une ancienne bêta (corrigé). `ReloadUI()` est protégé. | Un bouton « Sauvegarder » fait le `/reload` sur clic du joueur. |
-| Le joueur peut choisir une interface « classique » ou « moderne » (`C_GameRules`). | Notre fenêtre ne dépend pas des atlas de Blizzard. |
-| Niveau maximum : 60. | Constante lue d'un seul endroit. |
-| Comptes d'essai et vétérans : ne peuvent pas envoyer de messages d'add-on (patch 12.1.7, 1er déc. 2026). | Mode « lecture seule » affiché, sans erreur. |
+| The client is the retail client (Midnight engine) with the game type `camelot`. Neither `classic` nor `mainline`. | We code against the retail API. No Classic shim loads (`UnitBuff`, `GetTalentInfo` missing). |
+| `## Interface: 16001` (`GetBuildInfo` rule for 1.60.1). | TOC: `## Interface: 16001`. |
+| No realms. A name is "First Surname". The sender of an add-on message is written "First-Surname" (hyphen). | Our character key is never "Name-Realm". We normalize space ↔ hyphen in one function. |
+| `GetRealmName()` can return nil or "". | Never concatenate a realm. |
+| ~4,000 API entries have "secret" values (Secret Values). Comparing, concatenating, indexing or computing on a secret raises an error. `UnitName`, `UnitClass`, `UnitGUID`, `UnitStat`… can be secret. | Every unit or chat read goes through an `IsSecret` guard (via `issecretvalue`/`canaccessvalue` when they exist). |
+| `CHAT_MSG_GUILD`, `WHISPER`, `SYSTEM`… arrive secret during a "chat lockdown" (boss encounter, M+, PvP match). `CHAT_MSG_ADDON` is not marked secret. | We never read chat for logic. Add-on messages stay reliable. |
+| `SendAddonMessage` refuses a secret argument and returns `Enum.SendAddonMessageResult` (11 = `AddOnMessageLockdown`). | Our transport reads the return code and queues again. |
+| `SendChatMessage` (guild channel), invitations and `/who` need a player click; from a timer: "Interface action failed because of an AddOn". | No action that writes to chat or invites is started by a timer. Always a button. |
+| Classic profession API gone (`GetNumTradeSkills`, `GetTradeSkillInfo`, `GetCraftInfo`…). Forever has `C_TradeSkillUI`. | See §4. |
+| Tooltips: `OnTooltipSetItem` no longer exists. Use `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn)`. | Same for us. |
+| Global `InviteUnit`, `GetItemQualityColor`, `GetItemCount` removed → `C_PartyInfo.InviteUnit`, `C_Item.*`. | Minimal compatibility layer from the start. |
+| Talents: one trait tree per class (`C_ClassTalents`, `C_Traits`), the three classic trees side by side (columns more than 2200 apart in `PosX`). | For the shown "spec", count points per position band. Later. |
+| The guild is a "club": `C_Club.GetGuildClubId()`, guild chat history readable through `C_Club` outside lockdown. | Future option (news feed). |
+| Guild bank: present if `C_GuildBank.IsGuildBankEnabled()` answers true. Log limited to 25 lines per tab. | Our bank module tests this function and sleeps otherwise. |
+| SavedVariables did not reload on an old beta (fixed). `ReloadUI()` is protected. | A "Save" button does the `/reload` on the player's click. |
+| The player can choose a "classic" or "modern" interface (`C_GameRules`). | Our window does not depend on Blizzard's atlases. |
+| Maximum level: 60. | Constant read from one place. |
+| Trial and veteran accounts: cannot send add-on messages (patch 12.1.7, 1 Dec 2026). | "Read only" mode shown, without error. |
 
-## 2. Architecture de GuildOS
+## 2. GuildOS architecture
 
-- **Un global unique** `GuildOS`, sous-tables par module (`GuildOS.CommSystem`, `GuildOS.GuildBank`…).
-  Chargement dans l'ordre du `.toc`. Chaque module a `Initialize()`, appelé par `Core:_InitModules()` sous
-  `pcall` (un module qui plante n'empêche pas les autres de démarrer — ADR-0012). Bonne idée, gardée.
-- **Base par guilde** : `GuildOSDB["NomGuilde-Royaume"]`, plus une base `_noguild` quand le perso est sans
-  guilde. Défauts copiés à la résolution. Migrations au cas par cas, dispersées dans les modules.
-- **État de session** dans `GuildOS.State` (non sauvegardé).
-- **Localisation** : `GuildOS.L["English key"]` avec repli par métatable. 10 langues.
-- **Compat** : 4 200 lignes qui enveloppent chaque appel sensible à la version (Anniversary, Forever, Retail).
-- **UI** : une seule fenêtre, onglets (« salles »), thème par jetons de couleur + textures générées en Python
-  (`tools/salao_art.py`) pour coins arrondis et dégradés. Deux skins.
-- **Tests** : `luajit` avec un client simulé (stubs de `CreateFrame`, `C_Timer`…), un script par sujet
-  (`tools/*.lua`), y compris des tests de « mutation » pour vérifier que les gardes servent à quelque chose.
+- **One global** `GuildOS`, sub-tables per module (`GuildOS.CommSystem`, `GuildOS.GuildBank`…). Loaded in
+  `.toc` order. Each module has `Initialize()`, called by `Core:_InitModules()` under `pcall` (a failing
+  module does not stop the others from starting — ADR-0012). Good idea, kept.
+- **Database per guild**: `GuildOSDB["GuildName-Realm"]`, plus a `_noguild` database when the character has
+  no guild. Defaults copied on resolve. Migrations case by case, scattered across modules.
+- **Session state** in `GuildOS.State` (not saved).
+- **Localization**: `GuildOS.L["English key"]` with a metatable fallback. 10 languages.
+- **Compat**: 4,200 lines wrapping every version-sensitive call (Anniversary, Forever, Retail).
+- **UI**: one window, tabs ("rooms"), theme by colour tokens + textures generated in Python
+  (`tools/salao_art.py`) for rounded corners and gradients. Two skins.
+- **Tests**: `luajit` with a simulated client (stubs of `CreateFrame`, `C_Timer`…), one script per topic
+  (`tools/*.lua`), including "mutation" tests to check the guards matter.
 
-Leurs propres notes (`.local-memory/current-architecture.md`) listent les défauts qu'ils n'ont pas pu
-corriger à cause de la taille : accès direct à la base partout, chaînes « magiques » de types de message,
-Core aux 6 responsabilités, pas de bus d'événements, pas de limite de croissance des SavedVariables.
+Their own notes (`.local-memory/current-architecture.md`) list the flaws they could not fix because of the
+size: direct database access everywhere, "magic" message-type strings, a Core with 6 responsibilities, no
+event bus, no cap on SavedVariables growth.
 
-**Leçon :** un projet qui grossit sans frontières devient impossible à refactorer. On pose les frontières
-au jour 1 : bus d'événements, dépôt de données par module, protocole versionné, schémas de validation.
+**Lesson:** a project that grows without boundaries becomes impossible to refactor. We set the boundaries
+on day 1: event bus, data store per module, versioned protocol, validation schemas.
 
-## 3. Synchronisation (CommSystem + SyncService)
+## 3. Synchronization (CommSystem + SyncService)
 
 ### Transport
-- Préfixe d'add-on unique. Bibliothèques : `LibSerialize` (sérialisation binaire), `LibDeflate`
-  (compression + `EncodeForWoWAddonChannel`), `ChatThrottleLib` (débit), `AceComm-3.0`.
-- Message court : `"S:" .. encodé`. Long : `"M:<id>:<i>:<n>:<morceau>"`, réassemblé côté réception,
-  expiration après N secondes sans morceau.
+- One add-on prefix. Libraries: `LibSerialize` (binary serialization), `LibDeflate` (compression +
+  `EncodeForWoWAddonChannel`), `ChatThrottleLib` (rate), `AceComm-3.0`.
+- Short message: `"S:" .. encoded`. Long: `"M:<id>:<i>:<n>:<part>"`, reassembled on receipt, expired after
+  N seconds without a part.
 
-### Enveloppe v2 (`SyncService`)
-`{ v, id, av, dom, act, ts, rev, pv, src, data }` — version de protocole, identifiant de message,
-version d'add-on, domaine, action, horodatage, révision, version de charge utile, origine.
+### Envelope v2 (`SyncService`)
+`{ v, id, av, dom, act, ts, rev, pv, src, data }` — protocol version, message id, add-on version, domain,
+action, timestamp, revision, payload version, origin.
 
-- Déduplication par `id` (ensemble des 500 derniers).
-- Révision par entité : « la plus haute gagne ». Pour les écritures concurrentes d'officiers, révision =
-  `max(heure serveur, dernière + 1)`, égalité tranchée de façon déterministe (`Wins`).
-- **Domaines officiers** : n'acceptés que d'un officier ET sur le canal GUILD (un homonyme d'un autre
-  royaume pouvait chuchoter en se faisant passer pour l'officier — bug #78, #81).
-- **Actions membres autorisées par domaine** (liste blanche) : un mot d'action global avait permis à un
-  membre de se promouvoir officier partout (bug #108).
-- **Domaines du canal OFFICER** : notes privées envoyées uniquement sur le canal officier, jamais à un membre.
-- **Domaines « GUILD seulement »** : jamais par chuchotement.
-- ACK optionnel + une relance pour les messages critiques.
-- File d'envoi cadencée (0,15 s) pour éviter les saccades au login ; file de traitement différée pour les
-  domaines lourds (métiers), hors combat.
+- De-duplication by `id` (set of the last 500).
+- Revision per entity: "the highest wins". For concurrent officer writes, revision =
+  `max(server time, last + 1)`, ties broken deterministically (`Wins`).
+- **Officer domains**: accepted only from an officer AND on the GUILD channel (a same-name player from
+  another realm could whisper pretending to be the officer — bugs #78, #81).
+- **Member actions allowed per domain** (allow-list): a global action word had let a member promote
+  themselves to officer everywhere (bug #108).
+- **OFFICER channel domains**: private notes sent only on the officer channel, never to a member.
+- **"GUILD only" domains**: never by whisper.
+- Optional ACK + one retry for critical messages.
+- Paced send queue (0.15 s) to avoid stutter at login; deferred processing queue for heavy domains
+  (professions), out of combat.
 
-### Ce qui est faible (on corrige)
-1. **Morceaux non bornés.** `total` et `idx` ne sont pas plafonnés ni vérifiés (`idx` peut dépasser
-   `total`). Un pair malveillant peut faire grossir la mémoire. → Plafond de morceaux, `1 ≤ idx ≤ total`,
-   plafond de messages en attente par expéditeur.
-2. **Décompression non bornée.** `DecompressDeflate` sans taille max : une petite charge peut se
-   décompresser en très gros (bombe de décompression). → Taille compressée et décompressée plafonnées.
-3. **Désérialisation sans schéma.** `StoreReceivedData` fusionne n'importe quelle clé reçue dans la fiche
-   du membre (`existing[k] = v`). → Chaque domaine valide sa charge par un schéma (types, longueurs,
-   bornes) et ne copie que les champs connus.
-4. **Fiche membre acceptée par chuchotement.** Le « broadcast » de données perso est accepté sur n'importe
-   quel canal (lié au nom de l'expéditeur, mais un non-membre peut chuchoter). → Données de membre :
-   GUILD seulement, et l'expéditeur doit figurer dans le roster.
-5. **Points de dons calculés sur un journal alimenté par des membres.** Les lectures du journal de banque
-   partagées par n'importe quel membre entrent dans le grand livre ; un officier attribue ensuite des points
-   à partir de ce grand livre. Un membre peut donc fabriquer une ligne « dépôt » et se faire créditer.
-   → Chaque ligne garde sa provenance ; seules les lignes **lues par un officier lui-même** (ou relayées
-   par un officier) donnent des points.
-6. **Révision « la plus haute gagne » sans plafond.** Une révision énorme envoyée par un officier
-   compromis bloque l'entité pour toujours. → Révision bornée à `heure serveur + marge`.
+### What is weak (we fix)
+1. **Unbounded parts.** `total` and `idx` are neither capped nor checked (`idx` can exceed `total`). A
+   malicious peer can grow memory. → Cap on parts, `1 ≤ idx ≤ total`, cap on pending messages per sender.
+2. **Unbounded decompression.** `DecompressDeflate` without a max size: a small payload can decompress into
+   something huge (decompression bomb). → Compressed and decompressed sizes capped.
+3. **Deserialization without schema.** `StoreReceivedData` merges any received key into the member's record
+   (`existing[k] = v`). → Each domain validates its payload with a schema (types, lengths, bounds) and copies
+   only known fields.
+4. **Member record accepted by whisper.** The "broadcast" of character data is accepted on any channel
+   (tied to the sender's name, but a non-member can whisper). → Member data: GUILD only, and the sender must
+   be in the roster.
+5. **Donation points computed from a ledger fed by members.** Bank log reads shared by any member enter the
+   ledger; an officer then awards points from it. So a member can forge a "deposit" line and get credited.
+   → Each line keeps its source; only lines **read by an officer themselves** (or relayed by an officer)
+   give points.
+6. **"Highest revision wins" without a cap.** A huge revision sent by a compromised officer blocks the
+   entity forever. → Revision capped at `server time + margin`.
 
-## 4. Métiers (le meilleur morceau de GuildOS)
+## 4. Professions (the best part of GuildOS)
 
-ADR-0022, `Modules/Professions.lua`, `Data/ProfCatalogForever.lua` (généré par `tools/prof_catalog.py`
-depuis les tables DB2 du client via wago.tools).
+ADR-0022, `Modules/Professions.lua`, `Data/ProfCatalogForever.lua` (generated by `tools/prof_catalog.py`
+from the client's DB2 tables through wago.tools).
 
-- `GetProfessions()` + `GetProfessionInfo(i)` donnent métiers et rangs **sans ouvrir de fenêtre**.
-- `IsPlayerSpell(recipeID)` dit si une recette est connue, et correspond exactement à la liste de la
-  fenêtre de métier (alors que `C_SpellBook.IsSpellInSpellBook` ne correspond pas).
-- Donc : un **catalogue statique** de toutes les recettes de Forever (par ligne de compétence) + une boucle
-  `IsPlayerSpell` = toutes les recettes connues, sans clic du joueur.
-- Clés : métier par **identifiant de ligne de compétence** (171 = Alchimie, 197 = Couture…), recette par
-  **identifiant de sort**. Jamais par nom (les noms dépendent de la langue).
-- Synchro : un résumé par métier avec un **hash Adler-32** de la liste triée des recettes ; la liste complète
-  n'est envoyée que si le hash change. Très économe.
-- Le catalogue doit être régénéré à chaque build ; les recettes apprises absentes du catalogue sont ajoutées
-  en « extra » quand la fenêtre est ouverte.
-- Les membres sans l'add-on : métiers principaux visibles via le roster des Communautés (sans rang).
+- `GetProfessions()` + `GetProfessionInfo(i)` give professions and ranks **without opening a window**.
+- `IsPlayerSpell(recipeID)` says whether a recipe is known, and matches the profession window's list exactly
+  (while `C_SpellBook.IsSpellInSpellBook` does not).
+- So: a **static catalogue** of every Forever recipe (per skill line) + an `IsPlayerSpell` loop = all known
+  recipes, without a player click.
+- Keys: profession by **skill line id** (171 = Alchemy, 197 = Tailoring…), recipe by **spell id**. Never by
+  name (names depend on the language).
+- Sync: one summary per profession with an **Adler-32 hash** of the sorted recipe list; the full list is
+  only sent when the hash changes. Very thrifty.
+- The catalogue must be regenerated at every build; learnt recipes missing from the catalogue are added as
+  "extra" when the window is opened.
+- Members without the add-on: main professions visible through the Communities roster (without rank).
 
-**On reprend cette approche telle quelle** (et le catalogue sous licence MIT, en le citant), ou on régénère
-le nôtre avec le même principe.
+**We take this approach as is** (and the MIT catalogue, credited), or regenerate ours on the same principle.
 
-**Ce que GuildOS ne fait pas** et que Horadrim Codex fait : les **recharges** (Étoffe lunaire, Transmutation
-d'arcanite, Tamis à sel). On l'ajoute : `C_Spell.GetSpellCooldown(spellID)` lu hors combat, à la connexion
-et après chaque craft, stocké en heure serveur de fin.
+**What GuildOS does not do** and Horadrim Codex does: **cooldowns** (Mooncloth, Arcanite transmute, Salt
+Shaker). We add it: `C_Spell.GetSpellCooldown(spellID)` read out of combat, at login and after each craft,
+stored as the server end time.
 
-## 5. Banque de guilde
+## 5. Guild bank
 
-- Lecture des onglets (`QueryGuildBankTab`, `GetGuildBankItemInfo`), de l'or et des journaux
-  (`QueryGuildBankLog`, `GetGuildBankTransaction`, `GetGuildBankMoneyTransaction`).
-- Le journal du jeu n'a ni identifiant ni heure absolue (« il y a N heures »), et ne garde que 25 lignes par
-  onglet. GuildOS reconstruit un **grand livre** sans doublons : alignement de la nouvelle lecture sur la fin
-  de ce qui est connu, puis appariement des lignes égales à moins de N heures, et un identifiant de ligne
-  (`lid`) déterministe (« onglet:type:objet:quantité:or:heure#n »). Deux dépôts identiques dans la même heure
-  restent deux lignes. Une ligne sans nom (le jeu ne l'a pas encore résolu) fusionne avec sa jumelle nommée.
-- Fonctions : inventaire consultable de partout, besoins fixés par les officiers, demandes d'objets,
-  tri d'onglet (un déplacement = un retrait pour le jeu), taxe de banque, points pour les dons.
+- Reading tabs (`QueryGuildBankTab`, `GetGuildBankItemInfo`), gold and logs (`QueryGuildBankLog`,
+  `GetGuildBankTransaction`, `GetGuildBankMoneyTransaction`).
+- The game's log has no id and no absolute time ("N hours ago"), and keeps only 25 lines per tab. GuildOS
+  rebuilds a **ledger** without duplicates: aligning the new read with the end of what is known, then
+  matching equal lines less than N hours apart, and a deterministic line id (`lid`)
+  ("tab:type:item:count:gold:hour#n"). Two identical deposits in the same hour stay two lines. A line without
+  a name (not yet resolved by the game) merges with its named twin.
+- Features: inventory viewable from anywhere, needs set by officers, item requests, tab sorting (a move =
+  a withdrawal for the game), bank tax, points for donations.
 
-**On reprend l'algorithme du grand livre** (c'est le plus difficile à bien faire), avec la provenance des
-lignes en plus (voir §3, point 5).
+**We take the ledger algorithm** (the hardest part to get right), with the source of lines added (see §3,
+point 5).
 
 ## 6. Points (DKP/EPGP)
 
-`Modules/Points.lua` (3 000 lignes). **Journal d'événements** : chaque gain/dépense est une entrée avec un
-`opId` unique, appliquée une seule fois partout (idempotent), publiée en « delta » ; snapshot d'officier
-pour les retardataires. Plafonds hebdomadaires par motif, décroissance, etc.
+`Modules/Points.lua` (3,000 lines). **Event journal**: each gain/spend is an entry with a unique `opId`,
+applied once everywhere (idempotent), published as a "delta"; officer snapshot for late members. Weekly
+caps per reason, decay, etc.
 
-**On garde le modèle « journal d'opérations idempotent »** pour nos points de contribution. Pas l'EPGP
-(le loot reste à Raid Night Forever + Gargul).
+**We keep the "idempotent operation journal" model** for our contribution points. Not EPGP (loot stays with
+Raid Night Forever + Gargul).
 
-## 7. Compagnon et site
+## 7. Companion and website
 
-- **Export** : une chaîne `"GOSCOMP1:" .. EncodeForPrint(CompressDeflate(json))` à copier-coller (versionnée,
-  17 versions documentées).
-- **Import** : `"GOSROST1:"` dans l'autre sens.
-- **Inbox.lua** : un fichier Lua **dans le dossier de l'add-on** que le compagnon réécrit
-  (`GuildOSInbox = {...}`) et que le jeu charge au `/reload`. C'est le même principe que l'AppHelper de TSM.
-  Risque : c'est du code exécuté par le jeu ; le compagnon doit écrire uniquement des données, avec un
-  échappement strict.
+- **Export**: a string `"GOSCOMP1:" .. EncodeForPrint(CompressDeflate(json))` to copy-paste (versioned,
+  17 documented versions).
+- **Import**: `"GOSROST1:"` the other way.
+- **Inbox.lua**: a Lua file **in the add-on folder** that the companion rewrites (`GuildOSInbox = {...}`)
+  and the game loads on `/reload`. Same principle as TSM's AppHelper. Risk: it is code run by the game; the
+  companion must write data only, with strict escaping.
 
-**On prévoit dès maintenant** : un module `Bridge` qui lit `AngryOwlNestInbox` (données externes,
-validées par schéma comme tout ce qui vient du réseau) et un export versionné. Le compagnon viendra plus tard.
+**We plan now**: a `Bridge` module that reads `AngryOwlNestInbox` (external data, schema-validated like
+everything from the network) and a versioned export. The companion comes later.
 
 ## 8. Interface
 
-Thème par jetons de couleur, skins, textures générées. Une fenêtre unique, des onglets. Trop de choses :
-c'est précisément le reproche de l'utilisateur (« trop de trucs, moche »).
+Theme by colour tokens, skins, generated textures. One window, tabs. Too much: exactly the user's complaint
+("too much stuff, ugly").
 
-**Pour Nest :** peu de sections, design plat moderne noir et or, typographie lisible, une section
-« Joueurs » centrée sur la personne et ses persos.
+**For Nest:** few sections, flat modern black and gold design, readable type, a "Players" section centred on
+the person and their characters.
 
-## 9. Bonnes pratiques à copier
+## 9. Good practices to copy
 
-- Chaque module démarre sous `pcall` ; un échec est listé (`/nest status`) sans bloquer le reste.
-- Coalescence des rafraîchissements d'UI (au plus une fois par N secondes) — évite les saccades.
-- Files de travail différées hors combat pour les traitements lourds.
-- Tests hors jeu avec `luajit` et un client simulé, y compris « secret values » qui lèvent à chaque usage.
-- Tests de « confiance » (`tools/comm-trust.lua`) : vérifier qu'un membre ne peut pas envoyer un message
-  d'officier.
-- `.luacheckrc` strict.
-- Publication CurseForge avec `BigWigsMods/packager` (saveur `forever`, alias `camelot`).
+- Each module starts under `pcall`; a failure is listed (`/nest status`) without blocking the rest.
+- Coalesced UI refreshes (at most once every N seconds) — avoids stutter.
+- Deferred work queues out of combat for heavy processing.
+- Tests outside the game with `luajit` and a simulated client, including "secret values" that raise on
+  every use.
+- "Trust" tests (`tools/comm-trust.lua`): check a member cannot send an officer message.
+- Strict `.luacheckrc`.
+- CurseForge publishing with `BigWigsMods/packager` (flavour `forever`, alias `camelot`).

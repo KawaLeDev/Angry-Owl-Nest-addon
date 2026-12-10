@@ -1,38 +1,35 @@
-# Repaire d'Onyxia (40 joueurs) — notes NON VÉRIFIÉES (10/12/2026)
+# Onyxia's Lair (40 players) — UNVERIFIED notes (2026-12-10)
 
-Marécage d'Âprefange (entrée vers 52, 77). 40 joueurs, un boss, trois phases. Il faut l'**Amulette de
-Drakefeu** dans les sacs (quête d'accréditation de sa faction ; pas partagée entre persos).
-Forever garde le combat de Classic avec quelques changements ; les seuils 65 % / 40 % viennent de Classic.
+Dustwallow Marsh (entrance around 52, 77). 40 players, one boss, three phases. You need the **Drakefire
+Amulet** in your bags (your faction's attunement quest; not shared between characters).
+Forever keeps the Classic fight with a few changes; the 65 % / 40 % thresholds come from Classic.
 
-**Composition** : 2-3 tanks (un principal, un ou deux pour les dragonnets), 8-12 soigneurs, plus de
-distants que de mêlée.
+**Group**: 2-3 tanks (one main, one or two for the whelps), 8-12 healers, more ranged than melee.
 
-**Avant le boss** : quatre Gardiens onyxiens, un par un, à distance (Fire Nova frappe fort dans Forever).
+**Before the boss**: four Onyxian Warders, one at a time, at range (Fire Nova hits hard in Forever).
 
 ## Phase 1 (100 → 65 %)
-- Le tank principal entre seul, la tourne face au mur du fond. Les autres attendent puis vont sur ses flancs.
-- Devant : Flame Breath et Cleave. Derrière : Tail Sweep. Personne devant ni derrière.
-- Wing Buffet / Knock Away : le tank dos au mur ; Knock Away baisse sa menace, les DPS ne doivent pas le
-  dépasser (sinon elle se retourne et souffle sur le raid).
+- The main tank goes in alone and turns her to face the back wall. The others wait, then go to her flanks.
+- Front: Flame Breath and Cleave. Behind: Tail Sweep. Nobody in front or behind.
+- Wing Buffet / Knock Away: tank back to the wall; Knock Away lowers his threat, DPS must stay below him (or
+  she turns and breathes on the raid).
 
-## Phase 2 (65 → 40 %, en vol)
-- Les dragonnets sortent des grottes sur les côtés : les off-tanks les tiennent à l'entrée des grottes, le
-  raid les tue en zone.
-- **Fireball** sur des joueurs au hasard, éclabousse : rester écartés.
-- **Deep Breath** : elle traverse la salle en crachant du feu ; sortir de sa ligne quand elle se tourne.
-- Boire la **Potion de protection contre le Feu supérieure** au début de la phase : dans Forever elle ne
-  dure que **2 minutes** (une en phase 2, une en phase 3).
+## Phase 2 (65 → 40 %, flying)
+- Whelps come out of the side caves: off-tanks hold them at the cave mouths, the raid AoEs them.
+- **Fireball** on random players splashes: stay spread.
+- **Deep Breath**: she crosses the room breathing fire; get out of her line when she turns.
+- Drink a **Greater Fire Protection Potion** as the phase starts: in Forever it only lasts **2 minutes**
+  (one in phase 2, one in phase 3).
 
-## Phase 3 (40 % → mort)
-- Elle se pose, le tank la reprend vite au même endroit (la menace est souvent perdue ici).
-- **Bellowing Roar** fait fuir tout le raid : **Gardien de peur** sur le tank avant chaque rugissement
-  (3 min de recharge dans Forever : plusieurs prêtres en rotation), **Totem de séisme** (n'agit que sur son
-  groupe : un chaman dans le groupe du tank), Rage berserker.
-- Courir sur les fissures fait jaillir la lave : rester entre les fissures, remonter la vie de tout le monde
-  entre deux rugissements.
+## Phase 3 (40 % → death)
+- She lands; the tank picks her up fast at the same spot (threat is often lost here).
+- **Bellowing Roar** fears the whole raid: **Fear Ward** on the tank before each roar (3 min cooldown in
+  Forever: rotate several priests), **Tremor Totem** (only works on its own group: a shaman in the tank's
+  group), Berserker Rage.
+- Running over the cracks makes lava erupt: stand between the cracks, top everyone up between roars.
 
-## Équipement et consommables
-- Tanks : résistance au feu. L'Amulette de Drakefeu portée donne +15 résistance au feu.
-- Pour les autres, ne pas sacrifier trop de dégâts ou de soins pour la résistance.
-- Potions de protection contre le Feu supérieure (2 min dans Forever).
-- La Cape en écailles d'Onyxia ne sert pas ici (c'est pour Nefarian).
+## Gear and consumables
+- Tanks: fire resistance. The Drakefire Amulet, worn, gives +15 fire resistance.
+- Others: do not give up much damage or healing for resistance.
+- Greater Fire Protection Potions (2 min in Forever).
+- The Onyxia Scale Cloak is not needed here (it is for Nefarian).

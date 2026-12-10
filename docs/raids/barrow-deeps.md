@@ -1,74 +1,73 @@
-# Barrow Deeps (10 joueurs) — notes NON VÉRIFIÉES (10/12/2026)
+# Barrow Deeps (10 players) — UNVERIFIED notes (2026-12-10)
 
-L'ancienne prison d'Illidan sous le mont Hyjal. 10 joueurs, niveau 60, 8 boss, pas d'accréditation.
-Trois entrées : mont Hyjal, Berceau-de-l'Hiver, et le fond de Blackmaw Hold (Azshara).
+Illidan's old prison under Mount Hyjal. 10 players, level 60, 8 bosses, no attunement.
+Three entrances: Mount Hyjal, Winterspring, and the bottom of Blackmaw Hold (Azshara).
 
-**La porte verrouillée.** Les 5 premiers boss (Chillhowl, Elder Tangleclaw, Khalith, Well of Sorrow,
-Amethrax) donnent chacun un éclat. Avec assez de réputation **The Watchers**, les 5 éclats forment la
-**Broche des Gardiens**, qui ouvre la prison de Vord'anaar : Del'lynar Songwood, Ravus et Darlissa, Sonya
-Darkhallow. Compter plus d'une semaine.
+**The locked door.** The first 5 bosses (Chillhowl, Elder Tangleclaw, Khalith, Well of Sorrow, Amethrax)
+each drop a shard. With enough reputation with **The Watchers**, the 5 shards make the **Brooch of the
+Wardens**, which opens Vord'anaar Prison: Del'lynar Songwood, Ravus and Darlissa, Sonya Darkhallow. Expect
+more than a week.
 
-Composition conseillée pour débuter : 2 tanks, 3 soigneurs, 5 DPS. Utile : retrait de poison et de
-malédiction, des DPS qui changent vite de cible.
+Suggested starter group: 2 tanks, 3 healers, 5 DPS. Useful: poison and curse removal, DPS who switch targets
+fast.
 
-Ancien nom : avant la sortie, le premier boss s'appelait « Deepscar Matriarch » ; le jeu dit Chillhowl.
+Old name: before release the first boss was called "Deepscar Matriarch"; the game says Chillhowl.
 
-## 1. Chillhowl (yéti) — tué dès le premier soir
-- Combat à une phase, une course contre la montre (3 à 5 min).
-- **Rime Slam** sur le tank : chaque coup ajoute une pile de Bitter Cold (+2 % de dégâts, ne s'enlève pas).
-  2 tanks, échange vers 10 piles.
-- **Snowlder Toss** : boule de neige sur un joueur (annoncée), assomme et repousse à 5 m. Le visé se décale
-  quand l'incantation finit ; tout le monde écarté de 5 m.
-- **Stalagmite Upheaval** : deux stalagmites filent sous terre vers des joueurs et explosent (5 m). Rester
-  écartés et pleins de vie. Première cause de mort.
-- Environ toutes les 50 s : **Blizzard + Frigid Squall** attire le raid ; être à 20 m ou plus du boss à la
-  fin, car **Furious Smash** frappe très fort à 20 m et laisse une flaque. Tanker contre un mur et décaler le
-  boss le long du mur pour garder le centre propre.
-- Trash : les yétis Deepscar tournoient à 360° ; deux tanks les séparent.
+## 1. Chillhowl (yeti) — killed on opening night
+- One-phase fight, a race against the clock (3 to 5 min).
+- **Rime Slam** on the tank: each hit adds a Bitter Cold stack (+2 % damage, never removed). 2 tanks, swap
+  around 10 stacks.
+- **Snowlder Toss**: a snowball on one player (shown in advance), stuns and knocks back 5 yd. The target moves
+  when the cast ends; everyone 5 yd apart.
+- **Stalagmite Upheaval**: two stalagmites run underground to players and burst (5 yd). Stay spread and
+  topped up. Top killer.
+- About every 50 s: **Blizzard + Frigid Squall** pulls the raid in; be 20 yd or more from the boss when it
+  ends, because **Furious Smash** hits very hard within 20 yd and leaves a puddle. Tank against a wall and
+  slide the boss along it to keep the middle clear.
+- Trash: the Deepscar yetis whirl 360°; two tanks keep them apart.
 
-## 2. Elder Tangleclaw (chaman furbolg)
-- Pose **2 totems au hasard** parmi 4. Les tuer un par un, tout de suite. Ordre conseillé : feu, vent, eau,
-  terre (le chef de raid décide).
-  - Feu : dégâts de raid qui montent tant qu'il vit.
-  - Vent : chaque coup du boss accélère ses attaques ; défensif du tank.
-  - Eau : enferme un joueur dans une bulle ; taper la bulle pour le libérer.
-  - Terre : des adds arrivent sans arrêt ; le tank les prend, ils disparaissent avec le totem.
-- **Chain Lightning** : distants à 5 m les uns des autres.
-- **Vers 30 %, les 4 totems d'un coup** : le moment le plus dur, garder défensifs et potions.
+## 2. Elder Tangleclaw (furbolg shaman)
+- Drops **2 random totems** out of 4. Kill them one by one, right away. Suggested order: fire, wind, water,
+  earth (the raid leader decides).
+  - Fire: raid damage that grows while it lives.
+  - Wind: each boss hit speeds up his attacks; tank defensive.
+  - Water: traps a player in a bubble; hit the bubble to free them.
+  - Earth: adds keep coming; the tank picks them up, they vanish with the totem.
+- **Chain Lightning**: ranged 5 yd apart.
+- **Around 30 %, all 4 totems at once**: the hardest moment, keep defensives and potions for it.
 
-## 3. Khalith the Dreadspinner (deux araignées, une vie partagée)
-- Le tank prend seulement la grosse, **Broodweaver Arrax**, au milieu sans bouger. Défensif à chaque
-  **Dreadful Pierce** (coup lourd toutes les 15-17 s).
-- **Khalith ne se tanke pas** : elle poursuit un joueur ~18 s (Fixate). Le poursuivi tourne autour de la
-  grosse araignée ; s'il est attrapé, il est mis en cocon, le raid casse le cocon. Quelqu'un garde Khalith
-  **ralentie tout le combat**.
-- Éviter les toiles blanches (ralentissent).
-- Les deux doivent mourir ensemble (sinon l'autre s'enrage).
-- Poison sur tout le raid : retraits de poison, totem de purification. Potions de protection contre la
-  Nature conseillées.
+## 3. Khalith the Dreadspinner (two spiders, one shared health pool)
+- The tank takes only the big one, **Broodweaver Arrax**, in the middle without moving. Defensive on every
+  **Dreadful Pierce** (heavy hit every 15-17 s).
+- **Khalith cannot be tanked**: she chases a player ~18 s (Fixate). The chased player runs around the big
+  spider; if caught, they are cocooned and the raid breaks the cocoon. Someone keeps Khalith **slowed all
+  fight**.
+- Avoid the white webs (they slow).
+- Both must die together (or the other enrages).
+- Raid-wide poison: poison removal, Poison Cleansing Totem. Nature Protection Potions recommended.
 
-## 4. Well of Sorrow (un puits de lune corrompu)
-- **Power Overwhelming** (la moitié des dégâts du premier kill) : énergie du puits, sorts gratuits et +3 %
-  de hâte, mais une pile toutes les 3 s inflige du Givre à toi et à 8 m. S'écarter, ne pas trop cumuler.
-- **Merciless Flood** : Givre sur tout le raid.
-- À mi-combat, des adds qui laissent une flaque de poison en mourant : les tuer dans un coin.
+## 4. Well of Sorrow (a corrupted moonwell)
+- **Power Overwhelming** (half the damage on the first kill): the well's energy, free spells and +3 % haste,
+  but a stack every 3 s deals Frost damage to you and within 8 yd. Spread out, do not stack too high.
+- **Merciless Flood**: Frost damage on the whole raid.
+- Mid-fight, adds that leave a poison pool when they die: kill them in a corner.
 
-## 5. Amethrax (cristaux d'améthyste)
-- Cycle : Geode Pulse ×2, puis Amethyst Expulsion, puis Crystal Breaker ×3, et on recommence.
-- **Geode Pulse** : des cercles explosent autour des gemmes violettes ; ne pas rester près d'une gemme.
-  Remonter la vie du raid entre les deux.
-- **Amethyst Expulsion** : un gros cristal sort là où était le boss ; tout le monde se décale d'un cran dans
-  le sens choisi (horaire ou anti-horaire).
-- **Crystal Breaker** : frappe le tank de face et l'envoie loin ; l'autre tank provoque aussitôt.
-  Tank dos au mur, raid derrière le boss.
+## 5. Amethrax (amethyst crystals)
+- Cycle: Geode Pulse ×2, then Amethyst Expulsion, then Crystal Breaker ×3, repeat.
+- **Geode Pulse**: circles burst around the purple gems; do not stand near a gem. Heal the raid up between
+  the two.
+- **Amethyst Expulsion**: a big crystal rises where the boss stood; everyone moves one spot in the agreed
+  direction (clockwise or counter-clockwise).
+- **Crystal Breaker**: hits the tank from the front and throws them far; the other tank taunts at once.
+  Tank back to the wall, raid behind the boss.
 
-## 6. Del'lynar Songwood (derrière la porte) — non vu
-- D'après les fichiers : runes arcaniques, orbe, images invulnérables, Arrêt du temps (Time Stop).
+## 6. Del'lynar Songwood (behind the door) — not seen
+- From the files: arcane runes, an orb, images that cannot be damaged, Time Stop.
 
-## 7. Ravus et Darlissa (derrière la porte) — non vus
-- D'après les fichiers : vie partagée, ils charment des joueurs, s'enragent à sept « dévots ».
+## 7. Ravus and Darlissa (behind the door) — not seen
+- From the files: shared health, they charm players, enrage at seven "devotees".
 
-## 8. Sonya Darkhallow (derrière la porte, dernier boss) — non vue
-- D'après les fichiers : Fan of Knives, Shadowstep, flaques et vagues d'ombre.
+## 8. Sonya Darkhallow (behind the door, last boss) — not seen
+- From the files: Fan of Knives, Shadowstep, shadow pools and waves.
 
-Les fichiers montrent aussi un 9e boss caché, Umbrinoth, hors des 8 du haut fait.
+The files also show a hidden 9th boss, Umbrinoth, outside the 8 of the achievement.
