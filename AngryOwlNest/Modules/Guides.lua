@@ -82,13 +82,14 @@ function Guides.Build()
     local instances, byId = {}, {}
     for _, inst in ipairs(ns.GuideData or {}) do
         local page = { id = inst.id, kind = inst.kind, name = pick(inst.name), where = pick(inst.where),
-            size = inst.size, level = inst.level, o = pick(inst.o), new = inst.new, bosses = {}, builtin = true }
+            size = inst.size, level = inst.level, o = pick(inst.o), new = inst.new, bosses = {}, builtin = true,
+            unverified = inst.unverified }
         instances[#instances + 1] = page
         byId[page.id] = page
         for _, b in ipairs(inst.bosses or {}) do
             local t = b.o or {}
             local bp = { id = inst.id .. "/" .. b.id, kind = "boss", name = b.name, parent = page,
-                o = pick(t.o), g = pick(t.g), c = pick(t.c), builtin = true }
+                o = pick(t.o), g = pick(t.g), c = pick(t.c), builtin = true, unverified = inst.unverified }
             page.bosses[#page.bosses + 1] = bp
             byId[bp.id] = bp
         end
@@ -129,6 +130,7 @@ function Guides.Build()
             if d.n then page.name = d.n end
             page.o, page.g, page.c = d.o, d.g, d.c
             page.by, page.at, page.removed = it.v.a, d.u, d.d == true
+            page.unverified = nil         -- an officer wrote it: the guild's own text
         end
     end
 

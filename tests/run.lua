@@ -1197,6 +1197,7 @@ local gM = W20:client("Mem Ber", { rank = 4 })
 W20:run(120)
 local G20 = gM.ns.Guides
 local ony = G20.Get("onyxias-lair/onyxia")
+check("unverified notes flagged, cleared by an officer's edit", G20.Get("barrow-deeps/chillhowl").unverified ~= nil)
 check("built-in pages", G20.Get("barrow-deeps") and #G20.Get("barrow-deeps").bosses == 8
     and #G20.Get("hyjal-summit").bosses == 13 and ony and ony.o and ony.c)
 check("raids listed first", G20.Instances()[1].kind == "raid" and G20.Instances()[4].kind == "dungeon")
@@ -1205,13 +1206,14 @@ check("search finds a boss's raid", G20.Search("sonya")[1].id == "barrow-deeps")
 check("member cannot edit", G20.Save("barrow-deeps/amethrax", { o = "x" }) == nil)
 check("member proposes", G20.Propose("barrow-deeps/amethrax", { o = "Tank faces it away.", c = "Nature protection" }) == true)
 W20:run(30)
-check("proposal not shown as the guide", G20.Get("barrow-deeps/amethrax").o == nil)
+check("proposal not shown as the guide", G20.Get("barrow-deeps/amethrax").o ~= "Tank faces it away.")
 local props = gO.ns.Guides.Proposals()
 check("officer sees the proposal", #props == 1 and props[1].d.o == "Tank faces it away.", #props)
 check("officer approves with a fix", gO.ns.Guides.Approve(props[1], { o = "Tank faces it away from the raid.",
     c = props[1].d.c }) == true)
 W20:run(30)
-check("approved text for everyone", G20.Get("barrow-deeps/amethrax").o == "Tank faces it away from the raid.")
+check("approved text for everyone", G20.Get("barrow-deeps/amethrax").o == "Tank faces it away from the raid."
+    and G20.Get("barrow-deeps/amethrax").unverified == nil)
 check("proposal closed", #gO.ns.Guides.Proposals() == 0)
 -- Rejection.
 G20.Propose("hyjal-summit/bandalar", { o = "nonsense" })

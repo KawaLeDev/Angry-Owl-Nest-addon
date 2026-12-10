@@ -54,7 +54,9 @@ local function fillRead()
     r.by:SetText(p.at and Theme.Hex("muted", string.format(L["Written by %s, %s"],
         (ns.Players.CharInfo(p.by) or {}).name or p.by, W.Ago(p.at)))
         or (p.builtin and Theme.Hex("muted", L["Text shipped with the add-on."]) or ""))
-    r.body:SetText(pageText(p))
+    local warn = p.unverified and (Theme.Hex("ember", L["UNVERIFIED: notes gathered from the first kills and the game files ("]
+        .. p.unverified .. L["). Check in game; propose a fix if it is wrong."]) .. "\n\n") or ""
+    r.body:SetText(warn .. pageText(p))
     local officer = G.CanEdit()
     r.edit.label:SetText(officer and L["Edit"] or L["Propose a change"])
     r.addBoss:SetShown(p.kind ~= "boss")
