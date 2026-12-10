@@ -398,4 +398,11 @@ ns:AddLocale("frFR", {
     ["Pick a character, then what it is for: your raider, your PvP character, your crafter... The guild sees it in the roster and can filter by tag."] =
         "Choisis un personnage, puis à quoi il sert : ton raideur, ton perso JcJ, ton artisan… La guilde le voit dans le roster et peut filtrer par étiquette.",
     ["Its tags"] = "Ses étiquettes",
+    -- Banlist import
+    ["From my ignore list"] = "Dans ma liste d'ignorés",
+    ["Import my ignore list"] = "Importer mes ignorés",
+    ["%d added from your ignore list"] = "%d ajouté(s) depuis ta liste d'ignorés",
+    ["(%d not added: list full or your characters)"] = "(%d non ajouté(s) : liste pleine ou tes persos)",
+    ["Adds everyone on your game ignore list to the guild banlist, signed by you (reason: Other). You can withdraw any of them later."] =
+        "Ajoute tous les joueurs de ta liste d'ignorés du jeu à la banlist de la guilde, signés par toi (motif : Autre). Tu peux en retirer quand tu veux.",
 })

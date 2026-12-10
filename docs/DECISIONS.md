@@ -168,3 +168,9 @@ peut étiqueter un reroll depuis son main (le champ `ct` du record liste les ét
 compte, compté seulement pour les persos liés du même joueur). Les étiquettes d'un joueur = celles de tous
 ses persos (filtre du roster, public des événements). Les anciennes étiquettes de compte (0.8) sont copiées
 une fois sur chaque perso.
+
+## D31 — Importer sa liste d'ignorés : un clic, pas automatique
+Chaque membre peut verser sa liste d'ignorés du jeu (50 noms au plus) dans la banlist, signée par lui, motif
+« Autre ». C'est un bouton et non un import automatique : on ignore parfois quelqu'un pour une raison
+personnelle (un ami bavard), et un signalement doit rester un choix. La limite de signalements par compte
+passe de 40 à 60 (les versions plus anciennes en acceptent 64).

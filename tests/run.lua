@@ -1100,5 +1100,29 @@ local okb = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('c
 check("bank export matches the contract", okb == 0 or okb == true)
 end
 
+----------------------------------------------------------------------
+section("banlist: import my ignore list")
+----------------------------------------------------------------------
+do
+local W18 = World.new()
+local iA = W18:client("Ana Costa", { rank = 4 })
+local iB = W18:client("Bob Doe", { rank = 4 })
+W18:run(120)
+local ignores = { "Zog-Gredin", "Vil Lain", "Ana Costa", "Bob Doe", "Zog Gredin", "x1" }
+iA.env.C_FriendList = { GetNumIgnores = function() return #ignores end,
+    GetIgnoreName = function(i) return ignores[i] end }
+iA.ns.Banlist.Add("Vil Lain", "scam", "vol au commerce")
+local added, skipped = iA.ns.Banlist.ImportIgnores()
+check("imported: Zog once and Bob; Vil kept my report", added == 2, added)
+check("my own character skipped", skipped == 1, skipped)
+W18:run(30)
+local zog = iB.ns.Banlist.Get("zog gredin")
+check("the guild sees the import", zog ~= nil)
+local vil = iB.ns.Banlist.Get("vil lain")
+check("existing report not replaced", vil and iB.ns.Banlist.Summary("vil lain"):find("Arnaque") ~= nil,
+    vil and iB.ns.Banlist.Summary("vil lain"))
+check("import twice adds nothing", (iA.ns.Banlist.ImportIgnores()) == 0)
+end
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

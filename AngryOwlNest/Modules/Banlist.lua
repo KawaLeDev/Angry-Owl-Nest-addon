@@ -21,7 +21,7 @@ local Banlist = ns:Module("Banlist", { deps = { "Replica", "Players", "Export" }
 ns.Banlist = Banlist
 
 Banlist.REASONS = { "scam", "ninja", "toxic", "other" }
-Banlist.MAX_MINE = 40        -- reports per account: a record must fit in one message burst
+Banlist.MAX_MINE = 60        -- reports per account (the game's ignore list holds 50); older versions accept 64
 Banlist.NOTE_MAX = 80
 Banlist.NAME_MAX = 48
 Banlist.MAX_CLEARED = 200
@@ -84,8 +84,8 @@ local function publishMine()
     Replica.Publish("ban", mine())
 end
 
--- Add (or update) my report on a player. Returns true, or nil and an error key.
-function Banlist.Add(rawName, reason, note)
+-- Put a report in my list without sending it. Returns true, or nil and an error key.
+local function addEntry(rawName, reason, note)
     local name, key = Banlist.CleanName(rawName)
     if not name then return nil, "Enter a character name." end
     local known = false
@@ -103,8 +103,47 @@ function Banlist.Add(rawName, reason, note)
     local now = Util.Now()
     m.e[#m.e + 1] = { n = name, k = reason, t = note, at = now }
     m.u = math.max(now, m.u + 1)
-    publishMine()
     return true
+end
+
+-- Add (or update) my report on a player. Returns true, or nil and an error key.
+function Banlist.Add(rawName, reason, note)
+    local ok, err = addEntry(rawName, reason, note)
+    if ok then publishMine() end
+    return ok, err
+end
+
+-- The game's ignore list (C_FriendList, 50 names at most), cleaned.
+function Banlist.IgnoreNames()
+    local F = C_FriendList
+    if not (F and F.GetNumIgnores and F.GetIgnoreName) then return {} end
+    local out = {}
+    for i = 1, math.min(tonumber(F.GetNumIgnores()) or 0, 50) do
+        local name = Banlist.CleanName(F.GetIgnoreName(i))
+        if name then out[#out + 1] = name end
+    end
+    return out
+end
+
+-- Report everyone on my ignore list (one click, Banlist page). Names I already
+-- reported keep my report. Returns added, skipped (full list, my own characters...).
+function Banlist.ImportIgnores()
+    local m, added, skipped = mine(), 0, 0
+    local have = {}
+    for _, e in ipairs(m.e) do have[Util.Lower(e.n)] = true end
+    for _, name in ipairs(Banlist.IgnoreNames()) do
+        local _, key = Banlist.CleanName(name)
+        if not have[key] then
+            if addEntry(name, "other", ns.L["From my ignore list"]) then
+                added = added + 1
+                have[key] = true
+            else
+                skipped = skipped + 1
+            end
+        end
+    end
+    if added > 0 then publishMine() end
+    return added, skipped
 end
 
 -- Withdraw my report on a player.

@@ -34,6 +34,8 @@ Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à pers
   - Pour signaler : clic droit sur le joueur › « Signaler à la banlist », ou `/nest ban Prénom Nom`
     (ou `/nest ban` avec le joueur en cible).
   - Chaque signalement est signé. Tu peux retirer le tien ; un officier peut effacer un nom.
+  - **Importer mes ignorés** (page Banlist) : un clic ajoute toute ta liste d'ignorés du jeu, signée par
+    toi (motif Autre). Chaque membre peut le faire.
 - **Farm de guilde** : les officiers publient ce qu'il faut farmer (objet, quantité, où le trouver), ou un
   objet fabriqué avec tous ses composants. Chacun voit l'infobulle réelle de l'objet, le met en lien dans le
   chat (Maj+clic), ouvre sa page Wowhead, et voit la progression et qui a donné. L'infobulle de l'objet,
