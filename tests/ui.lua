@@ -115,7 +115,7 @@ for _, f in ipairs(tia.frames) do
     local label = f.label
     if f._kind == "Button" and type(label) == "table" then
         local t = label._text
-        if t == "Métiers" or t == "Économie" or t == "Équipement" or t == "Contribution" or t == "Résumé" then
+        if t == "Professions" or t == "Economy" or t == "Gear" or t == "Contribution" or t == "Summary" then
             click(f); clicked = (clicked or 0) + 1
         end
     end
@@ -136,10 +136,10 @@ end
 env.SlashCmdList.ANGRYOWLNEST("ban Vil Lain")
 local form
 for _, f in ipairs(tia.frames) do if f._kind == "EditBox" and f._text == "Vil Lain" then form = f end end
-local submit = button("Signaler")
+local submit = button("Report")
 click(submit)                                   -- no reason yet: refused, form stays
 local stillOpen = ns.Banlist.Get("vil lain") == nil
-click(button("Arnaque"))
+click(button("Scam"))
 click(submit)
 local reported = ns.Banlist.Get("vil lain") ~= nil
 print(string.format("ban form: name filled %s, refused without reason %s, reported %s",
@@ -156,15 +156,15 @@ for _, f in ipairs(tia.frames) do
         painted = painted + 1
     end
 end
-click(button("Enregistrer"))
+click(button("Save"))
 local saved = ns.Availability.Mine().g
 local friday = saved:sub(ns.Availability.Cell(5, 20), ns.Availability.Cell(5, 22))
-click(button("Toute la guilde"))
+click(button("Whole guild"))
 for _, f in ipairs(tia.frames) do
     if f.index == ns.Availability.Cell(5, 21) then rawget(f, "_scripts").OnEnter(f) end
 end
 for _, f in ipairs(tia.frames) do   -- Availability and Donations both have one
-    if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Exporter (JSON)" then click(f) end
+    if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Export (JSON)" then click(f) end
 end
 local exported
 for _, f in ipairs(tia.frames) do
@@ -184,19 +184,19 @@ env.SendChatMessage = function(text, channel) said[#said + 1] = channel .. ":" .
 local invited = {}
 env.C_PartyInfo = { InviteUnit = function(name) invited[#invited + 1] = name end }
 env.SlashCmdList.ANGRYOWLNEST("event")
-clickAll("Donjon")                  -- the filter and the kind
+clickAll("Dungeon")                  -- the filter and the kind
 clickAll("+30 min")
 clickAll("5")
 clickAll("Tank")
-clickAll("Publier")
+clickAll("Post")
 local posted
 for _, ev in ipairs(ns.Events.List()) do
-    if ev.kind == "dungeon" and ev.max == 5 and ev.myRole == "tank" and ev.title:find("Donjon") then posted = ev end
+    if ev.kind == "dungeon" and ev.max == 5 and ev.myRole == "tank" and ev.title:find("Dungeon") then posted = ev end
 end
 bob.ns.Events.Answer(posted and posted.key or "x#1", "yes", "heal")
 W:run(30)
 ns.Window.Show("guild", "calendar")
-clickAll("Annoncer dans le canal de guilde")
+clickAll("Announce in guild chat")
 for _, f in ipairs(tia.frames) do        -- click Bob in the list of who comes: one invitation
     if type(f.item) == "table" and f.item.who and f.item.who.key == "bob doe" then click(f) end
 end
@@ -212,7 +212,7 @@ for _, f in ipairs(tia.frames) do
     if type(f.item) == "table" and f.item.who and f.item.who.key == "bob doe" then click(f) end
 end
 for _, f in ipairs(tia.frames) do
-    if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Valider la présence (1)" then click(f) end
+    if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Confirm attendance (1)" then click(f) end
 end
 W:run(5)
 local att = posted and ns.Attendance.Of(posted.key)
@@ -222,12 +222,12 @@ if not (att and #att.present == 1 and att.present[1] == "tia fil") then errors =
 -- Shop: Tia (officer) adds a reward with the form, Bob asks, Tia delivers.
 ns.Farm.Record("Bob Doe", 0, 200000)              -- Bob: 20 gold, 20 points
 ns.Window.Show("guild", "shop")
-clickAll("Ajouter une récompense")
+clickAll("Add a reward")
 local nameBox, priceBox
 for _, f in ipairs(tia.frames) do
     if f._kind == "EditBox" then
         local hint = rawget(f, "placeholder")
-        if hint == "ex. : Flacon des Titans, un épique fabriqué, un bonus de jet" then nameBox = f end
+        if hint == "e.g. Flask of the Titans, a crafted epic, a roll bonus" then nameBox = f end
         if hint == "50" then priceBox = f end
     end
 end
@@ -235,7 +235,7 @@ local offerKey
 if nameBox and priceBox then
     nameBox:SetText("Flacon des Titans")
     priceBox:SetText("12,5")
-    clickAll("Ajouter")
+    clickAll("Add")
     for _, o in ipairs(ns.Shop.Offers()) do if o.title == "Flacon des Titans" then offerKey = o.key end end
 end
 W:run(30)
@@ -244,7 +244,7 @@ W:run(30)
 ns.Window.Show("guild", "shop")
 ns.Window.Redraw()
 W:run(1)
-clickAll("Livré")
+clickAll("Delivered")
 W:run(5)
 local bobBal = ns.Shop.Balance(ns.Players.OfChar("bob doe").id)
 print(string.format("shop: reward added %s, delivered, Bob's balance %s", tostring(offerKey ~= nil), tostring(bobBal)))
@@ -254,11 +254,11 @@ if not (offerKey and bobBal == 1250) then errors = errors + 1 end   -- 5 + 20 go
 ns.Window.Show("guild", "officers")
 local bankerBox
 for _, f in ipairs(tia.frames) do
-    if f._kind == "EditBox" and rawget(f, "placeholder") == "Nom du personnage" then bankerBox = f end
+    if f._kind == "EditBox" and rawget(f, "placeholder") == "Character name" then bankerBox = f end
 end
 if bankerBox then
     bankerBox:SetText("Bob Doe")
-    clickAll("Ajouter")
+    clickAll("Add")
 end
 W:run(30)
 bob.env.C_Container = {
@@ -275,14 +275,14 @@ if not (ns.Rules.IsBanker("bob doe") and ns.Bank.Count(2589) == 33) then errors 
 
 -- Guides: Tia (officer) opens Onyxia, edits, saves.
 ns.Window.Show("raid", "guides", { page = "onyxias-lair/onyxia" })
-clickAll("Modifier")
-clickAll("Enregistrer")
+clickAll("Edit")
+clickAll("Save")
 W:run(5)
 local onyx = ns.Guides.Get("onyxias-lair/onyxia")
 print("guides: page saved by an officer: " .. tostring(onyx and onyx.at ~= nil))
 if not (onyx and onyx.at) then errors = errors + 1 end
 ns.Window.Show("raid", "guides")
-clickAll("Propositions (0)")
+clickAll("Proposals (0)")
 
 -- /nest log opens the copy window with the log.
 env.SlashCmdList.ANGRYOWLNEST("log")

@@ -15,3 +15,5 @@
 - The owner (Kawa) is not a developer: user-facing docs (README, docs/*.md for players) step-by-step and short, in French.
 - Members do (almost) nothing: no manual entries, no "sync" button; the add-on reads what the game shows and
   shares it silently. Only officers configure things (docs/DECISIONS.md D29).
+- The add-on UI is English only (Kawa, 2026-12-10): no translations, no locale switch. Docs for players stay
+  in French but name buttons and pages as the game shows them (English).

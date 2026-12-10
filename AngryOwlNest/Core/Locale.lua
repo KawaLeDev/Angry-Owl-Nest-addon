@@ -11,12 +11,9 @@ ns.L = setmetatable({}, {
     __newindex = function() error("ns.L is read-only; use ns:AddLocale") end,
 })
 
--- The client's language, unless the player chose one in the settings.
+-- The add-on is in English only, whatever the client's language.
 function ns:Language()
-    local s = ns.Store and ns.Store.IsOpen() and ns.Store.Settings()
-    local lang = s and s.lang
-    if type(lang) == "string" and lang ~= "auto" then return lang end
-    return (GetLocale and GetLocale()) or "enUS"
+    return "enUS"
 end
 
 local pending = {}

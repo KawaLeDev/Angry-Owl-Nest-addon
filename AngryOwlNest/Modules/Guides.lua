@@ -60,13 +60,10 @@ local function invalidate()
     Bus.Emit("Guides.Changed")
 end
 
-local function lang()
-    local l = ns:Language()
-    return (l == "frFR") and "fr" or "en"
-end
+-- Built-in text is { en, fr }: the add-on shows English.
 local function pick(t)
     if type(t) ~= "table" then return t end
-    return t[lang()] or t.en
+    return t.en
 end
 
 ----------------------------------------------------------------------

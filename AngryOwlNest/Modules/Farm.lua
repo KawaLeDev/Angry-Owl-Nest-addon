@@ -314,10 +314,9 @@ function Farm.GetGoal(key)
     for _, g in ipairs(ensure().goals) do if g.key == key then return g end end
 end
 
--- Wowhead (Forever section) for an item, in French when the game is French.
+-- Wowhead (Forever section) for an item.
 function Farm.WowheadURL(itemID)
-    local lang = (GetLocale and GetLocale() == "frFR") and "fr/" or ""
-    return string.format("https://www.wowhead.com/forever/%sitem=%d", lang, itemID)
+    return string.format("https://www.wowhead.com/forever/item=%d", itemID)
 end
 
 ----------------------------------------------------------------------

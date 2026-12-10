@@ -343,9 +343,9 @@ n7.ns.Banlist.Add("Zog Gredin", "ninja")
 W7:run(30)
 local seen = off7.ns.Banlist.Get("zog gredin")
 check("officer sees both reports", seen and seen.count == 2, seen and seen.count)
-check("summary lists reasons", off7.ns.Banlist.Summary("zog gredin") == "Arnaque, Ninja loot",
+check("summary lists reasons", off7.ns.Banlist.Summary("zog gredin") == "Scam, Ninja loot",
     off7.ns.Banlist.Summary("zog gredin"))
-check("tooltip ban line", off7.ns.Tooltips.BanLine("Zog-Gredin"):find("Arnaque", 1, true) ~= nil)
+check("tooltip ban line", off7.ns.Tooltips.BanLine("Zog-Gredin"):find("Scam", 1, true) ~= nil)
 check("no tooltip line for others", off7.ns.Tooltips.BanLine("Ana Costa") == nil)
 
 -- Updating my report replaces it, never doubles it.
@@ -646,7 +646,7 @@ local fr = o9.ns.Replica.Get("ban", "bob doe")
 check("record from a newer version accepted", fr and #fr.d.e == 50 and fr.d.extra_field == nil, fr and #fr.d.e)
 o9.ns.Banlist._Invalidate()
 local gb = o9.ns.Banlist.Get("name ba")
-check("unknown reason shown as Other", gb and o9.ns.Banlist.Summary("name ba") == "Autre", gb and o9.ns.Banlist.Summary("name ba"))
+check("unknown reason shown as Other", gb and o9.ns.Banlist.Summary("name ba") == "Other", gb and o9.ns.Banlist.Summary("name ba"))
 check("but we never write one", m9.ns.Banlist.Add("Zed Zed", "griefing") == nil)
 
 ----------------------------------------------------------------------
@@ -735,8 +735,8 @@ check("cancel seen", EC.Get(key) and EC.Get(key).cancelled == true)
 local at21 = EB.TimeAt(0, "21:00")
 check("local time to server time", at21 and os.date("%H:%M", at21) == "21:00")
 check("bad time refused", EB.TimeAt(0, "25:00") == nil and EB.TimeAt(0, "abc") == nil)
-check("when: now", EB.When(now11, now11) == "maintenant")
-check("when: today", EB.When(at21, at21 - 60):find("^aujourd'hui 21:00") ~= nil, EB.When(at21, at21 - 60))
+check("when: now", EB.When(now11, now11) == "now")
+check("when: today", EB.When(at21, at21 - 60):find("^today 21:00") ~= nil, EB.When(at21, at21 - 60))
 
 ----------------------------------------------------------------------
 section("attendance and guild points")
@@ -805,7 +805,8 @@ W13:run(30)
 local pb = tA.ns.Players.OfChar("bob doe")
 check("guild sees the tags", pb and pb.tags and pb.tags[1] == "raider", pb and pb.tags and table.concat(pb.tags, ","))
 check("roster filter by tag", #tA.ns.Players.List("", "raider") == 1 and #tA.ns.Players.List("", "pvp") == 0)
-check("tag text in French", tA.ns.Characters.TagText({ "raider", "pvp", "futuretag" }) == "Raider, JcJ")
+check("tag text", tA.ns.Characters.TagText({ "raider", "pvp", "futuretag" }) == "Raider, PvP",
+    tA.ns.Characters.TagText({ "raider", "pvp", "futuretag" }))
 local fx13 = io.open("/tmp/aonest-export-tags.json", "w")
 fx13:write((tA.ns.Export.Text({ "players" })))
 fx13:close()
@@ -902,7 +903,7 @@ check("Cid answered: no flask, not fed", res["cid roux"] and res["cid roux"].ans
     and res["cid roux"].durability == 100)
 check("stranger listed without answer", res["zog gredin"] and not res["zog gredin"].answered)
 local sum = rA.ns.RaidCheck.Summary()
-check("summary for the group chat", sum:find("Bob Doe (10%)", 1, true) and sum:find("Sans flacon", 1, true)
+check("summary for the group chat", sum:find("Bob Doe (10%)", 1, true) and sum:find("No flask", 1, true)
     and sum:find("Zog Gredin", 1, true), sum)
 -- Bob does not answer the same asker twice within 20 s.
 local sentBefore = #W14.sent
@@ -1119,7 +1120,7 @@ W18:run(30)
 local zog = iB.ns.Banlist.Get("zog gredin")
 check("the guild sees the import", zog ~= nil)
 local vil = iB.ns.Banlist.Get("vil lain")
-check("existing report not replaced", vil and iB.ns.Banlist.Summary("vil lain"):find("Arnaque") ~= nil,
+check("existing report not replaced", vil and iB.ns.Banlist.Summary("vil lain"):find("Scam") ~= nil,
     vil and iB.ns.Banlist.Summary("vil lain"))
 check("import twice adds nothing", (iA.ns.Banlist.ImportIgnores()) == 0)
 end
@@ -1321,7 +1322,7 @@ local hO = W22:client("Off Icer", { rank = 0 })
 local hM = W22:client("Mem Ber", { rank = 4 })
 W22:run(120)
 local CM = hM.ns.Charter
-check("default rules until officers write theirs", CM.Get().u == 0 and CM.Get().r:find("1 SEMAINE", 1, true) ~= nil)
+check("default rules until officers write theirs", CM.Get().u == 0 and CM.Get().r:find("1 WEEK", 1, true) ~= nil)
 check("a new member must accept first", CM.MustSign() == true)
 check("one click accepts", CM.Accept("g") and not CM.MustSign())
 check("member cannot change the charter", CM.Save("x", "y") == nil)

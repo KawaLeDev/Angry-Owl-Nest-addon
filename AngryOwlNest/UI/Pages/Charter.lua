@@ -1,26 +1,184 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Guild > Charter
--- Left: the guild rules and the raid roster rules, each with its "I accept"
--- button. Right: "I raid elsewhere" (tell the officers, a week ahead), the
--- notices; officers also see who has not accepted yet and can edit the text.
--- The window opens here until the guild rules are accepted (UI/Window.lua).
+-- Angry Owl Nest - the charter, on three pages
+--   Guild > Charter            the guild rules only, and "I accept". The window
+--                              opens here until they are accepted (UI/Window.lua).
+--   Raid > Roster rules        the raid roster rules, "I accept"; officers also
+--                              see who has accepted what.
+--   Raid > Raiding elsewhere   tell the officers you use your lockout outside
+--                              the guild (a week ahead); officers see every notice.
+-- Officers edit both texts from the Charter page (one editor).
 ----------------------------------------------------------------------
 local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local C = ns.Charter
 
-local SIDE_W = 340
-local INNER = SIDE_W - 24
-local ui = {}
-local st = { edit = false, day = 7 }
+----------------------------------------------------------------------
+-- Guild > Charter
+----------------------------------------------------------------------
+local g = { edit = false }
 
-local function dayText(t)
-    return (date and date("%d/%m", t)) or tostring(t)
+local function fillGuild()
+    local t = C.Get()
+    local accepted = C.Accepted("g")
+    g.read:SetShown(not g.edit)
+    g.editor:SetShown(g.edit)
+    g.text:SetText(t.g)
+    g.accept:SetShown(not accepted)
+    g.ok:SetShown(accepted)
+    g.banner:SetText(accepted and Theme.Hex("success", L["You accepted the guild rules."])
+        or L["Read the guild rules and accept them to use the add-on."])
+    g.editBtn:SetShown(C.CanEdit())
 end
 
+local function buildGuild(page)
+    local r = CreateFrame("Frame", nil, page)
+    r:SetPoint("TOPLEFT", 40, -8)
+    r:SetPoint("BOTTOMRIGHT", -40, 12)
+    g.read = r
+    g.banner = W.Text(r, "heading", "ember", "CENTER")
+    g.banner:SetPoint("TOPLEFT")
+    g.banner:SetPoint("RIGHT")
+    g.accept = W.Button(r, L["I have read and accept the guild rules"], "primary", function()
+        C.Accept("g")
+        fillGuild()
+    end)
+    g.accept:SetSize(360, 32)
+    g.accept:SetPoint("BOTTOM")
+    g.ok = W.Text(r, "body", "success", "CENTER")
+    g.ok:SetPoint("BOTTOM", 0, 8)
+    g.ok:SetText(L["You accepted the guild rules."])
+    g.editBtn = W.Button(r, L["Edit the charter"], "ghost", function()
+        local t = C.Get()
+        g.editG:SetText(t.g)
+        g.editR:SetText(t.r)
+        g.edit = true
+        fillGuild()
+    end)
+    g.editBtn:SetSize(150, 28)
+    g.editBtn:SetPoint("BOTTOMRIGHT")
+    local box = W.Panel(r, "surfaceRaised")
+    box:SetPoint("TOPLEFT", g.banner, "BOTTOMLEFT", 0, -10)
+    box:SetPoint("RIGHT")
+    box:SetPoint("BOTTOM", g.accept, "TOP", 0, 12)
+    g.text = W.ScrollText(box, "body")
+    g.text:SetPoint("TOPLEFT", 18, -16)
+    g.text:SetPoint("BOTTOMRIGHT", -36, 16)
+
+    -- Officers: both texts in one editor.
+    local e = CreateFrame("Frame", nil, page)
+    e:SetAllPoints(r)
+    e:Hide()
+    g.editor = e
+    local lg = W.Text(e, "label", "inkMuted")
+    lg:SetPoint("TOPLEFT")
+    lg:SetText(L["GUILD RULES (everyone)"])
+    g.editG = W.TextArea(e, C.TEXT_MAX)
+    g.editG:SetPoint("TOPLEFT", lg, "BOTTOMLEFT", 0, -4)
+    g.editG:SetPoint("RIGHT")
+    g.editG:SetPoint("BOTTOM", e, "CENTER", 0, 10)
+    local lr = W.Text(e, "label", "inkMuted")
+    lr:SetPoint("TOPLEFT", g.editG, "BOTTOMLEFT", 0, -10)
+    lr:SetText(L["RAID ROSTER RULES (raiders)"])
+    local cancel = W.Button(e, L["Cancel"], "ghost", function() g.edit = false; fillGuild() end)
+    local save = W.Button(e, L["Save: everyone accepts again"], "primary", function()
+        local ok, err = C.Save(g.editG:GetText(), g.editR:GetText())
+        if not ok then ns.Print(L[err]); return end
+        g.edit = false
+        fillGuild()
+    end)
+    W.Row({ cancel, save }, 420, 30, 8, function(b) b:SetPoint("BOTTOMLEFT") end)
+    g.editR = W.TextArea(e, C.TEXT_MAX)
+    g.editR:SetPoint("TOPLEFT", lr, "BOTTOMLEFT", 0, -4)
+    g.editR:SetPoint("RIGHT")
+    g.editR:SetPoint("BOTTOM", cancel, "TOP", 0, 10)
+
+    ns.Bus.On("Charter.Changed", function()
+        if ns.Window.Current() == "guild/charter" and not g.edit then fillGuild() end
+    end)
+end
+
+ns.Window.AddPage({ section = "guild", key = "charter", title = "Charter", order = 11,
+    build = buildGuild, show = fillGuild })
+
+----------------------------------------------------------------------
+-- Raid > Roster rules
+----------------------------------------------------------------------
+local rr = {}
+local SIDE_W = 300
+
+local function fillRoster()
+    local t = C.Get()
+    local accepted = C.Accepted("r")
+    rr.text:SetText(t.r)
+    rr.accept:SetShown(not accepted)
+    rr.ok:SetShown(accepted)
+    local officer = C.CanEdit()
+    rr.side:SetShown(officer)
+    if officer then
+        local lines, missingG, missingR = {}, 0, 0
+        for _, s in ipairs(C.Signatures()) do
+            if not s.g then missingG = missingG + 1 end
+            if not s.r then missingR = missingR + 1 end
+            lines[#lines + 1] = s.name .. "  " .. Theme.Hex(s.g and "success" or "danger", L["guild"])
+                .. "  " .. Theme.Hex(s.r and "success" or "muted", L["roster"])
+        end
+        rr.count:SetText(string.format(L["%d without the guild rules, %d without the roster rules"], missingG, missingR))
+        rr.list:SetText(table.concat(lines, "\n"))
+    end
+end
+
+local function buildRoster(page)
+    rr.side = W.Panel(page, "surfaceRaised")
+    rr.side:SetPoint("TOPRIGHT", -8, -4)
+    rr.side:SetPoint("BOTTOMRIGHT", -8, 8)
+    rr.side:SetWidth(SIDE_W)
+    local h = W.Text(rr.side, "heading", "gold")
+    h:SetPoint("TOPLEFT", 12, -12)
+    h:SetText(L["Who accepted (officers)"])
+    rr.count = W.Text(rr.side, "small", "goldPale")
+    rr.count:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -4)
+    rr.count:SetWidth(SIDE_W - 24)
+    rr.count:SetWordWrap(true)
+    rr.list = W.ScrollText(rr.side, "small")
+    rr.list:SetPoint("TOPLEFT", rr.count, "BOTTOMLEFT", 0, -8)
+    rr.list:SetPoint("BOTTOMRIGHT", -30, 12)
+
+    local left = CreateFrame("Frame", nil, page)
+    left:SetPoint("TOPLEFT", 8, -4)
+    left:SetPoint("BOTTOMRIGHT", -(SIDE_W + 20), 8)
+    rr.accept = W.Button(left, L["I am in the raid roster: I accept these rules"], "primary", function()
+        C.Accept("r")
+        fillRoster()
+    end)
+    rr.accept:SetSize(360, 32)
+    rr.accept:SetPoint("BOTTOM")
+    rr.ok = W.Text(left, "body", "success", "CENTER")
+    rr.ok:SetPoint("BOTTOM", 0, 8)
+    rr.ok:SetText(L["You accepted the raid roster rules."])
+    local box = W.Panel(left, "surfaceRaised")
+    box:SetPoint("TOPLEFT")
+    box:SetPoint("RIGHT")
+    box:SetPoint("BOTTOM", rr.accept, "TOP", 0, 12)
+    rr.text = W.ScrollText(box, "body")
+    rr.text:SetPoint("TOPLEFT", 18, -16)
+    rr.text:SetPoint("BOTTOMRIGHT", -36, 16)
+
+    ns.Bus.On("Charter.Changed", function() if ns.Window.Current() == "raid/roster" then fillRoster() end end)
+end
+
+ns.Window.AddPage({ section = "raid", key = "roster", title = "Roster rules", order = 15,
+    build = buildRoster, show = fillRoster })
+
+----------------------------------------------------------------------
+-- Raid > Raiding elsewhere
+----------------------------------------------------------------------
+local aw = {}
+local FORM_W = 340
+
+local function dayText(t) return (date and date("%d/%m", t)) or tostring(t) end
+
 local function dayStart(offset)
-    local now = ns.Util.Now()
-    local t = now + offset * 86400
+    local t = ns.Util.Now() + offset * 86400
     if date and time then
         local d = date("*t", t)
         if type(d) == "table" then
@@ -31,186 +189,92 @@ local function dayStart(offset)
     return t
 end
 
-local function fill()
-    local t = C.Get()
+local function fillAway()
+    aw.day.label:SetText(string.format(L["on %s (in %d days)"], dayText(dayStart(aw.dayN)), aw.dayN))
+    aw.late:SetShown(aw.dayN < C.NOTICE_DAYS)
     local officer = C.CanEdit()
-    ui.read:SetShown(not st.edit)
-    ui.editor:SetShown(st.edit)
-    ui.guild:SetText(t.g)
-    ui.raid:SetText(t.r)
-    local g, r = C.Accepted("g"), C.Accepted("r")
-    ui.acceptG:SetShown(not g)
-    ui.okG:SetShown(g)
-    ui.acceptR:SetShown(not r)
-    ui.okR:SetShown(r)
-    ui.banner:SetShown(not g)
-    ui.edit:SetShown(officer)
-    -- Right side
-    ui.day.label:SetText(string.format(L["on %s (in %d days)"], dayText(dayStart(st.day)), st.day))
-    ui.late:SetShown(st.day < C.NOTICE_DAYS)
     local list = {}
     for _, n in ipairs(C.Notices()) do
         if officer or n.mine then list[#list + 1] = n end
     end
-    ui.notices:SetItems(list)
-    ui.noNotice:SetShown(#list == 0)
-    ui.signHead:SetShown(officer)
-    ui.signs:SetShown(officer)
-    if officer then
-        local missing, total = {}, 0
-        for _, s in ipairs(C.Signatures()) do
-            total = total + 1
-            if not s.g then missing[#missing + 1] = s.name end
-        end
-        ui.signs:SetText(#missing == 0 and Theme.Hex("success", L["Everyone has accepted the guild rules."])
-            or (string.format(L["%d of %d have not accepted yet:"], #missing, total) .. "\n"
-                .. Theme.Hex("muted", table.concat(missing, ", "))))
-    end
+    aw.list:SetItems(list)
+    aw.none:SetShown(#list == 0)
+    aw.head:SetText(officer and L["Every notice (officers)"] or L["My notices"])
 end
 
-local function build(page)
-    -- Read
-    local left = CreateFrame("Frame", nil, page)
-    left:SetPoint("TOPLEFT", 8, -4)
-    left:SetPoint("BOTTOMRIGHT", -(SIDE_W + 20), 8)
-    ui.read = left
-    ui.banner = W.Text(left, "heading", "ember")
-    ui.banner:SetPoint("TOPLEFT")
-    ui.banner:SetPoint("RIGHT")
-    ui.banner:SetText(L["Read the guild rules and accept them to use the add-on."])
-    ui.guild = W.ScrollText(left, "body")
-    ui.guild:SetPoint("TOPLEFT", 0, -24)
-    ui.guild:SetPoint("RIGHT", -22, 0)
-    ui.guild:SetPoint("BOTTOM", left, "CENTER", 0, 30)
-    ui.acceptG = W.Button(left, L["I have read and accept the guild rules"], "primary", function()
-        C.Accept("g")
-        fill()
-    end)
-    ui.acceptG:SetPoint("TOPLEFT", ui.guild, "BOTTOMLEFT", 0, -6)
-    ui.acceptG:SetSize(320, 28)
-    ui.okG = W.Text(left, "small", "success")
-    ui.okG:SetPoint("TOPLEFT", ui.guild, "BOTTOMLEFT", 0, -12)
-    ui.okG:SetText(L["You accepted the guild rules."])
-    ui.raid = W.ScrollText(left, "body")
-    ui.raid:SetPoint("TOPLEFT", ui.acceptG, "BOTTOMLEFT", 0, -14)
-    ui.raid:SetPoint("RIGHT", -22, 0)
-    ui.raid:SetPoint("BOTTOM", 0, 40)
-    ui.acceptR = W.Button(left, L["I am in the raid roster: I accept these rules"], "ghost", function()
-        C.Accept("r")
-        fill()
-    end)
-    ui.acceptR:SetPoint("BOTTOMLEFT")
-    ui.acceptR:SetSize(320, 28)
-    ui.okR = W.Text(left, "small", "success")
-    ui.okR:SetPoint("BOTTOMLEFT", 0, 8)
-    ui.okR:SetText(L["You accepted the raid roster rules."])
-    ui.edit = W.Button(left, L["Edit the charter"], "ghost", function()
-        local t = C.Get()
-        ui.editG:SetText(t.g)
-        ui.editR:SetText(t.r)
-        st.edit = true
-        fill()
-    end)
-    ui.edit:SetSize(160, 28)
-    ui.edit:SetPoint("BOTTOMRIGHT", -22, 0)
-
-    -- Edit (officers)
-    local e = CreateFrame("Frame", nil, page)
-    e:SetAllPoints(left)
-    e:Hide()
-    ui.editor = e
-    local lg = W.Text(e, "label", "inkMuted")
-    lg:SetPoint("TOPLEFT")
-    lg:SetText(L["GUILD RULES (everyone)"])
-    ui.editG = W.TextArea(e, C.TEXT_MAX)
-    ui.editG:SetPoint("TOPLEFT", lg, "BOTTOMLEFT", 0, -4)
-    ui.editG:SetPoint("RIGHT")
-    ui.editG:SetPoint("BOTTOM", e, "CENTER", 0, 10)
-    local lr = W.Text(e, "label", "inkMuted")
-    lr:SetPoint("TOPLEFT", ui.editG, "BOTTOMLEFT", 0, -10)
-    lr:SetText(L["RAID ROSTER RULES (raiders)"])
-    local cancel = W.Button(e, L["Cancel"], "ghost", function() st.edit = false; fill() end)
-    local save = W.Button(e, L["Save: everyone accepts again"], "primary", function()
-        local ok, err = C.Save(ui.editG:GetText(), ui.editR:GetText())
-        if not ok then ns.Print(L[err]); return end
-        st.edit = false
-        fill()
-    end)
-    W.Row({ cancel, save }, 420, 30, 8, function(b) b:SetPoint("BOTTOMLEFT") end)
-    ui.editR = W.TextArea(e, C.TEXT_MAX)
-    ui.editR:SetPoint("TOPLEFT", lr, "BOTTOMLEFT", 0, -4)
-    ui.editR:SetPoint("RIGHT")
-    ui.editR:SetPoint("BOTTOM", cancel, "TOP", 0, 10)
-
-    -- Right: raiding elsewhere, and (officers) who accepted
-    local panel = W.Panel(page, "surfaceRaised")
-    panel:SetPoint("TOPRIGHT", -8, -4)
-    panel:SetPoint("BOTTOMRIGHT", -8, 8)
-    panel:SetWidth(SIDE_W)
-    local h = W.Text(panel, "title", "gold")
+local function buildAway(page)
+    aw.dayN = 7
+    local form = W.Panel(page, "surfaceRaised")
+    form:SetPoint("TOPLEFT", 8, -4)
+    form:SetPoint("BOTTOMLEFT", 8, 8)
+    form:SetWidth(FORM_W)
+    local inner = FORM_W - 24
+    local h = W.Text(form, "title", "gold")
     h:SetPoint("TOPLEFT", 12, -12)
-    h:SetText(L["I raid elsewhere"])
-    local why = W.Text(panel, "small", "inkMuted")
-    why:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -4)
-    why:SetWidth(INNER)
+    h:SetText(L["Raiding elsewhere"])
+    local why = W.Text(form, "small", "inkMuted")
+    why:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -6)
+    why:SetWidth(inner)
     why:SetWordWrap(true)
     why:SetText(L["Using your lockout outside the guild? Tell the officers at least a week before."])
-    ui.raidName = W.Input(panel, L["Which raid (e.g. Barrow Deeps)"])
-    ui.raidName:SetPoint("TOPLEFT", why, "BOTTOMLEFT", 0, -8)
-    ui.raidName:SetWidth(INNER)
-    local minus = W.Button(panel, "-", "ghost", function() st.day = math.max(0, st.day - 1); fill() end)
-    ui.day = W.Button(panel, "", "ghost", function() end)
-    local plus = W.Button(panel, "+", "ghost", function() st.day = math.min(60, st.day + 1); fill() end)
-    minus:SetSize(30, 26)
-    minus:SetPoint("TOPLEFT", ui.raidName, "BOTTOMLEFT", 0, -6)
-    plus:SetSize(30, 26)
-    plus:SetPoint("TOPRIGHT", ui.raidName, "BOTTOMRIGHT", 0, -6)
-    ui.day:SetPoint("LEFT", minus, "RIGHT", 6, 0)
-    ui.day:SetPoint("RIGHT", plus, "LEFT", -6, 0)
-    ui.day:SetHeight(26)
-    ui.late = W.Text(panel, "small", "danger")
-    ui.late:SetPoint("TOPLEFT", minus, "BOTTOMLEFT", 0, -4)
-    ui.late:SetText(L["Less than a week: the officers will see it as late."])
-    local tell = W.Button(panel, L["Tell the officers"], "primary", function()
-        local ok, err = C.TellAway(ui.raidName:GetText(), dayStart(st.day))
+    aw.raid = W.Input(form, L["Which raid (e.g. Barrow Deeps)"])
+    aw.raid:SetPoint("TOPLEFT", why, "BOTTOMLEFT", 0, -12)
+    aw.raid:SetWidth(inner)
+    local minus = W.Button(form, "-", "ghost", function() aw.dayN = math.max(0, aw.dayN - 1); fillAway() end)
+    aw.day = W.Button(form, "", "ghost", function() end)
+    local plus = W.Button(form, "+", "ghost", function() aw.dayN = math.min(60, aw.dayN + 1); fillAway() end)
+    minus:SetSize(34, 28)
+    minus:SetPoint("TOPLEFT", aw.raid, "BOTTOMLEFT", 0, -8)
+    plus:SetSize(34, 28)
+    plus:SetPoint("TOPRIGHT", aw.raid, "BOTTOMRIGHT", 0, -8)
+    aw.day:SetHeight(28)
+    aw.day:SetPoint("LEFT", minus, "RIGHT", 6, 0)
+    aw.day:SetPoint("RIGHT", plus, "LEFT", -6, 0)
+    aw.late = W.Text(form, "small", "danger")
+    aw.late:SetPoint("TOPLEFT", minus, "BOTTOMLEFT", 0, -6)
+    aw.late:SetWidth(inner)
+    aw.late:SetText(L["Less than a week: the officers will see it as late."])
+    local tell = W.Button(form, L["Tell the officers"], "primary", function()
+        local ok, err = C.TellAway(aw.raid:GetText(), dayStart(aw.dayN))
         if not ok then ns.Print(L[err]); return end
-        ui.raidName:SetText("")
-        fill()
+        aw.raid:SetText("")
+        fillAway()
     end)
-    tell:SetSize(INNER, 28)
-    tell:SetPoint("TOPLEFT", minus, "BOTTOMLEFT", 0, -22)
-    ui.notices = W.List(panel, 40, function(row)
+    tell:SetSize(inner, 32)
+    tell:SetPoint("TOPLEFT", minus, "BOTTOMLEFT", 0, -30)
+
+    local right = CreateFrame("Frame", nil, page)
+    right:SetPoint("TOPLEFT", form, "TOPRIGHT", 16, 0)
+    right:SetPoint("BOTTOMRIGHT", -8, 8)
+    aw.head = W.Text(right, "heading", "gold")
+    aw.head:SetPoint("TOPLEFT", 0, -8)
+    aw.list = W.List(right, 44, function(row)
+        row.bg = W.Surface(row, "surfaceRaised", "md")
         row.name = W.Text(row, "body")
-        row.name:SetPoint("TOPLEFT", 0, -4)
-        row.name:SetPoint("RIGHT", -70, 0)
+        row.name:SetPoint("TOPLEFT", 10, -6)
+        row.name:SetPoint("RIGHT", -90, 0)
         row.sub = W.Text(row, "small", "inkMuted")
-        row.sub:SetPoint("BOTTOMLEFT", 0, 4)
-        row.sub:SetPoint("RIGHT", -70, 0)
+        row.sub:SetPoint("BOTTOMLEFT", 10, 6)
+        row.sub:SetPoint("RIGHT", -90, 0)
         row.cancel = W.Button(row, L["Cancel"], "ghost", function()
             if row.item and row.item.mine then C.CancelAway(row.item.n) end
         end)
-        row.cancel:SetSize(64, 22)
-        row.cancel:SetPoint("RIGHT")
+        row.cancel:SetSize(76, 24)
+        row.cancel:SetPoint("RIGHT", -8, 0)
     end, function(row, n)
         row.name:SetText(n.name .. "  -  " .. n.raid)
         row.sub:SetText(string.format(L["on %s, told %s"], dayText(n.when), W.Ago(n.at))
             .. (n.late and ("  " .. Theme.Hex("danger", L["LATE"])) or ""))
         row.cancel:SetShown(n.mine)
     end)
-    ui.notices:SetPoint("TOPLEFT", tell, "BOTTOMLEFT", 0, -10)
-    ui.notices:SetPoint("RIGHT", -12, 0)
-    ui.notices:SetHeight(140)
-    ui.noNotice = W.Text(panel, "small", "inkMuted")
-    ui.noNotice:SetPoint("TOPLEFT", tell, "BOTTOMLEFT", 0, -12)
-    ui.noNotice:SetText(L["No notice."])
-    ui.signHead = W.Text(panel, "heading", "gold")
-    ui.signHead:SetPoint("TOPLEFT", ui.notices, "BOTTOMLEFT", 0, -10)
-    ui.signHead:SetText(L["Who accepted (officers)"])
-    ui.signs = W.ScrollText(panel, "small")
-    ui.signs:SetPoint("TOPLEFT", ui.signHead, "BOTTOMLEFT", 0, -4)
-    ui.signs:SetPoint("BOTTOMRIGHT", -30, 12)
+    aw.list:SetPoint("TOPLEFT", aw.head, "BOTTOMLEFT", 0, -10)
+    aw.list:SetPoint("BOTTOMRIGHT")
+    aw.none = W.Text(right, "body", "inkMuted", "CENTER")
+    aw.none:SetPoint("CENTER", aw.list, "CENTER")
+    aw.none:SetText(L["No notice."])
 
-    ns.Bus.On("Charter.Changed", function() if ns.Window.Current() == "guild/charter" and not st.edit then fill() end end)
+    ns.Bus.On("Charter.Changed", function() if ns.Window.Current() == "raid/away" then fillAway() end end)
 end
 
-ns.Window.AddPage({ section = "guild", key = "charter", title = "Charter", order = 11, build = build, show = fill })
+ns.Window.AddPage({ section = "raid", key = "away", title = "Raiding elsewhere", order = 20,
+    build = buildAway, show = fillAway })

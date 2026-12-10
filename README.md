@@ -8,15 +8,17 @@ Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à pers
 
 ## Le menu
 
+L'add-on est entièrement en anglais (choix de la guilde). Les noms ci-dessous sont ceux affichés en jeu.
+
 | Section | Pages |
 |---|---|
-| **Guilde** (s'ouvre dessus) | Roster · Charte · Agenda · Farm · Dons · Contribution · Boutique · Disponibilités · Officiers |
-| **Perso** | Mes persos (résumé, métiers, économie, équipement, contribution) · Profil (étiquettes par perso) |
-| **Économie** | Or passif · Banque · Prix |
-| **Artisanat** | Recettes de la guilde · Artisans · Commandes |
-| **Raid** | Guides (raids et donjons) · Vérification (avant le pull) |
-| **Banlist** | Banlist · Tuer à vue · Alliances *(bientôt)* |
-| **Réglages** | partage, mini-carte, infobulles, transparence, taille de la fenêtre, diagnostic |
+| **Guild** (s'ouvre dessus) | Roster · Charter · Calendar · Farm · Donations · Contribution · Shop · Availability · Officers |
+| **Character** | My characters (résumé, métiers, économie, équipement, contribution) · Profile (étiquettes par perso) |
+| **Economy** | Passive gold · Guild bank · Prices |
+| **Crafting** | Guild recipes · Crafters · Orders |
+| **Raid** | Guides (raids et donjons) · Pre-raid check · Roster rules · Raiding elsewhere |
+| **Banlist** | Banlist · Kill on sight · Alliances *(bientôt)* |
+| **Settings** | partage, mini-carte, infobulles, transparence, taille de la fenêtre, diagnostic |
 
 La fenêtre se déplace en la tirant, et s'agrandit en tirant le coin en bas à droite (double-clic sur le coin :
 taille normale). Pour la rendre plus petite : Réglages › Taille de la fenêtre.
@@ -37,26 +39,27 @@ taille normale). Pour la rendre plus petite : Réglages › Taille de la fenêtr
   - Pour signaler : clic droit sur le joueur › « Signaler à la banlist », ou `/nest ban Prénom Nom`
     (ou `/nest ban` avec le joueur en cible).
   - Chaque signalement est signé. Tu peux retirer le tien ; un officier peut effacer un nom.
-  - **Importer mes ignorés** (page Banlist) : un clic ajoute toute ta liste d'ignorés du jeu, signée par
+  - **Import my ignore list** (page Banlist) : un clic ajoute toute ta liste d'ignorés du jeu, signée par
     toi (motif Autre). Chaque membre peut le faire.
-- **Charte** (Guilde › Charte) : les règles de la guilde et celles du roster raid, écrites par les officiers.
-  À la première ouverture (et quand les officiers changent le texte), l'add-on s'ouvre dessus : un clic sur
-  **J'ai lu et j'accepte**. Les raideurs acceptent aussi les règles du roster.
-  - **Je raide ailleurs** : prévenir les officiers (au moins une semaine avant) qu'on utilise son ID hors de
-    la guilde. Les officiers voient la liste, avec « EN RETARD » si c'est moins d'une semaine.
-  - Les officiers voient qui n'a pas encore accepté.
-- **Commandes** (Artisanat) : sur une recette, un clic sur **Commander** (quantité 1, modifiable ensuite).
-  Les artisans de la guilde qui connaissent la recette sont prévenus ; l'un clique **Je m'en occupe**, puis
-  **Fait**. Tu es prévenu, tu cliques **Reçu**.
+- **Charter** (Guild › Charter) : les règles de la guilde, seules sur la page. À la première ouverture (et
+  quand les officiers changent le texte), l'add-on s'ouvre dessus : un clic sur **I have read and accept the
+  guild rules**. Les officiers modifient le texte avec **Edit the charter**.
+- **Roster rules** (Raid) : les règles du roster raid ; les raideurs cliquent **I accept these rules**. Les
+  officiers y voient qui a accepté quoi.
+- **Raiding elsewhere** (Raid) : prévenir les officiers (au moins une semaine avant) qu'on utilise son ID
+  hors de la guilde. Les officiers voient la liste, avec **LATE** si c'est moins d'une semaine.
+- **Commandes** (Artisanat) : sur une recette, un clic sur **Order** (quantité 1, modifiable ensuite).
+  Les artisans de la guilde qui connaissent la recette sont prévenus ; l'un clique **I'll make it**, puis
+  **Done**. Tu es prévenu, tu cliques **Received**.
 - **Guides** (Raid › Guides) : les raids et donjons de Forever, lisibles en jeu. Clic sur un raid : sa
   présentation et la liste des boss ; clic sur un boss : la stratégie, l'équipement et les consommables.
-  - Un membre clique **Proposer une modification** : un officier la vérifie, la corrige si besoin, et
-    l'approuve (Raid › Guides › Propositions). Ensuite toute la guilde la voit.
+  - Un membre clique **Propose a change** : un officier la vérifie, la corrige si besoin, et
+    l'approuve (Raid › Guides › Proposals). Ensuite toute la guilde la voit.
   - Un officier modifie directement, ajoute un boss ou un donjon.
-  - Les stratégies des nouveaux raids (ouverts le 9 décembre) ne sont pas encore écrites : à la guilde de
-    les remplir. Onyxia a déjà la sienne (version Classic, à confirmer).
-- **Tuer à vue** (Banlist › Tuer à vue) : la liste des ennemis à abattre. Pour en ajouter un : clic droit
-  sur lui › « Ajouter à Tuer à vue », ou `/nest kos` avec lui en cible (marche dans une macro).
+  - Les notes sur les nouveaux raids (ouverts le 9 décembre) sont marquées **UNVERIFIED** : à la guilde de
+    les confirmer ou corriger.
+- **Kill on sight** (Banlist) : la liste des ennemis à abattre. Pour en ajouter un : clic droit
+  sur lui › « Add to kill on sight », ou `/nest kos` avec lui en cible (marche dans une macro).
   - Dès qu'un membre le croise (barre de nom, survol, cible) : un **crâne** sur lui, un son, un message à
     l'écran, et toute la guilde reçoit « Untel repéré à tel endroit ».
   - Une alerte par nom toutes les 2 minutes. Se coupe dans Réglages.

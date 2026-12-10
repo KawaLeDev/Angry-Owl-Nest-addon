@@ -42,22 +42,22 @@ Replica.Kind("charter", { schema = Charter.SCHEMA, max = 50 })
 Replica.Kind("sign", { schema = Charter.SIGN_SCHEMA, max = 800 })
 Replica.Kind("away", { schema = Charter.AWAY_SCHEMA, max = 800 })
 
--- What the officers start from (French, the guild's language). They edit it in game.
+-- What the officers start from. They rewrite it in game (Guild > Charter).
 Charter.DEFAULT = {
-    g = "RÈGLES DE LA GUILDE ANGRY OWL\n\n"
-        .. "1. Respect : on reste correct avec tout le monde, dans la guilde comme en dehors. Pas d'insultes, pas "
-        .. "de harcèlement, pas de propos discriminants.\n"
-        .. "2. Entraide : on aide les plus jeunes et on partage ce qu'on sait.\n"
-        .. "3. Le butin de guilde se répartit selon les règles annoncées par les officiers.\n"
-        .. "4. Un souci avec quelqu'un ? On en parle à un officier, pas en public.\n\n"
-        .. "(Texte de départ : les officiers l'adaptent dans Guilde > Charte.)",
-    r = "RÈGLES DU ROSTER RAID\n\n"
-        .. "Organiser un roster demande du temps et de l'énergie à toute la guilde. Donc :\n\n"
-        .. "- Ton ID (ton blocage de raid) appartient au roster de la guilde.\n"
-        .. "- Tu peux raider hors de la guilde, mais tu PRÉVIENS les officiers au moins 1 SEMAINE avant "
-        .. "(Guilde > Charte > « Je raide ailleurs »).\n"
-        .. "- Utiliser ton ID ailleurs sans prévenir : tu sors du roster raid, et tu ne raides plus avec nous.\n"
-        .. "- Inscris-toi aux raids dans l'Agenda et viens à l'heure, préparé (consommables, réparations).",
+    g = "ANGRY OWL GUILD RULES\n\n"
+        .. "1. Respect: be decent with everyone, in the guild and outside. No insults, no harassment, no "
+        .. "discrimination.\n"
+        .. "2. Help each other: help newer players and share what you know.\n"
+        .. "3. Guild loot is shared by the rules the officers announce.\n"
+        .. "4. A problem with someone? Talk to an officer, not in public.\n\n"
+        .. "(Starting text: officers rewrite it in Guild > Charter.)",
+    r = "RAID ROSTER RULES\n\n"
+        .. "Building a roster takes time and energy from the whole guild. So:\n\n"
+        .. "- Your raid lockout belongs to the guild's roster.\n"
+        .. "- You may raid outside the guild, but you TELL the officers at least 1 WEEK before "
+        .. "(Raid > Raiding elsewhere).\n"
+        .. "- Use your lockout elsewhere without telling us: you leave the raid roster and no longer raid with us.\n"
+        .. "- Sign up for raids in the Calendar, be on time and ready (consumables, repairs).",
 }
 
 local cache

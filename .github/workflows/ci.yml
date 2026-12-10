@@ -16,3 +16,37 @@ jobs:
         run: lua5.1 tests/run.lua
       - name: Interface smoke test
         run: lua5.1 tests/ui.lua
+
+  # Every push to main that passes the tests refreshes the "dev" pre-release on
+  # GitHub: one fixed link to a ready-to-install zip of the latest code, for
+  # people who install by hand. Nothing goes to CurseForge (that is release.yml,
+  # on a v* tag, only on Kawa's go). Approved by Kawa on 2026-12-10.
+  dev-build:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: dev-build
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zip the add-on folder
+        run: |
+          VERSION=$(grep -m1 '^## Version:' AngryOwlNest/AngryOwlNest.toc | sed 's/^## Version: *//')
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          zip -qr AngryOwlNest-dev.zip AngryOwlNest
+      - name: Update the "dev" pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag -f dev
+          git push -f origin dev
+          NOTES="Latest code from main ($VERSION, commit ${GITHUB_SHA::7}), tested but not released on CurseForge yet. Install: unzip in World of Warcraft/_forever_/Interface/AddOns (you get AddOns/AngryOwlNest/AngryOwlNest.toc)."
+          if gh release view dev >/dev/null 2>&1; then
+            gh release edit dev --prerelease --title "Dev build ($VERSION)" --notes "$NOTES"
+          else
+            gh release create dev --prerelease --title "Dev build ($VERSION)" --notes "$NOTES"
+          fi
+          gh release upload dev AngryOwlNest-dev.zip --clobber

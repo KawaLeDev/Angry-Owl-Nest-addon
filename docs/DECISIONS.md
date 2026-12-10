@@ -210,3 +210,11 @@ en un clic (`sign`, pour tout son compte) ; la fenêtre s'ouvre sur la charte ta
 ne sont pas acceptées, et à nouveau quand elles changent. La synchro n'est jamais bloquée. Règle de Kawa :
 on peut utiliser son ID hors de la guilde à condition de prévenir au moins une semaine avant (`away`) ;
 sinon on sort du roster raid. L'add-on signale les avis tardifs aux officiers.
+
+## D37 — Add-on en anglais uniquement ; charte sur trois pages
+Kawa veut une interface 100 % anglaise : la traduction française est retirée (plus de `frFR.lua`, plus de
+choix de langue ; le texte intégré des guides et de la charte est en anglais). La charte est découpée :
+Guild › Charter ne montre que les règles de la guilde (seule page imposée à l'ouverture) ; Raid › Roster
+rules (règles du roster, et pour les officiers qui a accepté quoi) ; Raid › Raiding elsewhere (les avis).
+Un build « dev » est republié automatiquement sur GitHub à chaque changement testé (CurseForge : seulement
+sur le feu vert de Kawa).
