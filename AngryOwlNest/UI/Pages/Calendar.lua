@@ -23,6 +23,14 @@ local ui = {}
 
 local function kindText(k) return Theme.Hex(KIND_COLOR[k] or "goldPale", L[k]) end
 
+-- "Weekly · for Raiders" after the kind, when it applies.
+local function extras(ev)
+    local parts = {}
+    if ev.weekly then parts[#parts + 1] = L["weekly"] end
+    if ev.audience then parts[#parts + 1] = string.format(L["for %s"], ns.Characters.TagLabel(ev.audience) or ev.audience) end
+    return #parts > 0 and Theme.Hex("muted", "  " .. table.concat(parts, " - ")) or ""
+end
+
 local function dayLabel(at)
     local text = E.When(at)
     return (text:gsub(" %d%d:%d%d$", ""))
@@ -37,7 +45,7 @@ local function fillDetail()
     d.empty:SetShown(not ev)
     d.content:SetShown(ev ~= nil)
     if not ev then return end
-    d.kind:SetText(kindText(ev.kind) .. (ev.cancelled and Theme.Hex("danger", "  " .. L["(cancelled)"]) or ""))
+    d.kind:SetText(kindText(ev.kind) .. extras(ev) .. (ev.cancelled and Theme.Hex("danger", "  " .. L["(cancelled)"]) or ""))
     d.title:SetText(ev.title)
     d.when:SetText(E.When(ev.at) .. (ev.duration and string.format(L[", about %d min"], ev.duration) or ""))
     d.by:SetText(string.format(L["Posted by %s"], (ns.Players.CharInfo(ev.author) or {}).name or ev.author))
@@ -78,6 +86,9 @@ local function syncForm()
     for k, b in pairs(f.kinds) do b:SetBorderColor(s.kind == k and "gold" or "line") end
     for n, b in pairs(f.sizes) do b:SetBorderColor(s.max == n and "gold" or "line") end
     for k, b in pairs(f.roles) do b:SetBorderColor(s.role == k and "gold" or "line") end
+    f.weekly:SetBorderColor(s.weekly and "gold" or "line")
+    f.weekly.label:SetText((s.weekly and "[x] " or "[  ] ") .. L["Every week"])
+    f.audience.label:SetText(L["For: "] .. (s.audience and ns.Characters.TagLabel(s.audience) or L["everyone"]))
     f.day.label:SetText(s.day == 0 and L["Today"] or (s.day == 1 and L["Tomorrow"]
         or (date and date("%a %d/%m", ns.Util.Now() + s.day * 86400) or ("+" .. s.day))))
 end
@@ -87,7 +98,7 @@ local function setMode(mode)
     ui.detail:SetShown(mode == "view")
     ui.form:SetShown(mode == "add")
     if mode == "add" then
-        st.form = { kind = nil, day = 0, max = nil, role = nil }
+        st.form = { kind = nil, day = 0, max = nil, role = nil, weekly = false, audience = nil }
         ui.form.title:SetText("")
         ui.form.time:SetText("21:00")
         ui.form.note:SetText("")
@@ -115,7 +126,7 @@ local function submit()
     local f, s = ui.form, st.form
     local at = s.exact or E.TimeAt(s.day, f.time:GetText())
     local key, err = E.Post({ kind = s.kind, title = f.title:GetText(), at = at, max = s.max, role = s.role,
-        note = f.note:GetText() })
+        note = f.note:GetText(), weekly = s.weekly, audience = s.audience })
     if not key then f.err:SetText(L[err or "Pick a time."]); return end
     st.selected = key
     setMode("view")
@@ -204,7 +215,7 @@ local function build(page)
             row.bg:SetAlpha(0)
             return
         end
-        row.kind:SetText(kindText(ev.kind))
+        row.kind:SetText(kindText(ev.kind) .. (ev.weekly and Theme.Hex("muted", " *") or ""))
         row.title:SetText(ev.title .. (ev.cancelled and Theme.Hex("danger", "  " .. L["(cancelled)"]) or ""))
         row.sub:SetText(E.When(ev.at) .. "  -  " .. ((ns.Players.CharInfo(ev.author) or {}).name or ev.author))
         row.n:SetText(ev.max and string.format("%d / %d", #ev.going, ev.max) or tostring(#ev.going))
@@ -398,7 +409,24 @@ local function build(page)
     f.time = W.Input(f, "21:00", 80)
     f.time:SetPoint("LEFT", f.day, "RIGHT", 8, 0)
     f.time:HookScript("OnTextChanged", function(_, user) if user then st.form.exact = nil end end)
-    local ls = label(L["GROUP SIZE AND MY ROLE"], f.day)
+    f.weekly = W.Button(f, "", "ghost", function()
+        st.form.weekly = not st.form.weekly
+        syncForm()
+    end)
+    f.weekly:SetSize(140, 22)
+    f.weekly:SetPoint("TOPLEFT", f.day, "BOTTOMLEFT", 0, -6)
+    -- Audience: cycles through "everyone" and each tag; only those players are alerted.
+    f.audience = W.Button(f, "", "ghost", function()
+        local tags, cur, nxt = ns.Characters.TAGS, st.form.audience, nil
+        if not cur then nxt = tags[1]
+        else for i, tg in ipairs(tags) do if tg == cur then nxt = tags[i + 1] end end end
+        st.form.audience = nxt
+        syncForm()
+    end)
+    f.audience:SetHeight(22)
+    f.audience:SetPoint("LEFT", f.weekly, "RIGHT", 6, 0)
+    f.audience:SetPoint("RIGHT")
+    local ls = label(L["GROUP SIZE AND MY ROLE"], f.weekly)
     f.sizes = {}
     local prevS
     for _, n in ipairs(SIZES) do

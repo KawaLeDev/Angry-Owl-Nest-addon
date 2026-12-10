@@ -4,7 +4,7 @@ L'add-on de guilde d'**Angry Owl** (Horde, RP-PvP) sur WoW: Forever. Libre (MIT)
 l'utiliser et l'adapter. Il prépare ses données pour le bot Discord de la guilde (format décrit dans `contracts/`).
 Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à personne.
 
-**Version 0.8.0 : Perso, Économie, Artisanat, Banlist, Agenda, Farm, Dons, Points de guilde, Disponibilités, Officiers.**
+**Version 0.9.0 : Perso, Économie, Artisanat, Banlist, Agenda, Farm, Dons, Points de guilde, Disponibilités, Officiers.**
 
 ## Le menu
 
@@ -47,7 +47,9 @@ Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à pers
   ceux qui viennent. S'inscrire en un clic (Je viens / Peut-être / Non, et Tank / Soin / DPS).
   L'organisateur annonce dans le canal de guilde et invite d'un clic par personne. `/nest event` ouvre le
   formulaire. Par défaut, tout le monde propose ; les raids sont réservés aux officiers (réglable dans
-  Guilde › Officiers, type par type).
+  Guilde › Officiers, type par type). **Chaque semaine** : un événement publié une fois revient toutes les
+  semaines (inscriptions et présences séparées par semaine). **Pour : Raiders…** : seuls les joueurs qui
+  ont cette étiquette sont prévenus.
 - **Points de guilde** (Guilde › Contribution) : une monnaie de guilde (rien à voir avec l'honneur JcJ).
   On en gagne en **donnant** à la guilde et en **venant aux sorties** (présence validée par un officier
   dans l'Agenda). Les officiers fixent la valeur de chaque chose (Guilde › Officiers) ; changer le barème
@@ -88,7 +90,7 @@ protégée, rien n'est envoyé dans le chat sans clic.
 ## Développer
 
 ```
-lua5.1 tests/run.lua     # logique et multi-clients (235 vérifications)
+lua5.1 tests/run.lua     # logique et multi-clients (246 vérifications)
 lua5.1 tests/ui.lua      # ouvre chaque page contre des frames simulées
 luacheck .               # 0 avertissement
 ```

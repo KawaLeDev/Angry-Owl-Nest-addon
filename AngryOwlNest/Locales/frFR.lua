@@ -343,4 +343,9 @@ ns:AddLocale("frFR", {
     ["No add-on: "] = "Sans add-on : ",
     ["[Angry Owl] Check: everyone is ready."] = "[Angry Owl] Vérification : tout le monde est prêt.",
     ["Yes"] = "Oui", ["No"] = "Non",
+    -- Calendar 2.0 (v0.9)
+    ["weekly"] = "chaque semaine",
+    ["for %s"] = "pour %s",
+    ["Every week"] = "Chaque semaine",
+    ["For: "] = "Pour : ",
 })

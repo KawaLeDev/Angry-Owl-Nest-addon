@@ -570,6 +570,17 @@
                     }
                   }
                 }
+              },
+              "weekly": {
+                "type": "boolean",
+                "description": "Repeats every week; starts_at is the current occurrence."
+              },
+              "audience": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A player tag (e.g. raider): only those players are alerted."
               }
             }
           }

@@ -855,5 +855,54 @@ local rcAgain = 0
 for i = sentBefore + 1, #W14.sent do if W14.sent[i].from == "Bob Doe" and W14.sent[i].channel == "WHISPER" then rcAgain = rcAgain + 1 end end
 check("answers rate-limited per asker", rcAgain == 0, rcAgain)
 
+----------------------------------------------------------------------
+section("weekly events and audiences")
+----------------------------------------------------------------------
+local W15 = World.new()
+local wA = W15:client("Ana Costa", { rank = 0 })
+local wB = W15:client("Bob Doe", { rank = 4 })
+local wC = W15:client("Cid Roux", { rank = 4 })
+for _, c in ipairs({ wA, wB, wC }) do c.env.date, c.env.time = os.date, os.time end
+W15:run(120)
+wB.ns.Characters.ToggleTag("raider")
+W15:run(70)                                     -- past the login backlog: new events alert
+local nB, nC = 0, 0
+wB.ns.Print = function() nB = nB + 1 end
+wC.ns.Print = function() nC = nC + 1 end
+local t0 = wA.ns.Util.Now() + 600
+local rk = wA.ns.Events.Post({ kind = "raid", title = "MC", at = t0, weekly = true, audience = "raider", max = 40 })
+check("weekly raid for raiders posted", rk ~= nil)
+W15:run(30)
+check("raider alerted", nB >= 1, nB)
+check("non-raider not alerted", nC == 0, nC)
+local evC = wC.ns.Events.Get(rk)
+check("everyone still sees it", evC and evC.weekly == true and evC.audience == "raider")
+wB.ns.Events.Answer(rk, "yes", "tank")
+W15:run(1000)                                   -- the raid has started
+check("week 1 attendance", wA.ns.Attendance.Confirm(rk, { "bob doe" }) == 1)
+wA.ns.Rules.Edit(function(c) c.pts.event.raid = 500 end)
+W15:run(30)
+-- A week later: next week's occurrence, answers start fresh.
+W15:run(7 * 24 * 3600)
+local ev2 = wC.ns.Events.Get(rk)
+check("next occurrence shown", ev2 and ev2.at == t0 + 7 * 24 * 3600, ev2 and (ev2.at - t0))
+check("last week's answers not carried over", ev2 and #ev2.going == 1, ev2 and #ev2.going)   -- the organiser only
+check("old-version answer (no occurrence) still counts", (function()
+    local g = wC.ns.Store.Guild("Angry Owl")
+    g.rsvp = { u = wC.ns.Util.Now(), r = { [rk] = { s = "maybe" } } }
+    wC.ns.Replica.Publish("rsvp", g.rsvp)
+    W15:run(30)
+    local e = wA.ns.Events.Get(rk)
+    return e and #e.maybe == 1
+end)())
+wB.ns.Events.Answer(rk, "yes", "tank")
+W15:run(1000)
+wA.ns.Events._Invalidate()
+check("week 2 attendance separate", wA.ns.Attendance.Confirm(rk, { "bob doe" }) == 1)
+W15:run(30)
+local bobP = wC.ns.Points.Of(wC.ns.Players.OfChar("bob doe").id)
+check("two weeks, two attendances", bobP and bobP.attended == 2 and bobP.points == 1000, bobP and bobP.points)
+check("weekly event kept by its author", #wA.ns.Store.Guild("Angry Owl").events.e == 1)
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

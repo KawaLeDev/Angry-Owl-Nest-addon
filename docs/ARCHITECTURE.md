@@ -241,6 +241,11 @@ données changent.
 - Alertes (réglage `eventAlerts`) : nouvel événement reçu en cours de session (pas l'arriéré de la
   connexion), puis rappel 15 min avant pour ceux qui viennent.
 - Annonce en guilde et invitations : seulement sur un clic de l'organisateur, une invitation par clic.
+- **Hebdomadaire** (`w`) : `at` est la première date ; l'occurrence affichée est calculée (`Events.Occurrence`),
+  le calendrier se recalcule au moins chaque minute. Les réponses portent l'occurrence (`o`, optionnel : les
+  anciennes versions l'omettent et leur réponse vaut pour la semaine en cours). Les présences sont
+  distinctes par occurrence (`ev` + `at`). L'organisateur vient chaque semaine sauf réponse contraire.
+- **Public** (`aud`, une étiquette) : seuls les joueurs qui l'ont sont alertés ; tout le monde voit l'événement.
 
 ## 11 ter. Présences
 

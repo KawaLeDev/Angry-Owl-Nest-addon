@@ -5,7 +5,7 @@ Notées pour plus tard, pas encore décidées. Ordre approximatif de priorité.
 1. ~~Présence aux événements → points~~ : fait (v0.8).
 2. ~~Vérification avant raid~~ : fait (v0.8). À compléter : liste des flacons propres à Forever, élixirs.
 3. ~~Étiquettes de joueur~~ : fait (v0.8), choisies par le joueur. Reste à voir : étiquettes posées par
-   les officiers, et alertes d'événements ciblées par étiquette (ex. prévenir seulement les Raiders).
+   les officiers. (Alertes ciblées par étiquette : fait en v0.9.)
 4. **Banque de guilde** : stock de la banque ou des persos banquiers (« gbank » dans la note d'officier).
 5. **Alliances** : partager la banlist avec des guildes approuvées par les officiers (texte d'export avec
    aperçu avant import).

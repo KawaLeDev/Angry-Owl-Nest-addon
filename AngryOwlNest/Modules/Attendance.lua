@@ -93,10 +93,10 @@ function Attendance.Confirm(eventKey, present)
     local pages = own()
     if not pages then return nil, "Not in a guild" end
     local entry = { ev = eventKey, k = ev.kind, t = Util.CleanText(ev.title, 48), at = ev.at, v = Util.Now(), w = names }
-    -- Replace my earlier confirmation of the same event.
+    -- Replace my earlier confirmation of the same event (same occurrence for a weekly one).
     for n, page in pairs(pages) do
         for i, e in ipairs(page.e) do
-            if e.ev == eventKey then
+            if e.ev == eventKey and e.at == ev.at then
                 page.e[i] = entry
                 page.u = math.max(Util.Now(), page.u + 1)
                 publishPage(n)
@@ -132,11 +132,12 @@ function Attendance.Build()
     for _, rec in Replica.Each("att") do
         if Guild.IsOfficer(rec.a) then
             for _, e in ipairs(rec.d.e) do
-                local cur = byEvent[e.ev]
+                local id = e.ev .. "@" .. e.at          -- one event occurrence
+                local cur = byEvent[id]
                 if not cur or e.v > cur.confirmedAt then
                     local present = {}
                     for i, n in ipairs(e.w) do present[i] = Util.CharKey(n) end
-                    byEvent[e.ev] = { key = e.ev, kind = e.k, title = e.t, at = e.at, confirmedAt = e.v, by = rec.a,
+                    byEvent[id] = { key = e.ev, kind = e.k, title = e.t, at = e.at, confirmedAt = e.v, by = rec.a,
                         present = present }
                 end
             end
@@ -151,7 +152,19 @@ end
 
 local function ensure() return cache or Attendance.Build() end
 function Attendance.List() return ensure().list end
-function Attendance.Of(eventKey) return ensure().byEvent[eventKey] end
+-- The confirmation of an event (its current occurrence if `at` is not given).
+function Attendance.Of(eventKey, at)
+    if not at then
+        local ev = ns.Events.Get(eventKey)
+        at = ev and ev.at
+    end
+    if at then return ensure().byEvent[eventKey .. "@" .. at] end
+    local best
+    for _, a in ipairs(ensure().list) do
+        if a.key == eventKey and (not best or a.at > best.at) then best = a end
+    end
+    return best
+end
 
 ns.Export.Section("attendance", function()
     local Json, list = ns.Json, ns.Json.Array()

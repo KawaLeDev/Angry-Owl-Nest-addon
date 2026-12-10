@@ -27,6 +27,18 @@ Events.TITLE_MAX = 48
 Events.NOTE_MAX = 120
 Events.KEEP = 24 * 3600            -- an event stays listed this long after it starts
 Events.SOON = 15 * 60              -- "starting soon" window for reminders
+Events.WEEK = 7 * 24 * 3600
+
+-- The occurrence to show for an event: its start, or for a weekly event the
+-- current one (the first whose day is not over).
+function Events.Occurrence(e, now)
+    if not e.w then return e.at end
+    local t = e.at
+    if t + Events.KEEP < now then
+        t = t + math.ceil((now - Events.KEEP - t) / Events.WEEK) * Events.WEEK
+    end
+    return t
+end
 
 local S = Schema
 local STAMP = S.Int(0, 2 ^ 40)
@@ -39,9 +51,12 @@ local EVENT = S.Obj({
     n = S.Opt(S.Text(Events.NOTE_MAX)),
     max = S.Opt(S.Int(1, 40)),                   -- group size wanted
     x = S.Opt(S.Bool()),                         -- cancelled
+    w = S.Opt(S.Bool()),                         -- repeats every week (at = first occurrence)
+    aud = S.Opt(S.Tag()),                        -- for players with this tag (Characters.TAGS): only they are alerted
 })
 Events.SCHEMA = S.Obj({ u = STAMP, e = S.List(EVENT, 32) })     -- we write at most MAX_OPEN
-local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()) })
+-- o: the occurrence answered (start time), for weekly events; older versions leave it out.
+local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP) })
 Events.RSVP_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(80, "^.+#%d+$"), ANSWER, 64) })
 
 Replica.Kind("evt", { schema = Events.SCHEMA, max = 300 })
@@ -50,6 +65,7 @@ Replica.Kind("rsvp", { schema = Events.RSVP_SCHEMA, max = 800 })
 local function isIn(list, v) for _, x in ipairs(list) do if x == v then return true end end return false end
 
 local cache
+local ensure                        -- defined after Events.Build
 local function invalidate()
     cache = nil
     Bus.Emit("Events.Changed")
@@ -71,7 +87,9 @@ local function publishMine(g)
     -- Drop my events that are over (and cancelled ones after a while).
     local now = Util.Now()
     for i = #g.events.e, 1, -1 do
-        if g.events.e[i].at + Events.KEEP < now then table.remove(g.events.e, i) end
+        local e = g.events.e[i]
+        -- A weekly event stays until it is cancelled (then it goes like any other).
+        if (not e.w or e.x) and Events.Occurrence(e, now) + Events.KEEP < now then table.remove(g.events.e, i) end
     end
     bump(g.events)
     Replica.Publish("evt", g.events)
@@ -101,9 +119,11 @@ function Events.Post(o)
     local id = now
     for _, e in ipairs(g.events.e) do if e.id >= id then id = e.id + 1 end end
     local note = Util.CleanText(o.note or "", Events.NOTE_MAX)
+    local aud = o.audience and isIn(ns.Characters.TAGS, o.audience) and o.audience or nil
     g.events.e[#g.events.e + 1] = { id = id, k = o.kind, t = title, at = math.floor(at),
         d = tonumber(o.duration) and math.floor(tonumber(o.duration)) or nil,
-        n = note ~= "" and note or nil, max = tonumber(o.max) and math.floor(tonumber(o.max)) or nil }
+        n = note ~= "" and note or nil, max = tonumber(o.max) and math.floor(tonumber(o.max)) or nil,
+        w = o.weekly and true or nil, aud = aud }
     publishMine(g)
     local key = me .. "#" .. id
     Events.Answer(key, "yes", o.role)            -- the organiser comes
@@ -131,9 +151,10 @@ function Events.Answer(key, status, role)
     if role ~= nil and not isIn(Events.ROLES, role) then role = nil end
     local g = guildData()
     if not g then return false end
-    g.rsvp.r[key] = { s = status, r = role }
+    local ev = ensure().byKey[key]
+    g.rsvp.r[key] = { s = status, r = role, o = ev and ev.weekly and ev.at or nil }
     -- Forget answers to events that no longer exist.
-    local live = cache and cache.byKey or Events.Build().byKey
+    local live = ensure().byKey
     local n = 0
     for k in pairs(g.rsvp.r) do
         n = n + 1
@@ -156,8 +177,10 @@ function Events.Build()
         if Guild.IsMember(rec.a) then
             for _, e in ipairs(rec.d.e) do
                 local kind = isIn(Events.KINDS, e.k) and e.k or "other"
-                if ns.Rules.MayPost(kind, rec.a) and e.at + Events.KEEP >= now then
-                    local ev = { key = author .. "#" .. e.id, author = rec.a, kind = kind, title = e.t, at = e.at,
+                local at = Events.Occurrence(e, now)
+                if ns.Rules.MayPost(kind, rec.a) and at + Events.KEEP >= now then
+                    local ev = { key = author .. "#" .. e.id, author = rec.a, kind = kind, title = e.t, at = at,
+                        weekly = e.w == true, audience = e.aud, firstAt = e.at,
                         duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,
                         mine = author == me, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
                     list[#list + 1] = ev
@@ -171,6 +194,8 @@ function Events.Build()
         if Guild.IsMember(who) then
             for key, a in pairs(rec.d.r) do
                 local ev = byKey[key]
+                -- A weekly event: only answers to this week's occurrence (or from older versions).
+                if ev and ev.weekly and a.o and a.o ~= ev.at then ev = nil end
                 if ev and isIn(Events.STATUS, a.s) then
                     local role = isIn(Events.ROLES, a.r or "") and a.r or nil
                     local info = ns.Players.CharInfo(who)
@@ -184,6 +209,18 @@ function Events.Build()
         end
     end
     for _, ev in ipairs(list) do
+        -- A weekly event's organiser comes every week unless they answered otherwise for this one.
+        if ev.weekly then
+            local answered = false
+            for _, bucket in ipairs({ ev.going, ev.maybe, ev.no }) do
+                for _, x in ipairs(bucket) do if x.key == ev.author then answered = true end end
+            end
+            if not answered then
+                local info = ns.Players.CharInfo(ev.author)
+                ev.going[#ev.going + 1] = { key = ev.author, name = info.name, class = info.class, online = info.online }
+                if ev.author == me then ev.myAnswer = "yes" end
+            end
+        end
         table.sort(ev.going, function(a, b) return a.name < b.name end)
         ev.full = ev.max and #ev.going >= ev.max or false
     end
@@ -191,11 +228,16 @@ function Events.Build()
         if a.at ~= b.at then return a.at < b.at end
         return a.key < b.key
     end)
-    cache = { list = list, byKey = byKey }
+    cache = { list = list, byKey = byKey, at = now }
     return cache
 end
 
-local function ensure() return cache or Events.Build() end
+-- Rebuilt when data changes, and at least every minute: which occurrence of a
+-- weekly event to show, and which events are over, depend on the clock.
+ensure = function()
+    if cache and Util.Now() - cache.at < 60 then return cache end
+    return Events.Build()
+end
 function Events.List() return ensure().list end
 function Events.Get(key) return ensure().byKey[key] end
 
@@ -211,6 +253,13 @@ end
 ----------------------------------------------------------------------
 local told = {}                     -- [key] = true once announced this session
 local reminded = {}
+
+-- Is this event for me? (no audience, or I have its tag)
+function Events.ForMe(ev)
+    if not ev.audience then return true end
+    for _, t in ipairs(ns.Characters.Tags()) do if t == ev.audience then return true end end
+    return false
+end
 
 local function notify(text)
     if not Store.Settings().eventAlerts then return end
@@ -228,7 +277,7 @@ local function checkNew(initial)
         if not told[ev.key] then
             told[ev.key] = true
             -- Only events posted while I am online, not the backlog at login.
-            if not initial and not ev.mine and not ev.cancelled and ev.at + 3600 > now then
+            if not initial and not ev.mine and not ev.cancelled and ev.at + 3600 > now and Events.ForMe(ev) then
                 notify(string.format(ns.L["%s posts: %s, %s. /nest to join."],
                     (ns.Players.CharInfo(ev.author) or {}).name or ev.author, ev.title, Events.When(ev.at)))
             end
@@ -240,9 +289,10 @@ Events._CheckNew = checkNew
 local function checkSoon()
     local now = Util.Now()
     for _, ev in ipairs(Events.List()) do
-        if ev.myAnswer == "yes" and not ev.cancelled and not reminded[ev.key]
+        local rk = ev.key .. "@" .. ev.at
+        if ev.myAnswer == "yes" and not ev.cancelled and not reminded[rk]
             and ev.at > now and ev.at - now <= Events.SOON then
-            reminded[ev.key] = true
+            reminded[rk] = true
             notify(string.format(ns.L["Starting soon: %s, %s."], ev.title, Events.When(ev.at)))
         end
     end
@@ -286,7 +336,8 @@ ns.Export.Section("events", function()
         list[#list + 1] = { id = Util.Slug(ev.author) .. "#" .. ev.key:match("#(%d+)$"), kind = ev.kind,
             title = ev.title, starts_at = Json.Time(ev.at), duration_minutes = ev.duration or Json.null,
             note = ev.note or Json.null, size = ev.max or Json.null, posted_by = Util.Slug(ev.author),
-            cancelled = ev.cancelled, going = names(ev.going), maybe = names(ev.maybe) }
+            cancelled = ev.cancelled, going = names(ev.going), maybe = names(ev.maybe),
+            weekly = ev.weekly, audience = ev.audience or Json.null }
     end
     return list
 end)
