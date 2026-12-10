@@ -12,11 +12,12 @@ L'add-on est entièrement en anglais (choix de la guilde). Les noms ci-dessous s
 
 | Section | Pages |
 |---|---|
-| **Guild** (s'ouvre dessus) | Roster · Charter · Calendar · Farm · Donations · Contribution · Shop · Availability · Officers |
+| **Guild** (s'ouvre dessus) | Roster · Charter · Calendar · Farm · Donations · Contribution · Availability · Officers |
 | **Character** | My characters (résumé, métiers, économie, équipement, contribution) · Profile (étiquettes par perso) |
 | **Economy** | Passive gold · Guild bank · Prices |
 | **Crafting** | Guild recipes · Crafters · Orders |
 | **Raid** | Guides (raids et donjons) · Pre-raid check · Roster rules · Raiding elsewhere |
+| **Shop** | Reward shop (récompenses contre des points de guilde) |
 | **Banlist** | Banlist · Kill on sight · Alliances *(bientôt)* |
 | **Settings** | partage, mini-carte, infobulles, transparence, taille de la fenêtre, diagnostic |
 
@@ -69,9 +70,11 @@ taille normale). Pour la rendre plus petite : Réglages › Taille de la fenêtr
   chat (Maj+clic), ouvre sa page Wowhead, et voit la progression et qui a donné. L'infobulle de l'objet,
   partout dans le jeu, affiche « Farm de guilde : 120 / 500 ».
 - **Dons** : le registre de qui a donné quoi, tenu **par les officiers seulement** (un membre ne peut pas
-  gonfler ses propres dons). Un échange d'un membre vers un officier s'enregistre tout seul (sauf si
-  l'officier donne quelque chose en retour : c'est un achat) ; le reste (courrier, banque) s'ajoute à la
-  main. Export JSON pour le futur système de récompenses.
+  gonfler ses propres dons). Après un échange où un officier reçoit quelque chose d'un membre sans rien
+  donner en retour, une petite fenêtre demande « record as a guild donation? » : un clic. Les échanges de
+  service (enchantement, crochetage : objet dans la case « ne sera pas échangé ») ne sont jamais proposés.
+  Le reste (courrier, banque) s'ajoute à la main. Un don enregistré par erreur s'annule dans Guild ›
+  Donations. Export JSON pour le futur système de récompenses.
 - **Agenda** : proposer un donjon, un farm, un raid… en deux clics (type, « Maintenant » / « +30 min » /
   heure). Tous les membres en ligne avec l'add-on sont prévenus (message et son), puis rappel 15 min avant à
   ceux qui viennent. S'inscrire en un clic (Je viens / Peut-être / Non, et Tank / Soin / DPS).
@@ -84,7 +87,7 @@ taille normale). Pour la rendre plus petite : Réglages › Taille de la fenêtr
   On en gagne en **donnant** à la guilde et en **venant aux sorties** (présence validée par un officier
   dans l'Agenda). Les officiers fixent la valeur de chaque chose (Guilde › Officiers) ; changer le barème
   recalcule tout. Chacun voit le classement et le détail. La future boutique dépensera ces points.
-- **Boutique** (Guilde › Boutique) : les officiers proposent des récompenses (un objet ou autre chose) à un
+- **Boutique** (section Shop) : les officiers proposent des récompenses (un objet ou autre chose) à un
   prix en points de guilde, avec un stock si besoin. Un membre clique « Demander » ; l'officier la remet en
   jeu puis clique « Livré » : les points sont retirés à ce moment-là (refusé si le solde ne suffit pas).
   Chacun a ses **points gagnés** (le classement) et son **solde** (ce qui reste à dépenser).

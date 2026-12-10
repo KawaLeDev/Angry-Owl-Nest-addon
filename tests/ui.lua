@@ -221,7 +221,7 @@ if not (att and #att.present == 1 and att.present[1] == "tia fil") then errors =
 
 -- Shop: Tia (officer) adds a reward with the form, Bob asks, Tia delivers.
 ns.Farm.Record("Bob Doe", 0, 200000)              -- Bob: 20 gold, 20 points
-ns.Window.Show("guild", "shop")
+ns.Window.Show("shop", "shop")
 clickAll("Add a reward")
 local nameBox, priceBox
 for _, f in ipairs(tia.frames) do
@@ -241,7 +241,7 @@ end
 W:run(30)
 if offerKey then bob.ns.Shop.Ask(offerKey, "merci") end
 W:run(30)
-ns.Window.Show("guild", "shop")
+ns.Window.Show("shop", "shop")
 ns.Window.Redraw()
 W:run(1)
 clickAll("Delivered")

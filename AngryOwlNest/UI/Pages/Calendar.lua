@@ -182,21 +182,31 @@ local function build(page)
     left:SetPoint("TOPLEFT", 8, -4)
     left:SetPoint("BOTTOMRIGHT", -(DETAIL_W + 20), 8)
     local create = W.Button(left, L["Post an event"], "primary", function() setMode("add") end)
-    create:SetSize(150, 26)
+    create:SetSize(130, 26)
     create:SetPoint("TOPRIGHT")
+    -- The type filters share the space left of the button, whatever the window size.
+    local bar = CreateFrame("Frame", nil, left)
+    bar:SetPoint("TOPLEFT")
+    bar:SetPoint("RIGHT", create, "LEFT", -8, 0)
+    bar:SetHeight(26)
     ui.filters = {}
-    local prev
+    local order = {}
     for _, k in ipairs({ "all", "dungeon", "farm", "raid", "pvp" }) do
-        local b = W.Button(left, k == "all" and L["All"] or L[k], "ghost", function()
+        local b = W.Button(bar, k == "all" and L["All"] or L[k], "ghost", function()
             st.filter = (k ~= "all") and k or nil
             ui.list.offset = 0
             fillList()
         end)
-        b:SetSize(k == "all" and 56 or 72, 26)
-        if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT") end
         ui.filters[k] = b
-        prev = b
+        order[#order + 1] = b
     end
+    local function layout()
+        local w = bar:GetWidth()
+        if not w or w < 50 then w = 300 end
+        W.Row(order, math.floor(w), 26, 4, function(b) b:SetPoint("TOPLEFT", bar, "TOPLEFT") end)
+    end
+    bar:SetScript("OnSizeChanged", layout)
+    layout()
 
     ui.list = W.List(left, 40, function(row)
         row.bg = W.Surface(row, "surfaceRaised", "md")

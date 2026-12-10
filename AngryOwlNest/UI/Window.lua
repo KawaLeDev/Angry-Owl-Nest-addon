@@ -28,6 +28,7 @@ Window.SECTIONS = {
     { key = "economy", title = "Economy" },
     { key = "crafting", title = "Crafting" },
     { key = "raid", title = "Raid" },
+    { key = "shop", title = "Shop" },
     -- Bottom group, stacked upwards: Settings at the very bottom, Banlist above it.
     { key = "settings", title = "Settings", bottom = true },
     { key = "banlist", title = "Banlist", bottom = true },

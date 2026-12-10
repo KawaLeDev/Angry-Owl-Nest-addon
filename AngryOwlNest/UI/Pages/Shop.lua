@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Guild > Shop
+-- Angry Owl Nest - Shop (its own section)
 -- Left: the rewards (price in guild points, stock). Right: one reward (ask
 -- for it; officers see the requests and record a delivery), or the
 -- officers' form to add one. My balance is at the top.
@@ -262,9 +262,9 @@ local function show()
     fill()
 end
 
-ns.Window.AddPage({ section = "guild", key = "shop", title = "Shop", order = 19, build = build, show = show })
+ns.Window.AddPage({ section = "shop", key = "shop", title = "Reward shop", order = 10, build = build, show = show })
 for _, ev in ipairs({ "Shop.Changed", "Points.Changed" }) do
     ns.Bus.On(ev, function()
-        if ns.Window.Current and ns.Window.Current() == "guild/shop" then ns.Window.Redraw() end
+        if ns.Window.Current and ns.Window.Current() == "shop/shop" then ns.Window.Redraw() end
     end)
 end

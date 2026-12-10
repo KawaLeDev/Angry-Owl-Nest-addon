@@ -26,7 +26,7 @@ local DEFAULT_SETTINGS = {
     share = { gold = true, gear = true, professions = true },
     tooltips = true,
     banAlerts = true,
-    farmTrades = true,          -- officers: trades from members count as donations
+    farmTrades = true,          -- officers: after a trade from a member, ask "record as a donation?"
     exportFile = true,          -- write the full export into the SavedVariables at logout
     eventAlerts = true,         -- new guild events and "starting soon" reminders
     kos = true,

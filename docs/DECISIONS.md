@@ -218,3 +218,9 @@ Guild › Charter ne montre que les règles de la guilde (seule page imposée à
 rules (règles du roster, et pour les officiers qui a accepté quoi) ; Raid › Raiding elsewhere (les avis).
 Un build « dev » est republié automatiquement sur GitHub à chaque changement testé (CurseForge : seulement
 sur le feu vert de Kawa).
+
+## D38 — Un échange n'est plus jamais compté tout seul ; la boutique a sa section
+Un échange d'enchantement a été compté comme des dons. Désormais, après un échange où l'officier reçoit sans
+rien donner, l'add-on demande « record as a guild donation? » (un clic) ; les échanges avec la case « ne sera
+pas échangé » (services) ne sont pas proposés. La boutique quitte Guild et devient sa propre section (Shop).
+Les filtres de l'agenda partagent la place à gauche du bouton « Post an event » (ils se chevauchaient).

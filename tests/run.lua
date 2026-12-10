@@ -512,8 +512,24 @@ tradeItems = { { 12359, 20 }, { 7078, 2 } }
 o9:event("TRADE_SHOW")
 o9:event("TRADE_ACCEPT_UPDATE", 1, 1)
 o9:event("UI_INFO_MESSAGE", 0, "Trade complete.")
+check("trade not recorded by itself: the officer is asked", Fo.Goals()[1].have == 30 and o9.ns.Farm.PendingTrade() ~= nil)
+check("officer says yes", o9.ns.Farm.ConfirmTrade(true))
 W9:run(30)
 check("trade recorded as donation", Fm.Goals()[1].have == 50, Fm.Goals()[1].have)
+-- An enchant (something in the "will not be traded" slot) is never asked about.
+e9.GetTradePlayerItemLink = function(i) if i == 7 then return "|cffffffff|Hitem:19019::::|h[x]|h|r" end end
+o9:event("TRADE_SHOW")
+o9:event("TRADE_ACCEPT_UPDATE", 1, 1)
+o9:event("UI_INFO_MESSAGE", 0, "Trade complete.")
+check("enchant trade not asked", o9.ns.Farm.PendingTrade() == nil)
+e9.GetTradePlayerItemLink = function() return nil end
+-- The officer says no: nothing recorded.
+o9:event("TRADE_SHOW")
+o9:event("TRADE_ACCEPT_UPDATE", 1, 1)
+o9:event("UI_INFO_MESSAGE", 0, "Trade complete.")
+check("officer says no", o9.ns.Farm.ConfirmTrade(false) == false)
+W9:run(30)
+check("nothing recorded after no", Fm.Goals()[1].have == 50, Fm.Goals()[1].have)
 check("trade gold recorded", Fm.Donors()[1].gold == 50000, Fm.Donors()[1].gold)
 myMoney = 10000
 o9:event("TRADE_SHOW")

@@ -350,8 +350,15 @@ end
 
 ----------------------------------------------------------------------
 -- Trades: an officer receives items or gold from a member
+--
+-- A trade is never recorded by itself (Kawa, 2026-12-10: an enchant trade
+-- showed up as gifts). After a trade where the officer received something
+-- and gave nothing back, a small window asks "Record as a donation?"; one
+-- click. Trades that use the "will not be traded" slot (enchants, lockpicking:
+-- a service) are not even asked about.
 ----------------------------------------------------------------------
-local trade                        -- { partner, items = { {id, n} }, money, gave }
+local trade                        -- { partner, items = { {id, n} }, money, gave, service }
+local pending                      -- the last trade waiting for the officer's answer
 
 local function itemIdOf(link)
     return link and tonumber(link:match("item:(%d+)")) or nil
@@ -376,22 +383,50 @@ local function snapshot()
         if GetTradePlayerItemLink and GetTradePlayerItemLink(i) then gave = true end
     end
     trade.gave = gave
+    -- Something in the "will not be traded" slot: an enchant or another service.
+    trade.service = (GetTradePlayerItemLink and GetTradePlayerItemLink(7) ~= nil)
+        or (GetTradeTargetItemLink and GetTradeTargetItemLink(7) ~= nil)
 end
 Farm._Snapshot = snapshot
+
+-- The officer's answer to the question: record the last trade, or not.
+function Farm.ConfirmTrade(yes)
+    local t = pending
+    pending = nil
+    if not (t and yes) then return false end
+    for _, it in ipairs(t.items) do Farm.Record(t.partner, it.id, it.n, "trade") end
+    if t.money > 0 then Farm.Record(t.partner, Farm.GOLD, t.money, "trade") end
+    ns.Print(string.format(ns.L["Donation recorded: %s (%d item(s)%s). Undo it in Guild > Donations."], t.partner,
+        #t.items, t.money > 0 and (", " .. ns.Economy.Money(t.money)) or ""))
+    return true
+end
+function Farm.PendingTrade() return pending end
+
+local function ask(t)
+    pending = t
+    local what = string.format(ns.L["%d item(s)"], #t.items) .. (t.money > 0 and (", " .. ns.Economy.Money(t.money)) or "")
+    if StaticPopupDialogs and StaticPopup_Show then
+        StaticPopupDialogs.ANGRYOWLNEST_DONATION = StaticPopupDialogs.ANGRYOWLNEST_DONATION or {
+            button1 = ns.L["Yes, a donation"], button2 = ns.L["No"],
+            OnAccept = function() Farm.ConfirmTrade(true) end,
+            OnCancel = function() Farm.ConfirmTrade(false) end,
+            timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+        }
+        StaticPopupDialogs.ANGRYOWLNEST_DONATION.text = string.format(
+            ns.L["Angry Owl Nest: record this trade from %s (%s) as a guild donation?"], t.partner, what)
+        StaticPopup_Show("ANGRYOWLNEST_DONATION")
+    else
+        ns.Print(ns.L["Trade from a member: record it as a donation in Guild > Donations if it was one."])
+    end
+end
 
 local function commitTrade()
     local t = trade
     trade = nil
     if not (t and t.partner) or not Store.Settings().farmTrades then return end
     if #t.items == 0 and t.money == 0 then return end
-    if t.gave then
-        ns.Print(ns.L["Trade not counted as a donation: you gave something back."])
-        return
-    end
-    for _, it in ipairs(t.items) do Farm.Record(t.partner, it.id, it.n, "trade") end
-    if t.money > 0 then Farm.Record(t.partner, Farm.GOLD, t.money, "trade") end
-    ns.Print(string.format(ns.L["Donation recorded: %s (%d item(s)%s). Undo it in Guild > Donations."], t.partner,
-        #t.items, t.money > 0 and (", " .. ns.Economy.Money(t.money)) or ""))
+    if t.service or t.gave then return end        -- a service or an exchange: not a gift
+    ask(t)
 end
 Farm._CommitTrade = commitTrade
 
