@@ -10,4 +10,6 @@ Notées pour plus tard, pas encore décidées. Ordre approximatif de priorité.
 5. **Alliances** : partager la banlist avec des guildes approuvées par les officiers (texte d'export avec
    aperçu avant import).
 6. **Tâches par grade** : des tâches liées aux grades de la guilde (règles des officiers).
-7. **Boutique de récompenses** : dépenser les points (enchères, objets, bonus de jet).
+7. ~~Boutique de récompenses~~ : fait (v0.9). Plus tard : enchères entre membres.
+8. **Technique** : les quatre registres en pages (dons, présences, dépenses, et le modèle) partagent le même
+   code recopié ; à regrouper dans un module commun.

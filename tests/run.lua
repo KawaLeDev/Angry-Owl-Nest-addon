@@ -741,6 +741,7 @@ check("when: today", EB.When(at21, at21 - 60):find("^aujourd'hui 21:00") ~= nil,
 ----------------------------------------------------------------------
 section("attendance and guild points")
 ----------------------------------------------------------------------
+do
 local W12 = World.new()
 local aA = W12:client("Ana Costa", { rank = 0 })      -- officer
 local aB = W12:client("Bob Doe", { rank = 4 })
@@ -787,10 +788,12 @@ local oka = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('c
     .. "assert a and a[0]['present']==['bob-doe'] and a[0]['confirmed_by']=='ana-costa'; "
     .. "p=[x for x in d['sections']['points'] if x['player']=='Bob Doe'][0]; assert p['from_events']==2 and p['events_attended']==1\"")
 check("attendance export matches the contract", oka == 0 or oka == true)
+end
 
 ----------------------------------------------------------------------
 section("player tags")
 ----------------------------------------------------------------------
+do
 local W13 = World.new()
 local tA = W13:client("Ana Costa", { rank = 0 })
 local tB = W13:client("Bob Doe", { rank = 4 })
@@ -810,10 +813,12 @@ local okt = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('c
     .. "d=json.load(open('/tmp/aonest-export-tags.json')); jsonschema.validate(d,s); "
     .. "assert [p['tags'] for p in d['sections']['players'] if p['name']=='Bob Doe'][0]==['raider']\"")
 check("tags in the export (contract)", okt == 0 or okt == true)
+end
 
 ----------------------------------------------------------------------
 section("pre-raid check")
 ----------------------------------------------------------------------
+do
 local W14 = World.new()
 local rA = W14:client("Ana Costa", { rank = 0 })
 local rB = W14:client("Bob Doe", { rank = 4 })
@@ -854,10 +859,12 @@ W14:run(2)
 local rcAgain = 0
 for i = sentBefore + 1, #W14.sent do if W14.sent[i].from == "Bob Doe" and W14.sent[i].channel == "WHISPER" then rcAgain = rcAgain + 1 end end
 check("answers rate-limited per asker", rcAgain == 0, rcAgain)
+end
 
 ----------------------------------------------------------------------
 section("weekly events and audiences")
 ----------------------------------------------------------------------
+do
 local W15 = World.new()
 local wA = W15:client("Ana Costa", { rank = 0 })
 local wB = W15:client("Bob Doe", { rank = 4 })
@@ -903,6 +910,63 @@ W15:run(30)
 local bobP = wC.ns.Points.Of(wC.ns.Players.OfChar("bob doe").id)
 check("two weeks, two attendances", bobP and bobP.attended == 2 and bobP.points == 1000, bobP and bobP.points)
 check("weekly event kept by its author", #wA.ns.Store.Guild("Angry Owl").events.e == 1)
+end
+
+----------------------------------------------------------------------
+section("reward shop")
+----------------------------------------------------------------------
+do
+local W16 = World.new()
+local sA = W16:client("Ana Costa", { rank = 0 })      -- officer
+local sB = W16:client("Bob Doe", { rank = 4 })
+local sC = W16:client("Cid Roux", { rank = 4 })
+for _, c in ipairs({ sA, sB, sC }) do c.env.date = os.date end
+W16:run(120)
+check("member cannot add a reward", sB.ns.Shop.AddOffer({ title = "Gratuit", price = 0 }) == nil)
+local okey = sA.ns.Shop.AddOffer({ title = "Flacon des Titans", item = 13510, price = 1000, stock = 2, note = "craft guilde" })
+check("officer adds a reward", okey ~= nil)
+W16:run(30)
+check("member sees it", sB.ns.Shop.Get(okey) and sB.ns.Shop.Get(okey).price == 1000 and sB.ns.Shop.Get(okey).left == 2)
+check("member asks", sB.ns.Shop.Ask(okey, "pour MC") == true)
+W16:run(30)
+local o16 = sA.ns.Shop.Get(okey)
+check("officer sees the request", o16 and #o16.asks == 1 and o16.asks[1].note == "pour MC")
+check("not enough points: refused", sA.ns.Shop.Deliver("Bob Doe", okey) == nil)
+-- Bob earns 15 points (15 gold at 1 point per gold piece, the default).
+sA.ns.Farm.Record("Bob Doe", 0, 150000)
+W16:run(30)
+local bobId = sA.ns.Players.OfChar("bob doe").id
+check("balance from points", sA.ns.Shop.Balance(bobId) == 1500, sA.ns.Shop.Balance(bobId))
+check("delivery recorded", sA.ns.Shop.Deliver("Bob Doe", okey, nil, nil, "remis en main propre") == true)
+check("counted at once for the officer", sA.ns.Shop.Balance(bobId) == 500, sA.ns.Shop.Balance(bobId))
+W16:run(30)
+local bobIdB = sB.ns.Players.OfChar("bob doe").id
+check("member's balance went down", sB.ns.Shop.Balance(bobIdB) == 500, sB.ns.Shop.Balance(bobIdB))
+check("points earned unchanged (contribution)", sB.ns.Points.Of(bobIdB).points == 1500)
+check("request closed by the delivery", #sB.ns.Shop.Get(okey).asks == 0)
+check("stock went down", sB.ns.Shop.Get(okey).left == 1)
+check("other spending, no offer", sA.ns.Shop.Deliver("Bob Doe", nil, "Bonus de jet", 300) == true)
+W16:run(30)
+check("balance after both", sC.ns.Shop.Balance(sC.ns.Players.OfChar("bob doe").id) == 200)
+-- Forgeries: a member's spend page and a member's offers are ignored.
+sC.ns.Replica.Publish("spend", { u = W16.now + 9, e = { { w = "Bob Doe", p = 100000, t = "x", at = W16.now } } }, "cid roux#1")
+sC.ns.Replica.Publish("shop", { u = W16.now + 9, o = { { id = W16.now, t = "Faux", p = 0 } } })
+W16:run(30)
+check("member's spend ledger ignored", sB.ns.Shop.Balance(bobIdB) == 200, sB.ns.Shop.Balance(bobIdB))
+local fakes16 = 0
+for _, o in ipairs(sB.ns.Shop.Offers()) do if o.title == "Faux" then fakes16 = fakes16 + 1 end end
+check("member's offers ignored", fakes16 == 0)
+check("close the reward", sA.ns.Shop.CloseOffer(okey) == true)
+W16:run(30)
+check("closed: no more requests", sB.ns.Shop.Ask(okey) == nil)
+local fx16 = io.open("/tmp/aonest-export-shop.json", "w")
+fx16:write((sA.ns.Export.Text({ "shop" })))
+fx16:close()
+local oks = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('contracts/export-1.schema.json')); "
+    .. "d=json.load(open('/tmp/aonest-export-shop.json')); jsonschema.validate(d,s); sh=d['sections']['shop']; "
+    .. "assert len(sh['spent'])==2 and sh['offers'][0]['price']==10\"")
+check("shop export matches the contract", oks == 0 or oks == true)
+end
 
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

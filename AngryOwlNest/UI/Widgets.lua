@@ -257,6 +257,7 @@ function W.Input(parent, placeholder, width)
     local hint = W.Text(box, "body", "inkMuted")
     hint:SetPoint("LEFT", 8, 0)
     hint:SetText(placeholder or "")
+    box.placeholder = placeholder
     box:SetScript("OnEditFocusGained", function(self) self:SetBorderColor("gold") end)
     box:SetScript("OnEditFocusLost", function(self) self:SetBorderColor("line") end)
     box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)

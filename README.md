@@ -13,7 +13,7 @@ Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à pers
 | **Perso** | Mes persos (résumé, métiers, économie, équipement, contribution) · Profil (étiquettes) |
 | **Économie** | Or passif · Banque *(bientôt)* · Prix |
 | **Artisanat** | Recettes de la guilde · Artisans · Commandes *(bientôt)* |
-| **Guilde** | Roster · Agenda · Farm · Dons · Contribution · Disponibilités · Officiers |
+| **Guilde** | Roster · Agenda · Farm · Dons · Contribution · Boutique · Disponibilités · Officiers |
 | **Raid** | Vérification (avant le pull) |
 | **Banlist** | Banlist · Alliances *(bientôt)* |
 | **Réglages** | partage, mini-carte, infobulles, diagnostic |
@@ -54,6 +54,10 @@ Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à pers
   On en gagne en **donnant** à la guilde et en **venant aux sorties** (présence validée par un officier
   dans l'Agenda). Les officiers fixent la valeur de chaque chose (Guilde › Officiers) ; changer le barème
   recalcule tout. Chacun voit le classement et le détail. La future boutique dépensera ces points.
+- **Boutique** (Guilde › Boutique) : les officiers proposent des récompenses (un objet ou autre chose) à un
+  prix en points de guilde, avec un stock si besoin. Un membre clique « Demander » ; l'officier la remet en
+  jeu puis clique « Livré » : les points sont retirés à ce moment-là (refusé si le solde ne suffit pas).
+  Chacun a ses **points gagnés** (le classement) et son **solde** (ce qui reste à dépenser).
 - **Officiers** : le barème (modifiable par les officiers, lisible par tous) et qui a quelle version de
   l'add-on.
 - **Tout exporter** (Réglages) : toutes les données partagées, en JSON, au format que lira le bot Discord
@@ -90,7 +94,7 @@ protégée, rien n'est envoyé dans le chat sans clic.
 ## Développer
 
 ```
-lua5.1 tests/run.lua     # logique et multi-clients (246 vérifications)
+lua5.1 tests/run.lua     # logique et multi-clients (267 vérifications)
 lua5.1 tests/ui.lua      # ouvre chaque page contre des frames simulées
 luacheck .               # 0 avertissement
 ```

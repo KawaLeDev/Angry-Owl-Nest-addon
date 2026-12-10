@@ -519,8 +519,8 @@ local function buildDonations(page)
         row.how = W.Text(row, "small", "inkMuted")
         row.how:SetPoint("TOPLEFT", row.what, "BOTTOMLEFT", 0, -3)
         row.how:SetPoint("RIGHT", -24, 0)
-        row.del = W.Button(row, "x", "ghost", function(self)
-            local e = self:GetParent().item
+        row.del = W.Button(row, "x", "ghost", function()
+            local e = row.item
             if e and e.mine then F.Unrecord(e) end
         end)
         row.del:SetSize(20, 20)

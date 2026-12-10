@@ -68,7 +68,8 @@ local function fillPlayer()
     if not pl then return end
     d.name:SetText(Theme.ClassText(pl.class, pl.name))
     d.sub:SetText(string.format(L["#%d  -  %s points: %s from %d gifts, %s from %d events"], pl.rank, P.Format(pl.points),
-        P.Format(pl.fromGifts), pl.gifts, P.Format(pl.fromEvents), pl.attended))
+        P.Format(pl.fromGifts), pl.gifts, P.Format(pl.fromEvents), pl.attended)
+        .. "\n" .. string.format(L["Balance to spend in the shop: %s"], P.Format(ns.Shop.Balance(pl.id))))
     local rows = {}
     for _, e in ipairs(pl.events) do rows[#rows + 1] = { event = e, points = e.points } end
     for id, b in pairs(pl.byItem) do rows[#rows + 1] = { item = id, count = b.count, points = b.points } end
@@ -299,8 +300,8 @@ local function buildOfficers(page)
         row.name:SetPoint("RIGHT", -110, 0)
         row.v = W.Text(row, "heading", "gold", "RIGHT")
         row.v:SetPoint("RIGHT", -34, 0)
-        row.del = W.Button(row, "x", "ghost", function(self)
-            local x = self:GetParent().item
+        row.del = W.Button(row, "x", "ghost", function()
+            local x = row.item
             if x then R.Edit(function(c) c.pts.items[x.item] = nil end) end
         end)
         row.del:SetSize(22, 20)

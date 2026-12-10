@@ -219,6 +219,37 @@ local att = posted and ns.Attendance.Of(posted.key)
 print(string.format("attendance: confirmed %s, present %s", tostring(att ~= nil), att and table.concat(att.present, ",") or "-"))
 if not (att and #att.present == 1 and att.present[1] == "tia fil") then errors = errors + 1 end
 
+-- Shop: Tia (officer) adds a reward with the form, Bob asks, Tia delivers.
+ns.Farm.Record("Bob Doe", 0, 200000)              -- Bob: 20 gold, 20 points
+ns.Window.Show("guild", "shop")
+clickAll("Ajouter une récompense")
+local nameBox, priceBox
+for _, f in ipairs(tia.frames) do
+    if f._kind == "EditBox" then
+        local hint = rawget(f, "placeholder")
+        if hint == "ex. : Flacon des Titans, un épique fabriqué, un bonus de jet" then nameBox = f end
+        if hint == "50" then priceBox = f end
+    end
+end
+local offerKey
+if nameBox and priceBox then
+    nameBox:SetText("Flacon des Titans")
+    priceBox:SetText("12,5")
+    clickAll("Ajouter")
+    for _, o in ipairs(ns.Shop.Offers()) do if o.title == "Flacon des Titans" then offerKey = o.key end end
+end
+W:run(30)
+if offerKey then bob.ns.Shop.Ask(offerKey, "merci") end
+W:run(30)
+ns.Window.Show("guild", "shop")
+ns.Window.Redraw()
+W:run(1)
+clickAll("Livré")
+W:run(5)
+local bobBal = ns.Shop.Balance(ns.Players.OfChar("bob doe").id)
+print(string.format("shop: reward added %s, delivered, Bob's balance %s", tostring(offerKey ~= nil), tostring(bobBal)))
+if not (offerKey and bobBal == 1250) then errors = errors + 1 end   -- 5 + 20 gold earlier, minus 12.5
+
 -- The full export of this guild (it has a tailor) matches the contract.
 env.date = os.date
 local fx = io.open("/tmp/aonest-export-ui.json", "w")

@@ -255,13 +255,21 @@ données changent.
 - Points : chaque joueur présent (une fois par événement, persos regroupés) reçoit `rules.pts.event[type]`.
   Le registre survit aux événements, qui quittent l'agenda un jour après leur début.
 
+## 11 quater. Boutique
+
+- `shop` : les offres d'un officier `{ id, t, i, p, s, n, x }` (prix en centièmes de point, stock, fermé).
+- `ask` : les demandes d'un perso `{ [offre] = { at, n } }` ; une demande ne déplace aucun point.
+- `spend` : registre des officiers (pages) `{ o, w, p, t, at, c }` ; seul ce registre fait baisser un solde.
+- Solde = points gagnés (Points) − dépensés ; une remise est refusée si le solde ne suffit pas. Une demande
+  est close par une remise postérieure ; le stock restant = stock − remises.
+
 ## 12. Le contrat avec l'extérieur (bot, site)
 
 Un add-on ne peut pas aller sur Internet. Il donne ses données dans **un seul format JSON versionné**,
 décrit par `contracts/export-1.schema.json` (JSON Schema) et vérifié par les tests sur une vraie sortie.
 
 - **Enveloppe** : `{ format: "angry-owl-nest/export", version: 1, addon_version, guild, exported_at,
-  exported_by, sections: { players, professions, banlist, availability, farm_goals, donations, points, events, attendance } }`.
+  exported_by, sections: { players, professions, banlist, availability, farm_goals, donations, points, events, attendance, shop } }`.
 - **Sections déclarées par les modules** : `ns.Export.Section("nom", fn)`. Une nouvelle fonction ajoute sa
   section sans toucher au reste.
 - **Deux sorties** :

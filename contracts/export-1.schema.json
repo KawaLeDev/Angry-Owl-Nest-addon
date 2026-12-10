@@ -633,6 +633,111 @@
               }
             }
           }
+        },
+        "shop": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "offers",
+            "spent"
+          ],
+          "description": "Rewards officers offer for guild points, and what was spent (recorded by officers). Balance = points - spent.",
+          "properties": {
+            "offers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "required": [
+                  "id",
+                  "title",
+                  "price",
+                  "closed"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "item_id": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "price": {
+                    "type": "number"
+                  },
+                  "stock": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "left": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "closed": {
+                    "type": "boolean"
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "requests": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "spent": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "required": [
+                  "player",
+                  "title",
+                  "price",
+                  "recorded_by"
+                ],
+                "properties": {
+                  "player": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "price": {
+                    "type": "number"
+                  },
+                  "at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "recorded_by": {
+                    "type": "string",
+                    "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+                  },
+                  "comment": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
         }
       },
       "required": [],

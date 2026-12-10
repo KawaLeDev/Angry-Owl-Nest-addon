@@ -145,3 +145,8 @@ la vérification marche comme un appel entre add-ons : le chef demande (canal de
 groupe), chaque add-on répond avec son propre état (chuchotement), au plus une fois toutes les 20 s par
 demandeur. Ce qu'un joueur dit de lui-même est sa parole : assez pour voir qui a oublié de réparer.
 Une nouvelle section « Raid » accueille ce genre d'outils (un add-on jumeau reste possible plus tard).
+
+## D27 — Boutique : demander ne coûte rien, seul l'officier débite
+Les points ne bougent qu'au moment où un officier enregistre la remise (registre `spend`, officiers seuls),
+après l'avoir faite en jeu : pas de points perdus pour une récompense jamais reçue, pas d'achat sans
+officier. On distingue les points gagnés (le classement, la contribution) du solde (ce qui reste).
