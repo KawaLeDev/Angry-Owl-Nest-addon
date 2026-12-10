@@ -10,13 +10,16 @@ Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à pers
 
 | Section | Pages |
 |---|---|
-| **Perso** | Mes persos (résumé, métiers, économie, équipement, contribution) · Profil (étiquettes) |
-| **Économie** | Or passif · Banque *(bientôt)* · Prix |
+| **Guilde** (s'ouvre dessus) | Roster · Agenda · Farm · Dons · Contribution · Boutique · Disponibilités · Officiers |
+| **Perso** | Mes persos (résumé, métiers, économie, équipement, contribution) · Profil (étiquettes par perso) |
+| **Économie** | Or passif · Banque · Prix |
 | **Artisanat** | Recettes de la guilde · Artisans · Commandes *(bientôt)* |
-| **Guilde** | Roster · Agenda · Farm · Dons · Contribution · Boutique · Disponibilités · Officiers |
 | **Raid** | Vérification (avant le pull) |
 | **Banlist** | Banlist · Alliances *(bientôt)* |
-| **Réglages** | partage, mini-carte, infobulles, diagnostic |
+| **Réglages** | partage, mini-carte, infobulles, transparence, taille de la fenêtre, diagnostic |
+
+La fenêtre se déplace en la tirant, et s'agrandit en tirant le coin en bas à droite (double-clic sur le coin :
+taille normale). Pour la rendre plus petite : Réglages › Taille de la fenêtre.
 
 ## Ce qu'il fait
 

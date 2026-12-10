@@ -174,3 +174,9 @@ Chaque membre peut verser sa liste d'ignorés du jeu (50 noms au plus) dans la b
 « Autre ». C'est un bouton et non un import automatique : on ignore parfois quelqu'un pour une raison
 personnelle (un ami bavard), et un signalement doit rester un choix. La limite de signalements par compte
 passe de 40 à 60 (les versions plus anciennes en acceptent 64).
+
+## D32 — Fenêtre redimensionnable sans autre add-on
+Un coin à tirer (en bas à droite) agrandit la fenêtre ; on ne descend pas sous la taille d'origine, pour
+laquelle les pages sont dessinées. Pour plus petit, Réglages › Taille de la fenêtre (échelle 80–130 %).
+Aucun conflit avec les add-ons qui déplacent les fenêtres (BlizzMove, MoveAny…) : ils visent les fenêtres
+de Blizzard ; si quelqu'un les applique quand même à la nôtre, le dernier réglage gagne, rien ne casse.

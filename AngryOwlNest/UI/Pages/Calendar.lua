@@ -10,6 +10,7 @@ local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local E = ns.Events
 
 local DETAIL_W = 320
+local INNER = DETAIL_W - 24          -- width inside the panel (12 px each side)
 local KIND_COLOR = { dungeon = "gold", farm = "success", raid = "ember", pvp = "danger", other = "goldPale" }
 local SIZES = { 5, 10, 20, 40 }
 
@@ -76,6 +77,27 @@ local function fillDetail()
     if done then
         d.done:SetText(Theme.Hex("success", string.format(L["Attendance confirmed: %d players"], #done.present)))
     end
+    -- The buttons shown, stacked from the bottom, full width; the list of
+    -- people takes the space left above them.
+    local top
+    for _, b in ipairs({ d.whisper, d.cancel, d.announce, d.confirm }) do
+        if b:IsShown() then
+            b:ClearAllPoints()
+            b:SetHeight(28)
+            if top then b:SetPoint("BOTTOMLEFT", top, "TOPLEFT", 0, 6) else b:SetPoint("BOTTOMLEFT") end
+            b:SetPoint("RIGHT", d.c, "RIGHT")
+            top = b
+        end
+    end
+    d.done:ClearAllPoints()
+    if top then d.done:SetPoint("BOTTOMLEFT", top, "TOPLEFT", 0, 6) else d.done:SetPoint("BOTTOMLEFT") end
+    d.done:SetPoint("RIGHT", d.c, "RIGHT")
+    d.people:ClearAllPoints()
+    d.people:SetPoint("TOPLEFT", d.hint, "BOTTOMLEFT", 0, -6)
+    d.people:SetPoint("RIGHT", d.c, "RIGHT")
+    if done then d.people:SetPoint("BOTTOM", d.done, "TOP", 0, 6)
+    elseif top then d.people:SetPoint("BOTTOM", top, "TOP", 0, 10)
+    else d.people:SetPoint("BOTTOM", d.c, "BOTTOM") end
 end
 
 ----------------------------------------------------------------------
@@ -160,7 +182,7 @@ local function build(page)
     left:SetPoint("TOPLEFT", 8, -4)
     left:SetPoint("BOTTOMRIGHT", -(DETAIL_W + 20), 8)
     local create = W.Button(left, L["Post an event"], "primary", function() setMode("add") end)
-    create:SetWidth(150)
+    create:SetSize(150, 26)
     create:SetPoint("TOPRIGHT")
     ui.filters = {}
     local prev
@@ -170,7 +192,7 @@ local function build(page)
             ui.list.offset = 0
             fillList()
         end)
-        b:SetSize(k == "all" and 52 or 70, 24)
+        b:SetSize(k == "all" and 56 or 72, 26)
         if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT") end
         ui.filters[k] = b
         prev = b
@@ -265,31 +287,28 @@ local function build(page)
     d.note:SetJustifyV("TOP")
     d.note:SetHeight(28)
     d.answers, d.roles = {}, {}
-    local prevA
+    local btns = {}
     for _, k in ipairs(E.STATUS) do
-        local b = W.Button(c, L[k], k == "yes" and "ghost" or "ghost", function()
+        local b = W.Button(c, L[k], "ghost", function()
             local ev = E.Get(st.selected)
             if ev then E.Answer(ev.key, k, ev.myRole) end
         end)
-        b:SetSize((DETAIL_W - 24 - 12) / 3, 26)
-        if prevA then b:SetPoint("LEFT", prevA, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", d.note, "BOTTOMLEFT", 0, -6) end
         d.answers[k] = b
-        prevA = b
+        btns[#btns + 1] = b
     end
-    local prevR
+    W.Row(btns, INNER, 28, 6, function(b) b:SetPoint("TOPLEFT", d.note, "BOTTOMLEFT", 0, -8) end)
+    btns = {}
     for _, k in ipairs(E.ROLES) do
         local b = W.Button(c, L[k], "ghost", function()
             local ev = E.Get(st.selected)
             if ev then E.Answer(ev.key, ev.myAnswer or "yes", k) end
         end)
-        b:SetSize((DETAIL_W - 24 - 12) / 3, 22)
-        if prevR then b:SetPoint("LEFT", prevR, "RIGHT", 6, 0)
-        else b:SetPoint("TOPLEFT", d.answers.yes, "BOTTOMLEFT", 0, -6) end
         d.roles[k] = b
-        prevR = b
+        btns[#btns + 1] = b
     end
+    W.Row(btns, INNER, 24, 6, function(b) b:SetPoint("TOPLEFT", d.answers[E.STATUS[1]], "BOTTOMLEFT", 0, -6) end)
     d.count = W.Text(c, "heading", "gold")
-    d.count:SetPoint("TOPLEFT", d.roles.tank, "BOTTOMLEFT", 0, -12)
+    d.count:SetPoint("TOPLEFT", d.roles[E.ROLES[1]], "BOTTOMLEFT", 0, -12)
     d.hint = W.Text(c, "small", "inkMuted")
     d.hint:SetPoint("TOPLEFT", d.count, "BOTTOMLEFT", 0, -2)
     d.hint:SetText(L["Click a name to invite them."])
@@ -299,8 +318,6 @@ local function build(page)
         local text = string.format(L["[Angry Owl] %s: %s, %s. Join with /nest (Calendar)."], L[ev.kind], ev.title, E.When(ev.at))
         pcall(SendChatMessage, text, "GUILD")
     end)
-    d.announce:SetSize(DETAIL_W - 24, 24)
-    d.announce:SetPoint("BOTTOMLEFT", 0, 30)
     d.confirm = W.Button(c, "", "primary", function()
         local ev = E.Get(st.selected)
         if not ev then return end
@@ -309,22 +326,15 @@ local function build(page)
         local n, err = ns.Attendance.Confirm(ev.key, present)
         if not n then ns.Print(L[err]) end
     end)
-    d.confirm:SetSize(DETAIL_W - 24, 24)
-    d.confirm:SetPoint("BOTTOMLEFT", 0, 58)
-    d.done = W.Text(c, "small", "success")
-    d.done:SetPoint("BOTTOMLEFT", d.confirm, "TOPLEFT", 0, 4)
+    d.done = W.Text(c, "small", "success", "CENTER")
     d.cancel = W.Button(c, L["Cancel event"], "ghost", function()
         local ev = E.Get(st.selected)
         if ev then E.Cancel(ev.key, not ev.cancelled) end
     end)
-    d.cancel:SetSize(140, 24)
-    d.cancel:SetPoint("BOTTOMLEFT")
     d.whisper = W.Button(c, L["Whisper the organiser"], "ghost", function()
         local ev = E.Get(st.selected)
         if ev and ChatFrame_OpenChat then ChatFrame_OpenChat("/w " .. ns.Guild.WhisperName(ev.author) .. " ") end
     end)
-    d.whisper:SetSize(DETAIL_W - 24, 24)
-    d.whisper:SetPoint("BOTTOMLEFT")
     d.people = W.List(c, 22, function(row)
         row.name = W.Text(row, "body")
         row.name:SetPoint("LEFT", 2, 0)
@@ -352,9 +362,7 @@ local function build(page)
             .. (x.online and "" or Theme.Hex("muted", "  " .. L["(offline)"])))
         row.role:SetText((x.role and L[x.role] or "") .. (p.status == "maybe" and ("  " .. L["maybe"]) or ""))
     end)
-    d.people:SetPoint("TOPLEFT", d.hint, "BOTTOMLEFT", 0, -4)
-    d.people:SetPoint("RIGHT")
-    d.people:SetPoint("BOTTOM", d.announce, "TOP", 0, 52)
+    d.c = c
 
     -- Form
     local f = CreateFrame("Frame", nil, panel)
@@ -373,48 +381,43 @@ local function build(page)
     end
     local lk = label(L["WHAT"], t, -12)
     f.kinds = {}
-    local prevK
+    btns = {}
     for _, k in ipairs(E.KINDS) do
         local b = W.Button(f, L[k], "ghost", function()
             st.form.kind = k
             if (f.title:GetText() or "") == "" then f.title:SetText(L[k] .. " : ") end
             syncForm()
         end)
-        b:SetSize((DETAIL_W - 24 - 16) / 5, 24)
-        if prevK then b:SetPoint("LEFT", prevK, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", lk, "BOTTOMLEFT", 0, -4) end
         f.kinds[k] = b
-        prevK = b
+        btns[#btns + 1] = b
     end
+    local firstKind = W.Row(btns, INNER, 26, 4, function(b) b:SetPoint("TOPLEFT", lk, "BOTTOMLEFT", 0, -4) end)
     f.title = W.Input(f, L["e.g. Blackrock Depths, full run"])
-    f.title:SetPoint("TOPLEFT", f.kinds.dungeon, "BOTTOMLEFT", 0, -8)
+    f.title:SetPoint("TOPLEFT", firstKind, "BOTTOMLEFT", 0, -8)
     f.title:SetPoint("RIGHT")
     if f.title.SetMaxLetters then f.title:SetMaxLetters(E.TITLE_MAX) end
     local lw = label(L["WHEN"], f.title)
     local quick = { { L["Now"], 0 }, { "+30 min", 30 }, { "+1 h", 60 }, { "+2 h", 120 } }
-    local prevQ
+    btns = {}
     for _, q in ipairs(quick) do
         local b = W.Button(f, q[1], "ghost", function() quickTime(q[2]) end)
-        b:SetSize((DETAIL_W - 24 - 12) / 4, 22)
-        if prevQ then b:SetPoint("LEFT", prevQ, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", lw, "BOTTOMLEFT", 0, -4) end
-        prevQ = b
         f["q" .. q[2]] = b
+        btns[#btns + 1] = b
     end
+    W.Row(btns, INNER, 26, 4, function(b) b:SetPoint("TOPLEFT", lw, "BOTTOMLEFT", 0, -4) end)
     f.day = W.Button(f, "", "ghost", function()
         st.form.day = (st.form.day + 1) % 7
         st.form.exact = nil
         syncForm()
     end)
-    f.day:SetSize(150, 24)
-    f.day:SetPoint("TOPLEFT", f.q0, "BOTTOMLEFT", 0, -6)
     f.time = W.Input(f, "21:00", 80)
-    f.time:SetPoint("LEFT", f.day, "RIGHT", 8, 0)
+    W.Row({ f.day, f.time }, INNER, 26, 6, function(b) b:SetPoint("TOPLEFT", f.q0, "BOTTOMLEFT", 0, -6) end)
     f.time:HookScript("OnTextChanged", function(_, user) if user then st.form.exact = nil end end)
     f.weekly = W.Button(f, "", "ghost", function()
         st.form.weekly = not st.form.weekly
         syncForm()
     end)
-    f.weekly:SetSize(140, 22)
-    f.weekly:SetPoint("TOPLEFT", f.day, "BOTTOMLEFT", 0, -6)
+
     -- Audience: cycles through "everyone" and each tag; only those players are alerted.
     f.audience = W.Button(f, "", "ghost", function()
         local tags, cur, nxt = ns.Characters.TAGS, st.form.audience, nil
@@ -423,35 +426,33 @@ local function build(page)
         st.form.audience = nxt
         syncForm()
     end)
-    f.audience:SetHeight(22)
-    f.audience:SetPoint("LEFT", f.weekly, "RIGHT", 6, 0)
-    f.audience:SetPoint("RIGHT")
-    local ls = label(L["GROUP SIZE AND MY ROLE"], f.weekly)
+    W.Row({ f.weekly, f.audience }, INNER, 26, 6, function(b) b:SetPoint("TOPLEFT", f.day, "BOTTOMLEFT", 0, -6) end)
+    local ls = label(L["GROUP SIZE"], f.weekly)
     f.sizes = {}
-    local prevS
+    btns = {}
     for _, n in ipairs(SIZES) do
         local b = W.Button(f, tostring(n), "ghost", function()
             st.form.max = (st.form.max ~= n) and n or nil
             syncForm()
         end)
-        b:SetSize(34, 22)
-        if prevS then b:SetPoint("LEFT", prevS, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", ls, "BOTTOMLEFT", 0, -4) end
         f.sizes[n] = b
-        prevS = b
+        btns[#btns + 1] = b
     end
+    W.Row(btns, INNER, 24, 4, function(b) b:SetPoint("TOPLEFT", ls, "BOTTOMLEFT", 0, -4) end)
+    local lr = label(L["MY ROLE"], f.sizes[SIZES[1]])
     f.roles = {}
+    btns = {}
     for _, k in ipairs(E.ROLES) do
         local b = W.Button(f, L[k], "ghost", function()
             st.form.role = (st.form.role ~= k) and k or nil
             syncForm()
         end)
-        b:SetSize(42, 22)
-        b:SetPoint("LEFT", prevS, "RIGHT", 6, 0)
         f.roles[k] = b
-        prevS = b
+        btns[#btns + 1] = b
     end
+    W.Row(btns, INNER, 24, 4, function(b) b:SetPoint("TOPLEFT", lr, "BOTTOMLEFT", 0, -4) end)
     f.note = W.Input(f, L["A note (meeting point, level...)"])
-    f.note:SetPoint("TOPLEFT", f.sizes[5], "BOTTOMLEFT", 0, -10)
+    f.note:SetPoint("TOPLEFT", f.roles[E.ROLES[1]], "BOTTOMLEFT", 0, -10)
     f.note:SetPoint("RIGHT")
     if f.note.SetMaxLetters then f.note:SetMaxLetters(E.NOTE_MAX) end
     f.err = W.Text(f, "small", "danger")
@@ -459,11 +460,8 @@ local function build(page)
     f.err:SetPoint("RIGHT")
     f.err:SetWordWrap(true)
     local cancel = W.Button(f, L["Cancel"], "ghost", function() setMode("view") end)
-    cancel:SetWidth(100)
-    cancel:SetPoint("BOTTOMLEFT")
     local ok = W.Button(f, L["Post"], "primary", submit)
-    ok:SetWidth(150)
-    ok:SetPoint("BOTTOMRIGHT")
+    W.Row({ cancel, ok }, INNER, 30, 8, function(b) b:SetPoint("BOTTOMLEFT") end)
 end
 
 local function show(_, args)

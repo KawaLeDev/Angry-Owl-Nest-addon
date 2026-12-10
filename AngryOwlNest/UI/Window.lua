@@ -110,6 +110,19 @@ local function build()
     local s = ns.Store.Settings().window
     f.bg:SetAlpha(s.alpha or 0.9)
     f:SetScale(s.scale or 1)
+    -- Resizable from the bottom-right corner (no other add-on needed). Never
+    -- smaller than the designed size: pages are laid out for it; bigger shows
+    -- more rows. Smaller: Settings > Window size (scale).
+    f:SetResizable(true)
+    if f.SetResizeBounds then
+        f:SetResizeBounds(Window.WIDTH, Window.HEIGHT, 2400, 1500)
+    elseif f.SetMinResize then
+        f:SetMinResize(Window.WIDTH, Window.HEIGHT)
+        f:SetMaxResize(2400, 1500)
+    end
+    if type(s.size) == "table" and tonumber(s.size[1]) and tonumber(s.size[2]) then
+        f:SetSize(math.max(Window.WIDTH, s.size[1]), math.max(Window.HEIGHT, s.size[2]))
+    end
     if type(s.point) == "table" and s.point[1] then
         f:SetPoint(s.point[1], UIParent, s.point[2] or s.point[1], s.point[3] or 0, s.point[4] or 0)
     else
@@ -175,6 +188,33 @@ local function build()
         f.nav[section.key] = b
         f.sections[section.key] = buildSectionFrame(f, section)
     end
+    -- The resize grip, bottom-right. Double-click: back to the normal size.
+    local grip = CreateFrame("Button", nil, f)
+    grip:SetSize(16, 16)
+    grip:SetPoint("BOTTOMRIGHT", -4, 4)
+    grip:SetFrameLevel((f:GetFrameLevel() or 1) + 20)
+    grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+    local function save()
+        local point, _, rel, px, py = f:GetPoint()
+        local st = ns.Store.Settings().window
+        st.point = { point, rel, px, py }
+        local w, h = f:GetWidth(), f:GetHeight()
+        if w and h then st.size = { math.floor(w + 0.5), math.floor(h + 0.5) } end
+    end
+    grip:SetScript("OnMouseDown", function(_, button) if button == "LeftButton" then f:StartSizing("BOTTOMRIGHT") end end)
+    grip:SetScript("OnMouseUp", function()
+        f:StopMovingOrSizing()
+        save()
+        Window.Redraw()
+    end)
+    grip:SetScript("OnDoubleClick", function()
+        f:SetSize(Window.WIDTH, Window.HEIGHT)
+        save()
+        Window.Redraw()
+    end)
+    f.grip = grip
     f.built = {}            -- ["section/page"] = page frame
     f:Hide()
     f:SetScript("OnShow", function() Window.RefreshHeader() end)
@@ -254,6 +294,12 @@ end
 
 -- Redraw what is on screen (data changed).
 -- Background transparency (Settings), applied live.
+-- Settings > Window size: the whole window bigger or smaller (80 to 130 %).
+function Window.SetScale(v)
+    ns.Store.Settings().window.scale = v
+    if frame then frame:SetScale(v) end
+end
+
 function Window.SetAlpha(a)
     ns.Store.Settings().window.alpha = a
     if frame and frame.bg then frame.bg:SetAlpha(a) end

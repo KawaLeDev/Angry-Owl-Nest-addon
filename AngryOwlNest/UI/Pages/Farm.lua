@@ -174,7 +174,7 @@ local function farmMode(mode)
     fui.form:SetShown(mode == "add")
     if mode == "add" then
         fui.form.item:SetText("")
-        fui.form.want:SetText("")
+        fui.form.want:SetText("1")
         fui.form.note:SetText("")
         fui.form.err:SetText("")
         fui.form.withReagents = false
@@ -419,7 +419,7 @@ local function donMode(mode, name)
         local f = dui.form
         f.name:SetText(name or "")
         f.item:SetText("")
-        f.count:SetText("")
+        f.count:SetText("1")
         f.comment:SetText("")
         f.err:SetText("")
         ds.gold = false

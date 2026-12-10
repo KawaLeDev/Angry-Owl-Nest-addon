@@ -11,8 +11,8 @@ local A = ns.Availability
 local CELL_W, CELL_H, LABEL_W = 26, 28, 64
 local DAY_NAMES = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
 local BRUSHES = {
-    { v = 2, key = "Available", color = "gold" },
-    { v = 1, key = "If needed", color = "bronze" },
+    { v = 2, key = "Available", color = "success" },
+    { v = 1, key = "If needed", color = "gold" },
     { v = 0, key = "Not available", color = "surfaceSunken" },
 }
 
@@ -33,7 +33,7 @@ local function paintCell(cell)
     local i = cell.index
     if st.mode == "mine" then
         local v = draftValue(i)
-        local color = (v == 2 and "gold") or (v == 1 and "bronze") or "surfaceSunken"
+        local color = (v == 2 and "success") or (v == 1 and "gold") or "surfaceSunken"
         cell.fill:SetVertexColor(Theme.Color(color))
         cell.fill:SetAlpha(1)
         cell.count:SetText("")
@@ -90,8 +90,8 @@ local function cellEnter(cell)
     if not c then return end
     GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
     GameTooltip:SetText(string.format("%s %dh - %dh", L[DAY_NAMES[cell.day]], cell.hour, (cell.hour + 1) % 24), 1, 1, 1)
-    if #c.yes > 0 then GameTooltip:AddLine(Theme.Hex("gold", L["Available"] .. " : ") .. table.concat(c.yes, ", "), 1, 1, 1, true) end
-    if #c.maybe > 0 then GameTooltip:AddLine(Theme.Hex("goldPale", L["If needed"] .. " : ") .. table.concat(c.maybe, ", "), 1, 1, 1, true) end
+    if #c.yes > 0 then GameTooltip:AddLine(Theme.Hex("success", L["Available"] .. " : ") .. table.concat(c.yes, ", "), 1, 1, 1, true) end
+    if #c.maybe > 0 then GameTooltip:AddLine(Theme.Hex("gold", L["If needed"] .. " : ") .. table.concat(c.maybe, ", "), 1, 1, 1, true) end
     if #c.yes + #c.maybe == 0 then GameTooltip:AddLine(L["Nobody"], 0.6, 0.6, 0.6) end
     GameTooltip:Show()
 end

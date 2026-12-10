@@ -83,8 +83,24 @@ local function build(page)
     alpha:SetPoint("TOPLEFT", t6, "BOTTOMLEFT", 0, -10)
     alpha.label:SetText(string.format(L["Background opacity: %d%%"], math.floor((s.window.alpha or 0.9) * 100 + 0.5)))
 
+    -- Window size: one button cycles 80 to 130 %. (Drag the corner to make it bigger.)
+    local SCALES = { 0.8, 0.9, 1, 1.1, 1.2, 1.3 }
+    local scale
+    scale = W.Button(left, "", "ghost", function()
+        local cur, nextS = s.window.scale or 1, 1
+        for i, v in ipairs(SCALES) do
+            if math.abs(v - cur) < 0.01 then nextS = SCALES[i % #SCALES + 1] end
+        end
+        ns.Window.SetScale(nextS)
+        scale.label:SetText(string.format(L["Window size: %d%%"], math.floor(nextS * 100 + 0.5)))
+    end)
+    scale:SetWidth(220)
+    scale:SetPoint("TOPLEFT", alpha, "BOTTOMLEFT", 0, -6)
+    scale.label:SetText(string.format(L["Window size: %d%%"], math.floor((s.window.scale or 1) * 100 + 0.5)))
+    scale.tooltip = L["Or drag the bottom-right corner of the window; double-click it to go back to the normal size."]
+
     local h3 = W.Text(left, "heading", "gold")
-    h3:SetPoint("TOPLEFT", alpha, "BOTTOMLEFT", 0, -24)
+    h3:SetPoint("TOPLEFT", scale, "BOTTOMLEFT", 0, -24)
     h3:SetText(L["Diagnostic"])
     local diag = W.Text(left, "small", "inkMuted")
     diag:SetPoint("TOPLEFT", h3, "BOTTOMLEFT", 0, -10)

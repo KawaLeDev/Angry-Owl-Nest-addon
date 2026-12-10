@@ -416,6 +416,21 @@ function W.List(parent, rowHeight, makeRow, fillRow)
     return f
 end
 
+-- Lay buttons out in one row of equal width filling `width` pixels (whole
+-- pixels; the last one takes the rest). The first is placed with
+-- first:SetPoint(...) by the caller's `place(frame)`, the others follow it.
+function W.Row(frames, width, height, gap, place)
+    gap = gap or 6
+    local n = #frames
+    local w = math.floor((width - gap * (n - 1)) / n)
+    for i, f in ipairs(frames) do
+        f:ClearAllPoints()
+        f:SetSize(i == n and (width - (w + gap) * (n - 1)) or w, height)
+        if i == 1 then place(f) else f:SetPoint("LEFT", frames[i - 1], "RIGHT", gap, 0) end
+    end
+    return frames[1]
+end
+
 -- Seconds as "2 j 16 h" / "3 h 05" / "12 min".
 function W.Duration(seconds)
     local L = ns.L

@@ -285,7 +285,6 @@ ns:AddLocale("frFR", {
     ["e.g. Blackrock Depths, full run"] = "ex. : Profondeurs de Rochenoire, full",
     ["WHEN"] = "QUAND",
     ["Now"] = "Maintenant",
-    ["GROUP SIZE AND MY ROLE"] = "TAILLE DU GROUPE ET MON RÔLE",
     ["A note (meeting point, level...)"] = "Une précision (rendez-vous, niveau...)",
     ["Who may post events"] = "Qui peut proposer des événements",
     ["officers"] = "officiers",
@@ -398,6 +397,11 @@ ns:AddLocale("frFR", {
     ["Pick a character, then what it is for: your raider, your PvP character, your crafter... The guild sees it in the roster and can filter by tag."] =
         "Choisis un personnage, puis à quoi il sert : ton raideur, ton perso JcJ, ton artisan… La guilde le voit dans le roster et peut filtrer par étiquette.",
     ["Its tags"] = "Ses étiquettes",
+    ["GROUP SIZE"] = "TAILLE DU GROUPE",
+    ["MY ROLE"] = "MON RÔLE",
+    ["Window size: %d%%"] = "Taille de la fenêtre : %d %%",
+    ["Or drag the bottom-right corner of the window; double-click it to go back to the normal size."] =
+        "Ou tire le coin en bas à droite de la fenêtre ; double-clic dessus pour revenir à la taille normale.",
     -- Banlist import
     ["From my ignore list"] = "Dans ma liste d'ignorés",
     ["Import my ignore list"] = "Importer mes ignorés",
