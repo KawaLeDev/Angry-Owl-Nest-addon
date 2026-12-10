@@ -244,3 +244,11 @@ translated, files renamed: `AVAILABILITY.md`, `IDEAS.md`, analysis files). Early
 reviews the project, a frozen build is published as a normal GitHub release with the tag `early-access`
 (`.github/workflows/early-access.yml` fills it in: tests, zip, install steps). Kawa creates the release in
 the GitHub page; nothing goes to CurseForge.
+
+## D44 — Welcome page after the rules
+Kawa (2026-12-10): right after "I have read and accept the guild rules", the window shows Guild > Welcome
+once: four short tips in the charter's black and gold (`/nest` and the minimap owl; nothing to fill in, log
+in each character, a profession window refreshes recipes; open the guild bank now and then; right-click a
+player, `/nest log` for problems). Members who accepted before this page existed see it at their next
+`/nest`. The setting `welcomeSeen` remembers it; the page stays in Guild > Welcome. Tips live in
+`UI/Pages/Welcome.lua` (`Welcome.TIPS`) and must stay true to the code.

@@ -100,6 +100,22 @@ ns.Farm.AddGoal(12359, 100, "10% on the Senators")
 ns.Farm.Record("Bob Doe", 12359, 10, "manual", "courrier")
 ns.Farm.Record("Bob Doe", 0, 50000, "trade")
 W:run(10)
+-- First open: the rules, "I accept", then the welcome tips, once.
+ns.Store.Settings().welcomeSeen = false
+ns.Window.Show("guild", "charter")
+W:run(1)
+print("charter to accept first: " .. tostring(ns.Charter.MustSign()))
+if ns.Charter.MustSign() then
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and type(f.label) == "table" and f.label._text == "I have read and accept the guild rules" then click(f) end
+    end
+else
+    ns.Window.Show("guild", "welcome")
+end
+W:run(1)
+local welcomeOk = ns.Window.Current() == "guild/welcome" and ns.Welcome.Seen() and not ns.Welcome.Due()
+print("welcome page after the rules: " .. tostring(welcomeOk))
+if not welcomeOk then errors = errors + 1 end
 local opened = 0
 for _, section in ipairs(ns.Window.SECTIONS) do
     for _, def in ipairs(ns.Window.Pages(section.key)) do

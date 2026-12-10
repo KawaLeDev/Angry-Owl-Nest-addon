@@ -64,6 +64,7 @@ UI\Pages\Crafting.lua
 UI\Pages\Orders.lua
 UI\Pages\Guild.lua
 UI\Pages\Charter.lua
+UI\Pages\Welcome.lua
 UI\Pages\Banlist.lua
 UI\Pages\Kos.lua
 UI\Pages\Availability.lua

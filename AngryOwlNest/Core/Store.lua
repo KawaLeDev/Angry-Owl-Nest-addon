@@ -32,6 +32,7 @@ local DEFAULT_SETTINGS = {
     kos = true,
     orderAlerts = true,         -- crafting orders: tell crafters and the member who ordered                 -- kill on sight: alert, sound and screen message; guild sightings
     lang = "auto",
+    welcomeSeen = false,        -- the Guild > Welcome page opens once, after the rules
 }
 
 -- One function per schema step: MIGRATIONS[n] turns version n-1 into n.

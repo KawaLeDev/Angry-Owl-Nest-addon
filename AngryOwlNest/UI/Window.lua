@@ -284,6 +284,8 @@ function Window.Toggle()
         frame:Hide()
     elseif ns.Charter and ns.Charter.MustSign() then
         Window.Show("guild", "charter")      -- the guild rules first, until accepted
+    elseif ns.Welcome and ns.Welcome.Due() then
+        Window.Show("guild", "welcome")      -- then the tips, once
     else
         Window.Show(current.section or "guild")
     end
