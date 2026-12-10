@@ -38,7 +38,13 @@ Characters.SCHEMA = S.Obj({
     alts = S.List(KEY, 24),
     main = S.Opt(KEY),
     v = S.Opt(S.Str(16, "^[%w%.%-]+$")),    -- add-on version (officers see who should update)
+    tags = S.Opt(S.List(S.Tag(), 16)),      -- the player's own tags (Characters.TAGS), same on all their characters
 })
+
+-- Tags a player can put on themselves (Perso > Profile). The list may grow:
+-- older versions accept any well-formed tag and show only the ones they know.
+Characters.TAGS = { "raider", "pvp", "pve", "rp", "crafter", "farmer", "leveling", "casual" }
+Characters.MAX_TAGS = 8
 
 Replica.Kind("char", { schema = Characters.SCHEMA, max = 800 })
 
@@ -143,6 +149,7 @@ function Characters.Snapshot()
         il = readItemLevel(),
         alts = {},
         v = ns.VERSION,
+        tags = Characters.Tags(),
     }
     if settings.share.gold then
         local money = GetMoney and GetMoney()
@@ -186,6 +193,49 @@ end
 -- This account's characters: { [key] = { name, class, level, ... } }.
 function Characters.Mine()
     return Store.Account().chars
+end
+
+local TAG_LABELS = { raider = "Raider", pvp = "PvP", pve = "PvE", rp = "RP", crafter = "Crafter", farmer = "Farmer",
+    leveling = "Leveling", casual = "Casual" }
+function Characters.TagLabel(t) return TAG_LABELS[t] and ns.L[TAG_LABELS[t]] or nil end
+
+-- "Raider, PvP" for a list of tags (unknown ones, from newer versions, are skipped).
+function Characters.TagText(tags)
+    local out = {}
+    for _, t in ipairs(tags or {}) do
+        local label = Characters.TagLabel(t)
+        if label then out[#out + 1] = label end
+    end
+    return table.concat(out, ", ")
+end
+
+-- My tags (account-wide): a clean list of known tags, in Characters.TAGS order.
+function Characters.Tags()
+    local want = Store.Account().tags
+    local out = {}
+    if type(want) == "table" then
+        local set = {}
+        for _, t in ipairs(want) do set[t] = true end
+        for _, t in ipairs(Characters.TAGS) do
+            if set[t] and #out < Characters.MAX_TAGS then out[#out + 1] = t end
+        end
+    end
+    return out
+end
+
+-- Turn one of my tags on or off, for all my characters, and share it.
+function Characters.ToggleTag(tag)
+    local known = false
+    for _, t in ipairs(Characters.TAGS) do if t == tag then known = true end end
+    if not known then return false end
+    local cur, out, had = Characters.Tags(), {}, false
+    for _, t in ipairs(cur) do
+        if t == tag then had = true else out[#out + 1] = t end
+    end
+    if not had then out[#out + 1] = tag end
+    Store.Account().tags = out
+    Characters.Update()
+    return true
 end
 
 function Characters.SetMain(key)

@@ -788,5 +788,28 @@ local oka = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('c
     .. "p=[x for x in d['sections']['points'] if x['player']=='Bob Doe'][0]; assert p['from_events']==2 and p['events_attended']==1\"")
 check("attendance export matches the contract", oka == 0 or oka == true)
 
+----------------------------------------------------------------------
+section("player tags")
+----------------------------------------------------------------------
+local W13 = World.new()
+local tA = W13:client("Ana Costa", { rank = 0 })
+local tB = W13:client("Bob Doe", { rank = 4 })
+W13:run(120)
+check("unknown tag refused", tB.ns.Characters.ToggleTag("griefer") == false)
+check("tag on", tB.ns.Characters.ToggleTag("raider") and tB.ns.Characters.ToggleTag("pvp"))
+check("tag off", tB.ns.Characters.ToggleTag("pvp") and #tB.ns.Characters.Tags() == 1)
+W13:run(30)
+local pb = tA.ns.Players.OfChar("bob doe")
+check("guild sees the tags", pb and pb.tags and pb.tags[1] == "raider", pb and pb.tags and table.concat(pb.tags, ","))
+check("roster filter by tag", #tA.ns.Players.List("", "raider") == 1 and #tA.ns.Players.List("", "pvp") == 0)
+check("tag text in French", tA.ns.Characters.TagText({ "raider", "pvp", "futuretag" }) == "Raider, JcJ")
+local fx13 = io.open("/tmp/aonest-export-tags.json", "w")
+fx13:write((tA.ns.Export.Text({ "players" })))
+fx13:close()
+local okt = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('contracts/export-1.schema.json')); "
+    .. "d=json.load(open('/tmp/aonest-export-tags.json')); jsonschema.validate(d,s); "
+    .. "assert [p['tags'] for p in d['sections']['players'] if p['name']=='Bob Doe'][0]==['raider']\"")
+check("tags in the export (contract)", okt == 0 or okt == true)
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

@@ -113,6 +113,13 @@ function Players.Build()
         end
         local m = Players.CharInfo(p.main)
         p.name, p.class, p.level = m.name, m.class, m.level
+        -- Tags: the player's own, read from their most recently updated character.
+        local newest
+        for _, key in ipairs(p.chars) do
+            local info = Players.CharInfo(key)
+            if info.tags and (not newest or (info.updated or 0) > (newest.updated or 0)) then newest = info end
+        end
+        p.tags = newest and newest.tags or {}
     end
     cache = { players = players, byChar = byChar }
     dirty = false
@@ -142,6 +149,7 @@ function Players.CharInfo(key)
         info.level = math.max(info.level or 0, d.lvl or 0)
         info.il, info.gold, info.gear, info.race, info.main = d.il, d.g, d.gear, d.race, d.main
         info.version = d.v
+        info.tags = d.tags
         info.confirmed = rec.c
         info.updated = rec.r
         info.hasAddon = true
@@ -157,6 +165,7 @@ function Players.CharInfo(key)
         info.updated = info.updated or own.last
         info.confirmed = true
         info.hasAddon = true
+        info.tags = ns.Characters.Tags()
     end
     info.name = info.name or key
     return info
@@ -170,7 +179,8 @@ function Players.OfChar(key)
 end
 
 -- Players as a sorted list: mine first, then online, then by name.
-function Players.List(filter)
+-- tag: only players with this tag (Characters.TAGS), or nil.
+function Players.List(filter, tag)
     local out = {}
     local q = filter and filter ~= "" and Util.Lower(filter) or nil
     for _, p in pairs(ensure().players) do
@@ -178,6 +188,10 @@ function Players.List(filter)
         if q then
             keep = false
             for _, k in ipairs(p.chars) do if k:find(q, 1, true) then keep = true break end end
+        end
+        if keep and tag then
+            keep = false
+            for _, t in ipairs(p.tags or {}) do if t == tag then keep = true break end end
         end
         if keep then out[#out + 1] = p end
     end

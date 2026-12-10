@@ -122,6 +122,13 @@
                   ],
                   "additionalProperties": true
                 }
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The player's own tags: raider, pvp, pve, rp, crafter, farmer, leveling, casual (the list may grow)."
               }
             },
             "required": [

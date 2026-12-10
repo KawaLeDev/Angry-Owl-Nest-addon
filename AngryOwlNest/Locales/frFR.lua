@@ -305,4 +305,19 @@ ns:AddLocale("frFR", {
     ["#%d  -  %s points: %s from %d gifts, %s from %d events"] = "n° %d  -  %s points : %s pour %d dons, %s pour %d sorties",
     ["No guild points yet. They come from gifts (Guild > Donations) and confirmed event attendance (Guild > Calendar)."] =
         "Pas encore de points de guilde. Ils viennent des dons (Guilde › Dons) et des présences validées (Guilde › Agenda).",
+    -- Tags (v0.8)
+    ["My tags"] = "Mes étiquettes",
+    ["Tell the guild what you like to do. Your tags are shown in the roster, on all your characters, and anyone can filter the roster by tag."] =
+        "Dis à la guilde ce que tu aimes faire. Tes étiquettes s'affichent dans le roster, sur tous tes persos, et chacun peut filtrer le roster par étiquette.",
+    ["Profile"] = "Profil",
+    ["Tag: "] = "Étiquette : ",
+    ["all"] = "toutes",
+    ["Raider"] = "Raider",
+    ["PvP"] = "JcJ",
+    ["PvE"] = "JcE",
+    ["RP"] = "RP",
+    ["Crafter"] = "Artisan",
+    ["Farmer"] = "Farmer",
+    ["Leveling"] = "Montée de niveau",
+    ["Casual"] = "Détente",
 })

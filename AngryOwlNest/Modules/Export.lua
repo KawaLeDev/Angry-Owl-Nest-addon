@@ -93,7 +93,10 @@ Export.Section("players", function()
             end
         end
         if #chars > 0 then
-            list[#list + 1] = { name = p.name, main = p.main and Util.Slug(p.main) or Json.null, characters = chars }
+            local tags = Json.Array()
+            for i, t in ipairs(p.tags or {}) do tags[i] = t end
+            list[#list + 1] = { name = p.name, main = p.main and Util.Slug(p.main) or Json.null, characters = chars,
+                tags = tags }
         end
     end
     table.sort(list, function(a, b) return a.name < b.name end)

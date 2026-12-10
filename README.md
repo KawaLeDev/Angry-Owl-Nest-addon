@@ -10,7 +10,7 @@ Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à pers
 
 | Section | Pages |
 |---|---|
-| **Perso** | Mes persos (résumé, métiers, économie, équipement, contribution) |
+| **Perso** | Mes persos (résumé, métiers, économie, équipement, contribution) · Profil (étiquettes) |
 | **Économie** | Or passif · Banque *(bientôt)* · Prix |
 | **Artisanat** | Recettes de la guilde · Artisans · Commandes *(bientôt)* |
 | **Guilde** | Roster · Agenda · Farm · Dons · Contribution · Disponibilités · Officiers |
@@ -59,6 +59,8 @@ Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à pers
   une seule fois pour tous ses persos. « Toute la guilde » montre combien de joueurs sont là à chaque heure
   (survol : qui). **Exporter (JSON)** sort tout pour faire un planning de raid avec Claude :
   [docs/DISPONIBILITES.md](docs/DISPONIBILITES.md).
+- **Étiquettes** (Perso › Profil) : Raider, JcJ, JcE, RP, Artisan, Farmer, Montée de niveau, Détente.
+  Chacun choisit les siennes, pour tous ses persos ; le roster les affiche et se filtre par étiquette.
 - **Mes persos / Roster** : persos regroupés par compte, fiches résumé, métiers, équipement.
 - **Or passif** : recharges de métier (Étoffe lunaire, transmutations, Tamis à sel), comptes à rebours,
   gain par mois, et ce que tu pourrais gagner en plus.
@@ -82,7 +84,7 @@ protégée, rien n'est envoyé dans le chat sans clic.
 ## Développer
 
 ```
-lua5.1 tests/run.lua     # logique et multi-clients (220 vérifications)
+lua5.1 tests/run.lua     # logique et multi-clients (227 vérifications)
 lua5.1 tests/ui.lua      # ouvre chaque page contre des frames simulées
 luacheck .               # 0 avertissement
 ```

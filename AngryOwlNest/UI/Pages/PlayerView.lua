@@ -84,11 +84,29 @@ function PlayerView.Create(page, opts)
         search:SetPoint("TOPRIGHT", -10, -10)
         search:SetScript("OnTextChanged", function(self)
             state.filter = self:GetText() or ""
-            ns.Coalesce("players.search", 0.2, function() ui.list:SetItems(ns.Players.List(state.filter)) end)
+            ns.Coalesce("players.search", 0.2, function() ui.list:SetItems(ns.Players.List(state.filter, state.tag)) end)
         end)
 
+        -- Tag filter: one button cycles through "all" and each tag.
+        local tagBtn = W.Button(left, "", "ghost", function(self)
+            local tags = ns.Characters.TAGS
+            local nextTag
+            if not state.tag then nextTag = tags[1]
+            else
+                for i, t in ipairs(tags) do if t == state.tag then nextTag = tags[i + 1] end end
+            end
+            state.tag = nextTag
+            self.label:SetText(L["Tag: "] .. (state.tag and ns.Characters.TagLabel(state.tag) or L["all"]))
+            ui.list.offset = 0
+            ui.list:SetItems(ns.Players.List(state.filter, state.tag))
+            ui.count:SetText(string.format(L["%d players"], #ui.list.items))
+        end)
+        tagBtn:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -6)
+        tagBtn:SetPoint("RIGHT", search, "RIGHT")
+        tagBtn.label:SetText(L["Tag: "] .. L["all"])
+
         local count = W.Text(left, "label", "inkMuted")
-        count:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 2, -8)
+        count:SetPoint("TOPLEFT", tagBtn, "BOTTOMLEFT", 2, -8)
         ui.count = count
 
         local list = W.List(left, 40, function(row)
@@ -119,8 +137,9 @@ function PlayerView.Create(page, opts)
             row.icon:SetClass(p.class)
             row.name:SetText(Theme.ClassText(p.class, p.name or p.id))
             local n = #p.chars
-            row.sub:SetText(string.format(n > 1 and L["%d characters - level %d"] or L["%d character - level %d"],
-                n, p.level or 0))
+            local tags = ns.Characters.TagText(p.tags)
+            row.sub:SetText(tags ~= "" and Theme.Hex("goldPale", tags)
+                or string.format(n > 1 and L["%d characters - level %d"] or L["%d character - level %d"], n, p.level or 0))
             row.dot:SetVertexColor(Theme.Color(p.online and "success" or "line"))
             row.me:SetShown(p.mine == true)
             local selected = state.player and state.player.id == p.id
@@ -554,7 +573,7 @@ function PlayerView.Create(page, opts)
     -- args.char: show this character's player, on this character.
     function view.Show(args)
         if opts.list then
-            local list = ns.Players.List(state.filter)
+            local list = ns.Players.List(state.filter, state.tag)
             ui.list:SetItems(list)
             ui.count:SetText(string.format(L["%d players"], #list))
         end
