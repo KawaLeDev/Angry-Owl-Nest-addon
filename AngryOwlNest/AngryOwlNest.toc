@@ -47,6 +47,7 @@ Modules\Points.lua
 Modules\RaidCheck.lua
 Modules\Shop.lua
 Modules\Bank.lua
+Modules\Kos.lua
 
 UI\Theme.lua
 UI\Widgets.lua
@@ -60,6 +61,7 @@ UI\Pages\Bank.lua
 UI\Pages\Crafting.lua
 UI\Pages\Guild.lua
 UI\Pages\Banlist.lua
+UI\Pages\Kos.lua
 UI\Pages\Availability.lua
 UI\Pages\Farm.lua
 UI\Pages\Officers.lua

@@ -64,9 +64,12 @@ local function build(page)
     local t5 = toggle(left, L["Banlist warnings (tooltip, group, whispers)"],
         function() return s.banAlerts end, function(v) s.banAlerts = v end)
     t5:SetPoint("TOPLEFT", t4, "BOTTOMLEFT", 0, -6)
+    local t5b = toggle(left, L["Kill on sight: skull, sound, guild sightings"],
+        function() return s.kos ~= false end, function(v) s.kos = v end)
+    t5b:SetPoint("TOPLEFT", t5, "BOTTOMLEFT", 0, -6)
     local t6 = toggle(left, L["Rounded corners (after /reload)"],
         function() return s.round ~= false end, function(v) s.round = v end)
-    t6:SetPoint("TOPLEFT", t5, "BOTTOMLEFT", 0, -6)
+    t6:SetPoint("TOPLEFT", t5b, "BOTTOMLEFT", 0, -6)
 
     -- Background transparency: one button cycles 100 / 90 / 80 / 70 %.
     local STEPS = { 1, 0.9, 0.8, 0.7 }

@@ -71,6 +71,22 @@ commands.ban = function(rest)
     W.Show("banlist", "list", { add = name or "" })
 end
 
+-- /nest kos [Name]: put Name (or my target) on kill on sight at once; without
+-- either, open the page. Works in a macro: one key on the target.
+commands.kos = function(rest)
+    local name = rest ~= "" and rest or nil
+    if not name and UnitExists and UnitExists("target") and UnitIsPlayer("target") then
+        name = ns.Util.UnitName("target")
+    end
+    if name and ns.Kos then
+        local ok, err = ns.Kos.Add(name)
+        ns.Print(ok and string.format(L["%s is now kill on sight."], (ns.Banlist.CleanName(name))) or L[err])
+        return
+    end
+    local W = ns:Get("Window")
+    if W then W.Show("banlist", "kos") end
+end
+
 -- /nest event: the form to post a guild event.
 commands.event = function()
     local W = ns:Get("Window")
@@ -85,7 +101,7 @@ commands.check = function()
 end
 
 commands.help = function()
-    ns.Print("/nest, /nest event, /nest check, /nest ban [%s], /nest status, /nest sync, /nest debug", L["name"])
+    ns.Print("/nest, /nest event, /nest check, /nest ban [%s], /nest kos [%s], /nest status, /nest sync, /nest debug", L["name"], L["name"])
 end
 
 for i, s in ipairs(ns.Brand.slash) do _G["SLASH_ANGRYOWLNEST" .. i] = s end

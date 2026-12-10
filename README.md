@@ -15,7 +15,7 @@ Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à pers
 | **Économie** | Or passif · Banque · Prix |
 | **Artisanat** | Recettes de la guilde · Artisans · Commandes *(bientôt)* |
 | **Raid** | Vérification (avant le pull) |
-| **Banlist** | Banlist · Alliances *(bientôt)* |
+| **Banlist** | Banlist · Tuer à vue · Alliances *(bientôt)* |
 | **Réglages** | partage, mini-carte, infobulles, transparence, taille de la fenêtre, diagnostic |
 
 La fenêtre se déplace en la tirant, et s'agrandit en tirant le coin en bas à droite (double-clic sur le coin :
@@ -39,6 +39,12 @@ taille normale). Pour la rendre plus petite : Réglages › Taille de la fenêtr
   - Chaque signalement est signé. Tu peux retirer le tien ; un officier peut effacer un nom.
   - **Importer mes ignorés** (page Banlist) : un clic ajoute toute ta liste d'ignorés du jeu, signée par
     toi (motif Autre). Chaque membre peut le faire.
+- **Tuer à vue** (Banlist › Tuer à vue) : la liste des ennemis à abattre. Pour en ajouter un : clic droit
+  sur lui › « Ajouter à Tuer à vue », ou `/nest kos` avec lui en cible (marche dans une macro).
+  - Dès qu'un membre le croise (barre de nom, survol, cible) : un **crâne** sur lui, un son, un message à
+    l'écran, et toute la guilde reçoit « Untel repéré à tel endroit ».
+  - Une alerte par nom toutes les 2 minutes. Se coupe dans Réglages.
+  - Le crâne : seul, il n'est visible que par toi ; en groupe, seuls le chef et les assistants peuvent marquer.
 - **Farm de guilde** : les officiers publient ce qu'il faut farmer (objet, quantité, où le trouver), ou un
   objet fabriqué avec tous ses composants. Chacun voit l'infobulle réelle de l'objet, le met en lien dans le
   chat (Maj+clic), ouvre sa page Wowhead, et voit la progression et qui a donné. L'infobulle de l'objet,

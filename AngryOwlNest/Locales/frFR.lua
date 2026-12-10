@@ -409,4 +409,22 @@ ns:AddLocale("frFR", {
     ["(%d not added: list full or your characters)"] = "(%d non ajouté(s) : liste pleine ou tes persos)",
     ["Adds everyone on your game ignore list to the guild banlist, signed by you (reason: Other). You can withdraw any of them later."] =
         "Ajoute tous les joueurs de ta liste d'ignorés du jeu à la banlist de la guilde, signés par toi (motif : Autre). Tu peux en retirer quand tu veux.",
+    -- Kill on sight
+    ["Kill on sight"] = "Tuer à vue",
+    ["KILL ON SIGHT: %s"] = "TUER À VUE : %s",
+    ["%s seen at %s by %s"] = "%s repéré à %s par %s",
+    ["%s seen by %s"] = "%s repéré par %s",
+    ["seen %s"] = "vu %s",
+    ["Not seen yet."] = "Pas encore repéré.",
+    ["Added by %s, %s"] = "Ajouté par %s, %s",
+    ["Withdraw mine"] = "Retirer le mien",
+    ["Add an enemy"] = "Ajouter un ennemi",
+    ["Why (optional)"] = "Pourquoi (facultatif)",
+    ["My target"] = "Ma cible",
+    ["Add to kill on sight"] = "Ajouter à « Tuer à vue »",
+    ["%s is now kill on sight."] = "%s est maintenant à tuer à vue.",
+    ["You have too many names: withdraw an old one first."] = "Tu as trop de noms : retires-en un ancien d'abord.",
+    ["Kill on sight: skull, sound, guild sightings"] = "Tuer à vue : crâne, son, alertes de la guilde",
+    ["No one yet. Add an enemy: when anyone in the guild sees them, they get a skull, a sound, and the guild is told where."] =
+        "Personne pour l'instant. Ajoute un ennemi : dès qu'un membre le croise, il reçoit un crâne et un son, et la guilde apprend où il est.",
 })

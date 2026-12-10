@@ -180,3 +180,11 @@ Un coin à tirer (en bas à droite) agrandit la fenêtre ; on ne descend pas sou
 laquelle les pages sont dessinées. Pour plus petit, Réglages › Taille de la fenêtre (échelle 80–130 %).
 Aucun conflit avec les add-ons qui déplacent les fenêtres (BlizzMove, MoveAny…) : ils visent les fenêtres
 de Blizzard ; si quelqu'un les applique quand même à la nôtre, le dernier réglage gagne, rien ne casse.
+
+## D33 — Tuer à vue
+Le pendant de la banlist pour les ennemis : même partage (une liste par compte, record `kos`, effacement
+par un officier `kosmod`). Quand un membre voit un nom de la liste (barre de nom, survol, cible) : crâne
+(si le jeu le permet), son, message à l'écran, et un message d'add-on `kosseen` à la guilde avec la zone.
+Une alerte par nom toutes les 2 minutes. Un `kosseen` sur un nom absent de la liste est ignoré. Aucun
+message n'est jamais envoyé dans le chat ni à l'ennemi. Les noms de joueurs restent lisibles en monde
+ouvert sous Midnight ; un nom secret est simplement ignoré.

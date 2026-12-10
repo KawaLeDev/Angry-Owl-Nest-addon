@@ -29,6 +29,7 @@ local DEFAULT_SETTINGS = {
     farmTrades = true,          -- officers: trades from members count as donations
     exportFile = true,          -- write the full export into the SavedVariables at logout
     eventAlerts = true,         -- new guild events and "starting soon" reminders
+    kos = true,                 -- kill on sight: skull, sound and screen message; guild sightings
     lang = "auto",
 }
 

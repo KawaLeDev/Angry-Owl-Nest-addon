@@ -81,6 +81,11 @@ local function addMenus()
             root:CreateButton(ns.L["Report to the banlist"], function()
                 ns.Window.Show("banlist", "list", { add = name })
             end)
+            if tag == "MENU_UNIT_ENEMY_PLAYER" or tag == "MENU_UNIT_TARGET" then
+                root:CreateButton(ns.L["Add to kill on sight"], function()
+                    ns.Window.Show("banlist", "kos", { add = name })
+                end)
+            end
         end)
     end
 end

@@ -3,6 +3,8 @@ max_line_length = 200
 exclude_files = { "AngryOwlNest/Data/Recipes.lua", "tests/**" }
 globals = { "AngryOwlNestDB", "AngryOwlNest", "SlashCmdList", "UISpecialFrames" }
 read_globals = {
+    "GetZoneText",
+    "GetSubZoneText", "GetRaidTargetIndex", "SetRaidTarget", "UnitIsPlayer",
     "C_FriendList",
     "GetGuildBankItemInfo", "GetGuildBankItemLink", "GetGuildBankMoney", "GetGuildBankTabInfo",
     "GetNumGuildBankTabs", "QueryGuildBankTab",

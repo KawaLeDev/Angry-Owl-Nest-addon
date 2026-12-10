@@ -1124,5 +1124,68 @@ check("existing report not replaced", vil and iB.ns.Banlist.Summary("vil lain"):
 check("import twice adds nothing", (iA.ns.Banlist.ImportIgnores()) == 0)
 end
 
+----------------------------------------------------------------------
+section("kill on sight")
+----------------------------------------------------------------------
+do
+local W19 = World.new()
+local kA = W19:client("Ana Costa", { rank = 4 })
+local kB = W19:client("Bob Doe", { rank = 4 })
+local kO = W19:client("Off Icer", { rank = 0 })
+W19:run(120)
+check("cannot put my own character", kA.ns.Kos.Add("Ana Costa") == nil)
+check("add an enemy", kA.ns.Kos.Add("grim-reaper", "camps the flight master") == true)
+W19:run(30)
+local gk = kB.ns.Kos.Get("grim reaper")
+check("the guild has the name", gk and gk.name == "Grim Reaper" and gk.by[1].t == "camps the flight master")
+-- Bob targets Grim Reaper in Ashenvale: skull, alert, and the guild is told.
+local marks = {}
+kB.env.UnitIsPlayer = function() return true end
+kB.env.UnitName = function(unit)
+    if unit == "player" then return "Bob", "Doe" end
+    if unit == "target" then return "Grim", "Reaper" end
+end
+kB.env.SetRaidTarget = function(unit, i) marks[#marks + 1] = unit .. ":" .. i end
+kB.env.GetZoneText = function() return "Ashenvale" end
+kB:event("PLAYER_TARGET_CHANGED")
+check("skull put on the enemy", marks[1] == "target:8", marks[1])
+kB:event("PLAYER_TARGET_CHANGED")
+check("one alert every two minutes", #marks == 1)
+W19:run(10)
+local seenA = kA.ns.Kos.Seen("grim reaper")
+check("the guild learns where", seenA and seenA.zone == "Ashenvale" and seenA.by == "bob doe",
+    seenA and tostring(seenA.zone))
+-- A name not on the list is ignored, even if someone sends it.
+kB.ns.Protocol.Send("kosseen", { n = "Some One", z = "x" }, { channel = "GUILD" })
+W19:run(10)
+check("unknown name ignored", kA.ns.Kos.Seen("some one") == nil)
+-- Settings off: no skull.
+kB.ns.Store.Settings().kos = false
+kB.ns.Kos._Reset()
+kB:event("PLAYER_TARGET_CHANGED")
+check("turned off: nothing", #marks == 1)
+kB.ns.Store.Settings().kos = true
+-- Withdraw and officer clear.
+kB.ns.Kos.Add("Vile Rogue")
+W19:run(30)
+check("member cannot clear", kA.ns.Kos.Clear("vile rogue") == false)
+check("officer clears", kO.ns.Kos.Clear("vile rogue") == true)
+W19:run(30)
+check("cleared for everyone", kA.ns.Kos.Get("vile rogue") == nil)
+check("withdraw mine", kA.ns.Kos.Withdraw("grim reaper") == true)
+W19:run(30)
+check("gone after withdraw", kB.ns.Kos.Get("grim reaper") == nil)
+kA.ns.Kos.Add("Grim Reaper")
+W19:run(30)
+kA.env.date = os.date
+local fx19 = io.open("/tmp/aonest-export-kos.json", "w")
+fx19:write((kA.ns.Export.Text({ "kos" })))
+fx19:close()
+local ok19 = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('contracts/export-1.schema.json')); "
+    .. "d=json.load(open('/tmp/aonest-export-kos.json')); jsonschema.validate(d,s); "
+    .. "assert d['sections']['kos'][0]['slug']=='grim-reaper'\"")
+check("kos export matches the contract", ok19 == 0 or ok19 == true)
+end
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)
