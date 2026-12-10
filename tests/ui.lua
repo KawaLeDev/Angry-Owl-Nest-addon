@@ -267,7 +267,7 @@ bob.env.C_Container = {
 }
 bob.ns.Bank.ReadBags()
 W:run(30)
-ns.Window.Show("economy", "bank")
+ns.Window.Show("guild", "bank")
 ns.Window.Redraw()
 W:run(1)
 print(string.format("bank: banker named %s, stock seen %d", tostring(ns.Rules.IsBanker("bob doe")), ns.Bank.Count(2589)))

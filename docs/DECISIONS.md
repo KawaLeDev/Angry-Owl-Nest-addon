@@ -224,3 +224,7 @@ Un échange d'enchantement a été compté comme des dons. Désormais, après un
 rien donner, l'add-on demande « record as a guild donation? » (un clic) ; les échanges avec la case « ne sera
 pas échangé » (services) ne sont pas proposés. La boutique quitte Guild et devient sa propre section (Shop).
 Les filtres de l'agenda partagent la place à gauche du bouton « Post an event » (ils se chevauchaient).
+
+## D39 — Plus de section Économie
+L'or passif est personnel : il va dans Character. La banque est à la guilde : Guild › Bank. Les prix vont
+dans Crafting. Les onglets se resserrent tout seuls quand il y en a trop pour la largeur.

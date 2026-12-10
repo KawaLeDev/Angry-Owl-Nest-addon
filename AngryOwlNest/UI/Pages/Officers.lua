@@ -377,7 +377,7 @@ local function buildOfficers(page)
     tips:SetHeight(52)
     tips:SetText(L[OFFICER_TIPS])
 
-    -- Banker characters: their bags and bank count as guild stock (Economy > Guild bank).
+    -- Banker characters: their bags and bank count as guild stock (Guild > Guild bank).
     local hb = W.Text(right, "heading", "gold")
     hb:SetPoint("TOPLEFT", tips, "BOTTOMLEFT", 0, -6)
     hb:SetText(L["Banker characters"])

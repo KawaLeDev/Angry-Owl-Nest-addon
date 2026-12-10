@@ -12,10 +12,9 @@ L'add-on est entièrement en anglais (choix de la guilde). Les noms ci-dessous s
 
 | Section | Pages |
 |---|---|
-| **Guild** (s'ouvre dessus) | Roster · Charter · Calendar · Farm · Donations · Contribution · Availability · Officers |
-| **Character** | My characters (résumé, métiers, économie, équipement, contribution) · Profile (étiquettes par perso) |
-| **Economy** | Passive gold · Guild bank · Prices |
-| **Crafting** | Guild recipes · Crafters · Orders |
+| **Guild** (s'ouvre dessus) | Roster · Charter · Calendar · Farm · Donations · Contribution · Bank · Availability · Officers |
+| **Character** | My characters (résumé, métiers, économie, équipement, contribution) · Passive gold · Profile (étiquettes par perso) |
+| **Crafting** | Guild recipes · Crafters · Orders · Prices |
 | **Raid** | Guides (raids et donjons) · Pre-raid check · Roster rules · Raiding elsewhere |
 | **Shop** | Reward shop (récompenses contre des points de guilde) |
 | **Banlist** | Banlist · Kill on sight · Alliances *(bientôt)* |
@@ -91,7 +90,7 @@ taille normale). Pour la rendre plus petite : Réglages › Taille de la fenêtr
   prix en points de guilde, avec un stock si besoin. Un membre clique « Demander » ; l'officier la remet en
   jeu puis clique « Livré » : les points sont retirés à ce moment-là (refusé si le solde ne suffit pas).
   Chacun a ses **points gagnés** (le classement) et son **solde** (ce qui reste à dépenser).
-- **Banque** (Économie › Banque) : tout ce que la guilde possède, sans rien taper. Quand un membre ouvre la
+- **Banque** (Guild › Bank) : tout ce que la guilde possède, sans rien taper. Quand un membre ouvre la
   banque de guilde, l'add-on la lit et la partage. Les officiers peuvent aussi désigner des **personnages
   banquiers** (Guilde › Officiers) : leurs sacs et leur banque comptent dans le stock. Recherche, quantité
   par objet, où il se trouve, et les objectifs de farm comparés au stock.

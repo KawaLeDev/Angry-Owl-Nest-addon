@@ -13,7 +13,7 @@
 --     a character that is not (or no longer) a banker are ignored.
 --
 -- Nothing here moves an item: it only reads and shares counts.
--- The page is Economy > Guild bank (UI/Pages/Bank.lua); the farm goals are
+-- The page is Guild > Guild bank (UI/Pages/Bank.lua); the farm goals are
 -- compared with this stock.
 ----------------------------------------------------------------------
 local _, ns = ...

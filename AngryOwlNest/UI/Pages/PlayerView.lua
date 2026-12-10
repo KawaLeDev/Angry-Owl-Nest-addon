@@ -4,7 +4,7 @@
 -- A player (characters grouped by account): their characters as chips and
 -- the sheets Summary, Professions, Economy (the whole player), Gear,
 -- Contribution. With `list`, a searchable list of the guild's players on the
--- left. Used by Character > My characters, Economy > Passive gold and
+-- left. Used by Character > My characters, Character > Passive gold and
 -- Guild > Roster.
 --
 --   local view = ns.PlayerView.Create(frame, { list = true })

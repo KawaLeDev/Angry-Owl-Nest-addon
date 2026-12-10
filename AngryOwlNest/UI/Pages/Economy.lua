@@ -89,8 +89,8 @@ local function showPrices()
 end
 
 local passive
-ns.Window.AddPage({ section = "economy", key = "passive", title = "Passive gold", order = 10,
+ns.Window.AddPage({ section = "character", key = "passive", title = "Passive gold", order = 15,
     build = function(f) passive = ns.PlayerView.Create(f, { mine = true, tabs = { "economy" } }) end,
     show = function(_, args) passive.Show(args) end })
-ns.Window.AddPage({ section = "economy", key = "prices", title = "Prices", order = 40,
+ns.Window.AddPage({ section = "crafting", key = "prices", title = "Prices", order = 40,
     build = buildPrices, show = showPrices })

@@ -25,7 +25,6 @@ Window.HEADER = 56
 Window.SECTIONS = {
     { key = "guild", title = "Guild" },          -- first, and what the window opens on (the roster)
     { key = "character", title = "Character" },
-    { key = "economy", title = "Economy" },
     { key = "crafting", title = "Crafting" },
     { key = "raid", title = "Raid" },
     { key = "shop", title = "Shop" },

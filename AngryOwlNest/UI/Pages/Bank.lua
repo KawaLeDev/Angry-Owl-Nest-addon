@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Economy > Guild bank
+-- Angry Owl Nest - Guild > Guild bank
 -- Left: everything the guild owns (guild bank + banker characters), with a
 -- search; each row says how many and where. Right: the open farm goals
 -- compared with the stock, then where the counts come from and how old
@@ -157,8 +157,8 @@ local function build(page)
     ui.sources:SetJustifyV("TOP")
 
     ns.Bus.On("Bank.Changed", function()
-        if ns.Window.Current() == "economy/bank" then fill() end
+        if ns.Window.Current() == "guild/bank" then fill() end
     end)
 end
 
-ns.Window.AddPage({ section = "economy", key = "bank", title = "Guild bank", order = 20, build = build, show = fill })
+ns.Window.AddPage({ section = "guild", key = "bank", title = "Bank", order = 19, build = build, show = fill })

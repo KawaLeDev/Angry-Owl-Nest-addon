@@ -227,6 +227,18 @@ function W.TabBar(parent, items, onSelect)
         prev = t
     end
     bar.tabs = tabs
+    -- Too many tabs for the width: shrink them evenly (the text stays centred).
+    local natural = {}
+    for k, t in pairs(tabs) do natural[k] = t:GetWidth() or 60 end
+    local function fit()
+        local w = bar:GetWidth()
+        if not w or w < 100 then return end
+        local total, n = 0, 0
+        for _, nw in pairs(natural) do total, n = total + nw + 4, n + 1 end
+        local cut = total > w and math.ceil((total - w) / n) or 0
+        for k, t in pairs(tabs) do t:SetWidth(math.max(50, natural[k] - cut)) end
+    end
+    bar:SetScript("OnSizeChanged", fit)
     return bar, select
 end
 
