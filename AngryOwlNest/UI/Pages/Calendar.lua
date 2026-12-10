@@ -13,7 +13,12 @@ local DETAIL_W = 320
 local KIND_COLOR = { dungeon = "gold", farm = "success", raid = "ember", pvp = "danger", other = "goldPale" }
 local SIZES = { 5, 10, 20, 40 }
 
-local st = { mode = "view", selected = nil, filter = nil, form = {} }
+local st = { mode = "view", selected = nil, filter = nil, form = {}, absent = {} }
+
+-- Officers confirm attendance once an event has started (Modules/Attendance.lua).
+local function presenceMode(ev)
+    return ev and ev.at <= ns.Util.Now() and not ev.cancelled and ns.Attendance.CanConfirm()
+end
 local ui = {}
 
 local function kindText(k) return Theme.Hex(KIND_COLOR[k] or "goldPale", L[k]) end
@@ -49,7 +54,20 @@ local function fillDetail()
     d.cancel:SetShown(ev.mine)
     d.cancel.label:SetText(ev.cancelled and L["Restore"] or L["Cancel event"])
     d.whisper:SetShown(not ev.mine)
-    d.hint:SetShown(ev.mine)
+    local presence = presenceMode(ev)
+    local done = ns.Attendance.Of(ev.key)
+    d.hint:SetShown(ev.mine or presence)
+    d.hint:SetText(presence and L["Officer: click a name to mark them absent."] or L["Click a name to invite them."])
+    d.confirm:SetShown(presence)
+    if presence then
+        local absent, n = st.absent[ev.key] or {}, 0
+        for _, x in ipairs(ev.going) do if not absent[x.key] then n = n + 1 end end
+        d.confirm.label:SetText(string.format(L["Confirm attendance (%d)"], n))
+    end
+    d.done:SetShown(done ~= nil)
+    if done then
+        d.done:SetText(Theme.Hex("success", string.format(L["Attendance confirmed: %d players"], #done.present)))
+    end
 end
 
 ----------------------------------------------------------------------
@@ -272,6 +290,18 @@ local function build(page)
     end)
     d.announce:SetSize(DETAIL_W - 24, 24)
     d.announce:SetPoint("BOTTOMLEFT", 0, 30)
+    d.confirm = W.Button(c, "", "primary", function()
+        local ev = E.Get(st.selected)
+        if not ev then return end
+        local absent, present = st.absent[ev.key] or {}, {}
+        for _, x in ipairs(ev.going) do if not absent[x.key] then present[#present + 1] = x.key end end
+        local n, err = ns.Attendance.Confirm(ev.key, present)
+        if not n then ns.Print(L[err]) end
+    end)
+    d.confirm:SetSize(DETAIL_W - 24, 24)
+    d.confirm:SetPoint("BOTTOMLEFT", 0, 58)
+    d.done = W.Text(c, "small", "success")
+    d.done:SetPoint("BOTTOMLEFT", d.confirm, "TOPLEFT", 0, 4)
     d.cancel = W.Button(c, L["Cancel event"], "ghost", function()
         local ev = E.Get(st.selected)
         if ev then E.Cancel(ev.key, not ev.cancelled) end
@@ -292,6 +322,12 @@ local function build(page)
         row:SetScript("OnClick", function(self)
             local ev = E.Get(st.selected)
             local x = self.item and self.item.who
+            if ev and x and presenceMode(ev) and self.item.status == "yes" then
+                st.absent[ev.key] = st.absent[ev.key] or {}
+                st.absent[ev.key][x.key] = not st.absent[ev.key][x.key] or nil
+                fillDetail()
+                return
+            end
             if not (ev and ev.mine and x) or x.key == ns.Transport.MyKey() then return end
             -- One click, one invitation (the organiser's own click).
             local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or _G.InviteUnit
@@ -299,12 +335,15 @@ local function build(page)
         end)
     end, function(row, p)
         local x = p.who
-        row.name:SetText(Theme.ClassText(x.class, x.name) .. (x.online and "" or Theme.Hex("muted", "  " .. L["(offline)"])))
+        local ev = E.Get(st.selected)
+        local absent = ev and st.absent[ev.key] and st.absent[ev.key][x.key]
+        row.name:SetText((absent and Theme.Hex("muted", x.name .. "  " .. L["(absent)"]) or Theme.ClassText(x.class, x.name))
+            .. (x.online and "" or Theme.Hex("muted", "  " .. L["(offline)"])))
         row.role:SetText((x.role and L[x.role] or "") .. (p.status == "maybe" and ("  " .. L["maybe"]) or ""))
     end)
     d.people:SetPoint("TOPLEFT", d.hint, "BOTTOMLEFT", 0, -4)
     d.people:SetPoint("RIGHT")
-    d.people:SetPoint("BOTTOM", d.announce, "TOP", 0, 6)
+    d.people:SetPoint("BOTTOM", d.announce, "TOP", 0, 52)
 
     -- Form
     local f = CreateFrame("Frame", nil, panel)
@@ -406,6 +445,9 @@ local function show(_, args)
 end
 
 ns.Window.AddPage({ section = "guild", key = "calendar", title = "Calendar", order = 12, build = build, show = show })
+ns.Bus.On("Attendance.Changed", function()
+    if ns.Window.Current and ns.Window.Current() == "guild/calendar" then ns.Window.Redraw() end
+end)
 ns.Bus.On("Events.Changed", function()
     if ns.Window.Current and ns.Window.Current() == "guild/calendar" then ns.Window.Redraw() end
 end)

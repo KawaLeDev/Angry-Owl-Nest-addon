@@ -133,3 +133,8 @@ Le 10/12, l'add-on part dans son propre dépôt public (KawaLeDev/Angry-Owl-Nest
 neuf ; le bot Discord reste privé. Le contrat `contracts/export-1.schema.json` est la seule chose que le bot
 lit de l'add-on. Vérification avant publication : aucun mot de passe, jeton, clé, courriel ou adresse IP
 dans les fichiers.
+
+## D25 — Présences validées par les officiers ; « Points » devient « Contribution »
+Les présences rapportent des points de guilde, donc seuls les officiers les valident (un organisateur ne
+peut pas distribuer des points à ses amis). Les points ont quitté Économie pour Guilde › Contribution :
+Kawa les prenait pour des points JcJ ; ce sont des points de guilde (dons + présences).

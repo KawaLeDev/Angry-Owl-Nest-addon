@@ -10,13 +10,15 @@
 --                     default value), x farm bonus when the item was on the
 --                     farm list when given
 --   gift of gold      gold pieces x value of a gold piece
+--   attendance        an event an officer confirmed I came to: the value the
+--                     officers set for that kind of event (Modules/Attendance.lua)
 --
 -- Spending points (shop, auctions, roll bonuses) will be officer-written
 -- entries subtracted here; nothing else has to change.
 ----------------------------------------------------------------------
 local _, ns = ...
 local Bus, Util = ns.Bus, ns.Util
-local Points = ns:Module("Points", { deps = { "Farm", "Rules", "Players", "Export" } })
+local Points = ns:Module("Points", { deps = { "Farm", "Rules", "Players", "Attendance", "Export" } })
 ns.Points = Points
 
 local cache
@@ -47,18 +49,37 @@ end
 function Points.Build()
     local rules, goals = ns.Rules.Get(), ns.Farm.Goals()
     local byPlayer, list = {}, {}
-    for _, e in ipairs(ns.Farm.Entries()) do
-        local p = ns.Players.OfChar(e.donor)
-        local id = p and p.id or e.donor
+    local function player(charKey, fallbackName)
+        local p = ns.Players.OfChar(charKey)
+        local id = p and p.id or charKey
         local pl = byPlayer[id]
         if not pl then
-            pl = { id = id, name = p and p.name or e.donorName, class = p and p.class, points = 0, gifts = 0,
-                byItem = {}, mine = p and p.mine or false }
+            pl = { id = id, name = p and p.name or fallbackName or charKey, class = p and p.class, points = 0, gifts = 0,
+                fromGifts = 0, fromEvents = 0, attended = 0, events = {}, byItem = {}, mine = p and p.mine or false }
             byPlayer[id] = pl
             list[#list + 1] = pl
         end
+        return pl
+    end
+    for _, a in ipairs(ns.Attendance.List()) do
+        local value = rules.pts.event[a.kind] or 0
+        local seen = {}
+        for _, key in ipairs(a.present) do
+            local pl = player(key, (ns.Players.CharInfo(key) or {}).name)
+            if not seen[pl.id] then                     -- one player, once per event (alts included)
+                seen[pl.id] = true
+                pl.points = pl.points + value
+                pl.fromEvents = pl.fromEvents + value
+                pl.attended = pl.attended + 1
+                pl.events[#pl.events + 1] = { title = a.title, kind = a.kind, at = a.at, points = value }
+            end
+        end
+    end
+    for _, e in ipairs(ns.Farm.Entries()) do
+        local pl = player(e.donor, e.donorName)
         local pts = Points.OfEntry(e, rules, goals)
         pl.points = pl.points + pts
+        pl.fromGifts = pl.fromGifts + pts
         pl.gifts = pl.gifts + 1
         local b = pl.byItem[e.item] or { count = 0, points = 0 }
         b.count, b.points = b.count + e.count, b.points + pts
@@ -90,7 +111,8 @@ ns.Export.Section("points", function()
         local chars = Json.Array()
         local player = ns.Players.All()[pl.id]
         for _, k in ipairs(player and player.chars or { pl.id }) do chars[#chars + 1] = Util.Slug(k) end
-        list[#list + 1] = { player = pl.name, characters = chars, points = pl.points / 100, gifts = pl.gifts, rank = pl.rank }
+        list[#list + 1] = { player = pl.name, characters = chars, points = pl.points / 100, gifts = pl.gifts, rank = pl.rank,
+            from_gifts = pl.fromGifts / 100, from_events = pl.fromEvents / 100, events_attended = pl.attended }
     end
     return list
 end)
@@ -99,4 +121,5 @@ function Points:OnEnable()
     Bus.On("Farm.Changed", invalidate)
     Bus.On("Rules.Changed", invalidate)
     Bus.On("Players.Changed", invalidate)
+    Bus.On("Attendance.Changed", invalidate)
 end

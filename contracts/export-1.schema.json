@@ -449,6 +449,16 @@
               "rank": {
                 "type": "integer",
                 "minimum": 1
+              },
+              "from_gifts": {
+                "type": "number"
+              },
+              "from_events": {
+                "type": "number"
+              },
+              "events_attended": {
+                "type": "integer",
+                "minimum": 0
               }
             }
           }
@@ -552,6 +562,55 @@
                       ]
                     }
                   }
+                }
+              }
+            }
+          }
+        },
+        "attendance": {
+          "type": "array",
+          "description": "Events whose attendance an officer confirmed (latest confirmation per event). Kept after the event leaves the calendar.",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "event",
+              "kind",
+              "title",
+              "confirmed_by",
+              "present"
+            ],
+            "properties": {
+              "event": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "started_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "confirmed_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "confirmed_by": {
+                "type": "string",
+                "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+              },
+              "present": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
                 }
               }
             }

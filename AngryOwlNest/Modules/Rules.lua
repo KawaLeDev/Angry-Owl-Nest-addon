@@ -27,6 +27,7 @@ Rules.SCHEMA = S.Obj({
         gold = S.Opt(HUNDREDTHS),                         -- points per gold piece
         item = S.Opt(HUNDREDTHS),                         -- points per unit of an item not listed
         items = S.Opt(S.Map(S.Int(1, 2 ^ 31), HUNDREDTHS, 256)),
+        event = S.Opt(S.Map(S.Tag(), HUNDREDTHS, 32)),     -- per attendance, by kind of event
         bonus = S.Opt(S.Int(100, 1000)),                  -- % for items on the farm list
     })),
     -- Who may post each kind of event: "all" or "officers" (Modules/Events.lua).
@@ -36,7 +37,7 @@ Rules.SCHEMA = S.Obj({
 Replica.Kind("rules", { schema = Rules.SCHEMA, max = 50 })
 
 Rules.DEFAULTS = {
-    pts = { gold = 100, item = 0, items = {}, bonus = 100 },
+    pts = { gold = 100, item = 0, items = {}, bonus = 100, event = {} },
     perm = { raid = "officers" },           -- any other kind: everyone
 }
 
@@ -62,7 +63,8 @@ function Rules.Get()
     local perm = Util.Copy(Rules.DEFAULTS.perm)
     for k, v in pairs(d.perm or {}) do perm[k] = v end
     return {
-        pts = { gold = p.gold or D.gold, item = p.item or D.item, items = p.items or {}, bonus = p.bonus or D.bonus },
+        pts = { gold = p.gold or D.gold, item = p.item or D.item, items = p.items or {}, bonus = p.bonus or D.bonus,
+            event = p.event or {} },
         perm = perm,
         author = current and current.author or nil, at = current and current.at or nil,
     }

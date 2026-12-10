@@ -242,13 +242,21 @@ données changent.
   connexion), puis rappel 15 min avant pour ceux qui viennent.
 - Annonce en guilde et invitations : seulement sur un clic de l'organisateur, une invitation par clic.
 
+## 11 ter. Présences
+
+- `att` : registre des officiers (plusieurs pages, comme `don`). Entrée `{ ev, k, t, at, v, w }` : l'événement,
+  son type, son titre, son début, la date de validation, les présents. Seuls les officiers écrivent ; une
+  nouvelle validation du même événement remplace l'ancienne (la plus récente compte).
+- Points : chaque joueur présent (une fois par événement, persos regroupés) reçoit `rules.pts.event[type]`.
+  Le registre survit aux événements, qui quittent l'agenda un jour après leur début.
+
 ## 12. Le contrat avec l'extérieur (bot, site)
 
 Un add-on ne peut pas aller sur Internet. Il donne ses données dans **un seul format JSON versionné**,
 décrit par `contracts/export-1.schema.json` (JSON Schema) et vérifié par les tests sur une vraie sortie.
 
 - **Enveloppe** : `{ format: "angry-owl-nest/export", version: 1, addon_version, guild, exported_at,
-  exported_by, sections: { players, professions, banlist, availability, farm_goals, donations, points, events } }`.
+  exported_by, sections: { players, professions, banlist, availability, farm_goals, donations, points, events, attendance } }`.
 - **Sections déclarées par les modules** : `ns.Export.Section("nom", fn)`. Une nouvelle fonction ajoute sa
   section sans toucher au reste.
 - **Deux sorties** :

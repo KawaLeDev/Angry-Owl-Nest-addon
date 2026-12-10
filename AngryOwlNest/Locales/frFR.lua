@@ -207,7 +207,7 @@ ns:AddLocale("frFR", {
     ["For the Discord bot or the website. Also written to the SavedVariables at logout."] =
         "Pour le bot Discord ou le site. Aussi écrit dans les fichiers de sauvegarde à la déconnexion.",
     -- Officers and points (v0.6)
-    ["1 gold piece = %s points"] = "1 pièce d'or = %s points",
+    ["1 gold piece = %s points"] = "Points de guilde : 1 pièce d'or = %s points",
     ["Items not listed: %s points each"] = "Objets non listés : %s points chacun",
     ["Items on the farm list: x%s"] = "Objets de la liste de farm : x%s",
     ["%d items with their own value (Guild > Officers)"] = "%d objets avec leur propre valeur (Guilde › Officiers)",
@@ -290,4 +290,19 @@ ns:AddLocale("frFR", {
     ["Who may post events"] = "Qui peut proposer des événements",
     ["officers"] = "officiers",
     ["everyone"] = "tout le monde",
+    -- Attendance (v0.8)
+    ["Officer: click a name to mark them absent."] = "Officier : clique sur un nom pour le marquer absent.",
+    ["Confirm attendance (%d)"] = "Valider la présence (%d)",
+    ["Attendance confirmed: %d players"] = "Présence validée : %d joueurs",
+    ["(absent)"] = "(absent)",
+    ["Only officers can confirm attendance."] = "Seuls les officiers valident la présence.",
+    ["This event is no longer listed."] = "Cet événement n'est plus listé.",
+    ["The event has not started yet."] = "L'événement n'a pas encore commencé.",
+    ["Nobody to confirm."] = "Personne à valider.",
+    ["Events: who may post, points per attendance"] = "Événements : qui propose, points par présence",
+    ["Save the attendance points"] = "Enregistrer les points de présence",
+    ["Attendance: "] = "Présence : ",
+    ["#%d  -  %s points: %s from %d gifts, %s from %d events"] = "n° %d  -  %s points : %s pour %d dons, %s pour %d sorties",
+    ["No guild points yet. They come from gifts (Guild > Donations) and confirmed event attendance (Guild > Calendar)."] =
+        "Pas encore de points de guilde. Ils viennent des dons (Guilde › Dons) et des présences validées (Guilde › Agenda).",
 })

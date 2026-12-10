@@ -2,8 +2,7 @@
 
 Notées pour plus tard, pas encore décidées. Ordre approximatif de priorité.
 
-1. **Présence aux événements → points** : l'organisateur valide qui est venu ; le barème des officiers
-   donne des points par présence.
+1. ~~Présence aux événements → points~~ : fait (v0.8).
 2. **Vérification avant raid** (hors combat) : buffs, consommables, durabilité, qui a l'add-on.
 3. **Étiquettes de joueur** (idée de Kawa, 10/12) : en plus du perso principal, des étiquettes comme
    Raider, PvP, PvE… choisies par le joueur ou par les officiers, pour filtrer le roster et cibler les

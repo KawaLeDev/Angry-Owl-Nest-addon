@@ -203,6 +203,22 @@ end
 print(string.format("calendar: posted %s, announced %d, invited %s", tostring(posted ~= nil), #said, tostring(invited[1])))
 if not (posted and #said == 1 and said[1]:find("^GUILD:") and invited[1] == "Bob-Doe") then errors = errors + 1 end
 
+-- Half an hour later the officer confirms attendance: Bob marked absent with one click.
+W:run(31 * 60)
+ns.Window.Show("guild", "calendar")
+ns.Window.Redraw()
+W:run(1)
+for _, f in ipairs(tia.frames) do
+    if type(f.item) == "table" and f.item.who and f.item.who.key == "bob doe" then click(f) end
+end
+for _, f in ipairs(tia.frames) do
+    if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Valider la présence (1)" then click(f) end
+end
+W:run(5)
+local att = posted and ns.Attendance.Of(posted.key)
+print(string.format("attendance: confirmed %s, present %s", tostring(att ~= nil), att and table.concat(att.present, ",") or "-"))
+if not (att and #att.present == 1 and att.present[1] == "tia fil") then errors = errors + 1 end
+
 -- The full export of this guild (it has a tailor) matches the contract.
 env.date = os.date
 local fx = io.open("/tmp/aonest-export-ui.json", "w")

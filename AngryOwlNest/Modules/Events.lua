@@ -185,7 +185,6 @@ function Events.Build()
     end
     for _, ev in ipairs(list) do
         table.sort(ev.going, function(a, b) return a.name < b.name end)
-        ev.started = ev.at <= now
         ev.full = ev.max and #ev.going >= ev.max or false
     end
     table.sort(list, function(a, b)

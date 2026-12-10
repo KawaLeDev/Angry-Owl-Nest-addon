@@ -4,16 +4,16 @@ L'add-on de guilde d'**Angry Owl** (Horde, RP-PvP) sur WoW: Forever. Libre (MIT)
 l'utiliser et l'adapter. Il prépare ses données pour le bot Discord de la guilde (format décrit dans `contracts/`).
 Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à personne.
 
-**Version 0.7.0 : socle, Perso, Économie, Artisanat, Banlist, Agenda, Disponibilités, Farm, Dons, Points, Officiers.**
+**Version 0.8.0 : Perso, Économie, Artisanat, Banlist, Agenda, Farm, Dons, Points de guilde, Disponibilités, Officiers.**
 
 ## Le menu
 
 | Section | Pages |
 |---|---|
 | **Perso** | Mes persos (résumé, métiers, économie, équipement, contribution) |
-| **Économie** | Or passif · Banque *(bientôt)* · Points · Prix |
+| **Économie** | Or passif · Banque *(bientôt)* · Prix |
 | **Artisanat** | Recettes de la guilde · Artisans · Commandes *(bientôt)* |
-| **Guilde** | Roster · Agenda · Farm · Dons · Disponibilités · Officiers |
+| **Guilde** | Roster · Agenda · Farm · Dons · Contribution · Disponibilités · Officiers |
 | **Banlist** | Banlist · Alliances *(bientôt)* |
 | **Réglages** | partage, mini-carte, infobulles, diagnostic |
 
@@ -47,10 +47,10 @@ Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à pers
   L'organisateur annonce dans le canal de guilde et invite d'un clic par personne. `/nest event` ouvre le
   formulaire. Par défaut, tout le monde propose ; les raids sont réservés aux officiers (réglable dans
   Guilde › Officiers, type par type).
-- **Points** : chacun voit le classement et comment ses points ont été gagnés. Ils sont calculés depuis le
-  registre des dons et le **barème des officiers** (Guilde › Officiers : valeur d'une pièce d'or, d'un
-  objet, bonus pour la liste de farm). Changer le barème recalcule tout. Le futur système de récompenses
-  dépensera ces points.
+- **Points de guilde** (Guilde › Contribution) : une monnaie de guilde (rien à voir avec l'honneur JcJ).
+  On en gagne en **donnant** à la guilde et en **venant aux sorties** (présence validée par un officier
+  dans l'Agenda). Les officiers fixent la valeur de chaque chose (Guilde › Officiers) ; changer le barème
+  recalcule tout. Chacun voit le classement et le détail. La future boutique dépensera ces points.
 - **Officiers** : le barème (modifiable par les officiers, lisible par tous) et qui a quelle version de
   l'add-on.
 - **Tout exporter** (Réglages) : toutes les données partagées, en JSON, au format que lira le bot Discord
@@ -82,7 +82,7 @@ protégée, rien n'est envoyé dans le chat sans clic.
 ## Développer
 
 ```
-lua5.1 tests/run.lua     # logique et multi-clients (208 vérifications)
+lua5.1 tests/run.lua     # logique et multi-clients (220 vérifications)
 lua5.1 tests/ui.lua      # ouvre chaque page contre des frames simulées
 luacheck .               # 0 avertissement
 ```

@@ -1,7 +1,7 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Economy > Points and Guild > Officers
---   Points    everyone's contribution points (from the donation ledger and
---             the guild rules), and how they were earned.
+-- Angry Owl Nest - Guild > Contribution and Guild > Officers
+--   Contribution  everyone's guild points (gifts and event attendance, valued
+--             by the officers' rules), and how they were earned.
 --   Officers  the guild rules (point values), editable by officers and
 --             readable by all; an overview of who runs which add-on version.
 ----------------------------------------------------------------------
@@ -49,6 +49,11 @@ local function rulesText()
         string.format(L["Items not listed: %s points each"], P.Format(p.item)),
         string.format(L["Items on the farm list: x%s"], P.Format(p.bonus)),
     }
+    local ev = {}
+    for _, k in ipairs(ns.Events.KINDS) do
+        if (p.event[k] or 0) > 0 then ev[#ev + 1] = L[k] .. " " .. P.Format(p.event[k]) end
+    end
+    if #ev > 0 then lines[#lines + 1] = L["Attendance: "] .. table.concat(ev, ", ") end
     local n = 0
     for _ in pairs(p.items) do n = n + 1 end
     lines[#lines + 1] = string.format(L["%d items with their own value (Guild > Officers)"], n)
@@ -62,8 +67,10 @@ local function fillPlayer()
     d.content:SetShown(pl ~= nil)
     if not pl then return end
     d.name:SetText(Theme.ClassText(pl.class, pl.name))
-    d.sub:SetText(string.format(L["#%d  -  %s points from %d gifts"], pl.rank, P.Format(pl.points), pl.gifts))
+    d.sub:SetText(string.format(L["#%d  -  %s points: %s from %d gifts, %s from %d events"], pl.rank, P.Format(pl.points),
+        P.Format(pl.fromGifts), pl.gifts, P.Format(pl.fromEvents), pl.attended))
     local rows = {}
+    for _, e in ipairs(pl.events) do rows[#rows + 1] = { event = e, points = e.points } end
     for id, b in pairs(pl.byItem) do rows[#rows + 1] = { item = id, count = b.count, points = b.points } end
     table.sort(rows, function(a, b) return a.points > b.points end)
     d.items:SetItems(rows)
@@ -119,7 +126,7 @@ local function buildPoints(page)
     pui.none:SetPoint("CENTER", pui.list, "CENTER")
     pui.none:SetWidth(380)
     pui.none:SetWordWrap(true)
-    pui.none:SetText(L["No points yet. Points come from the gifts officers record (Guild > Donations)."])
+    pui.none:SetText(L["No guild points yet. They come from gifts (Guild > Donations) and confirmed event attendance (Guild > Calendar)."])
 
     local panel = W.Panel(page, "surfaceRaised")
     panel:SetPoint("TOPRIGHT", -8, -4)
@@ -151,9 +158,14 @@ local function buildPoints(page)
         row.pts = W.Text(row, "heading", "gold", "RIGHT")
         row.pts:SetPoint("RIGHT", -6, 0)
     end, function(row, x)
-        local name, icon = itemName(x.item)
-        row.icon:SetTexture(icon)
-        row.what:SetText(x.item == ns.Farm.GOLD and ns.Economy.Money(x.count) or string.format("%d x %s", x.count, name))
+        if x.event then
+            row.icon:SetTexture("Interface\\Icons\\INV_Misc_Note_01")
+            row.what:SetText(L[x.event.kind] .. " : " .. x.event.title)
+        else
+            local name, icon = itemName(x.item)
+            row.icon:SetTexture(icon)
+            row.what:SetText(x.item == ns.Farm.GOLD and ns.Economy.Money(x.count) or string.format("%d x %s", x.count, name))
+        end
         row.pts:SetText(P.Format(x.points))
     end)
     d.items:SetPoint("TOPLEFT", d.sub, "BOTTOMLEFT", 0, -12)
@@ -209,6 +221,7 @@ local function fillOfficers()
         local who = r.perm[k] == "officers" and L["officers"] or L["everyone"]
         b.label:SetText(L[k] .. " : " .. who)
         b:SetDisabled(not can)
+        oui.eventPts[k]:SetText(P.Format(r.pts.event[k] or 0))
     end
     oui.err:SetText("")
 end
@@ -319,8 +332,8 @@ local function buildOfficers(page)
     -- Who may post each kind of event.
     local hp = W.Text(right, "heading", "gold")
     hp:SetPoint("TOPLEFT", oui.versions, "BOTTOMLEFT", 0, -12)
-    hp:SetText(L["Who may post events"])
-    oui.perm = {}
+    hp:SetText(L["Events: who may post, points per attendance"])
+    oui.perm, oui.eventPts = {}, {}
     local prevP
     for _, k in ipairs(ns.Events.KINDS) do
         local b = W.Button(right, "", "ghost", function()
@@ -328,10 +341,29 @@ local function buildOfficers(page)
         end)
         b:SetHeight(22)
         if prevP then b:SetPoint("TOPLEFT", prevP, "BOTTOMLEFT", 0, -4) else b:SetPoint("TOPLEFT", hp, "BOTTOMLEFT", 0, -6) end
-        b:SetPoint("RIGHT", -14, 0)
-        oui.perm[k] = b
+        b:SetPoint("RIGHT", -84, 0)
+        local box = W.Input(right, "0", 62)
+        box:SetPoint("LEFT", b, "RIGHT", 6, 0)
+        box:SetHeight(22)
+        oui.perm[k], oui.eventPts[k] = b, box
+        oui.editOnly[#oui.editOnly + 1] = box
         prevP = b
     end
+    local saveEv = W.Button(right, L["Save the attendance points"], "ghost", function()
+        local values = {}
+        for k, box in pairs(oui.eventPts) do
+            local v = hundredths(box:GetText())
+            if not v then oui.err:SetText(L["Invalid value."]); return end
+            values[k] = v
+        end
+        local ok, err = R.Edit(function(c) for k, v in pairs(values) do c.pts.event[k] = v end end)
+        if not ok then oui.err:SetText(L[err]) end
+    end)
+    saveEv:SetHeight(22)
+    saveEv:SetPoint("TOPLEFT", prevP, "BOTTOMLEFT", 0, -6)
+    saveEv:SetPoint("RIGHT", -14, 0)
+    oui.editOnly[#oui.editOnly + 1] = saveEv
+    prevP = saveEv
     local h4 = W.Text(right, "heading", "gold")
     h4:SetPoint("TOPLEFT", prevP, "BOTTOMLEFT", 0, -12)
     h4:SetText(L["Officer tools"])
@@ -340,17 +372,19 @@ local function buildOfficers(page)
     tips:SetPoint("RIGHT", -14, 0)
     tips:SetWordWrap(true)
     tips:SetJustifyV("TOP")
-    tips:SetHeight(90)
+    tips:SetHeight(70)
     tips:SetText(L[OFFICER_TIPS])
 end
 
-ns.Window.AddPage({ section = "economy", key = "points", title = "Points", order = 30,
+-- Guild points (contribution): a guild currency earned by giving and by coming
+-- to guild events; not PvP honor. Lives in the Guild section.
+ns.Window.AddPage({ section = "guild", key = "contribution", title = "Contribution", order = 18,
     build = buildPoints, show = fillPoints })
 ns.Window.AddPage({ section = "guild", key = "officers", title = "Officers", order = 30,
     build = buildOfficers, show = fillOfficers })
 for _, ev in ipairs({ "Points.Changed", "Rules.Changed" }) do
     ns.Bus.On(ev, function()
         local cur = ns.Window.Current and ns.Window.Current()
-        if cur == "economy/points" or cur == "guild/officers" then ns.Window.Redraw() end
+        if cur == "guild/contribution" or cur == "guild/officers" then ns.Window.Redraw() end
     end)
 end

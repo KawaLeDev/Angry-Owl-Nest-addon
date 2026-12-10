@@ -738,5 +738,55 @@ check("bad time refused", EB.TimeAt(0, "25:00") == nil and EB.TimeAt(0, "abc") =
 check("when: now", EB.When(now11, now11) == "maintenant")
 check("when: today", EB.When(at21, at21 - 60):find("^aujourd'hui 21:00") ~= nil, EB.When(at21, at21 - 60))
 
+----------------------------------------------------------------------
+section("attendance and guild points")
+----------------------------------------------------------------------
+local W12 = World.new()
+local aA = W12:client("Ana Costa", { rank = 0 })      -- officer
+local aB = W12:client("Bob Doe", { rank = 4 })
+local aC = W12:client("Cid Roux", { rank = 4 })
+for _, c in ipairs({ aA, aB, aC }) do c.env.date, c.env.time = os.date, os.time end
+W12:run(120)
+local now12 = aB.ns.Util.Now()
+local dk = aB.ns.Events.Post({ kind = "dungeon", title = "BRD", at = now12 + 300 })
+aC.ns.Events.Answer(dk, "yes", "dps")
+W12:run(30)
+check("cannot confirm before the start", aA.ns.Attendance.Confirm(dk, { "bob doe", "cid roux" }) == nil)
+W12:run(400)
+check("member cannot confirm", aB.ns.Attendance.Confirm(dk, { "bob doe", "cid roux" }) == nil)
+check("strangers dropped, members kept", aA.ns.Attendance.Confirm(dk, { "Bob Doe", "cid roux", "Zog Gredin" }) == 2)
+check("officer sets 2 points per dungeon", aA.ns.Rules.Edit(function(c) c.pts.event.dungeon = 200 end) == true)
+W12:run(30)
+local PC = aC.ns.Points
+local cid = PC.Of(aC.ns.Players.OfChar("cid roux").id)
+check("attendance gives points", cid and cid.points == 200 and cid.attended == 1 and cid.fromEvents == 200,
+    cid and cid.points)
+check("confirmation seen by members", aC.ns.Attendance.Of(dk) and #aC.ns.Attendance.Of(dk).present == 2)
+-- A second confirmation by the officer replaces the first (Cid was not there after all).
+aA.ns.Attendance.Confirm(dk, { "bob doe" })
+W12:run(30)
+cid = PC.Of(aC.ns.Players.OfChar("cid roux").id)
+check("confirmation replaced", (cid == nil or cid.points == 0) and #aC.ns.Attendance.Of(dk).present == 1)
+-- A member's own attendance page is ignored.
+aB.ns.Replica.Publish("att", { u = now12 + 900, e = { { ev = dk, k = "dungeon", t = "BRD", at = now12, v = now12 + 900,
+    w = { "Bob Doe", "Cid Roux" } } } }, "bob doe#1")
+W12:run(30)
+check("member's attendance ledger ignored", #aC.ns.Attendance.Of(dk).present == 1)
+-- A day later the event leaves the calendar; the points stay.
+W12:run(25 * 3600)
+aB.ns.Events.Post({ kind = "farm", title = "Farm", at = aB.ns.Util.Now() + 60 })    -- republish prunes old events
+W12:run(30)
+local bob = PC.Of(aC.ns.Players.OfChar("bob doe").id)
+check("event gone from the calendar", aC.ns.Events.Get(dk) == nil)
+check("points kept after the event is gone", bob and bob.points == 200, bob and bob.points)
+local fa = io.open("/tmp/aonest-export-att.json", "w")
+fa:write((aA.ns.Export.Text()))
+fa:close()
+local oka = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('contracts/export-1.schema.json')); "
+    .. "d=json.load(open('/tmp/aonest-export-att.json')); jsonschema.validate(d,s); a=d['sections']['attendance']; "
+    .. "assert a and a[0]['present']==['bob-doe'] and a[0]['confirmed_by']=='ana-costa'; "
+    .. "p=[x for x in d['sections']['points'] if x['player']=='Bob Doe'][0]; assert p['from_events']==2 and p['events_attended']==1\"")
+check("attendance export matches the contract", oka == 0 or oka == true)
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)
