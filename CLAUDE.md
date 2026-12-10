@@ -15,8 +15,8 @@
   between clients goes through `Net/Replica.lua` with a strict schema; follow the compatibility rules
   (docs/ARCHITECTURE.md §13) and add an export section when the bot may need the data.
 - WoW Forever runs the modern (Midnight) client, Interface 16001: combat data is secret; verify Forever facts.
-- The owner (Kawa) is not a developer: user-facing docs (README, docs/*.md for players) step-by-step and short, in French.
+- The owner (Kawa) is not a developer: user-facing docs (README, docs/*.md for players) step-by-step and short.
 - Members do (almost) nothing: no manual entries, no "sync" button; the add-on reads what the game shows and
   shares it silently. Only officers configure things (docs/DECISIONS.md D29).
-- The add-on UI is English only (Kawa, 2026-12-10): no translations, no locale switch. Docs for players stay
-  in French but name buttons and pages as the game shows them (English).
+- Everything is English only (Kawa, 2026-12-10): add-on UI, data texts, docs, file names, descriptions and
+  metadata. No translations, no locale switch. Docs name buttons and pages exactly as the game shows them.

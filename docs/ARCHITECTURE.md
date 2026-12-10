@@ -204,7 +204,7 @@ données changent.
 - Publiée comme enregistrement `avail` ; un joueur = sa grille la plus récente, tous persos confondus.
 - **Fuseaux** : la carte de la guilde décale chaque grille de (mon décalage − le sien). Le décalage est
   rafraîchi à chaque connexion (heure d'été), sans toucher aux heures.
-- **Export** : `Availability.Export()` → JSON `angry-owl-nest/availability/1` (`docs/DISPONIBILITES.md`).
+- **Export** : `Availability.Export()` → JSON `angry-owl-nest/availability/1` (`docs/AVAILABILITY.md`).
   Le module ne fait que collecter ; le calcul du planning se fait hors du jeu.
 
 ## 10. Farm de guilde et dons

@@ -96,7 +96,7 @@ local function click(f, ...)
     if sc and sc.OnClick then sc.OnClick(f, ...) end
 end
 ns.Banlist.Add("Zog Gredin", "ninja", "a tout pris")
-ns.Farm.AddGoal(12359, 100, "10% sur les Sénateurs")
+ns.Farm.AddGoal(12359, 100, "10% on the Senators")
 ns.Farm.Record("Bob Doe", 12359, 10, "manual", "courrier")
 ns.Farm.Record("Bob Doe", 0, 50000, "trade")
 W:run(10)

@@ -472,12 +472,12 @@ local m9 = W9:client("Bob Doe", { rank = 4 })
 W9:run(120)
 local Fo, Fm = o9.ns.Farm, m9.ns.Farm
 check("member cannot post a goal", Fm.AddGoal(12359, 100, "x") == nil)
-local gid = Fo.AddGoal(12359, 100, "10% sur les |cffff0000Sénateurs|r, BRD")
+local gid = Fo.AddGoal(12359, 100, "10% on the |cffff0000Senators|r, BRD")
 check("officer posts a goal", gid ~= nil)
 W9:run(30)
 local g9 = Fm.Goals()[1]
 check("member sees the goal", g9 and g9.item == 12359 and g9.want == 100)
-check("goal note cleaned", g9 and g9.note == "10% sur les Sénateurs, BRD", g9 and g9.note)
+check("goal note cleaned", g9 and g9.note == "10% on the Senators, BRD", g9 and g9.note)
 check("member cannot record", Fm.Record("Bob Doe", 12359, 50) == nil)
 check("officer records a gift", Fo.Record("Bob Doe", 12359, 30, "manual", "par courrier") == true)
 check("stranger refused", Fo.Record("Zog Gredin", 12359, 5) == nil)
@@ -626,7 +626,7 @@ section("export contract")
 ----------------------------------------------------------------------
 -- The full export, from a guild with data in every section, must match
 -- contracts/export-1.schema.json (checked with Python's jsonschema).
-m9.ns.Banlist.Add("Élise Dûrand", "other", "a volé le coffre")
+m9.ns.Banlist.Add("Élise Dûrand", "other", "stole from the bank")
 o9.ns.Availability.Save(string.rep("0", 160) .. "22221100", "soirs")
 W9:run(60)
 o9.env.date = os.date

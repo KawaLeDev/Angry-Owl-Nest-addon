@@ -1,164 +1,146 @@
-# Angry Owl Nest — l'add-on en jeu
+# Angry Owl Nest — the in-game add-on
 
-L'add-on de guilde d'**Angry Owl** (Horde, RP-PvP) sur WoW: Forever. Libre (MIT) : d'autres guildes peuvent
-l'utiliser et l'adapter. Il prépare ses données pour le bot Discord de la guilde (format décrit dans `contracts/`).
-Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à personne.
+The guild add-on of **Angry Owl** (Horde, RP-PvP) on WoW: Forever. Free (MIT): other guilds may use and
+adapt it. It also prepares its data for the guild's Discord bot (format in `contracts/`).
+One add-on for guild life, black and gold, that asks nothing of anyone.
 
-**Version 0.9.0 : Perso, Économie, Artisanat, Banlist, Agenda, Farm, Dons, Points de guilde, Disponibilités, Officiers.**
+**Version 0.9.0: Characters, Economy, Crafting, Banlist, Calendar, Farm, Donations, Guild points,
+Availability, Officers.**
 
-## Le menu
+## Install (early access)
 
-L'add-on est entièrement en anglais (choix de la guilde). Les noms ci-dessous sont ceux affichés en jeu.
+1. Download the `.zip` of the early-access release:
+   https://github.com/KawaLeDev/Angry-Owl-Nest-addon/releases/tag/early-access
+2. Close WoW. Delete the old `AngryOwlNest` folder if there is one.
+3. Unzip into `World of Warcraft\_forever_\Interface\AddOns\`. You must get
+   `AddOns\AngryOwlNest\AngryOwlNest.toc`.
+4. Start the game and type `/nest`. If the add-on list says "out of date", tick "Load out of date AddOns".
+
+Once the add-on is approved on **CurseForge**, search "Angry Owl Nest" there for automatic updates.
+Installed by hand, the add-on does not update itself: it tells you in chat when a guild member has a newer
+version.
+
+**A problem?** Type `/nest log` and send the text to an officer.
+
+## The menu
+
+The add-on is in English only.
 
 | Section | Pages |
 |---|---|
-| **Guild** (s'ouvre dessus) | Calendar · Roster · Bank · Charter · Officers |
-| **User** | Availability · My characters · Passive gold · Profile (étiquettes par perso) · My schedule |
+| **Guild** (opens here) | Calendar · Roster · Bank · Charter · Officers |
+| **User** | Availability · My characters · Passive gold · Profile (tags per character) · My schedule |
 | **Crafting** | Guild recipes · Crafters · Orders · Farm · Prices |
 | **Raid** | Guides · Raid events · Pre-raid check · Roster rules · Raiding elsewhere |
 | **PvP** | Kill on sight · PvP events · Sightings |
 | **Shop** | Shop · Contribution · Donations |
-| **Banlist** | Banlist · Alliances *(bientôt)* |
-| **Settings** | partage, mini-carte, infobulles, transparence, taille de la fenêtre, diagnostic |
+| **Banlist** | Banlist · Alliances *(soon)* |
+| **Settings** | sharing, minimap, tooltips, transparency, window size, diagnostics |
 
-La fenêtre se déplace en la tirant, et s'agrandit en tirant le coin en bas à droite (double-clic sur le coin :
-taille normale). Pour la rendre plus petite : Réglages › Taille de la fenêtre.
+Drag the window to move it; drag the bottom-right corner to make it bigger (double-click the corner: normal
+size). To make it smaller: Settings › Window size.
 
-## Ce qu'il fait
+## What it does
 
-- **Recettes de la guilde** : toutes les recettes connues dans la guilde, par métier, avec recherche,
-  filtre « quelqu'un en ligne » et « personne ne l'a ». Une recette : compétence requise, composants avec
-  ce que tu as dans tes sacs, artisans (en ligne d'abord) et un bouton **Chuchoter** qui prépare le
-  message sans l'envoyer.
-- **Artisans** : pour chaque métier, les membres classés par compétence (Apprenti, Compagnon, Expert,
-  Artisan), en ligne ou non, nombre de recettes ; un clic ouvre sa fiche.
-- **Infobulles** : sur un objet que la guilde sait fabriquer, « Angry Owl : Ana, Bob +2 ».
-- **Banlist** : n'importe quel membre signale un joueur avec un motif (Arnaque, Ninja loot,
-  Comportement toxique, ou Autre avec une précision obligatoire) et une précision facultative.
-  - Partagée avec toute la guilde et entre tous tes persos.
-  - Alerte dans l'infobulle du joueur, quand il entre dans ton groupe, t'invite ou te chuchote.
-  - Pour signaler : clic droit sur le joueur › « Signaler à la banlist », ou `/nest ban Prénom Nom`
-    (ou `/nest ban` avec le joueur en cible).
-  - Chaque signalement est signé. Tu peux retirer le tien ; un officier peut effacer un nom.
-  - **Import my ignore list** (page Banlist) : un clic ajoute toute ta liste d'ignorés du jeu, signée par
-    toi (motif Autre). Chaque membre peut le faire.
-- **Charter** (Guild › Charter) : les règles de la guilde, seules sur la page. À la première ouverture (et
-  quand les officiers changent le texte), l'add-on s'ouvre dessus : un clic sur **I have read and accept the
-  guild rules**. Les officiers modifient le texte avec **Edit the charter**.
-- **Roster rules** (Raid) : les règles du roster raid ; les raideurs cliquent **I accept these rules**. Les
-  officiers y voient qui a accepté quoi.
-- **Raiding elsewhere** (Raid) : prévenir les officiers (au moins une semaine avant) qu'on utilise son ID
-  hors de la guilde. Les officiers voient la liste, avec **LATE** si c'est moins d'une semaine.
-- **Commandes** (Artisanat) : sur une recette, un clic sur **Order** (quantité 1, modifiable ensuite).
-  Les artisans de la guilde qui connaissent la recette sont prévenus ; l'un clique **I'll make it**, puis
-  **Done**. Tu es prévenu, tu cliques **Received**.
-- **Guides** (Raid › Guides) : les raids et donjons de Forever, lisibles en jeu. Clic sur un raid : sa
-  présentation et la liste des boss ; clic sur un boss : la stratégie, l'équipement et les consommables.
-  - Un membre clique **Propose a change** : un officier la vérifie, la corrige si besoin, et
-    l'approuve (Raid › Guides › Proposals). Ensuite toute la guilde la voit.
-  - Un officier modifie directement, ajoute un boss ou un donjon.
-  - Les notes sur les nouveaux raids (ouverts le 9 décembre) sont marquées **UNVERIFIED** : à la guilde de
-    les confirmer ou corriger.
-- **Kill on sight** (PvP) : la liste des ennemis à abattre. Pour en ajouter un : clic droit
-  sur lui › « Add to kill on sight », ou `/nest kos` avec lui en cible (marche dans une macro).
-  - Dès qu'un membre le croise (barre de nom, survol, cible) : un son, un message à l'écran, et toute la guilde reçoit « Untel repéré à tel endroit ».
-  - Une alerte par nom toutes les 2 minutes. Se coupe dans Réglages.
-  - Pas de crâne automatique : le jeu l'interdit aux add-ons sur WoW Forever.
-- **Farm de guilde** : les officiers publient ce qu'il faut farmer (objet, quantité, où le trouver), ou un
-  objet fabriqué avec tous ses composants. Chacun voit l'infobulle réelle de l'objet, le met en lien dans le
-  chat (Maj+clic), ouvre sa page Wowhead, et voit la progression et qui a donné. L'infobulle de l'objet,
-  partout dans le jeu, affiche « Farm de guilde : 120 / 500 ».
-- **Dons** : le registre de qui a donné quoi, tenu **par les officiers seulement** (un membre ne peut pas
-  gonfler ses propres dons). Après un échange où un officier reçoit quelque chose d'un membre sans rien
-  donner en retour, une petite fenêtre demande « record as a guild donation? » : un clic. Les échanges de
-  service (enchantement, crochetage : objet dans la case « ne sera pas échangé ») ne sont jamais proposés.
-  Le reste (courrier, banque) s'ajoute à la main. Un don enregistré par erreur s'annule dans Guild ›
-  Donations. Export JSON pour le futur système de récompenses.
-- **Calendar** (Guild) : un seul agenda pour tout ; User › My schedule ne montre que tes événements, Raid ›
-  Raid events et PvP › PvP events ne montrent que leur type. Heures en AM/PM.
-   proposer un donjon, un farm, un raid… en deux clics (type, « Maintenant » / « +30 min » /
-  heure). Tous les membres en ligne avec l'add-on sont prévenus (message et son), puis rappel 15 min avant à
-  ceux qui viennent. S'inscrire en un clic (Je viens / Peut-être / Non, et Tank / Soin / DPS).
-  L'organisateur annonce dans le canal de guilde et invite d'un clic par personne. `/nest event` ouvre le
-  formulaire. Par défaut, tout le monde propose ; les raids sont réservés aux officiers (réglable dans
-  Guilde › Officiers, type par type). **Chaque semaine** : un événement publié une fois revient toutes les
-  semaines (inscriptions et présences séparées par semaine). **Pour : Raiders…** : seuls les joueurs qui
-  ont cette étiquette sont prévenus.
-- **Points de guilde** (Guilde › Contribution) : une monnaie de guilde (rien à voir avec l'honneur JcJ).
-  On en gagne en **donnant** à la guilde et en **venant aux sorties** (présence validée par un officier
-  dans l'Agenda). Les officiers fixent la valeur de chaque chose (Guilde › Officiers) ; changer le barème
-  recalcule tout. Chacun voit le classement et le détail. La future boutique dépensera ces points.
-- **Boutique** (Shop) : les officiers proposent des récompenses (un objet ou autre chose) à un
-  prix en points de guilde, avec un stock si besoin. Un membre clique « Demander » ; l'officier la remet en
-  jeu puis clique « Livré » : les points sont retirés à ce moment-là (refusé si le solde ne suffit pas).
-  Chacun a ses **points gagnés** (le classement) et son **solde** (ce qui reste à dépenser).
-- **Banque** (Guild › Bank) : tout ce que la guilde possède, sans rien taper. Quand un membre ouvre la
-  banque de guilde, l'add-on la lit et la partage. Les officiers peuvent aussi désigner des **personnages
-  banquiers** (Guilde › Officiers) : leurs sacs et leur banque comptent dans le stock. Recherche, quantité
-  par objet, où il se trouve, et les objectifs de farm comparés au stock.
-- **Officiers** : le barème (modifiable par les officiers, lisible par tous) et qui a quelle version de
-  l'add-on.
-- **Tout exporter** (Réglages) : toutes les données partagées, en JSON, au format que lira le bot Discord
-  (`contracts/export-1.schema.json`). Aussi écrit dans les fichiers de sauvegarde à la déconnexion.
-- **Disponibilités** : chacun peint sa semaine type, heure par heure (Disponible, Si besoin, Pas dispo),
-  une seule fois pour tous ses persos. « Toute la guilde » montre combien de joueurs sont là à chaque heure
-  (survol : qui). **Exporter (JSON)** sort tout pour faire un planning de raid avec Claude :
-  [docs/DISPONIBILITES.md](docs/DISPONIBILITES.md).
-- **Vérification avant raid** (Raid › Vérification, `/nest check`) : hors combat, chaque membre qui a
-  l'add-on répond avec sa durabilité la plus basse, son flacon, sa nourriture et son niveau d'objet ; ceux qui
-  n'ont pas l'add-on sont signalés. Un clic annonce les manques au groupe ou au raid.
-- **Étiquettes** (Perso › Profil) : Raider, JcJ, JcE, RP, Artisan, Farmer, Montée de niveau, Détente.
-  Chacun choisit les siennes, pour tous ses persos ; le roster les affiche et se filtre par étiquette.
-- **Mes persos / Roster** : persos regroupés par compte, fiches résumé, métiers, équipement.
-- **Or passif** : recharges de métier (Étoffe lunaire, transmutations, Tamis à sel), comptes à rebours,
-  gain par mois, et ce que tu pourrais gagner en plus.
-- Les recettes sont lues **sans ouvrir la fenêtre de métier**.
-- `/nest` ouvre la fenêtre, `/nest event`, `/nest check`, `/nest ban`, `/nest status`, `/nest sync`.
+- **Guild recipes**: every recipe known in the guild, by profession, with search and the filters "someone
+  online" and "nobody has it". A recipe shows the skill needed, the reagents with what is in your bags, the
+  crafters (online first) and a **Whisper** button that prepares the message without sending it.
+- **Crafters**: for each profession, members ranked by skill, online or not, number of recipes; a click
+  opens their profile.
+- **Tooltips**: on an item the guild can craft, "Angry Owl: Ana, Bob +2".
+- **Banlist**: any member reports a player with a reason (Scam, Ninja loot, Toxic behaviour, or Other with
+  a required note) and an optional note.
+  - Shared with the whole guild and across all your characters.
+  - Warning in the player's tooltip, when they join your group, invite you or whisper you.
+  - To report: right-click the player › "Report to the banlist", or `/nest ban First Surname`
+    (or `/nest ban` with the player targeted).
+  - Every report is signed. You can withdraw yours; an officer can clear a name.
+  - **Import my ignore list** (Banlist page): one click adds your whole in-game ignore list, signed by you.
+- **Charter** (Guild › Charter): the guild rules. On first open (and when officers change the text) the
+  add-on opens on it: one click on **I have read and accept the guild rules**. Officers edit it with
+  **Edit the charter**.
+- **Roster rules** (Raid): the raid roster rules; raiders click **I accept these rules**. Officers see who
+  accepted what.
+- **Raiding elsewhere** (Raid): tell the officers (at least a week ahead) that you use your lockout outside
+  the guild. Officers see the list, with **LATE** when it is less than a week.
+- **Orders** (Crafting): on a recipe, click **Order**. Guild crafters who know it are told; one clicks
+  **I'll make it**, then **Done**. You are told, you click **Received**.
+- **Guides** (Raid › Guides): Forever's raids and dungeons, readable in game. Click a raid: its overview and
+  bosses; click a boss: strategy, gear and consumables.
+  - A member clicks **Propose a change**: an officer checks it, fixes it if needed, and approves it
+    (Raid › Guides › Proposals). Then the whole guild sees it.
+  - An officer edits directly, adds a boss or a dungeon.
+  - The notes on the new raids (opened on 9 December) are marked **UNVERIFIED** until the guild confirms them.
+- **Kill on sight** (PvP): the list of enemies. To add one: right-click them › "Add to kill on sight", or
+  `/nest kos` with them targeted (works in a macro).
+  - When a member meets them (nameplate, mouse-over, target): a sound, an on-screen message, and the whole
+    guild gets "X seen at this place".
+  - One alert per name every 2 minutes. Can be turned off in Settings.
+  - No automatic skull: WoW Forever forbids add-ons from marking targets.
+- **Guild farm**: officers post what to farm (item, quantity, where it drops), or a crafted item with all
+  its reagents. Everyone sees the item's real tooltip, links it in chat (Shift+click), opens its Wowhead page,
+  and sees the progress and who gave. The item's tooltip, anywhere in the game, shows "Guild farm: 120 / 500".
+- **Donations**: who gave what, recorded **by officers only** (a member cannot inflate their own gifts).
+  After a trade where an officer receives something from a member and gives nothing back, a small window asks
+  "record as a guild donation?": one click. Service trades (enchanting, lockpicking) are never offered. Mail
+  and bank gifts are added by hand. A donation recorded by mistake is undone in Shop › Donations.
+- **Calendar** (Guild): one calendar for everything; User › My schedule, Raid › Raid events and PvP › PvP
+  events are filters. Times in AM/PM.
+  - Post a dungeon, farm, raid… in two clicks (type, "Now" / "+30 min" / a time). Every online member with
+    the add-on is told (message and sound), then reminded 15 min before if they come.
+  - Sign up in one click (Yes / Maybe / No, and Tank / Healer / DPS). The organiser announces in guild chat
+    and invites with one click per person. `/nest event` opens the form.
+  - By default everyone can post; raids are for officers (Guild › Officers, type by type). **Weekly**: an
+    event comes back every week. **For: Raiders…**: only players with that tag are told.
+- **Guild points** (Shop › Contribution): a guild currency (nothing to do with PvP honor). Earned by
+  **giving** to the guild and **attending events** (attendance confirmed by an officer in the Calendar).
+  Officers set the value of each thing (Guild › Officers); changing the scale recalculates everything.
+- **Shop**: officers offer rewards at a price in guild points, with a stock if needed. A member clicks
+  "Ask"; the officer hands it over in game, then clicks "Delivered": points are taken at that moment.
+- **Bank** (Guild › Bank): everything the guild owns, without typing anything. When a member opens the guild
+  bank, the add-on reads and shares it. Officers can also name **banker characters** (Guild › Officers):
+  their bags and bank count in the stock.
+- **Officers**: the points scale (officers edit, everyone reads) and who runs which add-on version.
+- **Export everything (JSON)** (Settings): all shared data as JSON, in the format the Discord bot will read
+  (`contracts/export-1.schema.json`). Also written to the saved variables at logout.
+- **Availability**: everyone paints their usual week, hour by hour (Available, If needed, Unavailable),
+  once for all their characters. "Whole guild" shows how many players are there each hour.
+  **Export (JSON)**: see [docs/AVAILABILITY.md](docs/AVAILABILITY.md).
+- **Pre-raid check** (Raid, `/nest check`): out of combat, every member with the add-on answers with their
+  lowest durability, flask, food and item level; those without the add-on are flagged. One click posts what
+  is missing to the group or raid.
+- **Tags** (User › Profile): Raider, PvP, PvE, RP, Crafter, Farmer, Leveling, Casual. The roster shows them
+  and filters by tag.
+- **My characters / Roster**: characters grouped by account, summary, professions, gear.
+- **Passive gold**: profession cooldowns (Mooncloth, transmutes, Salt Shaker), countdowns, gain per month.
+- Recipes are read **without opening the profession window**.
+- `/nest` opens the window; also `/nest event`, `/nest check`, `/nest ban`, `/nest kos`, `/nest status`,
+  `/nest log`, `/nest sync`.
 
-## Installer
+## Safety
 
-**Avec CurseForge** (le plus simple, mises à jour automatiques) : chercher « Angry Owl Nest ».
+Everything that comes from other clients is treated as hostile: limits everywhere, no decompression, strict
+schemas, and **a record is believed only if it comes from its author** (or an officer vouches for it).
+Details: [docs/ARCHITECTURE.md §5](docs/ARCHITECTURE.md).
 
-**À la main** :
-1. Télécharger le fichier `.zip` de la dernière version :
-   https://github.com/KawaLeDev/Angry-Owl-Nest-addon/releases/latest
-2. Fermer WoW. Supprimer l'ancien dossier `AngryOwlNest` s'il existe.
-3. Dézipper dans `World of Warcraft\_forever_\Interface\AddOns\` : on doit obtenir
-   `AddOns\AngryOwlNest\AngryOwlNest.toc`.
-4. Lancer le jeu, taper `/nest`. Si la liste des add-ons indique « périmé », cocher « Charger les add-ons
-   périmés ».
+Follows Blizzard's add-on policy: free, readable code, no donation requests, no protected actions, nothing
+sent to chat without a click.
 
-Installé à la main, l'add-on ne se met pas à jour tout seul : il prévient dans le chat quand un membre de
-la guilde a une version plus récente.
-
-**Un problème ?** Taper `/nest log` et envoyer le texte à un officier.
-
-## Sûreté
-
-Tout ce qui arrive des autres clients est traité comme hostile : bornes partout, pas de décompression,
-schéma strict, et **une donnée n'est crue que si elle vient de son auteur** (ou d'un officier qui s'en
-porte garant). Détail : [docs/ARCHITECTURE.md §5](docs/ARCHITECTURE.md).
-
-Conforme à la politique de Blizzard : gratuit, code lisible, aucune demande de dons, aucune action
-protégée, rien n'est envoyé dans le chat sans clic.
-
-## Développer
+## Develop
 
 ```
-lua5.1 tests/run.lua     # logique et multi-clients (267 vérifications)
-lua5.1 tests/ui.lua      # ouvre chaque page contre des frames simulées
-luacheck .               # 0 avertissement
+lua5.1 tests/run.lua     # logic and multi-client tests
+lua5.1 tests/ui.lua      # opens every page against simulated frames
+luacheck .               # 0 warnings
 ```
 
-La CI GitHub (`.github/workflows/ci.yml`) lance les trois à chaque push.
+GitHub CI (`.github/workflows/ci.yml`) runs all three on every push, then refreshes the `dev` pre-release.
 
-- `docs/ARCHITECTURE.md` : la référence technique. `docs/DECISIONS.md` : les choix et leurs raisons.
-- `docs/analysis/` : GuildOS, les autres add-ons libres, l'artisanat (GuildForge, Ultimate Profession Master),
-  banlist, banque, commandes et points (Global Ignore List, GBankClassic, CraftScan…).
-- `tools/gen_recipes.py` : régénère le catalogue de recettes ; `tools/make_emblem.py` : l'emblème depuis
+- `docs/ARCHITECTURE.md`: the technical reference. `docs/DECISIONS.md`: the choices and their reasons.
+- `docs/analysis/`: GuildOS, other open add-ons, crafting, banlist, bank, orders and points.
+- `tools/gen_recipes.py` regenerates the recipe catalogue; `tools/make_emblem.py` the emblem from
   `docs/design/angry-owl-logo.png`.
 
-## Licence
+## License
 
-L'add-on est sous licence MIT (`LICENSE`). Le catalogue de recettes vient de
-[GuildOS](https://github.com/danielcosta42/guildos) (MIT).
+MIT (`LICENSE`). The recipe catalogue comes from [GuildOS](https://github.com/danielcosta42/guildos) (MIT).

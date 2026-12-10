@@ -1,6 +1,6 @@
-# Texte de la page CurseForge
+# CurseForge page text
 
-À coller dans la description du projet (CurseForge accepte le Markdown). En anglais seulement (choix de Kawa, 10/12) ; la description doit se suffire à elle-même.
+To paste into the project description (CurseForge accepts Markdown). English only (Kawa's choice, 2026-12-10); the description must stand on its own.
 
 ---
 
