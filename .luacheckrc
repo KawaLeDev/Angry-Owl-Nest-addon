@@ -1,0 +1,20 @@
+std = "lua51"
+max_line_length = 200
+exclude_files = { "AngryOwlNest/Data/Recipes.lua", "tests/**" }
+globals = { "AngryOwlNestDB", "AngryOwlNest", "SlashCmdList", "UISpecialFrames" }
+read_globals = {
+  "C_AddOns", "C_ChatInfo", "C_Container", "ChatFrame_OpenChat", "C_ClassColor", "C_GuildInfo", "C_Item", "C_Spell", "C_Timer", "C_TradeSkillUI",
+  "CreateFrame", "DEFAULT_CHAT_FRAME", "GameTooltip", "GetAddOnMetadata", "GetAverageItemLevel", "GetCursorPosition",
+  "GetGuildInfo", "GetGuildRosterInfo", "GetInventoryItemLink", "GetItemInfo", "GetLocale", "GetMoney",
+  "GetNumGuildMembers", "GetProfessionInfo", "GetProfessions", "GetRealmName", "GetServerTime", "GetTime",
+  "GuildControlGetNumRanks", "GuildRoster", "InCombatLockdown", "IsInGuild", "IsPlayerSpell", "IsTrialAccount",
+  "IsVeteranTrialAccount", "Minimap", "SetGuildRosterShowOffline", "UIParent", "UnitClass", "UnitFullName",
+  "UnitLevel", "UnitRace", "debugstack", "time", "unpack",
+  "issecretvalue", "UnitIsPlayer", "UnitName", "UnitExists", "GetNumGroupMembers", "IsInRaid", "PlaySound", "SOUNDKIT", "date", "IsMouseButtonDown", "Enum",
+  "TradeFrame", "GetTradeTargetItemLink", "GetTradeTargetItemInfo", "GetTargetTradeMoney", "GetPlayerTradeMoney",
+  "GetTradePlayerItemLink", "ERR_TRADE_COMPLETE", "GetLocale", "ChatEdit_InsertLink", "GetCursorInfo", "ClearCursor",
+  "hooksecurefunc", "C_Item", "RaidNotice_AddMessage", "RaidWarningFrame", "ChatTypeInfo", "SendChatMessage", "C_PartyInfo", "IsShiftKeyDown", "GetItemInfo", "ChatFrame_OpenChat",
+  "RAID_CLASS_COLORS", "CLASS_ICON_TCOORDS", "ITEM_QUALITY_COLORS", "LOCALIZED_CLASS_NAMES_MALE",
+}
+self = false
+unused_args = false

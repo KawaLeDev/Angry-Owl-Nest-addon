@@ -1,0 +1,3 @@
+local _, ns = ...
+-- English is the key language: nothing to translate.
+ns:AddLocale("enUS", {})

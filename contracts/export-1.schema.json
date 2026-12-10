@@ -1,0 +1,565 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/KawaLeDev/angry-owl-nest-addon/contracts/export-1.schema.json",
+  "title": "Angry Owl Nest export, version 1",
+  "description": "What the in-game add-on hands to the outside world (Discord bot, website). Characters are identified by their slug ('ana-costa'), the same key as the bot. Times are ISO 8601 UTC. New fields may appear within version 1; consumers must ignore fields they do not know.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "format",
+    "version",
+    "addon_version",
+    "guild",
+    "exported_at",
+    "exported_by",
+    "sections"
+  ],
+  "properties": {
+    "format": {
+      "const": "angry-owl-nest/export"
+    },
+    "version": {
+      "const": 1
+    },
+    "addon_version": {
+      "type": "string"
+    },
+    "guild": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "exported_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "exported_by": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sections": {
+      "type": "object",
+      "properties": {
+        "players": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "main": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "characters": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string",
+                      "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+                    },
+                    "class": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "race": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "level": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "item_level": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "rank": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "has_addon": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "slug",
+                    "has_addon"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            },
+            "required": [
+              "name",
+              "characters"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "professions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "character": {
+                "type": "string",
+                "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rank": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "max": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "recipe_ids": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            },
+            "required": [
+              "character",
+              "line",
+              "recipe_ids"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "banlist": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string",
+                "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+              },
+              "reports": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "by": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "by",
+                    "reason",
+                    "at"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            },
+            "required": [
+              "name",
+              "slug",
+              "reports"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "availability": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "player": {
+                "type": "string"
+              },
+              "characters": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+                }
+              },
+              "utc_offset_minutes": {
+                "type": "integer",
+                "minimum": -840,
+                "maximum": 840
+              },
+              "updated_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "week": {
+                "type": "object",
+                "properties": {
+                  "mon": {
+                    "type": "string",
+                    "pattern": "^[012]{24}$"
+                  },
+                  "tue": {
+                    "type": "string",
+                    "pattern": "^[012]{24}$"
+                  },
+                  "wed": {
+                    "type": "string",
+                    "pattern": "^[012]{24}$"
+                  },
+                  "thu": {
+                    "type": "string",
+                    "pattern": "^[012]{24}$"
+                  },
+                  "fri": {
+                    "type": "string",
+                    "pattern": "^[012]{24}$"
+                  },
+                  "sat": {
+                    "type": "string",
+                    "pattern": "^[012]{24}$"
+                  },
+                  "sun": {
+                    "type": "string",
+                    "pattern": "^[012]{24}$"
+                  }
+                },
+                "required": [
+                  "mon",
+                  "tue",
+                  "wed",
+                  "thu",
+                  "fri",
+                  "sat",
+                  "sun"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "required": [
+              "player",
+              "characters",
+              "utc_offset_minutes",
+              "week"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "farm_goals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "wanted": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "given": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "for_item_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "posted_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "posted_by": {
+                "type": "string"
+              },
+              "closed": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "item_id",
+              "wanted",
+              "given",
+              "posted_by",
+              "closed"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "donations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "player": {
+                "type": "string"
+              },
+              "character": {
+                "type": "string"
+              },
+              "item_id": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "0 = gold, count in copper"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              },
+              "recorded_by": {
+                "type": "string"
+              },
+              "comment": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "player",
+              "character",
+              "item_id",
+              "count",
+              "source",
+              "recorded_by"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "points": {
+          "type": "array",
+          "description": "Computed from donations and the officers' rules; not stored.",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "player",
+              "characters",
+              "points",
+              "gifts",
+              "rank"
+            ],
+            "properties": {
+              "player": {
+                "type": "string"
+              },
+              "characters": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+                }
+              },
+              "points": {
+                "type": "number"
+              },
+              "gifts": {
+                "type": "integer"
+              },
+              "rank": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "events": {
+          "type": "array",
+          "description": "Guild events still listed (started less than a day ago, or upcoming).",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "id",
+              "kind",
+              "title",
+              "starts_at",
+              "posted_by",
+              "cancelled",
+              "going",
+              "maybe"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "starts_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "duration_minutes": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "size": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "posted_by": {
+                "type": "string",
+                "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+              },
+              "cancelled": {
+                "type": "boolean"
+              },
+              "going": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "required": [
+                    "character"
+                  ],
+                  "properties": {
+                    "character": {
+                      "type": "string",
+                      "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+                    },
+                    "role": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "maybe": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "required": [
+                    "character"
+                  ],
+                  "properties": {
+                    "character": {
+                      "type": "string",
+                      "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+                    },
+                    "role": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    }
+  }
+}

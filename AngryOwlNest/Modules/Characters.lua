@@ -1,0 +1,225 @@
+----------------------------------------------------------------------
+-- Angry Owl Nest - Characters
+--
+-- Reads the logged-in character (level, class, item level, gold, gear),
+-- keeps every character of this account in the account-wide database, and
+-- publishes the character's record ("char") to the guild.
+--
+-- The record names the account's other characters in this guild (`alts`).
+-- Players.lua links two characters only when each one lists the other in its
+-- own record: nobody can attach a character to someone else's account.
+----------------------------------------------------------------------
+local _, ns = ...
+local Util, Schema, Bus, Store, Guild, Replica = ns.Util, ns.Schema, ns.Bus, ns.Store, ns.Guild, ns.Replica
+local Characters = ns:Module("Characters", { deps = { "Replica" } })
+ns.Characters = Characters
+
+local S = Schema
+local KEY = S.Str(64)
+Characters.SLOTS = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 }   -- 4 is the shirt
+
+Characters.GEAR = S.Obj({
+    id = S.Int(1, 9999999),
+    e = S.Opt(S.Int(1, 999999)),          -- enchant
+    b = S.Opt(S.List(S.Int(1, 999999), 8)),   -- bonus ids (random suffixes on Forever)
+    il = S.Opt(S.Int(1, 1000)),
+    q = S.Opt(S.Int(0, 8)),
+})
+
+Characters.SCHEMA = S.Obj({
+    acct = S.Str(16, "^%w+$"),
+    name = S.Text(48),
+    class = S.Str(16, "^%u+$"),
+    race = S.Opt(S.Str(24, "^%w+$")),
+    lvl = S.Int(1, 100),
+    il = S.Opt(S.Int(0, 1000)),
+    g = S.Opt(S.Int(0, 1e12)),             -- copper, only when the player shares it
+    gear = S.Opt(S.Map(S.Int(1, 19), Characters.GEAR, 19)),
+    alts = S.List(KEY, 24),
+    main = S.Opt(KEY),
+    v = S.Opt(S.Str(16, "^[%w%.%-]+$")),    -- add-on version (officers see who should update)
+})
+
+Replica.Kind("char", { schema = Characters.SCHEMA, max = 800 })
+
+----------------------------------------------------------------------
+-- Identity
+----------------------------------------------------------------------
+local me   -- { key, name }
+
+function Characters.Me()
+    if me then return me end
+    if not UnitFullName then return nil end
+    local first, surname = UnitFullName("player")
+    if not (Util.Readable(first, surname) and type(first) == "string") then return nil end
+    local name = (type(surname) == "string" and surname ~= "") and (first .. " " .. surname) or first
+    me = { name = name, key = Util.Lower(name) }
+    return me
+end
+
+----------------------------------------------------------------------
+-- Reading the character
+----------------------------------------------------------------------
+-- item:ID:enchant:gem1:gem2:gem3:gem4:suffix:unique:level:spec:modifiers:context:numBonus:bonus...
+function Characters.ParseItemLink(link)
+    if type(link) ~= "string" then return nil end
+    local body = link:match("item:([%-%d:]+)")
+    if not body then return nil end
+    local f = {}
+    for field in (body .. ":"):gmatch("([^:]*):") do f[#f + 1] = field end
+    local id = Util.Int(tonumber(f[1]), 1, 9999999)
+    if not id then return nil end
+    local out = { id = id }
+    local e = Util.Int(tonumber(f[2]), 1, 999999)
+    if e then out.e = e end
+    local nb = Util.Int(tonumber(f[13]), 0, 16)
+    if nb and nb > 0 then
+        local b = {}
+        for i = 14, math.min(13 + nb, 13 + 8) do
+            local v = Util.Int(tonumber(f[i]), 1, 999999)
+            if v then b[#b + 1] = v end
+        end
+        if #b > 0 then out.b = b end
+    end
+    return out
+end
+
+-- A link the client can show in a tooltip, rebuilt from a stored piece.
+function Characters.ItemLink(g)
+    if type(g) ~= "table" or not g.id then return nil end
+    local bonus = ""
+    if g.b and #g.b > 0 then bonus = #g.b .. ":" .. table.concat(g.b, ":") end
+    return string.format("item:%d:%s:::::::::::%s", g.id, g.e and tostring(g.e) or "", bonus)
+end
+
+local function readGear()
+    local gear, total, n = {}, 0, 0
+    for _, slot in ipairs(Characters.SLOTS) do
+        local link = GetInventoryItemLink and GetInventoryItemLink("player", slot)
+        if link and Util.Readable(link) then
+            local g = Characters.ParseItemLink(link)
+            if g then
+                local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+                if getInfo then
+                    local _, _, quality, ilvl = getInfo(link)
+                    if Util.Readable(quality, ilvl) then
+                        g.q = Util.Int(quality, 0, 8)
+                        g.il = Util.Int(ilvl, 1, 1000)
+                    end
+                end
+                gear[slot] = g
+                if g.il then total, n = total + g.il, n + 1 end
+            end
+        end
+    end
+    return gear
+end
+
+local function readItemLevel()
+    if GetAverageItemLevel then
+        local _, equipped = GetAverageItemLevel()
+        if Util.Readable(equipped) and Util.Finite(equipped) then return math.floor(equipped + 0.5) end
+    end
+    return nil
+end
+
+-- This character's record, as it would be published.
+function Characters.Snapshot()
+    local who = Characters.Me()
+    if not who then return nil end
+    local acct = Store.Account()
+    local settings = Store.Settings()
+    local _, class = UnitClass("player")
+    local race
+    if UnitRace then race = select(2, UnitRace("player")) end
+    local level = UnitLevel and UnitLevel("player")
+    if not Util.Readable(class, race, level) then return nil end
+    local rec = {
+        acct = acct.id,
+        name = who.name,
+        class = class,
+        race = type(race) == "string" and race:gsub("[^%w]", "") or nil,
+        lvl = Util.Int(level, 1, 100) or 1,
+        il = readItemLevel(),
+        alts = {},
+        v = ns.VERSION,
+    }
+    if settings.share.gold then
+        local money = GetMoney and GetMoney()
+        if Util.Readable(money) then rec.g = Util.Int(money, 0, 1e12) end
+    end
+    if settings.share.gear then rec.gear = readGear() end
+    -- The account's other characters in this guild.
+    local guild = Guild.Name()
+    for key, c in pairs(acct.chars) do
+        if key ~= who.key and c.guild == guild and #rec.alts < 24 then rec.alts[#rec.alts + 1] = key end
+    end
+    table.sort(rec.alts)
+    if type(acct.main) == "string" and (acct.main == who.key or acct.chars[acct.main]) then rec.main = acct.main end
+    return rec
+end
+
+-- Keep this character in the account's list.
+local function remember(rec)
+    local who = Characters.Me()
+    if not (who and rec) then return end
+    local acct = Store.Account()
+    local c = acct.chars[who.key] or {}
+    c.name, c.class, c.level, c.il = rec.name, rec.class, rec.lvl, rec.il
+    c.race, c.g = rec.race, rec.g
+    c.gear = rec.gear
+    c.guild = Guild.Name()
+    c.last = Util.Now()
+    acct.chars[who.key] = c
+end
+
+-- Read, remember and publish. `quiet`: remember only.
+function Characters.Update(quiet)
+    local rec = Characters.Snapshot()
+    if not rec then return false end
+    remember(rec)
+    Bus.Emit("Characters.Updated")
+    if quiet or not Guild.InGuild() then return true end
+    return Replica.Publish("char", rec)
+end
+
+-- This account's characters: { [key] = { name, class, level, ... } }.
+function Characters.Mine()
+    return Store.Account().chars
+end
+
+function Characters.SetMain(key)
+    local acct = Store.Account()
+    if key ~= nil and not acct.chars[key] then return false end
+    acct.main = key
+    Characters.Update()
+    return true
+end
+
+-- Forget one of this account's characters (deleted, renamed).
+function Characters.Forget(key)
+    local acct = Store.Account()
+    local who = Characters.Me()
+    if who and key == who.key then return false end
+    acct.chars[key] = nil
+    if acct.main == key then acct.main = nil end
+    return true
+end
+
+----------------------------------------------------------------------
+-- Events
+----------------------------------------------------------------------
+function Characters:OnEnable()
+    Util.SetClientRealm(GetRealmName and GetRealmName())
+    if Characters.Me() then ns.Transport._SetMyKey(Characters.Me().key) end
+    ns.After(20, function() Characters.Update() end)
+    local function soon() ns.Coalesce("characters.update", 10, function() ns.OutOfCombat(Characters.Update) end) end
+    Bus.On("PLAYER_EQUIPMENT_CHANGED", soon)
+    Bus.On("PLAYER_LEVEL_UP", soon)
+    Bus.On("UNIT_INVENTORY_CHANGED", function(_, unit) if unit == "player" then soon() end end)
+    Bus.On("PLAYER_MONEY", function()
+        ns.Coalesce("characters.money", 120, function() ns.OutOfCombat(Characters.Update) end)
+    end)
+    Bus.On("PLAYER_LOGOUT", function() pcall(Characters.Update, true) end)
+    Bus.On("Guild.Changed", function() ns.Coalesce("characters.guild", 5, function() Characters.Update(true) end) end)
+end

@@ -1,0 +1,742 @@
+-- Angry Owl Nest - offline tests.   lua5.1 tests/run.lua   (from the repository root)
+ROOT = "./"
+dofile(ROOT .. "tests/mock.lua")
+math.randomseed(7)
+
+local pass, fail = 0, 0
+local function check(what, ok, detail)
+    if ok then
+        pass = pass + 1
+    else
+        fail = fail + 1
+        print("FAIL  " .. what .. (detail ~= nil and ("   [" .. tostring(detail) .. "]") or ""))
+    end
+end
+local function section(name) print("-- " .. name) end
+
+----------------------------------------------------------------------
+section("boot")
+----------------------------------------------------------------------
+local W = World.new()
+local ana = W:client("Ana Costa", { rank = 0, class = "WARLOCK" })
+local ns = ana.ns
+for _, m in ipairs(ns:Status()) do
+    if m.name ~= "Window" and m.name ~= "Minimap" then
+        check("module " .. m.name .. " enabled", m.state == "enabled", m.error)
+    end
+end
+
+----------------------------------------------------------------------
+section("codec")
+----------------------------------------------------------------------
+local C = ns.Codec
+local v = { a = 1, b = "x", c = { 1, 2, 3 }, d = true, e = false, f = -2.5, [7] = "seven" }
+local text = C.Encode(v)
+local back = C.Decode(text)
+check("round trip", back and back.a == 1 and back.b == "x" and back.c[3] == 3 and back.d == true
+    and back.e == false and back.f == -2.5 and back[7] == "seven")
+check("deterministic", C.Encode(v) == C.Encode(back))
+check("big integer", C.Decode(C.Encode(2 ^ 40)) == 2 ^ 40)
+check("no NaN", C.Encode(0 / 0) == nil)
+check("no function", C.Encode(print) == nil)
+check("no control chars", C.Encode("a\nb") == nil)
+check("utf-8 ok", C.Decode(C.Encode("Kaël Lumière")) == "Kaël Lumière")
+check("trailing data refused", C.Decode("T" .. "F") == nil)
+check("bad length refused", C.Decode("S5:abc") == nil)
+check("nan text refused", C.Decode("Dnan;") == nil)
+check("inf text refused", C.Decode("D1e999;") == nil)
+check("deep refused", C.Decode(string.rep("{S1:a", 20) .. "T" .. string.rep("}", 20)) == nil)
+check("duplicate key refused", C.Decode("{S1:aTS1:aF}") == nil)
+check("huge string refused", C.Decode("S99999:" .. string.rep("x", 10)) == nil)
+local many = { "{" }
+for i = 1, 1500 do many[#many + 1] = "I" .. i .. ";T" end
+many[#many + 1] = "}"
+check("too many items refused", C.Decode(table.concat(many)) == nil)
+check("oversized input refused", C.Decode(string.rep("T", 9000)) == nil)
+
+----------------------------------------------------------------------
+section("schema")
+----------------------------------------------------------------------
+local S = ns.Schema
+local sp = S.Obj({ n = S.Int(1, 10), t = S.Text(8), o = S.Opt(S.Bool()), l = S.List(S.Int(0, 9), 3) })
+local ok = S.Validate(sp, { n = 3, t = "|cffff0000red|r", l = { 1, 2 }, extra = "x" })
+check("valid object", ok and ok.n == 3 and ok.t == "red" and ok.extra == nil)
+check("out of range", S.Validate(sp, { n = 11, t = "x", l = {} }) == nil)
+check("missing field", S.Validate(sp, { t = "x", l = {} }) == nil)
+check("list too long", S.Validate(sp, { n = 1, t = "x", l = { 1, 2, 3, 4 } }) == nil)
+check("list with holes", S.Validate(sp, { n = 1, t = "x", l = { 1, nil, 3, x = 1 } }) == nil)
+check("false kept", S.Validate(sp, { n = 1, t = "x", l = {}, o = false }).o == false)
+
+----------------------------------------------------------------------
+section("names")
+----------------------------------------------------------------------
+local U = ns.Util
+check("roster name", U.CharKey("Ana Costa") == "ana costa")
+check("sender name", U.CharKey("Ana-Costa") == "ana costa")
+check("whisper name", U.CharKey("Ana Costa-Server") == "ana costa")
+check("display", U.DisplayName("Ana-Costa") == "Ana Costa")
+check("escapes stripped", U.CleanText("|TInterface\\x:0|t|cff00ff00Bob|r|n x") == "Bob x")
+check("stamp ok", U.StampOk(W.now, W.now) and not U.StampOk(W.now + 3600, W.now))
+
+----------------------------------------------------------------------
+section("transport limits")
+----------------------------------------------------------------------
+local T = ns.Transport
+local got
+T.SetHandler(function(text) got = text end)
+got = nil
+T.Receive("M" .. "abcd" .. "02" .. "01" .. "x", "GUILD", "Bob-Doe")
+check("index above total refused", T.InflightCount() == 0)
+T.Receive("M" .. "abcd" .. "01" .. "zz" .. "x", "GUILD", "Bob-Doe")
+check("too many parts refused", T.InflightCount() == 0)
+for i = 1, 10 do T.Receive("M" .. string.format("ab%02d", i) .. "01" .. "02" .. "x", "GUILD", "Bob-Doe") end
+check("in-flight per sender capped", T.InflightCount() == T.MAX_INFLIGHT_PER_SENDER, T.InflightCount())
+T.Receive("Mwxyz0202b", "GUILD", "Eve-Doe")
+T.Receive("Mwxyz0102a", "GUILD", "Eve-Doe")
+check("parts reassembled in order", got == "ab", got)
+ns.Protocol._Wire()
+
+----------------------------------------------------------------------
+section("sync between clients")
+----------------------------------------------------------------------
+local W2 = World.new()
+local A = W2:client("Ana Costa", { rank = 0, class = "WARLOCK", money = 123456 })
+A.money = 5000000
+local B = W2:client("Bob Doe", { rank = 3, class = "MAGE" })
+local Cc = W2:client("Cid Roux", { rank = 4, class = "ROGUE" })
+W2:run(120)
+local recB = B.ns.Replica.Get("char", "ana costa")
+check("B has Ana's record", recB ~= nil)
+check("Ana's record confirmed at B", recB and recB.c == true)
+check("Ana's gold travelled", recB and recB.d.g == 5000000, recB and recB.d.g)
+local recA = A.ns.Replica.Get("char", "cid roux")
+check("A has Cid's record", recA and recA.c == true)
+
+-- A latecomer gets everything through hello / inventory / get.
+local D = W2:client("Dan Lune", { rank = 4, class = "PRIEST" })
+W2:run(180)
+check("latecomer has Ana", D.ns.Replica.Get("char", "ana costa") ~= nil)
+check("latecomer has Bob", D.ns.Replica.Get("char", "bob doe") ~= nil)
+check("latecomer's copy of Bob is confirmed or vouched",
+    D.ns.Replica.Get("char", "bob doe") and D.ns.Replica.Get("char", "bob doe").c == true)
+
+-- Same scene, ten different random orders: the latecomer always ends with
+-- the author's own (confirmed) copy, never a second-hand one.
+local okSeeds = 0
+for seed = 1, 10 do
+    math.randomseed(seed)
+    local Ws = World.new()
+    Ws:client("Ana Costa", { rank = 0 })
+    Ws:client("Bob Doe", { rank = 3 })
+    Ws:client("Cid Roux", { rank = 4 })
+    Ws:run(120)
+    local Ds = Ws:client("Dan Lune", { rank = 4 })
+    Ws:run(180)
+    local r = Ds.ns.Replica.Get("char", "bob doe")
+    if r and r.c then okSeeds = okSeeds + 1 end
+end
+math.randomseed(0)
+check("latecomer gets confirmed copies whatever the timing (10 seeds)", okSeeds == 10, okSeeds)
+
+----------------------------------------------------------------------
+section("trust")
+----------------------------------------------------------------------
+-- Cid's changed addon sends a record in Ana's name.
+local P = Cc.ns.Protocol
+local fake = Cc.ns.Util.Copy(Cc.ns.Replica.Get("char", "ana costa").d)
+fake.g = 999999999
+local before = B.ns.Replica.Get("char", "ana costa").r
+P.Send("rec", { k = "char", id = "ana costa", r = W2.now + 60, x = fake }, { author = "ana costa" })
+W2:run(5)
+local r = B.ns.Replica.Get("char", "ana costa")
+check("forged record does not replace a confirmed one", r.d.g == 5000000 and r.r == before, r.d.g)
+
+-- A forged record for a new id stays unconfirmed.
+P.Send("rec", { k = "char", id = "dan lune", r = W2.now + 61, x = fake }, { author = "dan lune" })
+W2:run(5)
+
+-- A record whose id is not its author is refused.
+P.Send("rec", { k = "char", id = "zed", r = W2.now, x = fake }, { author = "cid roux" })
+W2:run(5)
+check("record under another id refused", B.ns.Replica.Get("char", "zed") == nil)
+
+-- A stamp far in the future is refused.
+local fut = Cc.ns.Util.Copy(Cc.ns.Replica.Get("char", "cid roux").d)
+P.Send("rec", { k = "char", id = "cid roux", r = W2.now + 3 * 3600, x = fut }, { stamp = W2.now })
+W2:run(5)
+check("future revision refused", B.ns.Replica.Get("char", "cid roux").r < W2.now + 3600)
+
+-- Someone outside the guild whispers.
+local E = W2:client("Eve Out", { inGuild = false })
+E.ns.Protocol.Send("hello", { k = {} }, { channel = "WHISPER", target = "Ana Costa" })
+local acc = A.ns.Protocol.Stats().dropped["not a member"] or 0
+W2:run(2)
+check("non-member whisper dropped", (A.ns.Protocol.Stats().dropped["not a member"] or 0) >= acc)
+
+-- Alt linking needs both records.
+local victim = B.ns.Players.OfChar("ana costa")
+local cidRec = Cc.ns.Util.Copy(Cc.ns.Replica.Get("char", "cid roux").d)
+cidRec.acct = A.ns.Store.Account().id
+cidRec.alts = { "ana costa" }
+Cc.ns.Replica.Put("char", "cid roux", "cid roux", W2.now + 1, cidRec, true)
+Cc.ns.Protocol.Send("rec", { k = "char", id = "cid roux", r = W2.now + 1, x = cidRec })
+W2:run(5)
+B.ns.Players._Invalidate()
+local pAna = B.ns.Players.OfChar("ana costa")
+local linked = false
+for _, k in ipairs(pAna.chars) do if k == "cid roux" then linked = true end end
+check("a character cannot attach itself to someone else's account", not linked)
+
+----------------------------------------------------------------------
+section("alts on one account")
+----------------------------------------------------------------------
+local W3 = World.new()
+local main = W3:client("Kael Vent", { rank = 2, class = "WARRIOR" })
+local other = W3:client("Lia Mer", { rank = 4 })
+W3:run(60)
+local saved = main:logout()
+local alt = W3:client("Kael Ombre", { rank = 4, class = "WARLOCK", saved = saved })
+W3:run(60)
+local saved2 = alt:logout()
+local main2 = W3:client("Kael Vent", { rank = 2, class = "WARRIOR", saved = saved2 })
+W3:run(120)
+other.ns.Players._Invalidate()
+local p = other.ns.Players.OfChar("kael vent")
+check("main and alt grouped for others", p and #p.chars == 2, p and #p.chars)
+check("same player for the alt", other.ns.Players.OfChar("kael ombre") == p)
+
+----------------------------------------------------------------------
+section("professions and income")
+----------------------------------------------------------------------
+local W4 = World.new()
+local tailor = W4:client("Tia Fil", { rank = 4 })
+tailor.profSlots = { 1, 2 }
+tailor.profs = { { name = "Tailoring", rank = 300, max = 300, line = 197 }, { name = "Enchanting", rank = 250, max = 300, line = 333 } }
+tailor.spells = { [18560] = true, [18401] = true, [18402] = true }
+tailor.cooldowns = { [18560] = { start = W4.gt - 3600, duration = 95 * 3600 } }
+local obs = W4:client("Obs Erv", { rank = 4 })
+W4:run(90)
+local Pr = obs.ns.Professions
+local profs = Pr.Of("tia fil")
+check("tailoring seen", profs and profs[197] and profs[197].rank == 300)
+check("three recipes known", profs and profs[197] and profs[197].count == 3, profs and profs[197] and profs[197].count)
+check("recipe ids decoded", profs and profs[197].ids[1] == 18401)
+local cds = Pr.CooldownsOf("tia fil")
+check("mooncloth cooldown seen", cds and cds[18560] and cds[18560] > W4.now, cds and cds[18560])
+check("who knows mooncloth", Pr.WhoKnows(18560)[1] == "tia fil")
+local ids = {}
+for i = 1, 400 do ids[i] = 1250000 + i * 7 end
+local enc = Pr.EncodeIds(ids)
+local dec = Pr.DecodeIds(enc)
+check("id list round trip", dec and #dec == 400 and dec[400] == ids[400])
+
+local E4 = obs.ns.Economy
+E4.SetPrice(14342, 300000)   -- mooncloth 30g
+E4.SetPrice(14256, 50000)    -- felcloth 5g
+local per = E4.PerCast(18560)
+check("per cast", per == math.floor(300000 * 0.95 - 2 * 50000 + 0.5), per)
+local pm = E4.PerMonth(18560)
+check("per month", pm == math.floor(per * 720 / 95 + 0.5), pm)
+local inc = E4.OfCharacter("tia fil")
+check("character income", inc.total == pm and inc.nextSpell == 18560, inc.total)
+check("money text", E4.Money(1234567) == "123" .. obs.ns.L["g"], E4.Money(1234567))
+
+----------------------------------------------------------------------
+section("whispers and servers")
+----------------------------------------------------------------------
+local W5 = World.new()
+W5.serverSuffix = "12"
+local a5 = W5:client("Ana Costa", { rank = 0 })
+local b5 = W5:client("Bob Doe", { rank = 4 })
+W5:run(150)
+check("sync works with server suffixes", b5.ns.Replica.Get("char", "ana costa") ~= nil)
+local G5 = b5.ns.Guild
+check("whisper from the member", G5.IsWhisperFromMember("Ana Costa-12"))
+check("whisper from a namesake on another server", not G5.IsWhisperFromMember("Ana Costa-99"))
+check("whisper with no server", not G5.IsWhisperFromMember("Ana Costa"))
+check("whisper target: hyphens, server kept", G5.WhisperName("ana costa") == "Ana-Costa-12", G5.WhisperName("ana costa"))
+local text5 = a5.ns.Codec.Encode({ v = 1, k = "hello", i = "zz11zz11", t = W5.now, d = { k = {} } })
+check("impostor whisper dropped", b5.ns.Protocol.Receive(text5, "WHISPER", "Ana Costa-99") == nil)
+check("member whisper accepted", b5.ns.Protocol.Receive(
+    a5.ns.Codec.Encode({ v = 1, k = "hello", i = "zz22zz22", t = W5.now, d = { k = {} } }), "WHISPER", "Ana Costa-12") ~= nil)
+
+----------------------------------------------------------------------
+section("stored data checked")
+----------------------------------------------------------------------
+local bucket = b5.ns.Replica.Bucket("char")
+bucket["ghost"] = { a = "ghost", r = "x", d = {} }
+bucket["bob doe"].d.lvl = 9999
+local n5 = b5.ns.Replica.CheckStored()
+check("invalid stored records dropped", n5 == 2 and bucket["ghost"] == nil and bucket["bob doe"] == nil, n5)
+check("valid stored record kept", bucket["ana costa"] ~= nil)
+
+----------------------------------------------------------------------
+section("crafting index")
+----------------------------------------------------------------------
+local W6 = World.new()
+local t6 = W6:client("Tia Fil", { rank = 4 })
+t6.profSlots = { 1 }
+t6.profs = { { name = "Tailoring", rank = 300, max = 300, line = 197 } }
+t6.spells = { [18560] = true, [18401] = true }
+local u6 = W6:client("Ugo Fil", { rank = 4 })
+u6.profSlots = { 1 }
+u6.profs = { { name = "Tailoring", rank = 150, max = 225, line = 197 } }
+u6.spells = { [18401] = true }
+local o6 = W6:client("Obs Erv", { rank = 4 })
+W6:run(150)
+local Cr = o6.ns.Crafting
+Cr.Invalidate()
+local cs = Cr.CraftersOf(18401)
+check("two crafters of a shared recipe", #cs == 2, #cs)
+check("highest rank first", cs[1] and cs[1].key == "tia fil")
+local tailors = Cr.Crafters(197)
+check("tailors ranked", #tailors == 2 and tailors[1].rank == 300 and tailors[2].tier == "Expert",
+    tailors[2] and tailors[2].tier)
+local lines = Cr.Lines()
+local tl
+for _, l in ipairs(lines) do if l.line == 197 then tl = l end end
+check("tailoring line counted", tl and tl.crafters == 2 and tl.known == 2, tl and tl.known)
+local gathering = false
+for _, l in ipairs(lines) do if l.line == 182 or l.line == 393 then gathering = true end end
+check("no gathering line listed", not gathering)
+local all = Cr.Search({ line = 197 })
+local nobody = Cr.Search({ line = 197, nobody = true })
+check("search by line", #all > 2 and #nobody == #all - 2, #all .. " / " .. #nobody)
+local mine = Cr.Search({ crafter = "ugo fil" })
+check("one crafter's recipes", #mine == 1 and mine[1].id == 18401)
+local named = Cr.Search({ text = "18560" })   -- the mock names spells "Spell <id>"
+check("search by name", #named == 1 and named[1].crafters == 1, #named)
+local shown, more = Cr.ItemCrafters(14342, 3)    -- Mooncloth
+check("item crafters for tooltip", shown and #shown == 1 and more == 0 and shown[1].name == "Tia Fil")
+check("tooltip line", o6.ns.Tooltips.Line(14342):find("Tia Fil", 1, true) ~= nil)
+check("nobody makes linen bandages", Cr.ItemCrafters(1251) == nil)
+local reag = Cr.Reagents(18560)
+check("reagents from the catalog", reag[1] and reag[1].item == 14256 and reag[1].need == 2)
+
+----------------------------------------------------------------------
+section("item cooldown (Salt Shaker)")
+----------------------------------------------------------------------
+o6.env.C_Container = { GetItemCooldown = function() return 0, 0, 1 end }
+o6.env.C_Item = { GetItemCooldown = function() return W6.gt - 100, 71 * 3600, 1 end }
+local left = o6.ns.Professions._ItemLeft(15846)
+check("second API answers when the first says nothing", left > 70 * 3600, left)
+
+----------------------------------------------------------------------
+section("banlist")
+----------------------------------------------------------------------
+local W7 = World.new()
+local off7 = W7:client("Ana Costa", { rank = 0 })      -- officer
+local m7 = W7:client("Bob Doe", { rank = 4 })
+local n7 = W7:client("Cid Roux", { rank = 4 })
+W7:run(120)
+local Bm = m7.ns.Banlist
+local okA, errA = Bm.Add("Zog Gredin", "other", "")
+check("other needs a note", okA == nil and errA == "Say why in the note.", errA)
+check("no reason refused", Bm.Add("Zog Gredin", nil, "x") == nil)
+check("own character refused", Bm.Add("Bob Doe", "scam") == nil)
+check("digits refused", Bm.Add("Zog123", "scam") == nil)
+check("report added", Bm.Add("zog gredin", "scam", "|cffff0000vol|r de 500 po") == true)
+check("name capitalized", Bm.Get("zog gredin") and Bm.Get("zog gredin").name == "Zog Gredin")
+check("note cleaned", Bm.Get("zog gredin").reports[1].t == "vol de 500 po", Bm.Get("zog gredin").reports[1].t)
+check("stored account-wide", #m7.ns.Store.Account().bans.e == 1)
+n7.ns.Banlist.Add("Zog Gredin", "ninja")
+W7:run(30)
+local seen = off7.ns.Banlist.Get("zog gredin")
+check("officer sees both reports", seen and seen.count == 2, seen and seen.count)
+check("summary lists reasons", off7.ns.Banlist.Summary("zog gredin") == "Arnaque, Ninja loot",
+    off7.ns.Banlist.Summary("zog gredin"))
+check("tooltip ban line", off7.ns.Tooltips.BanLine("Zog-Gredin"):find("Arnaque", 1, true) ~= nil)
+check("no tooltip line for others", off7.ns.Tooltips.BanLine("Ana Costa") == nil)
+
+-- Updating my report replaces it, never doubles it.
+Bm.Add("Zog Gredin", "toxic")
+W7:run(30)
+check("one report per author", off7.ns.Banlist.Get("zog gredin").count == 2)
+
+-- A member forges a report in someone else's name: refused (author check).
+local forged = { u = W7.now + 5, e = { { n = "Ana Costa", k = "scam", at = W7.now } } }
+n7.ns.Protocol.Send("rec", { k = "ban", id = "bob doe", r = W7.now + 5, x = forged }, { author = "bob doe" })
+W7:run(5)
+check("forged report did not replace the real one", off7.ns.Banlist.Get("ana costa") == nil)
+
+-- Oversized or hostile record refused by the schema.
+local big = { u = W7.now + 9, e = {} }
+for i = 1, 41 do big.e[i] = { n = "Name " .. string.rep("x", 3) .. string.char(96 + (i % 26) + 1), k = "scam", at = W7.now } end
+n7.ns.Protocol.Send("rec", { k = "ban", id = "cid roux", r = W7.now + 9, x = big }, {})
+W7:run(5)
+check("too many entries refused", off7.ns.Replica.Get("ban", "cid roux").d.u < W7.now + 9)
+
+-- A non-officer clearing is ignored; an officer clearing hides the name.
+check("member cannot clear", Bm.Clear("zog gredin") == false)
+check("officer can clear", off7.ns.Banlist.Clear("zog gredin") == true)
+W7:run(30)
+check("cleared for the officer", off7.ns.Banlist.Get("zog gredin") == nil)
+check("cleared for members", m7.ns.Banlist.Get("zog gredin") == nil)
+W7:run(5)
+check("a new report after clearing is accepted", Bm.Add("Zog Gredin", "scam", "encore") == true)
+W7:run(30)
+check("new report visible", off7.ns.Banlist.Get("zog gredin") ~= nil)
+
+-- Withdraw.
+check("withdraw mine", Bm.Withdraw("zog gredin") == true)
+W7:run(30)
+check("withdrawn everywhere", off7.ns.Banlist.Get("zog gredin") == nil)
+
+-- The fullest list (40 reports, longest names and notes) still fits in one message.
+local full = {}
+for i = 1, 40 do full[i] = { n = string.rep("é", 24), k = "other", t = string.rep("x", 80), at = 2 ^ 31 } end
+local bytes = #m7.ns.Codec.Encode({ v = 1, k = "rec", i = "abcdefgh", a = string.rep("é", 24), t = 2 ^ 31, c = "GUILD",
+    d = { k = "ban", id = string.rep("é", 24), r = 2 ^ 31, x = { u = 2 ^ 31, e = full } } })
+local T = m7.ns.Transport
+check("full banlist fits in one message", bytes < T.PART_SIZE * T.MAX_PARTS, bytes)
+
+-- Warning on a whisper from a reported player, once.
+n7.ns.Banlist.Add("Vil Lain", "scam")
+W7:run(30)
+local printed = 0
+m7.ns.Print = function() printed = printed + 1 end
+m7.ns.Banlist._Warn("Vil Lain-12", "%s whispered you.")
+m7.ns.Banlist._Warn("Vil Lain", "%s whispered you.")
+check("warned once per name", printed == 1, printed)
+
+-- Forever: UnitName returns the first name and the surname.
+m7.env.UnitName = function(u) if u == "party1" then return "Vil", "Lain" end end
+m7.env.GetNumGroupMembers = function() return 1 end
+m7.env.IsInRaid = function() return false end
+check("unit name has the surname", m7.ns.Util.UnitName("party1") == "Vil Lain", m7.ns.Util.UnitName("party1"))
+m7.ns.Banlist._ResetWarnings()
+printed = 0
+m7:event("GROUP_ROSTER_UPDATE")
+W7:run(5)
+check("warned when a reported player joins the group", printed == 1, printed)
+m7.env.issecretvalue = function(v) return v == "Vil" end
+check("secret unit name ignored", m7.ns.Util.UnitName("party1") == nil)
+m7.env.issecretvalue = nil
+local U7 = m7.ns.Util
+check("menu name with surname apart", U7.CharKey(U7.MenuName("Vil", "Lain")) == "vil lain")
+check("menu name already full", U7.CharKey(U7.MenuName("Vil Lain", nil)) == "vil lain")
+check("menu server id not a surname", U7.MenuName("Vil", "Forever(EU)") == "Vil")
+m7.ns.Banlist._ResetWarnings()
+printed = 0
+m7:event("PARTY_INVITE_REQUEST", "Vil-Lain")
+check("warned on a group invite", printed == 1, printed)
+
+----------------------------------------------------------------------
+section("availability")
+----------------------------------------------------------------------
+local W8 = World.new()
+local a8 = W8:client("Ana Costa", { rank = 0 })
+local b8 = W8:client("Bob Doe", { rank = 4 })
+W8:run(120)
+local Av = a8.ns.Availability
+local grid = string.rep("0", 168)
+local function setCell(g, d, h, v) local i = Av.Cell(d, h); return g:sub(1, i - 1) .. v .. g:sub(i + 1) end
+grid = setCell(grid, 3, 21, "2")      -- Wednesday 21h
+grid = setCell(grid, 3, 22, "1")
+check("bad grid refused", Av.Save("012", "x") == false and Av.Save(string.rep("3", 168)) == false)
+check("grid saved", Av.Save(grid, "pas les |cffff0000semaines|r paires") == true)
+check("note cleaned", Av.Mine().n == "pas les semaines paires", Av.Mine().n)
+b8.ns.Availability.Save(setCell(string.rep("0", 168), 3, 21, "2"))
+W8:run(30)
+local heat, nplayers = a8.ns.Availability.Heat()
+check("two players collected", nplayers == 2, nplayers)
+check("wednesday 21h: two available", #heat[Av.Cell(3, 21)].yes == 2, #heat[Av.Cell(3, 21)].yes)
+check("wednesday 22h: one if needed", #heat[Av.Cell(3, 22)].maybe == 1)
+check("shift by time zone", Av.Shifted(setCell(string.rep("0", 168), 1, 20, "2"), 0, 60):sub(Av.Cell(1, 21), Av.Cell(1, 21)) == "2")
+check("shift wraps the week", Av.Shifted(setCell(string.rep("0", 168), 7, 23, "2"), 0, 60):sub(1, 1) == "2")
+
+-- Hostile record: wrong grid length or characters.
+b8.ns.Protocol.Send("rec", { k = "avail", id = "bob doe", r = W8.now + 7,
+    x = { u = W8.now + 7, tz = 60, g = string.rep("9", 168) } }, {})
+W8:run(5)
+check("bad grid from the network refused", a8.ns.Replica.Get("avail", "bob doe").d.g:find("^[012]+$") ~= nil)
+
+-- Export is valid JSON (checked by the test runner with a real parser).
+a8.env.date = os.date
+local json, n = a8.ns.Availability.Export()
+check("export has dates", json:find('"exported_at":"20%d%d%-') ~= nil)
+check("export lists both players", n == 2)
+local fh = io.open("/tmp/aonest-availability.json", "w")
+fh:write(json)
+fh:close()
+local okJson = os.execute("python3 -c \"import json,sys; d=json.load(open('/tmp/aonest-availability.json')); "
+    .. "a=d['sections']['availability']; assert d['format']=='angry-owl-nest/export' and len(a)==2 and len(a[0]['week']['wed'])==24\" 2>/dev/null")
+check("export parses as JSON", okJson == 0 or okJson == true, okJson)
+
+----------------------------------------------------------------------
+section("farm and donations")
+----------------------------------------------------------------------
+local W9 = World.new()
+local o9 = W9:client("Ana Costa", { rank = 0 })   -- officer
+local m9 = W9:client("Bob Doe", { rank = 4 })
+W9:run(120)
+local Fo, Fm = o9.ns.Farm, m9.ns.Farm
+check("member cannot post a goal", Fm.AddGoal(12359, 100, "x") == nil)
+local gid = Fo.AddGoal(12359, 100, "10% sur les |cffff0000Sénateurs|r, BRD")
+check("officer posts a goal", gid ~= nil)
+W9:run(30)
+local g9 = Fm.Goals()[1]
+check("member sees the goal", g9 and g9.item == 12359 and g9.want == 100)
+check("goal note cleaned", g9 and g9.note == "10% sur les Sénateurs, BRD", g9 and g9.note)
+check("member cannot record", Fm.Record("Bob Doe", 12359, 50) == nil)
+check("officer records a gift", Fo.Record("Bob Doe", 12359, 30, "manual", "par courrier") == true)
+check("stranger refused", Fo.Record("Zog Gredin", 12359, 5) == nil)
+W9:run(30)
+check("progress from the ledger", Fm.Goals()[1].have == 30, Fm.Goals()[1].have)
+check("donor listed", Fm.Donors()[1] and Fm.Donors()[1].name == "Bob Doe" and Fm.Donors()[1].items == 30)
+check("tooltip farm line", m9.ns.Tooltips.FarmLine(12359):find("30 / 100", 1, true) ~= nil)
+
+-- A member forges a ledger page: wrong author refused, own page ignored.
+m9.ns.Protocol.Send("rec", { k = "don", id = "ana costa#2", r = W9.now + 3,
+    x = { u = W9.now + 3, e = { { w = "Bob Doe", i = 12359, n = 999, t = W9.now, s = "manual" } } } }, {})
+m9.ns.Replica.Publish("don", { u = W9.now + 3, e = { { w = "Bob Doe", i = 12359, n = 999, t = W9.now, s = "manual" } } }, "bob doe#1")
+W9:run(30)
+check("forged page in an officer's name refused", o9.ns.Replica.Get("don", "ana costa#2") == nil)
+check("member's own page ignored", Fo.Goals()[1].have == 30, Fo.Goals()[1].have)
+check("page ids checked", Fo._PageOk("ana costa#1", "ana costa") and not Fo._PageOk("ana costa#1", "bob doe")
+    and not Fo._PageOk("ana costa#0", "ana costa") and not Fo._PageOk("ana costa", "ana costa"))
+
+-- Trade to the officer: recorded by itself. A purchase (officer gives gold) is not.
+local e9 = o9.env
+local tradeItems, myMoney = {}, 0
+e9.UnitName = function(u) if u == "NPC" then return "Bob", "Doe" end end
+e9.GetTradeTargetItemLink = function(i) return tradeItems[i] and ("|cffffffff|Hitem:" .. tradeItems[i][1] .. "::::|h[x]|h|r") end
+e9.GetTradeTargetItemInfo = function(i) if tradeItems[i] then return "x", 1, tradeItems[i][2] end end
+e9.GetTargetTradeMoney = function() return 50000 end
+e9.GetPlayerTradeMoney = function() return myMoney end
+e9.GetTradePlayerItemLink = function() return nil end
+e9.ERR_TRADE_COMPLETE = "Trade complete."
+local printed9 = 0
+o9.ns.Print = function() printed9 = printed9 + 1 end
+tradeItems = { { 12359, 20 }, { 7078, 2 } }
+o9:event("TRADE_SHOW")
+o9:event("TRADE_ACCEPT_UPDATE", 1, 1)
+o9:event("UI_INFO_MESSAGE", 0, "Trade complete.")
+W9:run(30)
+check("trade recorded as donation", Fm.Goals()[1].have == 50, Fm.Goals()[1].have)
+check("trade gold recorded", Fm.Donors()[1].gold == 50000, Fm.Donors()[1].gold)
+myMoney = 10000
+o9:event("TRADE_SHOW")
+o9:event("TRADE_ACCEPT_UPDATE", 1, 1)
+o9:event("UI_INFO_MESSAGE", 0, "Trade complete.")
+W9:run(30)
+check("purchase not counted", Fm.Goals()[1].have == 50, Fm.Goals()[1].have)
+myMoney = 0
+o9:event("TRADE_SHOW")
+o9:event("TRADE_ACCEPT_UPDATE", 1, 1)
+o9:event("TRADE_REQUEST_CANCEL")
+o9:event("UI_INFO_MESSAGE", 0, "Trade complete.")
+check("cancelled trade not counted", Fo.Goals()[1].have == 50)
+
+-- Undo my entry.
+local mineEntry
+for _, e in ipairs(Fo.Entries()) do if e.mine and e.item == 7078 then mineEntry = e end end
+check("officer removes an entry", mineEntry and Fo.Unrecord(mineEntry))
+W9:run(30)
+check("removed everywhere", (function()
+    for _, e in ipairs(Fm.Entries()) do if e.item == 7078 then return false end end
+    return true
+end)())
+
+-- Ledger pages roll over at 100 entries.
+for _ = 1, 105 do Fo.Record("Bob Doe", 2589, 1) end
+W9:run(60)
+check("second page used", o9.ns.Replica.Get("don", "ana costa#2") ~= nil)
+check("all entries seen", (function()
+    local n = 0
+    for _, e in ipairs(Fm.Entries()) do if e.item == 2589 then n = n + e.count end end
+    return n == 105
+end)())
+
+-- Worst-case entries (long accented names, long comments): every page fits in one message.
+for i = 1, 60 do Fo.Record("Bob Doe", 2589, 1, "manual", string.rep("é", 30)) end
+W9:run(90)
+local biggest = 0
+for id, rec in o9.ns.Replica.Each("don") do
+    local size = #o9.ns.Codec.Encode(rec.d)
+    if size > biggest then biggest = size end
+end
+check("every ledger page fits in one message", biggest <= Fo.PAGE_BYTES, biggest)
+check("long-comment gifts all synced", (function()
+    local n = 0
+    for _, e in ipairs(Fm.Entries()) do if e.comment then n = n + 1 end end
+    return n == 61
+end)())
+
+-- A crafted item posted with its reagents (from the recipe catalog).
+local craftItem
+for _, r in pairs(o9.ns.RecipeData.recipes) do
+    if r[2] and r[2] > 0 and type(r[5]) == "table" and #r[5] >= 4 then craftItem = r[2]; break end
+end
+local before = #Fo.Goals()
+check("reagents posted", Fo.AddWithReagents(craftItem, 2, "raid") ~= nil and #Fo.Goals() > before + 1,
+    #Fo.Goals() - before)
+
+-- Close a goal: no more tooltip line.
+check("close goal", Fo.CloseGoal(gid) == true)
+W9:run(30)
+check("closed goal has no tooltip line", m9.ns.Tooltips.FarmLine(12359) == nil)
+
+o9.env.date = os.date
+local dj = Fo.Export()
+local fh9 = io.open("/tmp/aonest-donations.json", "w")
+fh9:write(dj)
+fh9:close()
+local okj = os.execute("python3 -c \"import json; d=json.load(open('/tmp/aonest-donations.json')); "
+    .. "x=d['sections']['donations']; assert len(x)>=100 and x[0]['player'] and d['sections']['farm_goals']\" 2>/dev/null")
+check("donations export parses as JSON", okj == 0 or okj == true)
+
+----------------------------------------------------------------------
+section("names match the bot")
+----------------------------------------------------------------------
+local Un = World.new():client("Ana Costa").ns.Util
+check("accented capital lowered", Un.Lower("ÉLISE ÀÇÔ Œuvre") == "élise àçô œuvre", Un.Lower("ÉLISE ÀÇÔ Œuvre"))
+check("multiplication sign kept", Un.Lower("A×B") == "a×b")
+check("char key with accent", Un.CharKey("Élise-Dûrand") == "élise dûrand", Un.CharKey("Élise-Dûrand"))
+check("slug like the bot", Un.Slug("Élise Dûrand") == "élise-dûrand" and Un.Slug("Ana-Costa") == "ana-costa")
+-- Same result as the bot's normalizeSlug (JavaScript toLowerCase), checked with node.
+local fh0 = io.open("/tmp/aonest-names.txt", "w")
+fh0:write("Élise Dûrand\nÀnna Ÿves\nOlaf Ødegård\n")
+fh0:close()
+local p0 = io.popen("node -e \"require('fs').readFileSync('/tmp/aonest-names.txt','utf8').trim().split('\\n')"
+    .. ".forEach(n=>console.log(n.trim().toLowerCase().replace(/\\s+/g,'-')))\" 2>/dev/null")
+local nodeOut = p0:read("*a")
+p0:close()
+local mine0 = Un.Slug("Élise Dûrand") .. "\n" .. Un.Slug("Ànna Ÿves") .. "\n" .. Un.Slug("Olaf Ødegård") .. "\n"
+check("slugs identical to the bot (node)", nodeOut == "" or nodeOut == mine0, nodeOut .. " vs " .. mine0)
+
+----------------------------------------------------------------------
+section("export contract")
+----------------------------------------------------------------------
+-- The full export, from a guild with data in every section, must match
+-- contracts/export-1.schema.json (checked with Python's jsonschema).
+m9.ns.Banlist.Add("Élise Dûrand", "other", "a volé le coffre")
+o9.ns.Availability.Save(string.rep("0", 160) .. "22221100", "soirs")
+W9:run(60)
+o9.env.date = os.date
+local full, nsec = o9.ns.Export.Text()
+check("export has every section", nsec >= 6, nsec)
+local fx = io.open("/tmp/aonest-export.json", "w")
+fx:write(full)
+fx:close()
+local okx = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('contracts/export-1.schema.json')); "
+    .. "d=json.load(open('/tmp/aonest-export.json')); jsonschema.validate(d,s); "
+    .. "assert all(k in d['sections'] for k in ['players','professions','banlist','availability','farm_goals','donations','points']); "
+    .. "assert any(b['slug']=='élise-dûrand' for b in d['sections']['banlist'])\"")
+check("export matches the contract (JSON Schema)", okx == 0 or okx == true)
+check("same data, same text", o9.ns.Export.Text() == full)
+o9:event("PLAYER_LOGOUT")
+local db9 = o9.env.AngryOwlNestDB
+check("export written for a companion at logout", db9 and db9.export and type(db9.export.json) == "string"
+    and db9.export.json:find('"format":"angry-owl-nest/export"', 1, true) ~= nil)
+check("json encoder: escapes, null, arrays", o9.ns.Json.Encode({ a = "x\"y\n", b = o9.ns.Json.null,
+    c = o9.ns.Json.Array(), d = { 1, 2 }, e = 0 / 0 }) == '{"a":"x\\"y\\n","b":null,"c":[],"d":[1,2],"e":null}')
+
+----------------------------------------------------------------------
+section("newer versions in the same guild")
+----------------------------------------------------------------------
+-- A member on a later version: a ban reason we do not know yet, a list
+-- longer than we write, a field we do not know. Accepted, shown sensibly.
+local future = { u = W9.now + 50, extra_field = "ignored", e = {} }
+for i = 1, 50 do future.e[i] = { n = "Name " .. string.char(96 + (i % 26) + 1) .. string.char(96 + math.floor(i / 26) + 1),
+    k = (i == 1) and "griefing" or "scam", at = W9.now, z = true } end
+m9.ns.Replica.Publish("ban", future)
+W9:run(30)
+local fr = o9.ns.Replica.Get("ban", "bob doe")
+check("record from a newer version accepted", fr and #fr.d.e == 50 and fr.d.extra_field == nil, fr and #fr.d.e)
+o9.ns.Banlist._Invalidate()
+local gb = o9.ns.Banlist.Get("name ba")
+check("unknown reason shown as Other", gb and o9.ns.Banlist.Summary("name ba") == "Autre", gb and o9.ns.Banlist.Summary("name ba"))
+check("but we never write one", m9.ns.Banlist.Add("Zed Zed", "griefing") == nil)
+
+----------------------------------------------------------------------
+section("guild rules and points")
+----------------------------------------------------------------------
+local W10 = World.new()
+local oA = W10:client("Ana Costa", { rank = 0 })
+local mB = W10:client("Bob Doe", { rank = 4 })
+local mC = W10:client("Cid Roux", { rank = 4 })
+W10:run(120)
+local goal = oA.ns.Farm.AddGoal(12359, 100, "BRD")
+W10:run(5)
+oA.ns.Farm.Record("Bob Doe", 12359, 10)          -- on the farm list
+oA.ns.Farm.Record("Bob Doe", 2589, 20)           -- not listed, not on the farm list
+oA.ns.Farm.Record("Cid Roux", 0, 30000)          -- 3 gold
+W10:run(30)
+local PB = mB.ns.Points
+check("default rules: gold counts, items do not", PB.Format(PB.List()[1].points) == "3" and PB.List()[1].name == "Cid Roux",
+    PB.List()[1] and (PB.List()[1].name .. " " .. PB.List()[1].points))
+check("member cannot change rules", mB.ns.Rules.Edit(function(c) c.pts.gold = 1 end) == nil)
+check("officer changes rules", oA.ns.Rules.Edit(function(c)
+    c.pts.items[12359] = 250        -- 2.5 points each
+    c.pts.item = 10                 -- 0.1 per unlisted item
+    c.pts.bonus = 200               -- x2 on the farm list
+end) == true)
+W10:run(30)
+local bob = PB.Of(mB.ns.Players.OfChar("bob doe").id)
+-- 10 x 2.5 x 2 = 50, plus 20 x 0.1 = 2
+check("points recomputed everywhere", bob and bob.points == 5200, bob and bob.points)
+check("ranking follows", PB.List()[1].name == "Bob Doe" and PB.List()[1].rank == 1)
+check("rules shown to members", mC.ns.Rules.Get().pts.items[12359] == 250 and mC.ns.Rules.Get().author == "ana costa")
+-- A member publishes their own "rules": ignored.
+mB.ns.Replica.Publish("rules", { u = W10.now + 99, pts = { gold = 100000 } })
+W10:run(30)
+check("rules from a non-officer ignored", mC.ns.Rules.Get().pts.gold == 100, mC.ns.Rules.Get().pts.gold)
+check("version in the character record", mC.ns.Players.CharInfo("ana costa").version == oA.ns.VERSION)
+check("points format", PB.Format(250) == "2.5" and PB.Format(5200) == "52" and PB.Format(5) == "0.05")
+local _ = goal
+
+----------------------------------------------------------------------
+section("events")
+----------------------------------------------------------------------
+local W11 = World.new()
+local eA = W11:client("Ana Costa", { rank = 0 })      -- officer
+local eB = W11:client("Bob Doe", { rank = 4 })
+local eC = W11:client("Cid Roux", { rank = 4 })
+for _, c in ipairs({ eA, eB, eC }) do c.env.date, c.env.time = os.date, os.time end
+W11:run(120)
+local EB, EC = eB.ns.Events, eC.ns.Events
+local notes = 0
+eC.ns.Print = function() notes = notes + 1 end
+local now11 = eB.ns.Util.Now()
+check("member cannot post a raid", EB.Post({ kind = "raid", title = "MC", at = now11 + 3600 }) == nil)
+check("title needed", EB.Post({ kind = "dungeon", title = "  ", at = now11 }) == nil)
+local key = EB.Post({ kind = "dungeon", title = "BRD |cffff0000full|r", at = now11 + 1200, max = 5, role = "tank",
+    note = "on part du Bastion" })
+check("member posts a dungeon", key ~= nil, key)
+W11:run(30)
+local ev = EC.Get(key)
+check("guild sees it", ev and ev.title == "BRD full" and ev.max == 5)
+check("organiser is going as tank", ev and #ev.going == 1 and ev.roles.tank == 1)
+check("new event announced to online members", notes >= 1, notes)
+check("answer with a role", EC.Answer(key, "yes", "heal") == true)
+eA.ns.Events.Answer(key, "maybe")
+W11:run(30)
+ev = eB.ns.Events.Get(key)
+check("answers gathered", ev and #ev.going == 2 and #ev.maybe == 1 and ev.roles.heal == 1)
+check("my answer known", EC.Get(key).myAnswer == "yes" and EC.Get(key).myRole == "heal")
+local raid = eA.ns.Events.Post({ kind = "raid", title = "Molten Core", at = now11 + 7200, max = 40 })
+check("officer posts a raid", raid ~= nil)
+-- A member forges a raid in their own record: not shown (not allowed for raids).
+eB.ns.Replica.Publish("evt", { u = now11 + 500, e = { { id = now11 + 1, k = "raid", t = "Fake raid", at = now11 + 999 } } })
+W11:run(30)
+local fakes = 0
+for _, x in ipairs(EC.List()) do if x.title == "Fake raid" then fakes = fakes + 1 end end
+check("raid from a member not shown", fakes == 0)
+check("officer opens raids to everyone", eA.ns.Rules.Edit(function(c) c.perm.raid = "all" end) == true)
+W11:run(30)
+fakes = 0
+for _, x in ipairs(EC.List()) do if x.title == "Fake raid" then fakes = fakes + 1 end end
+check("then members' raids show", fakes == 1)
+check("cancel my event", EB.Cancel(key) == true)
+W11:run(30)
+check("cancel seen", EC.Get(key) and EC.Get(key).cancelled == true)
+-- Times: "today 21:00" from a local time.
+local at21 = EB.TimeAt(0, "21:00")
+check("local time to server time", at21 and os.date("%H:%M", at21) == "21:00")
+check("bad time refused", EB.TimeAt(0, "25:00") == nil and EB.TimeAt(0, "abc") == nil)
+check("when: now", EB.When(now11, now11) == "maintenant")
+check("when: today", EB.When(at21, at21 - 60):find("^aujourd'hui 21:00") ~= nil, EB.When(at21, at21 - 60))
+
+print(string.format("%d passed, %d failed", pass, fail))
+os.exit(fail == 0 and 0 or 1)

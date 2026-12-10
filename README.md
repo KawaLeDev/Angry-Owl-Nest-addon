@@ -1,0 +1,101 @@
+# Angry Owl Nest — l'add-on en jeu
+
+L'add-on de guilde d'**Angry Owl** (Horde, RP-PvP) sur WoW: Forever. Libre (MIT) : d'autres guildes peuvent
+l'utiliser et l'adapter. Il prépare ses données pour le bot Discord de la guilde (format décrit dans `contracts/`).
+Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à personne.
+
+**Version 0.7.0 : socle, Perso, Économie, Artisanat, Banlist, Agenda, Disponibilités, Farm, Dons, Points, Officiers.**
+
+## Le menu
+
+| Section | Pages |
+|---|---|
+| **Perso** | Mes persos (résumé, métiers, économie, équipement, contribution) |
+| **Économie** | Or passif · Banque *(bientôt)* · Points · Prix |
+| **Artisanat** | Recettes de la guilde · Artisans · Commandes *(bientôt)* |
+| **Guilde** | Roster · Agenda · Farm · Dons · Disponibilités · Officiers |
+| **Banlist** | Banlist · Alliances *(bientôt)* |
+| **Réglages** | partage, mini-carte, infobulles, diagnostic |
+
+## Ce qu'il fait
+
+- **Recettes de la guilde** : toutes les recettes connues dans la guilde, par métier, avec recherche,
+  filtre « quelqu'un en ligne » et « personne ne l'a ». Une recette : compétence requise, composants avec
+  ce que tu as dans tes sacs, artisans (en ligne d'abord) et un bouton **Chuchoter** qui prépare le
+  message sans l'envoyer.
+- **Artisans** : pour chaque métier, les membres classés par compétence (Apprenti, Compagnon, Expert,
+  Artisan), en ligne ou non, nombre de recettes ; un clic ouvre sa fiche.
+- **Infobulles** : sur un objet que la guilde sait fabriquer, « Angry Owl : Ana, Bob +2 ».
+- **Banlist** : n'importe quel membre signale un joueur avec un motif (Arnaque, Ninja loot,
+  Comportement toxique, ou Autre avec une précision obligatoire) et une précision facultative.
+  - Partagée avec toute la guilde et entre tous tes persos.
+  - Alerte dans l'infobulle du joueur, quand il entre dans ton groupe, t'invite ou te chuchote.
+  - Pour signaler : clic droit sur le joueur › « Signaler à la banlist », ou `/nest ban Prénom Nom`
+    (ou `/nest ban` avec le joueur en cible).
+  - Chaque signalement est signé. Tu peux retirer le tien ; un officier peut effacer un nom.
+- **Farm de guilde** : les officiers publient ce qu'il faut farmer (objet, quantité, où le trouver), ou un
+  objet fabriqué avec tous ses composants. Chacun voit l'infobulle réelle de l'objet, le met en lien dans le
+  chat (Maj+clic), ouvre sa page Wowhead, et voit la progression et qui a donné. L'infobulle de l'objet,
+  partout dans le jeu, affiche « Farm de guilde : 120 / 500 ».
+- **Dons** : le registre de qui a donné quoi, tenu **par les officiers seulement** (un membre ne peut pas
+  gonfler ses propres dons). Un échange d'un membre vers un officier s'enregistre tout seul (sauf si
+  l'officier donne quelque chose en retour : c'est un achat) ; le reste (courrier, banque) s'ajoute à la
+  main. Export JSON pour le futur système de récompenses.
+- **Agenda** : proposer un donjon, un farm, un raid… en deux clics (type, « Maintenant » / « +30 min » /
+  heure). Tous les membres en ligne avec l'add-on sont prévenus (message et son), puis rappel 15 min avant à
+  ceux qui viennent. S'inscrire en un clic (Je viens / Peut-être / Non, et Tank / Soin / DPS).
+  L'organisateur annonce dans le canal de guilde et invite d'un clic par personne. `/nest event` ouvre le
+  formulaire. Par défaut, tout le monde propose ; les raids sont réservés aux officiers (réglable dans
+  Guilde › Officiers, type par type).
+- **Points** : chacun voit le classement et comment ses points ont été gagnés. Ils sont calculés depuis le
+  registre des dons et le **barème des officiers** (Guilde › Officiers : valeur d'une pièce d'or, d'un
+  objet, bonus pour la liste de farm). Changer le barème recalcule tout. Le futur système de récompenses
+  dépensera ces points.
+- **Officiers** : le barème (modifiable par les officiers, lisible par tous) et qui a quelle version de
+  l'add-on.
+- **Tout exporter** (Réglages) : toutes les données partagées, en JSON, au format que lira le bot Discord
+  (`contracts/export-1.schema.json`). Aussi écrit dans les fichiers de sauvegarde à la déconnexion.
+- **Disponibilités** : chacun peint sa semaine type, heure par heure (Disponible, Si besoin, Pas dispo),
+  une seule fois pour tous ses persos. « Toute la guilde » montre combien de joueurs sont là à chaque heure
+  (survol : qui). **Exporter (JSON)** sort tout pour faire un planning de raid avec Claude :
+  [docs/DISPONIBILITES.md](docs/DISPONIBILITES.md).
+- **Mes persos / Roster** : persos regroupés par compte, fiches résumé, métiers, équipement.
+- **Or passif** : recharges de métier (Étoffe lunaire, transmutations, Tamis à sel), comptes à rebours,
+  gain par mois, et ce que tu pourrais gagner en plus.
+- Les recettes sont lues **sans ouvrir la fenêtre de métier**.
+- `/nest` ouvre la fenêtre, `/nest event`, `/nest ban`, `/nest status`, `/nest sync`.
+
+## Installer
+
+Copier le dossier `AngryOwlNest` dans `World of Warcraft\_forever_\Interface\AddOns\`.
+Si la liste des add-ons indique « périmé », cocher « Charger les add-ons périmés ».
+
+## Sûreté
+
+Tout ce qui arrive des autres clients est traité comme hostile : bornes partout, pas de décompression,
+schéma strict, et **une donnée n'est crue que si elle vient de son auteur** (ou d'un officier qui s'en
+porte garant). Détail : [docs/ARCHITECTURE.md §5](docs/ARCHITECTURE.md).
+
+Conforme à la politique de Blizzard : gratuit, code lisible, aucune demande de dons, aucune action
+protégée, rien n'est envoyé dans le chat sans clic.
+
+## Développer
+
+```
+lua5.1 tests/run.lua     # logique et multi-clients (208 vérifications)
+lua5.1 tests/ui.lua      # ouvre chaque page contre des frames simulées
+luacheck .               # 0 avertissement
+```
+
+La CI GitHub (`.github/workflows/ci.yml`) lance les trois à chaque push.
+
+- `docs/ARCHITECTURE.md` : la référence technique. `docs/DECISIONS.md` : les choix et leurs raisons.
+- `docs/analysis/` : GuildOS, les autres add-ons libres, l'artisanat (GuildForge, Ultimate Profession Master),
+  banlist, banque, commandes et points (Global Ignore List, GBankClassic, CraftScan…).
+- `tools/gen_recipes.py` : régénère le catalogue de recettes ; `tools/make_emblem.py` : l'emblème depuis
+  `docs/design/angry-owl-logo.png`.
+
+## Licence
+
+L'add-on est sous licence MIT (`LICENSE`). Le catalogue de recettes vient de
+[GuildOS](https://github.com/danielcosta42/guildos) (MIT).

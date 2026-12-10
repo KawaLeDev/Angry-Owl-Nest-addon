@@ -1,0 +1,356 @@
+----------------------------------------------------------------------
+-- Angry Owl Nest - Economy > Points and Guild > Officers
+--   Points    everyone's contribution points (from the donation ledger and
+--             the guild rules), and how they were earned.
+--   Officers  the guild rules (point values), editable by officers and
+--             readable by all; an overview of who runs which add-on version.
+----------------------------------------------------------------------
+local _, ns = ...
+local Theme, W, L = ns.Theme, ns.Widgets, ns.L
+local P, R = ns.Points, ns.Rules
+
+local DETAIL_W = 310
+local OFFICER_TIPS = "Guild > Farm: post what to farm.\n"
+    .. "Guild > Donations: record gifts (trades to you are recorded by themselves).\n"
+    .. "Banlist: clear a name for the whole guild.\nSettings: export everything for the Discord bot."
+
+local function itemName(id)
+    if id == ns.Farm.GOLD then return L["Gold"], "Interface\\Icons\\INV_Misc_Coin_01" end
+    local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local name, icon
+    if get then
+        local ok, n, _, _, _, _, _, _, _, _, tex = pcall(get, id)
+        if ok then name, icon = n, tex end
+    end
+    if not icon and C_Item and C_Item.GetItemIconByID then
+        local ok, tex = pcall(C_Item.GetItemIconByID, id)
+        if ok then icon = tex end
+    end
+    return name or string.format(L["Item #%d"], id), icon or "Interface\\Icons\\INV_Misc_QuestionMark"
+end
+
+-- "2.5" -> 250 hundredths; nil when not a number >= 0.
+local function hundredths(text)
+    local v = tonumber((tostring(text or ""):gsub(",", ".")))
+    if not v or v < 0 or v > 1000000 then return nil end
+    return math.floor(v * 100 + 0.5)
+end
+
+----------------------------------------------------------------------
+-- Economy > Points
+----------------------------------------------------------------------
+local ps = { selected = nil }
+local pui = {}
+
+local function rulesText()
+    local p = R.Get().pts
+    local lines = {
+        string.format(L["1 gold piece = %s points"], P.Format(p.gold)),
+        string.format(L["Items not listed: %s points each"], P.Format(p.item)),
+        string.format(L["Items on the farm list: x%s"], P.Format(p.bonus)),
+    }
+    local n = 0
+    for _ in pairs(p.items) do n = n + 1 end
+    lines[#lines + 1] = string.format(L["%d items with their own value (Guild > Officers)"], n)
+    return table.concat(lines, "\n")
+end
+
+local function fillPlayer()
+    local d = pui.detail
+    local pl = ps.selected and P.Of(ps.selected)
+    d.empty:SetShown(not pl)
+    d.content:SetShown(pl ~= nil)
+    if not pl then return end
+    d.name:SetText(Theme.ClassText(pl.class, pl.name))
+    d.sub:SetText(string.format(L["#%d  -  %s points from %d gifts"], pl.rank, P.Format(pl.points), pl.gifts))
+    local rows = {}
+    for id, b in pairs(pl.byItem) do rows[#rows + 1] = { item = id, count = b.count, points = b.points } end
+    table.sort(rows, function(a, b) return a.points > b.points end)
+    d.items:SetItems(rows)
+end
+
+local function fillPoints()
+    local list = P.List()
+    pui.list:SetItems(list)
+    pui.none:SetShown(#list == 0)
+    pui.rules:SetText(rulesText())
+    fillPlayer()
+end
+
+local function buildPoints(page)
+    local left = CreateFrame("Frame", nil, page)
+    left:SetPoint("TOPLEFT", 8, -4)
+    left:SetPoint("BOTTOMRIGHT", -(DETAIL_W + 20), 8)
+    pui.rules = W.Text(left, "small", "inkMuted")
+    pui.rules:SetPoint("TOPLEFT", 0, -2)
+    pui.rules:SetPoint("RIGHT")
+    pui.rules:SetWordWrap(true)
+    pui.rules:SetJustifyV("TOP")
+    pui.rules:SetHeight(60)
+    pui.list = W.List(left, 36, function(row)
+        row.bg = W.Surface(row, "surfaceRaised", "md")
+        row.bg:SetAlpha(0)
+        row.rank = W.Text(row, "heading", "goldDeep", "RIGHT")
+        row.rank:SetPoint("LEFT", 4, 0)
+        row.rank:SetWidth(30)
+        row.name = W.Text(row, "heading")
+        row.name:SetPoint("LEFT", row.rank, "RIGHT", 12, 0)
+        row.n = W.Text(row, "small", "inkMuted", "RIGHT")
+        row.n:SetPoint("RIGHT", -110, 0)
+        row.pts = W.Text(row, "title", "gold", "RIGHT")
+        row.pts:SetPoint("RIGHT", -10, 0)
+        row:SetScript("OnEnter", function(self) if self.item.id ~= ps.selected then self.bg:SetAlpha(0.5) end end)
+        row:SetScript("OnLeave", function(self) if self.item.id ~= ps.selected then self.bg:SetAlpha(0) end end)
+        row:SetScript("OnClick", function(self)
+            ps.selected = self.item.id
+            pui.list:Refresh()
+            fillPlayer()
+        end)
+    end, function(row, pl)
+        row.rank:SetText("#" .. pl.rank)
+        row.name:SetText(Theme.ClassText(pl.class, pl.name) .. (pl.mine and Theme.Hex("muted", "  " .. L["(you)"]) or ""))
+        row.n:SetText(string.format(pl.gifts > 1 and L["%d gifts"] or L["%d gift"], pl.gifts))
+        row.pts:SetText(P.Format(pl.points))
+        row.bg:SetAlpha((pl.id == ps.selected or pl.mine) and (pl.id == ps.selected and 1 or 0.35) or 0)
+    end)
+    pui.list:SetPoint("TOPLEFT", 0, -70)
+    pui.list:SetPoint("BOTTOMRIGHT")
+    pui.none = W.Text(left, "body", "inkMuted", "CENTER")
+    pui.none:SetPoint("CENTER", pui.list, "CENTER")
+    pui.none:SetWidth(380)
+    pui.none:SetWordWrap(true)
+    pui.none:SetText(L["No points yet. Points come from the gifts officers record (Guild > Donations)."])
+
+    local panel = W.Panel(page, "surfaceRaised")
+    panel:SetPoint("TOPRIGHT", -8, -4)
+    panel:SetPoint("BOTTOMRIGHT", -8, 8)
+    panel:SetWidth(DETAIL_W)
+    local d = CreateFrame("Frame", nil, panel)
+    d:SetAllPoints()
+    pui.detail = d
+    d.empty = W.Text(d, "body", "inkMuted", "CENTER")
+    d.empty:SetPoint("CENTER")
+    d.empty:SetWidth(DETAIL_W - 40)
+    d.empty:SetWordWrap(true)
+    d.empty:SetText(L["Pick a player to see how they earned their points."])
+    local c = CreateFrame("Frame", nil, d)
+    c:SetPoint("TOPLEFT", 12, -12)
+    c:SetPoint("BOTTOMRIGHT", -12, 12)
+    d.content = c
+    d.name = W.Text(c, "title")
+    d.name:SetPoint("TOPLEFT")
+    d.sub = W.Text(c, "small", "inkMuted")
+    d.sub:SetPoint("TOPLEFT", d.name, "BOTTOMLEFT", 0, -4)
+    d.items = W.List(c, 30, function(row)
+        row.icon = row:CreateTexture(nil, "ARTWORK")
+        row.icon:SetSize(22, 22)
+        row.icon:SetPoint("LEFT")
+        row.what = W.Text(row, "body")
+        row.what:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
+        row.what:SetPoint("RIGHT", -70, 0)
+        row.pts = W.Text(row, "heading", "gold", "RIGHT")
+        row.pts:SetPoint("RIGHT", -6, 0)
+    end, function(row, x)
+        local name, icon = itemName(x.item)
+        row.icon:SetTexture(icon)
+        row.what:SetText(x.item == ns.Farm.GOLD and ns.Economy.Money(x.count) or string.format("%d x %s", x.count, name))
+        row.pts:SetText(P.Format(x.points))
+    end)
+    d.items:SetPoint("TOPLEFT", d.sub, "BOTTOMLEFT", 0, -12)
+    d.items:SetPoint("BOTTOMRIGHT")
+end
+
+----------------------------------------------------------------------
+-- Guild > Officers
+----------------------------------------------------------------------
+local oui = {}
+
+local function versionsText()
+    local total, with, byVersion, old = 0, 0, {}, {}
+    for key in ns.Guild.Each() do
+        total = total + 1
+        local info = ns.Players.CharInfo(key)
+        if info.hasAddon then
+            with = with + 1
+            local v = info.version or "< 0.6"
+            byVersion[v] = (byVersion[v] or 0) + 1
+            if v ~= ns.VERSION then old[#old + 1] = info.name end
+        end
+    end
+    local parts = {}
+    for v, n in pairs(byVersion) do parts[#parts + 1] = string.format("%s : %d", v, n) end
+    table.sort(parts)
+    local text = string.format(L["%d of %d characters have the add-on."], with, total) .. "\n"
+        .. string.format(L["Versions: %s"], #parts > 0 and table.concat(parts, ", ") or "-")
+    if #old > 0 then
+        table.sort(old)
+        text = text .. "\n" .. string.format(L["To update: %s"], table.concat(old, ", ", 1, math.min(#old, 12))
+            .. (#old > 12 and (" +" .. (#old - 12)) or ""))
+    end
+    return text
+end
+
+local function fillOfficers()
+    local r = R.Get()
+    local can = R.CanEdit()
+    oui.who:SetText(r.author and string.format(L["Last changed by %s, %s"],
+        (ns.Players.CharInfo(r.author) or {}).name or r.author, W.Ago(r.at)) or L["Default rules (no officer has changed them yet)."])
+    oui.gold:SetText(P.Format(r.pts.gold))
+    oui.item:SetText(P.Format(r.pts.item))
+    oui.bonus:SetText(P.Format(r.pts.bonus))
+    local rows = {}
+    for id, v in pairs(r.pts.items) do rows[#rows + 1] = { item = id, value = v } end
+    table.sort(rows, function(a, b) return a.item < b.item end)
+    oui.items:SetItems(rows)
+    for _, f in ipairs(oui.editOnly) do f:SetShown(can) end
+    oui.readOnly:SetShown(not can)
+    oui.versions:SetText(versionsText())
+    for k, b in pairs(oui.perm) do
+        local who = r.perm[k] == "officers" and L["officers"] or L["everyone"]
+        b.label:SetText(L[k] .. " : " .. who)
+        b:SetDisabled(not can)
+    end
+    oui.err:SetText("")
+end
+
+local function buildOfficers(page)
+    local left = CreateFrame("Frame", nil, page)
+    left:SetPoint("TOPLEFT", 16, -8)
+    left:SetPoint("BOTTOMLEFT", 16, 8)
+    left:SetWidth(400)
+    oui.editOnly = {}
+    local h = W.Text(left, "heading", "gold")
+    h:SetPoint("TOPLEFT")
+    h:SetText(L["Point values"])
+    oui.who = W.Text(left, "small", "inkMuted")
+    oui.who:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -4)
+    oui.readOnly = W.Text(left, "small", "goldPale")
+    oui.readOnly:SetPoint("TOPLEFT", oui.who, "BOTTOMLEFT", 0, -2)
+    oui.readOnly:SetText(L["Only officers can change these values. Everyone can read them."])
+
+    local function field(label, y)
+        local t = W.Text(left, "body")
+        t:SetPoint("TOPLEFT", 0, y)
+        t:SetText(label)
+        local box = W.Input(left, "0", 80)
+        box:SetPoint("TOPLEFT", 260, y + 4)
+        return box
+    end
+    oui.gold = field(L["Points per gold piece"], -62)
+    oui.item = field(L["Points per item not listed"], -92)
+    oui.bonus = field(L["Farm list multiplier (1 = none)"], -122)
+    local save = W.Button(left, L["Save the values"], "primary", function()
+        local g, i, b = hundredths(oui.gold:GetText()), hundredths(oui.item:GetText()), hundredths(oui.bonus:GetText())
+        if not (g and i and b and b >= 100 and b <= 1000) then oui.err:SetText(L["Invalid value."]); return end
+        local ok, err = R.Edit(function(c) c.pts.gold, c.pts.item, c.pts.bonus = g, i, b end)
+        if not ok then oui.err:SetText(L[err]) end
+    end)
+    save:SetWidth(170)
+    save:SetPoint("TOPLEFT", 0, -156)
+    oui.editOnly[#oui.editOnly + 1] = save
+    oui.err = W.Text(left, "small", "danger")
+    oui.err:SetPoint("LEFT", save, "RIGHT", 10, 0)
+
+    local h2 = W.Text(left, "label", "inkMuted")
+    h2:SetPoint("TOPLEFT", 0, -196)
+    h2:SetText(L["ITEMS WITH THEIR OWN VALUE"])
+    local addItem = W.Input(left, L["Drop an item, shift-click it, or its ID"])
+    addItem:SetPoint("TOPLEFT", h2, "BOTTOMLEFT", 0, -6)
+    addItem:SetWidth(230)
+    addItem:SetScript("OnReceiveDrag", function(self)
+        local kind, id = GetCursorInfo()
+        if kind == "item" and id then self:SetText(tostring(id)); ClearCursor() end
+    end)
+    local addValue = W.Input(left, L["points"], 70)
+    addValue:SetPoint("LEFT", addItem, "RIGHT", 6, 0)
+    local add = W.Button(left, L["Add"], "ghost", function()
+        local text = addItem:GetText() or ""
+        local id = tonumber(text:match("item:(%d+)")) or tonumber(text:match("^%s*(%d+)%s*$"))
+        local v = hundredths(addValue:GetText())
+        if not (id and v) then oui.err:SetText(L["Pick an item."]); return end
+        local ok, err = R.Edit(function(c) c.pts.items[id] = v end)
+        if not ok then oui.err:SetText(L[err]); return end
+        addItem:SetText("")
+        addValue:SetText("")
+    end)
+    add:SetWidth(80)
+    add:SetPoint("LEFT", addValue, "RIGHT", 6, 0)
+    for _, f in ipairs({ addItem, addValue, add }) do oui.editOnly[#oui.editOnly + 1] = f end
+
+    oui.items = W.List(left, 28, function(row)
+        row.icon = row:CreateTexture(nil, "ARTWORK")
+        row.icon:SetSize(20, 20)
+        row.icon:SetPoint("LEFT")
+        row.name = W.Text(row, "body")
+        row.name:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
+        row.name:SetPoint("RIGHT", -110, 0)
+        row.v = W.Text(row, "heading", "gold", "RIGHT")
+        row.v:SetPoint("RIGHT", -34, 0)
+        row.del = W.Button(row, "x", "ghost", function(self)
+            local x = self:GetParent().item
+            if x then R.Edit(function(c) c.pts.items[x.item] = nil end) end
+        end)
+        row.del:SetSize(22, 20)
+        row.del:SetPoint("RIGHT")
+    end, function(row, x)
+        local name, icon = itemName(x.item)
+        row.icon:SetTexture(icon)
+        row.name:SetText(name)
+        row.v:SetText(P.Format(x.value))
+        row.del:SetShown(R.CanEdit())
+    end)
+    oui.items:SetPoint("TOPLEFT", addItem, "BOTTOMLEFT", 0, -10)
+    oui.items:SetPoint("RIGHT")
+    oui.items:SetPoint("BOTTOM")
+
+    -- Right: overview
+    local right = W.Panel(page, "surfaceRaised")
+    right:SetPoint("TOPLEFT", left, "TOPRIGHT", 24, 0)
+    right:SetPoint("BOTTOMRIGHT", -16, 8)
+    local h3 = W.Text(right, "heading", "gold")
+    h3:SetPoint("TOPLEFT", 14, -12)
+    h3:SetText(L["Add-on in the guild"])
+    oui.versions = W.Text(right, "small", "ink")
+    oui.versions:SetPoint("TOPLEFT", h3, "BOTTOMLEFT", 0, -8)
+    oui.versions:SetPoint("RIGHT", -14, 0)
+    oui.versions:SetWordWrap(true)
+    oui.versions:SetJustifyV("TOP")
+    oui.versions:SetHeight(80)
+    -- Who may post each kind of event.
+    local hp = W.Text(right, "heading", "gold")
+    hp:SetPoint("TOPLEFT", oui.versions, "BOTTOMLEFT", 0, -12)
+    hp:SetText(L["Who may post events"])
+    oui.perm = {}
+    local prevP
+    for _, k in ipairs(ns.Events.KINDS) do
+        local b = W.Button(right, "", "ghost", function()
+            R.Edit(function(c) c.perm[k] = (R.Get().perm[k] == "officers") and "all" or "officers" end)
+        end)
+        b:SetHeight(22)
+        if prevP then b:SetPoint("TOPLEFT", prevP, "BOTTOMLEFT", 0, -4) else b:SetPoint("TOPLEFT", hp, "BOTTOMLEFT", 0, -6) end
+        b:SetPoint("RIGHT", -14, 0)
+        oui.perm[k] = b
+        prevP = b
+    end
+    local h4 = W.Text(right, "heading", "gold")
+    h4:SetPoint("TOPLEFT", prevP, "BOTTOMLEFT", 0, -12)
+    h4:SetText(L["Officer tools"])
+    local tips = W.Text(right, "small", "inkMuted")
+    tips:SetPoint("TOPLEFT", h4, "BOTTOMLEFT", 0, -8)
+    tips:SetPoint("RIGHT", -14, 0)
+    tips:SetWordWrap(true)
+    tips:SetJustifyV("TOP")
+    tips:SetHeight(90)
+    tips:SetText(L[OFFICER_TIPS])
+end
+
+ns.Window.AddPage({ section = "economy", key = "points", title = "Points", order = 30,
+    build = buildPoints, show = fillPoints })
+ns.Window.AddPage({ section = "guild", key = "officers", title = "Officers", order = 30,
+    build = buildOfficers, show = fillOfficers })
+for _, ev in ipairs({ "Points.Changed", "Rules.Changed" }) do
+    ns.Bus.On(ev, function()
+        local cur = ns.Window.Current and ns.Window.Current()
+        if cur == "economy/points" or cur == "guild/officers" then ns.Window.Redraw() end
+    end)
+end

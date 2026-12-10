@@ -1,0 +1,135 @@
+# Décisions
+
+Chaque décision : le choix, pourquoi, ce que ça coûte. Les plus récentes en bas.
+
+## D1 — Réécrire plutôt que forker GuildOS
+GuildOS (200 000 lignes, 106 modules) a les bonnes idées mais ses propres notes listent des défauts de
+structure qu'il ne peut plus corriger (accès direct à la base partout, types de messages éparpillés, pas
+de bus d'événements). On reprend ses connaissances (docs/analysis/01-guildos.md) et son catalogue de
+recettes (MIT), pas son code. **Coût :** il faut tout réécrire et tout re-tester.
+
+## D2 — Aucune bibliothèque externe
+Pas de LibSerialize, LibDeflate, ChatThrottleLib ni Ace3. Un codec texte maison (`Net/Codec.lua`) borné
+pour des entrées hostiles, sans compression (donc sans bombe de décompression), et un régulateur de débit
+interne calé sur la règle du serveur (10 messages puis 1 par seconde par préfixe). **Coût :** des messages
+un peu plus longs ; les listes de recettes sont compactées à la main (écarts en base 36).
+
+## D3 — Une donnée n'est crue que de son auteur
+Le jeu dit qui a envoyé un message, pas qui a écrit son contenu (leçon de Leather Gear Solid). Chaque
+enregistrement porte son auteur ; il est « confirmé » si l'expéditeur est l'auteur, ou un officier qui s'en
+porte garant. Une copie confirmée n'est jamais remplacée par une copie non confirmée. **Coût :** un perso
+jamais croisé en ligne n'est connu que par copie non confirmée, jusqu'à ce qu'un officier relaie.
+
+## D4 — Rerolls liés par preuve mutuelle
+Deux persos ne forment un joueur que si chacun liste l'autre dans son propre enregistrement confirmé, avec
+le même identifiant de compte. **Coût :** un reroll n'apparaît rattaché qu'après s'être connecté une fois
+avec l'add-on.
+
+## D5 — Officiers lus dans les permissions du jeu
+Les officiers sont la suite de rangs du haut qui lisent le chat officier (drapeau de rang 3). Jamais cru
+d'un message. Si le jeu ne répond pas : rangs 0 et 1.
+
+## D6 — Chuchotements : nom exact, serveur compris
+Sur Forever, le même prénom-nom sur un autre serveur est quelqu'un d'autre. Un chuchotement n'est lu que
+si son expéditeur correspond au nom complet du roster, partie serveur comprise, et on répond à ce nom-là.
+
+## D7 — Recettes par `IsPlayerSpell` sur un catalogue
+Méthode découverte par GuildOS (leur ADR-0022) : pas besoin d'ouvrir la fenêtre de métier. Le catalogue
+doit être régénéré quand Blizzard ajoute des recettes (`tools/gen_recipes.py`).
+
+## D8 — Revenu passif : la méthode publiée par Kami-Labs
+Gain par recharge = produit × prix × 0,95 − réactifs ; par mois = gain × 720 h ÷ durée de la recharge.
+Les transmutations partagent une recharge : une seule compte, la meilleure. Prix : Auctionator, puis TSM,
+puis le dernier prix vu, ou un prix saisi qui passe devant.
+
+## D9 — Pas de bouton « Soutenir »
+La politique de Blizzard interdit de demander des dons dans un add-on.
+
+## D10 — Un seul dépôt pour le bot et l'add-on
+(Remplacé le 10/12 : l'add-on a son propre dépôt public, voir D24.) L'add-on vivait dans `addon/` du dépôt du bot. Ils partagent le logo, la doc et, plus tard, le format
+d'échange (compagnon). L'add-on a sa propre licence MIT ; le bot garde la sienne.
+
+## D11 — Couleurs du logo officiel
+Les couleurs viennent de `docs/design/angry-owl-logo.png` (`docs/UI.md`) : Owl Gold `#CD9F43` en
+principal. L'emblème de la fenêtre et de la mini-carte est le hibou seul (recadré du logo), le sceau
+complet est réservé aux grandes tailles.
+
+## D12 — Menu à deux niveaux, pages déclarées
+Sections fixes, pages ajoutées par fichier (`Window.AddPage`). Les pages à venir sont affichées « bientôt ».
+Le composant `PlayerView` sert trois pages (Mes persos, Or passif, Roster) au lieu d'être recopié.
+
+## D13 — Artisanat sans trafic supplémentaire
+L'index « qui sait fabriquer quoi » est calculé localement à partir des enregistrements `prof` déjà
+synchronisés et du catalogue (qui contient les composants). Contrairement à GuildForge, rien ne circule
+en plus pour les composants. « Personne ne l'a » vient du catalogue, sans visite chez les maîtres.
+
+## D14 — Tamis à sel = recharge d'objet
+Lu avec `C_Container.GetItemCooldown`, puis `C_Item.GetItemCooldown`, puis `GetItemCooldown`, comme
+Ultimate Profession Master : une API qui ne répond rien ne veut pas dire « prêt ».
+
+## D15 — Banlist : partagée dans la guilde, signée, modérée
+Tout membre peut signaler (c'est voulu : rapide). Contreparties : chaque signalement est signé de son
+auteur et il ne peut parler qu'en son nom (même règle que les autres enregistrements), il peut le
+retirer, et un officier peut effacer un nom pour toute la guilde.
+Pas encore de partage entre guildes : hors de la guilde, il n'y a ni roster ni officiers pour savoir à qui
+faire confiance, donc n'importe qui pourrait inonder ou fausser la liste. À décider : alliances de guildes
+approuvées par les officiers (en jeu ou via le bot Discord). La page « Alliances » est affichée
+« bientôt » en attendant. Piste retenue : un texte d'export avec aperçu avant import (modèle Global Ignore
+List, `docs/analysis/04-banlist-banque-points.md`).
+
+## D16 — Disponibilités : collecter en jeu, calculer dehors
+Une grille par joueur (heures locales + décalage UTC), partagée comme les autres enregistrements.
+Le jeu sert à saisir et à voir ; le planning « idéal » se calcule hors du jeu (export JSON, fichier de
+sauvegarde), avec Claude ou le bot. Granularité : l'heure (suffisant pour caler un raid, 168 cases).
+
+## D17 — Coins arrondis, verre noir, grand sceau
+Demande de Kawa (10/12) : noir et or partout, coins plus ronds, un peu de transparence, le logo complet
+en grand. Les coins arrondis sont de petites images blanches (`Media/Round*.tga`, `Ring*.tga`, générées
+par `tools/make_shapes.py`) étirées par découpage de texture (`SetTextureSliceMargins`) : les coins gardent
+leur taille. Si le client ne sait pas faire, ou si le rendu déplaît, Réglages › « Coins arrondis » revient
+aux coins carrés. Le fond de la fenêtre a une opacité réglable (100 / 90 / 80 / 70 %). Le sceau complet
+(168 px) est en haut de la barre latérale ; la mini-carte garde le hibou seul, en plus grand.
+
+## D18 — Dons : les officiers tiennent le registre
+Le futur système de récompenses dépendra de ce registre, donc personne ne doit pouvoir gonfler ses propres
+dons : seuls les officiers écrivent (comme un trésorier). L'échange vers un officier est enregistré tout
+seul pour que ce soit sans effort ; un achat (l'officier donne de l'or ou un objet) n'est pas un don.
+Collecter dès maintenant, décider du barème plus tard : le registre garde tout, avec la date et la source.
+Limite connue : si un officier perd son grade, ses enregistrements ne comptent plus (on ne connaît que les
+grades actuels) ; à revoir avec le système de récompenses.
+
+## D19 — Un contrat d'export versionné, prêt pour le bot et le site
+Revue d'architecture du 10/12 avant le passage en public. Les deux exports existants (dispos, dons) avaient
+chacun leur format et leur code JSON : remplacés par un encodeur unique (`Core/Json.lua`) et une enveloppe
+commune (`Modules/Export.lua`), décrite par un JSON Schema (`contracts/`) que le bot pourra valider (zod).
+L'export complet est aussi écrit dans les SavedVariables à la déconnexion : base d'un compagnon automatique.
+Les noms sont mis en minuscules comme en JavaScript (accents compris) pour que le slug soit identique à
+celui du bot ; corrigé avant la diffusion, sans migration.
+
+## D20 — Tolérance entre versions
+Une valeur d'énumération inconnue faisait rejeter tout l'enregistrement par les anciennes versions
+(ex. un nouveau motif de banlist). Remplacé par `S.Tag()` et des limites acceptées plus larges que celles
+écrites. Voir ARCHITECTURE §13.
+
+## D21 — Panneau des officiers d'abord, points calculés
+Récompenses, farm et planning dépendent de « ce que les officiers ont décidé » : un enregistrement `rules`
+unique, lisible par tous (transparence). Les points ne sont pas stockés mais recalculés depuis le registre
+des dons : le barème peut changer sans corrompre l'historique. Le piège connu des systèmes à dons (donner
+des objets sans valeur) est évité : un objet ne vaut que ce que les officiers décident (0 par défaut).
+
+## D22 — Agenda : vite et pour tout le monde
+Le but est de déclencher des sorties de guilde : deux clics pour proposer, une alerte pour tous les membres
+en ligne, un clic pour venir, invitation d'un clic. Tout le monde propose des donjons et des farms ; les
+raids sont aux officiers par défaut, réglable type par type (`rules.perm`). Les présences pourront plus
+tard rapporter des points (même registre, même barème).
+
+## D23 — Cibles de chuchotement avec des tirets
+Découvert en relisant GuildOS pour l'agenda : un nom Forever avec espace n'est pas une cible valide. Corrigé
+partout (`Guild.WhisperName`) et le simulateur rendu aussi strict que le jeu. À confirmer en jeu, mais
+GuildOS, conçu pour Forever, fait exactement ainsi.
+
+## D24 — Dépôt public à part
+Le 10/12, l'add-on part dans son propre dépôt public (KawaLeDev/Angry-Owl-Nest-addon), avec un historique
+neuf ; le bot Discord reste privé. Le contrat `contracts/export-1.schema.json` est la seule chose que le bot
+lit de l'add-on. Vérification avant publication : aucun mot de passe, jeton, clé, courriel ou adresse IP
+dans les fichiers.

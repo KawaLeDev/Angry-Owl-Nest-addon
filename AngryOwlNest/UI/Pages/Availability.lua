@@ -1,0 +1,228 @@
+----------------------------------------------------------------------
+-- Angry Owl Nest - Guild > Availability
+--   My week     paint my usual hours (click or drag): available, if needed, not
+--   Whole guild how many players are available each hour (hover: who)
+--   Export      the guild's grids as JSON, to copy (Ctrl+C) and process elsewhere
+----------------------------------------------------------------------
+local _, ns = ...
+local Theme, W, L = ns.Theme, ns.Widgets, ns.L
+local A = ns.Availability
+
+local CELL_W, CELL_H, LABEL_W = 26, 28, 64
+local DAY_NAMES = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
+local BRUSHES = {
+    { v = 2, key = "Available", color = "gold" },
+    { v = 1, key = "If needed", color = "bronze" },
+    { v = 0, key = "Not available", color = "surfaceSunken" },
+}
+
+local st = { mode = "mine", brush = 2, draft = nil, dirty = false }
+local ui = {}
+
+local function draftValue(i) return st.draft:byte(i) - 48 end
+local function setDraft(i, v)
+    if draftValue(i) == v then return end
+    st.draft = st.draft:sub(1, i - 1) .. tostring(v) .. st.draft:sub(i + 1)
+    st.dirty = true
+end
+
+----------------------------------------------------------------------
+-- Drawing
+----------------------------------------------------------------------
+local function paintCell(cell)
+    local i = cell.index
+    if st.mode == "mine" then
+        local v = draftValue(i)
+        local color = (v == 2 and "gold") or (v == 1 and "bronze") or "surfaceSunken"
+        cell.fill:SetVertexColor(Theme.Color(color))
+        cell.fill:SetAlpha(1)
+        cell.count:SetText("")
+    else
+        local c = ui.heat[i]
+        local n, max = #c.yes, math.max(1, ui.heatMax)
+        local score = (#c.yes + #c.maybe * 0.5) / max
+        cell.fill:SetVertexColor(Theme.Color(score > 0 and "gold" or "surfaceSunken"))
+        cell.fill:SetAlpha(score > 0 and (0.15 + 0.85 * score) or 1)
+        cell.count:SetText(n > 0 and n or (#c.maybe > 0 and Theme.Hex("muted", "~") or ""))
+    end
+end
+
+local function redraw()
+    if st.mode == "guild" then
+        local cells, players = A.Heat()
+        ui.heat, ui.heatMax = cells, 0
+        for _, c in ipairs(cells) do ui.heatMax = math.max(ui.heatMax, #c.yes + #c.maybe * 0.5) end
+        ui.info:SetText(string.format(players > 1 and L["%d players filled in their week"]
+            or L["%d player filled in their week"], players))
+    else
+        ui.info:SetText(st.dirty and Theme.Hex("goldBright", L["Not saved yet"])
+            or (A.Mine().u > 0 and string.format(L["Saved %s"], W.Ago(A.Mine().u)) or L["Paint your usual week, then save."]))
+    end
+    for _, cell in ipairs(ui.cells) do paintCell(cell) end
+    for k, b in pairs(ui.modes) do b:SetBorderColor(st.mode == k and "gold" or "line") end
+    for _, b in ipairs(ui.brushes) do b:SetBorderColor(st.brush == b.v and "gold" or "line") end
+    ui.mineBar:SetShown(st.mode == "mine")
+    ui.legend:SetShown(st.mode == "guild")
+end
+
+local function resetDraft()
+    local m = A.Mine()
+    st.draft, st.dirty = m.g, false
+    if ui.note then ui.note:SetText(m.n or "") end
+end
+
+----------------------------------------------------------------------
+-- Cell events
+----------------------------------------------------------------------
+local function apply(cell)
+    if st.mode ~= "mine" then return end
+    setDraft(cell.index, st.brush)
+    paintCell(cell)
+    if st.dirty then ui.info:SetText(Theme.Hex("goldBright", L["Not saved yet"])) end
+end
+
+local function cellEnter(cell)
+    if st.mode == "mine" then
+        if IsMouseButtonDown and IsMouseButtonDown("LeftButton") and ui.painting then apply(cell) end
+        return
+    end
+    local c = ui.heat and ui.heat[cell.index]
+    if not c then return end
+    GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
+    GameTooltip:SetText(string.format("%s %dh - %dh", L[DAY_NAMES[cell.day]], cell.hour, (cell.hour + 1) % 24), 1, 1, 1)
+    if #c.yes > 0 then GameTooltip:AddLine(Theme.Hex("gold", L["Available"] .. " : ") .. table.concat(c.yes, ", "), 1, 1, 1, true) end
+    if #c.maybe > 0 then GameTooltip:AddLine(Theme.Hex("goldPale", L["If needed"] .. " : ") .. table.concat(c.maybe, ", "), 1, 1, 1, true) end
+    if #c.yes + #c.maybe == 0 then GameTooltip:AddLine(L["Nobody"], 0.6, 0.6, 0.6) end
+    GameTooltip:Show()
+end
+
+local function showExport(page)
+    W.CopyWindow(page, L["Export (JSON)"], (A.Export()))
+end
+
+----------------------------------------------------------------------
+-- Building
+----------------------------------------------------------------------
+local function build(page)
+    resetDraft()
+    local top = CreateFrame("Frame", nil, page)
+    top:SetPoint("TOPLEFT", 16, -8)
+    top:SetPoint("TOPRIGHT", -16, -8)
+    top:SetHeight(26)
+    ui.modes = {}
+    local prev
+    for _, m in ipairs({ { "mine", L["My week"] }, { "guild", L["Whole guild"] } }) do
+        local b = W.Button(top, m[2], "ghost", function()
+            st.mode = m[1]
+            redraw()
+        end)
+        b:SetWidth(140)
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("LEFT") end
+        ui.modes[m[1]] = b
+        prev = b
+    end
+    local export = W.Button(top, L["Export (JSON)"], "ghost", function() showExport(page) end)
+    export:SetWidth(130)
+    export:SetPoint("RIGHT")
+    ui.info = W.Text(top, "small", "inkMuted", "RIGHT")
+    ui.info:SetPoint("RIGHT", export, "LEFT", -12, 0)
+
+    -- Grid
+    local grid = CreateFrame("Frame", nil, page)
+    grid:SetPoint("TOPLEFT", 16, -48)
+    grid:SetSize(LABEL_W + 24 * CELL_W, 18 + 7 * CELL_H)
+    for h = 0, 23, 2 do
+        local t = W.Text(grid, "label", "inkMuted", "CENTER")
+        t:SetPoint("TOPLEFT", LABEL_W + h * CELL_W, 0)
+        t:SetWidth(CELL_W)
+        t:SetText(h .. "h")
+    end
+    ui.cells = {}
+    for d = 1, 7 do
+        local day = W.Text(grid, "heading", "ink")
+        day:SetPoint("TOPLEFT", 0, -18 - (d - 1) * CELL_H - 7)
+        day:SetText(L[DAY_NAMES[d]])
+        for h = 0, 23 do
+            local cell = CreateFrame("Button", nil, grid)
+            cell:SetSize(CELL_W - 2, CELL_H - 2)
+            cell:SetPoint("TOPLEFT", LABEL_W + h * CELL_W, -18 - (d - 1) * CELL_H)
+            cell.fill = W.Surface(cell, "surfaceSunken", "sm")
+            cell.count = W.Text(cell, "small", "onGold", "CENTER")
+            cell.count:SetPoint("CENTER")
+            cell.index, cell.day, cell.hour = A.Cell(d, h), d, h
+            cell:SetScript("OnMouseDown", function(self) ui.painting = true; apply(self) end)
+            cell:SetScript("OnMouseUp", function() ui.painting = false end)
+            cell:SetScript("OnEnter", cellEnter)
+            cell:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            ui.cells[#ui.cells + 1] = cell
+        end
+    end
+
+    -- My week: brushes, note, save
+    local bar = CreateFrame("Frame", nil, page)
+    bar:SetPoint("TOPLEFT", grid, "BOTTOMLEFT", 0, -16)
+    bar:SetPoint("RIGHT", -16, 0)
+    bar:SetHeight(90)
+    ui.mineBar = bar
+    ui.brushes = {}
+    prev = nil
+    for _, br in ipairs(BRUSHES) do
+        local b = W.Button(bar, L[br.key], "ghost", function()
+            st.brush = br.v
+            redraw()
+        end)
+        b:SetWidth(130)
+        local sw = b:CreateTexture(nil, "ARTWORK")
+        sw:SetTexture(Theme.WHITE)
+        sw:SetVertexColor(Theme.Color(br.color))
+        sw:SetSize(10, 10)
+        sw:SetPoint("LEFT", 8, 0)
+        b.v = br.v
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT") end
+        ui.brushes[#ui.brushes + 1] = b
+        prev = b
+    end
+    local clear = W.Button(bar, L["Clear all"], "ghost", function()
+        st.draft = string.rep("0", A.CELLS)
+        st.dirty = true
+        redraw()
+    end)
+    clear:SetWidth(110)
+    clear:SetPoint("LEFT", prev, "RIGHT", 18, 0)
+
+    ui.note = W.Input(bar, L["A note (e.g. not on even weeks)"])
+    ui.note:SetPoint("TOPLEFT", ui.brushes[1], "BOTTOMLEFT", 0, -12)
+    ui.note:SetWidth(LABEL_W + 24 * CELL_W - 160)
+    if ui.note.SetMaxLetters then ui.note:SetMaxLetters(A.NOTE_MAX) end
+    ui.note:SetText(A.Mine().n or "")
+    ui.note:HookScript("OnTextChanged", function(self, user) if user then st.dirty = true end end)
+    local save = W.Button(bar, L["Save"], "primary", function()
+        if A.Save(st.draft, ui.note:GetText()) then
+            st.dirty = false
+            redraw()
+        end
+    end)
+    save:SetWidth(150)
+    save:SetPoint("LEFT", ui.note, "RIGHT", 10, 0)
+    local undo = W.Button(bar, L["Undo changes"], "ghost", function() resetDraft(); redraw() end)
+    undo:SetWidth(150)
+    undo:SetPoint("TOPLEFT", save, "BOTTOMLEFT", 0, -6)
+
+    -- Whole guild: legend
+    local legend = W.Text(page, "small", "inkMuted")
+    legend:SetPoint("TOPLEFT", grid, "BOTTOMLEFT", 0, -16)
+    legend:SetPoint("RIGHT", -16, 0)
+    legend:SetWordWrap(true)
+    legend:SetText(L["Number = players available at that hour, in your time zone. Brighter = more players (\"if needed\" counts half). Hover a cell to see who."])
+    ui.legend = legend
+end
+
+local function show()
+    if not st.dirty then resetDraft() end
+    redraw()
+end
+
+ns.Window.AddPage({ section = "guild", key = "availability", title = "Availability", order = 19, build = build, show = show })
+ns.Bus.On("Availability.Changed", function()
+    if ns.Window.Current and ns.Window.Current() == "guild/availability" then ns.Window.Redraw() end
+end)

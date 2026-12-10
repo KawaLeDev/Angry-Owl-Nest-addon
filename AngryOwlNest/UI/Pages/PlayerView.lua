@@ -1,0 +1,580 @@
+----------------------------------------------------------------------
+-- Angry Owl Nest - Player view (a reusable component)
+--
+-- A player (characters grouped by account): their characters as chips and
+-- the sheets Summary, Professions, Economy (the whole player), Gear,
+-- Contribution. With `list`, a searchable list of the guild's players on the
+-- left. Used by Character > My characters, Economy > Passive gold and
+-- Guild > Roster.
+--
+--   local view = ns.PlayerView.Create(frame, { list = true })
+--   view.Show({ char = "ana costa" })      -- select a character's player
+----------------------------------------------------------------------
+local _, ns = ...
+local Theme, W, L, Util = ns.Theme, ns.Widgets, ns.L, ns.Util
+local PlayerView = {}
+ns.PlayerView = PlayerView
+
+local LIST_W = 250
+local ALL_TABS = {
+    { key = "summary", text = "Summary" },
+    { key = "professions", text = "Professions" },
+    { key = "economy", text = "Economy" },
+    { key = "gear", text = "Gear" },
+    { key = "contribution", text = "Contribution" },
+}
+
+----------------------------------------------------------------------
+-- Game data helpers
+----------------------------------------------------------------------
+local function spellName(id)
+    if C_Spell and C_Spell.GetSpellName then
+        local ok, n = pcall(C_Spell.GetSpellName, id)
+        if ok and n then return n end
+    end
+    if C_Spell and C_Spell.GetSpellInfo then
+        local ok, info = pcall(C_Spell.GetSpellInfo, id)
+        if ok and type(info) == "table" and info.name then return info.name end
+    end
+    return "#" .. tostring(id)
+end
+
+local function itemInfo(item)
+    local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    if not get then return nil end
+    local name, _, quality, ilvl, _, _, _, _, _, icon = get(item)
+    return name, quality, ilvl, icon
+end
+
+local SLOT_NAMES = {
+    [1] = "HEADSLOT", [2] = "NECKSLOT", [3] = "SHOULDERSLOT", [5] = "CHESTSLOT", [6] = "WAISTSLOT",
+    [7] = "LEGSSLOT", [8] = "FEETSLOT", [9] = "WRISTSLOT", [10] = "HANDSSLOT", [11] = "FINGER0SLOT",
+    [12] = "FINGER1SLOT", [13] = "TRINKET0SLOT", [14] = "TRINKET1SLOT", [15] = "BACKSLOT",
+    [16] = "MAINHANDSLOT", [17] = "SECONDARYHANDSLOT", [18] = "RANGEDSLOT", [19] = "TABARDSLOT",
+}
+-- Slots an enchant is expected on (for the "unenchanted" mark).
+local ENCHANTABLE = { [1] = true, [3] = true, [5] = true, [7] = true, [8] = true, [9] = true, [10] = true,
+    [15] = true, [16] = true }
+
+local function className(class)
+    return (LOCALIZED_CLASS_NAMES_MALE and class and LOCALIZED_CLASS_NAMES_MALE[class]) or class or "?"
+end
+
+-- opts: list (bool: show the guild's players on the left), tabs (keys to show,
+-- default all), mine (bool: always the player of this account).
+function PlayerView.Create(page, opts)
+    opts = opts or {}
+    local state = { player = nil, char = nil, tab = (opts.tabs and opts.tabs[1]) or "summary", filter = "",
+        profLine = nil, recipeFilter = "" }
+    local ui = {}
+    local view = { ui = ui, state = state }
+    local LEFT = opts.list and (LIST_W + 16) or 16
+
+    ----------------------------------------------------------------------
+    -- Left: player list
+    ----------------------------------------------------------------------
+    local function buildList(host)
+        local left = W.Panel(host, "surfaceSunken")
+        left:SetPoint("TOPLEFT", 0, 0)
+        left:SetPoint("BOTTOMLEFT", 0, 0)
+        left:SetWidth(LIST_W)
+
+        local search = W.Input(left, L["Search a character"])
+        search:SetPoint("TOPLEFT", 10, -10)
+        search:SetPoint("TOPRIGHT", -10, -10)
+        search:SetScript("OnTextChanged", function(self)
+            state.filter = self:GetText() or ""
+            ns.Coalesce("players.search", 0.2, function() ui.list:SetItems(ns.Players.List(state.filter)) end)
+        end)
+
+        local count = W.Text(left, "label", "inkMuted")
+        count:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 2, -8)
+        ui.count = count
+
+        local list = W.List(left, 40, function(row)
+            row.bg = W.Surface(row, "surfaceRaised", "md")
+            row.bg:SetAlpha(0)
+            row.icon = W.ClassIcon(row, 24)
+            row.icon:SetPoint("LEFT", 8, 0)
+            row.name = W.Text(row, "heading")
+            row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 8, 1)
+            row.name:SetPoint("RIGHT", -40, 0)
+            row.sub = W.Text(row, "small", "inkMuted")
+            row.sub:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 8, -1)
+            row.dot = row:CreateTexture(nil, "ARTWORK")
+            row.dot:SetTexture(Theme.WHITE)
+            row.dot:SetSize(6, 6)
+            row.dot:SetPoint("RIGHT", -12, 0)
+            row.me = W.Badge(row, L["me"])
+            row.me:SetPoint("RIGHT", row.dot, "LEFT", -8, 0)
+            row:SetScript("OnEnter", function(self) if self.item ~= state.player then self.bg:SetAlpha(0.5) end end)
+            row:SetScript("OnLeave", function(self) if self.item ~= state.player then self.bg:SetAlpha(0) end end)
+            row:SetScript("OnClick", function(self)
+                state.player = self.item
+                state.char = self.item.main
+                ui.list:Refresh()
+                ui.showPlayer()
+            end)
+        end, function(row, p)
+            row.icon:SetClass(p.class)
+            row.name:SetText(Theme.ClassText(p.class, p.name or p.id))
+            local n = #p.chars
+            row.sub:SetText(string.format(n > 1 and L["%d characters - level %d"] or L["%d character - level %d"],
+                n, p.level or 0))
+            row.dot:SetVertexColor(Theme.Color(p.online and "success" or "line"))
+            row.me:SetShown(p.mine == true)
+            local selected = state.player and state.player.id == p.id
+            row.bg:SetAlpha(selected and 1 or 0)
+        end)
+        list:SetPoint("TOPLEFT", count, "BOTTOMLEFT", -12, -6)
+        list:SetPoint("BOTTOMRIGHT", -4, 8)
+        ui.list = list
+    end
+
+    ----------------------------------------------------------------------
+    -- Right: the player
+    ----------------------------------------------------------------------
+    local tabs = {}
+
+    local function sheetArea(host)
+        local right = CreateFrame("Frame", nil, host)
+        right:SetPoint("TOPLEFT", LEFT, -12)
+        right:SetPoint("BOTTOMRIGHT", -16, 12)
+
+        ui.title = W.Text(right, "title", "gold")
+        ui.title:SetPoint("TOPLEFT", 0, 0)
+        ui.subtitle = W.Text(right, "small", "inkMuted")
+        ui.subtitle:SetPoint("TOPLEFT", ui.title, "BOTTOMLEFT", 0, -4)
+
+        -- Character chips
+        local chips = CreateFrame("Frame", nil, right)
+        chips:SetPoint("TOPLEFT", ui.subtitle, "BOTTOMLEFT", 0, -10)
+        chips:SetPoint("RIGHT")
+        chips:SetHeight(26)
+        chips.buttons = {}
+        ui.chips = chips
+
+        local items = {}
+        for _, t in ipairs(ALL_TABS) do
+            local wanted = not opts.tabs
+            for _, k in ipairs(opts.tabs or {}) do if k == t.key then wanted = true end end
+            if wanted then items[#items + 1] = { key = t.key, text = L[t.text] } end
+        end
+        local bar, select = W.TabBar(right, items, function(key)
+            state.tab = key
+            for k, t in pairs(tabs) do t.frame:SetShown(k == key) end
+            if tabs[key] then tabs[key].fill() end
+        end)
+        bar:SetPoint("TOPLEFT", chips, "BOTTOMLEFT", 0, -10)
+        bar:SetPoint("RIGHT")
+        ui.selectTab = select
+
+        local body = CreateFrame("Frame", nil, right)
+        body:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -12)
+        body:SetPoint("BOTTOMRIGHT")
+        ui.body = body
+        return right
+    end
+
+    local function chip(parent)
+        local b = W.Button(parent, "", "ghost")
+        b.icon = W.ClassIcon(b, 16)
+        b.icon:SetPoint("LEFT", 6, 0)
+        b.label:ClearAllPoints()
+        b.label:SetPoint("LEFT", b.icon, "RIGHT", 6, 0)
+        b.label:SetJustifyH("LEFT")
+        return b
+    end
+
+    local function fillChips(p)
+        local chips = ui.chips
+        for _, b in ipairs(chips.buttons) do b:Hide() end
+        local x = 0
+        for i, key in ipairs(p.chars) do
+            local info = ns.Players.CharInfo(key)
+            local b = chips.buttons[i]
+            if not b then
+                b = chip(chips)
+                chips.buttons[i] = b
+            end
+            b.key = key
+            b.icon:SetClass(info.class)
+            b.label:SetText(info.name .. "  " .. Theme.Hex("muted", info.level or "?"))
+            b:SetWidth(b.label:GetStringWidth() + 40)
+            b:ClearAllPoints()
+            b:SetPoint("LEFT", x, 0)
+            x = x + b:GetWidth() + 6
+            b:SetScript("OnClick", function(self)
+                state.char = self.key
+                fillChips(p)
+                if tabs[state.tab] then tabs[state.tab].fill() end
+            end)
+            b:SetBorderColor(key == state.char and "gold" or "line")
+            b:Show()
+        end
+    end
+
+    ----------------------------------------------------------------------
+    -- Sheets
+    ----------------------------------------------------------------------
+    local function newSheet(key, buildFn, fillFn)
+        local f = CreateFrame("Frame", nil, ui.body)
+        f:SetAllPoints()
+        f:Hide()
+        tabs[key] = { frame = f, fill = function()
+            if not (state.player and state.char) then return end
+            local ok, err = pcall(fillFn, f, state.char, state.player)
+            if not ok then ns.Log("error", "sheet %s: %s", key, tostring(err)) end
+        end }
+        buildFn(f)
+    end
+
+    -- Two columns of "label  value".
+    local function pairsGrid(f, n)
+        f.labels, f.values = {}, {}
+        for i = 1, n do
+            local col = (i - 1) % 2
+            local rowIdx = math.floor((i - 1) / 2)
+            local l = W.Text(f, "label", "inkMuted")
+            l:SetPoint("TOPLEFT", col * 300, -rowIdx * 44)
+            local v = W.Text(f, "heading", "ink")
+            v:SetPoint("TOPLEFT", l, "BOTTOMLEFT", 0, -4)
+            v:SetWidth(280)
+            f.labels[i], f.values[i] = l, v
+        end
+    end
+
+    local function buildSummary(f)
+        pairsGrid(f, 10)
+        f.main = W.Button(f, L["Make this my main character"], "ghost", function()
+            if state.char then ns.Characters.SetMain(state.char) end
+        end)
+        f.main:SetWidth(240)
+        f.main:SetPoint("TOPLEFT", 0, -5 * 44 - 12)
+        f.note = W.Text(f, "small", "inkMuted")
+        f.note:SetPoint("TOPLEFT", f.main, "BOTTOMLEFT", 0, -12)
+        f.note:SetWidth(560)
+        f.note:SetWordWrap(true)
+    end
+
+    local function fillSummary(f, key)
+        local i = ns.Players.CharInfo(key)
+        local rows = {
+            { L["Level"], tostring(i.level or "?") },
+            { L["Class"], Theme.ClassText(i.class, className(i.class)) },
+            { L["Item level"], i.il and tostring(i.il) or "-" },
+            { L["Gold"], i.gold and ns.Economy.Money(i.gold) or Theme.Hex("muted", L["not shared"]) },
+            { L["Guild rank"], i.rankName or (i.inGuild and "?" or L["not in the guild"]) },
+            { L["Zone"], i.online and (i.zone or "?") or Theme.Hex("muted", L["offline"]) },
+            { L["Addon"], i.hasAddon and Theme.Hex("success", L["installed"]) or Theme.Hex("muted", L["not installed"]) },
+            { L["Updated"], W.Ago(i.updated) },
+            { L["Source"], i.confirmed == false and Theme.Hex("danger", L["unconfirmed copy"]) or L["the character itself"] },
+            { L["Race"], i.race or "-" },
+        }
+        for n, r in ipairs(rows) do
+            f.labels[n]:SetText(r[1]:upper())
+            f.values[n]:SetText(r[2])
+        end
+        f.main:SetShown(i.mine == true)
+        f.note:SetText(i.confirmed == false and L["This copy was passed on by another member and is not confirmed yet: it will be once the character itself, or an officer, sends it."] or "")
+    end
+
+    local function buildProfessions(f)
+        f.lines = {}
+        for n = 1, 6 do
+            local b = CreateFrame("Button", nil, f)
+            b:SetSize(200, 46)
+            b:SetPoint("TOPLEFT", 0, -(n - 1) * 52)
+            W.Box(b, "surfaceRaised", "line", "md")
+            b.name = W.Text(b, "heading")
+            b.name:SetPoint("TOPLEFT", 10, -8)
+            b.rank = W.Text(b, "small", "inkMuted", "RIGHT")
+            b.rank:SetPoint("TOPRIGHT", -10, -9)
+            b.bar = W.Bar(b)
+            b.bar:SetPoint("BOTTOMLEFT", 10, 10)
+            b.bar:SetPoint("BOTTOMRIGHT", -10, 10)
+            b:SetScript("OnClick", function(self)
+                state.profLine = self.line
+                tabs.professions.fill()
+            end)
+            f.lines[n] = b
+        end
+        f.empty = W.Text(f, "body", "inkMuted")
+        f.empty:SetPoint("TOPLEFT", 0, 0)
+        f.filter = W.Input(f, L["Filter recipes"])
+        f.filter:SetPoint("TOPLEFT", 216, 0)
+        f.filter:SetPoint("RIGHT")
+        f.filter:SetScript("OnTextChanged", function(self)
+            state.recipeFilter = ns.Util.Lower(self:GetText() or "")
+            ns.Coalesce("players.recipes", 0.2, function() tabs.professions.fill() end)
+        end)
+        f.recipes = W.List(f, 22, function(row)
+            row.text = W.Text(row, "body")
+            row.text:SetPoint("LEFT", 6, 0)
+            row.text:SetPoint("RIGHT", -6, 0)
+            row:SetScript("OnEnter", function(self)
+                if not self.item then return end
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                if GameTooltip.SetSpellByID then GameTooltip:SetSpellByID(self.item) end
+                GameTooltip:Show()
+            end)
+            row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end, function(row, id)
+            row.text:SetText(spellName(id))
+        end)
+        f.recipes:SetPoint("TOPLEFT", f.filter, "BOTTOMLEFT", 0, -8)
+        f.recipes:SetPoint("BOTTOMRIGHT")
+    end
+
+    local function fillProfessions(f, key)
+        local profs = ns.Professions.Of(key)
+        for _, b in ipairs(f.lines) do b:Hide() end
+        if not profs or not next(profs) then
+            f.empty:SetText(L["No professions known: the character has not shared them yet."])
+            f.empty:Show()
+            f.filter:Hide()
+            f.recipes:Hide()
+            return
+        end
+        f.empty:Hide()
+        f.filter:Show()
+        f.recipes:Show()
+        local lines = ns.Util.SortedKeys(profs)
+        if not (state.profLine and profs[state.profLine]) then state.profLine = lines[1] end
+        for n, line in ipairs(lines) do
+            local b, p = f.lines[n], profs[line]
+            if not b then break end
+            b.line = line
+            b.name:SetText(ns.Professions.LineName(line))
+            b.rank:SetText(string.format("%d / %d  -  %d %s", p.rank, p.max, p.count, L["recipes"]))
+            b.bar:SetValue(p.max > 0 and p.rank / p.max or 0)
+            b:SetBorderColor(line == state.profLine and "gold" or "line")
+            b:Show()
+        end
+        local ids, q = {}, state.recipeFilter
+        for _, id in ipairs(profs[state.profLine].ids or {}) do
+            if q == "" or ns.Util.Lower(spellName(id)):find(q, 1, true) then ids[#ids + 1] = id end
+        end
+        table.sort(ids, function(a, b) return spellName(a) < spellName(b) end)
+        f.recipes:SetItems(ids)
+    end
+
+    local function buildEconomy(f)
+        f.kicker = W.Text(f, "label", "inkMuted")
+        f.kicker:SetPoint("TOPLEFT", 0, 0)
+        f.kicker:SetText(L["ESTIMATED PASSIVE GOLD"])
+        f.total = W.Text(f, "display", "gold")
+        f.total:SetPoint("TOPLEFT", f.kicker, "BOTTOMLEFT", 0, -6)
+        f.week = W.Text(f, "small", "inkMuted")
+        f.week:SetPoint("TOPLEFT", f.total, "BOTTOMLEFT", 0, -4)
+        f.week:SetWidth(420)
+        f.week:SetWordWrap(true)
+        f.nextK = W.Text(f, "label", "inkMuted")
+        f.nextK:SetPoint("TOPLEFT", 440, 0)
+        f.nextK:SetText(L["NEXT COOLDOWN"])
+        f.next = W.Text(f, "title", "ink")
+        f.next:SetPoint("TOPLEFT", f.nextK, "BOTTOMLEFT", 0, -6)
+        f.nextWho = W.Text(f, "small", "inkMuted")
+        f.nextWho:SetPoint("TOPLEFT", f.next, "BOTTOMLEFT", 0, -4)
+
+        f.cdTitle = W.Text(f, "label", "inkMuted")
+        f.cdTitle:SetPoint("TOPLEFT", 0, -92)
+        f.cdTitle:SetText(L["YOUR COOLDOWNS"])
+        f.rows = W.List(f, 26, function(row)
+            row.who = W.Text(row, "body")
+            row.who:SetPoint("LEFT", 0, 0)
+            row.who:SetWidth(130)
+            row.what = W.Text(row, "body")
+            row.what:SetPoint("LEFT", 136, 0)
+            row.what:SetWidth(170)
+            row.bar = W.Bar(row)
+            row.bar:SetPoint("LEFT", 312, 0)
+            row.bar:SetWidth(90)
+            row.left = W.Text(row, "small", "inkMuted")
+            row.left:SetPoint("LEFT", 410, 0)
+            row.left:SetWidth(70)
+            row.gain = W.Text(row, "body", "gold", "RIGHT")
+            row.gain:SetPoint("RIGHT", -4, 0)
+            row.gain:SetWidth(150)
+        end, function(row, r)
+            local now = Util.Now()
+            local info = ns.Players.CharInfo(r.char)
+            row.who:SetText(Theme.ClassText(info.class, info.name))
+            row.what:SetText(spellName(r.spell))
+            local d = ns.CooldownData[r.spell]
+            local left = (r.readyAt and r.readyAt > now) and (r.readyAt - now) or 0
+            row.bar:SetValue(1 - left / (d.hours * 3600))
+            row.bar:SetColor(left == 0 and "success" or "gold")
+            row.left:SetText(W.Duration(left))
+            row.gain:SetText(r.perMonth and string.format(L["+%s / month"], ns.Economy.Money(r.perMonth, true))
+                or Theme.Hex("muted", L["price missing"]))
+        end)
+        f.rows:SetPoint("TOPLEFT", f.cdTitle, "BOTTOMLEFT", 0, -6)
+        f.rows:SetPoint("RIGHT")
+        f.rows:SetHeight(26 * 5)
+
+        f.moreTitle = W.Text(f, "label", "inkMuted")
+        f.moreTitle:SetPoint("TOPLEFT", f.rows, "BOTTOMLEFT", 0, -14)
+        f.moreTitle:SetText(L["TO EARN MORE: COOLDOWNS YOU DO NOT HAVE"])
+        f.more = W.List(f, 24, function(row)
+            row.what = W.Text(row, "body")
+            row.what:SetPoint("LEFT", 0, 0)
+            row.what:SetWidth(260)
+            row.req = W.Text(row, "small", "inkMuted")
+            row.req:SetPoint("LEFT", 270, 0)
+            row.gain = W.Text(row, "body", "gold", "RIGHT")
+            row.gain:SetPoint("RIGHT", -4, 0)
+        end, function(row, m)
+            row.what:SetText(spellName(m.spell) .. (ns.CooldownData[m.spell].check and Theme.Hex("muted", " *") or ""))
+            row.req:SetText(ns.Professions.LineName(m.line))
+            row.gain:SetText(m.perMonth and ("+" .. ns.Economy.Money(m.perMonth, true)) or Theme.Hex("muted", L["price missing"]))
+        end)
+        f.more:SetPoint("TOPLEFT", f.moreTitle, "BOTTOMLEFT", 0, -6)
+        f.more:SetPoint("BOTTOMRIGHT", 0, 22)
+        f.note = W.Text(f, "label", "inkMuted")
+        f.note:SetPoint("BOTTOMLEFT", 0, 0)
+        f.note:SetPoint("RIGHT")
+    end
+
+    local function fillEconomy(f, _, player)
+        local e = ns.Economy.OfPlayer(player.chars)
+        f.total:SetText(string.format(L["~ %s per month"], ns.Economy.Money(e.total, true)))
+        f.week:SetText(string.format(L["about %s a week, if every cooldown is used as soon as it is ready"],
+            ns.Economy.Money(e.total * 7 / 30, true)))
+        local now, nextRow = Util.Now(), nil
+        for _, r in ipairs(e.rows) do
+            if r.readyAt and (not nextRow or r.readyAt < nextRow.readyAt) then nextRow = r end
+        end
+        if nextRow then
+            f.next:SetText(W.Duration((nextRow.readyAt or 0) - now))
+            f.nextWho:SetText(spellName(nextRow.spell) .. "  -  " .. ns.Players.CharInfo(nextRow.char).name)
+        else
+            f.next:SetText("-")
+            f.nextWho:SetText(L["no cooldown known"])
+        end
+        f.rows:SetItems(e.rows)
+        f.more:SetItems(e.missing)
+        f.note:SetText(L["Prices: Auctionator or TSM when installed, else Settings > Prices. AH cut 5% included. * to be confirmed in game."])
+    end
+
+    local function buildGear(f)
+        f.empty = W.Text(f, "body", "inkMuted")
+        f.empty:SetPoint("TOPLEFT")
+        f.list = W.List(f, 26, function(row)
+            row.slot = W.Text(row, "small", "inkMuted")
+            row.slot:SetPoint("LEFT", 0, 0)
+            row.slot:SetWidth(110)
+            row.icon = row:CreateTexture(nil, "ARTWORK")
+            row.icon:SetSize(20, 20)
+            row.icon:SetPoint("LEFT", 116, 0)
+            row.name = W.Text(row, "body")
+            row.name:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
+            row.name:SetWidth(300)
+            row.il = W.Text(row, "body", "ink", "RIGHT")
+            row.il:SetPoint("LEFT", 460, 0)
+            row.il:SetWidth(40)
+            row.ench = W.Text(row, "small", "inkMuted")
+            row.ench:SetPoint("LEFT", 520, 0)
+            row:SetScript("OnEnter", function(self)
+                if not (self.item and self.item.link) then return end
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetHyperlink(self.item.link)
+                GameTooltip:Show()
+            end)
+            row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end, function(row, it)
+            row.slot:SetText(_G[SLOT_NAMES[it.slot]] or tostring(it.slot))
+            local name, quality, ilvl, icon = itemInfo(it.link)
+            row.icon:SetTexture(icon or 134400)
+            local r, g, b = Theme.QualityColor(quality or it.g.q)
+            row.name:SetText(name or ("item:" .. it.g.id))
+            row.name:SetTextColor(r, g, b)
+            row.il:SetText(tostring(it.g.il or ilvl or ""))
+            if ENCHANTABLE[it.slot] then
+                row.ench:SetText(it.g.e and Theme.Hex("success", L["enchanted"]) or Theme.Hex("danger", L["no enchant"]))
+            else
+                row.ench:SetText("")
+            end
+        end)
+        f.list:SetPoint("TOPLEFT")
+        f.list:SetPoint("BOTTOMRIGHT")
+    end
+
+    local function fillGear(f, key)
+        local info = ns.Players.CharInfo(key)
+        local items = {}
+        for _, slot in ipairs(ns.Characters.SLOTS) do
+            local g = info.gear and info.gear[slot]
+            if g then items[#items + 1] = { slot = slot, g = g, link = ns.Characters.ItemLink(g) } end
+        end
+        f.empty:SetShown(#items == 0)
+        f.empty:SetText(L["No gear shared by this character."])
+        f.list:SetItems(items)
+    end
+
+    local function buildContribution(f)
+        local t = W.Text(f, "heading", "gold")
+        t:SetPoint("TOPLEFT")
+        t:SetText(L["Guild contribution"])
+        local d = W.Text(f, "body", "inkMuted")
+        d:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -8)
+        d:SetWidth(560)
+        d:SetWordWrap(true)
+        d:SetText(L["Coming with the guild bank module: deposits, withdrawals and contribution points, read by the officers' own clients so nobody can make them up."])
+    end
+
+
+    function ui.showPlayer()
+        local p = state.player
+        if not p then return end
+        local main = ns.Players.CharInfo(p.main)
+        ui.title:SetText(Theme.ClassText(main.class, main.name))
+        local n = #p.chars
+        ui.subtitle:SetText(string.format(n > 1 and L["Player - %d characters - %s"] or L["Player - %d character - %s"], n,
+            p.online and Theme.Hex("success", L["online"]) or L["offline"]))
+        if not state.char then state.char = p.main end
+        fillChips(p)
+        if tabs[state.tab] then tabs[state.tab].fill() end
+    end
+
+    if opts.list then buildList(page) end
+    sheetArea(page)
+    newSheet("summary", buildSummary, fillSummary)
+    newSheet("professions", buildProfessions, fillProfessions)
+    newSheet("economy", buildEconomy, fillEconomy)
+    newSheet("gear", buildGear, fillGear)
+    newSheet("contribution", buildContribution, function() end)
+    ui.selectTab(state.tab)
+    ns.Bus.On("GET_ITEM_INFO_RECEIVED", function()
+        if page:IsVisible() then
+            ns.Coalesce("playerview.items", 1, function() if tabs[state.tab] then tabs[state.tab].fill() end end)
+        end
+    end)
+
+    -- args.char: show this character's player, on this character.
+    function view.Show(args)
+        if opts.list then
+            local list = ns.Players.List(state.filter)
+            ui.list:SetItems(list)
+            ui.count:SetText(string.format(L["%d players"], #list))
+        end
+        if args and args.char then
+            state.player = ns.Players.OfChar(args.char)
+            state.char = args.char
+        elseif opts.mine then
+            local me = ns.Characters.Me()
+            state.player = me and ns.Players.OfChar(me.key) or nil
+            if state.player and not state.char then state.char = state.player.main end
+        elseif state.player then
+            -- Keep the selection on the same person after a rebuild.
+            state.player = ns.Players.OfChar(state.char or state.player.main) or state.player
+        else
+            for _, p in ipairs(ns.Players.List()) do if p.mine then state.player = p break end end
+            state.player = state.player or ns.Players.List()[1]
+            state.char = state.player and state.player.main
+        end
+        if opts.list then ui.list:Refresh() end
+        ui.showPlayer()
+    end
+    return view
+end

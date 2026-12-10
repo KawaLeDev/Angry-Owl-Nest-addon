@@ -1,0 +1,13 @@
+# Working rules for Angry Owl Nest (in-game add-on)
+
+- **Save every change**: after any code or doc change, run `luacheck . && lua5.1 tests/run.lua && lua5.1 tests/ui.lua`
+  (all green), then commit and push to `origin main` (public repo KawaLeDev/Angry-Owl-Nest-addon).
+- **Public repo**: never commit secrets, tokens, personal data or anything about the private Discord bot beyond
+  the export contract (`contracts/`).
+- Blizzard add-on policy: free, readable code, no in-game donation requests or ads, no protected actions,
+  nothing sent to chat without a click.
+- New features go in a module (`AngryOwlNest/Modules/`) with its page (`AngryOwlNest/UI/Pages/`); data shared
+  between clients goes through `Net/Replica.lua` with a strict schema; follow the compatibility rules
+  (docs/ARCHITECTURE.md §13) and add an export section when the bot may need the data.
+- WoW Forever runs the modern (Midnight) client, Interface 16001: combat data is secret; verify Forever facts.
+- The owner (Kawa) is not a developer: user-facing docs (README, docs/*.md for players) step-by-step and short, in French.

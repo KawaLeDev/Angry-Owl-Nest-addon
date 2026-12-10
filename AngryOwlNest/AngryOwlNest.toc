@@ -1,0 +1,62 @@
+## Interface: 16001
+## Title: |cffcd9f43Angry Owl Nest|r
+## Notes: The Angry Owl guild hub: characters, professions and guild recipes, cooldowns and passive income.
+## Notes-frFR: Le repaire d'Angry Owl : persos, métiers et recettes de la guilde, recharges et revenus passifs.
+## Author: Angry Owl
+## Version: 0.7.0
+## SavedVariables: AngryOwlNestDB
+## IconTexture: Interface\AddOns\AngryOwlNest\Media\Emblem
+## X-License: MIT
+## X-Category: Guild
+
+Core\Namespace.lua
+Core\Util.lua
+Core\Json.lua
+Core\Schema.lua
+Core\Bus.lua
+Core\Store.lua
+Core\Locale.lua
+Brand\Brand.lua
+Locales\enUS.lua
+Locales\frFR.lua
+Core\Guild.lua
+
+Net\Codec.lua
+Net\Transport.lua
+Net\Protocol.lua
+Net\Replica.lua
+
+Data\Recipes.lua
+Data\Cooldowns.lua
+
+Modules\Characters.lua
+Modules\Professions.lua
+Modules\Economy.lua
+Modules\Players.lua
+Modules\Export.lua
+Modules\Crafting.lua
+Modules\Banlist.lua
+Modules\Availability.lua
+Modules\Rules.lua
+Modules\Farm.lua
+Modules\Points.lua
+Modules\Events.lua
+
+UI\Theme.lua
+UI\Widgets.lua
+UI\Window.lua
+UI\Minimap.lua
+UI\Tooltips.lua
+UI\Pages\PlayerView.lua
+UI\Pages\Character.lua
+UI\Pages\Economy.lua
+UI\Pages\Crafting.lua
+UI\Pages\Guild.lua
+UI\Pages\Banlist.lua
+UI\Pages\Availability.lua
+UI\Pages\Farm.lua
+UI\Pages\Officers.lua
+UI\Pages\Calendar.lua
+UI\Pages\Settings.lua
+
+Core\Boot.lua

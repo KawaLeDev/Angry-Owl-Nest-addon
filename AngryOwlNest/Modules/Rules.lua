@@ -1,0 +1,114 @@
+----------------------------------------------------------------------
+-- Angry Owl Nest - Guild rules (written by officers)
+--
+-- The settings that belong to the guild, not to a player: how many points
+-- an item or a gold piece is worth, the farm bonus, and later the raid
+-- schedule, the shop... Every feature that needs "what the officers decided"
+-- reads it here.
+--
+-- One "rules" record per officer; the guild's rules are the most recent
+-- record written by someone who is an officer now. An officer edits by
+-- publishing a full copy with the change (Rules.Edit). Members read them.
+--
+-- Values are whole numbers: points are stored in hundredths (250 = 2.5
+-- points), the farm bonus in percent (150 = x1.5).
+----------------------------------------------------------------------
+local _, ns = ...
+local Util, Schema, Bus, Replica, Guild = ns.Util, ns.Schema, ns.Bus, ns.Replica, ns.Guild
+local Rules = ns:Module("Rules", { deps = { "Replica" } })
+ns.Rules = Rules
+
+Rules.MAX_ITEMS = 200
+local S = Schema
+local HUNDREDTHS = S.Int(0, 100000000)
+Rules.SCHEMA = S.Obj({
+    u = S.Int(0, 2 ^ 40),
+    pts = S.Opt(S.Obj({
+        gold = S.Opt(HUNDREDTHS),                         -- points per gold piece
+        item = S.Opt(HUNDREDTHS),                         -- points per unit of an item not listed
+        items = S.Opt(S.Map(S.Int(1, 2 ^ 31), HUNDREDTHS, 256)),
+        bonus = S.Opt(S.Int(100, 1000)),                  -- % for items on the farm list
+    })),
+    -- Who may post each kind of event: "all" or "officers" (Modules/Events.lua).
+    perm = S.Opt(S.Map(S.Tag(), S.Tag(), 32)),
+    -- Later: shop, tasks per rank... (new optional fields; older versions ignore them)
+})
+Replica.Kind("rules", { schema = Rules.SCHEMA, max = 50 })
+
+Rules.DEFAULTS = {
+    pts = { gold = 100, item = 0, items = {}, bonus = 100 },
+    perm = { raid = "officers" },           -- any other kind: everyone
+}
+
+local current                          -- { data, author, at } or false
+local function invalidate()
+    current = nil
+    Bus.Emit("Rules.Changed")
+end
+
+-- The guild's rules: the newest record from a current officer, or defaults.
+function Rules.Get()
+    if current == nil then
+        current = false
+        for author, rec in Replica.Each("rules") do
+            if Guild.IsOfficer(rec.a) and (not current or rec.d.u > current.data.u) then
+                current = { data = rec.d, author = author, at = rec.d.u }
+            end
+        end
+    end
+    local d = current and current.data or {}
+    local p = d.pts or {}
+    local D = Rules.DEFAULTS.pts
+    local perm = Util.Copy(Rules.DEFAULTS.perm)
+    for k, v in pairs(d.perm or {}) do perm[k] = v end
+    return {
+        pts = { gold = p.gold or D.gold, item = p.item or D.item, items = p.items or {}, bonus = p.bonus or D.bonus },
+        perm = perm,
+        author = current and current.author or nil, at = current and current.at or nil,
+    }
+end
+
+function Rules.CanEdit()
+    local me = ns.Transport.MyKey()
+    return me ~= nil and Guild.IsOfficer(me)
+end
+
+-- Change the rules: fn(copy) edits a copy of the current rules, which is
+-- then published as mine. Returns true, or nil and an error key.
+function Rules.Edit(fn)
+    if not Rules.CanEdit() then return nil, "Only officers can change the guild rules." end
+    local cur = Rules.Get()
+    local copy = { u = 0, pts = Util.Copy(cur.pts), perm = Util.Copy(cur.perm) }
+    fn(copy)
+    local n = 0
+    for _ in pairs(copy.pts.items or {}) do n = n + 1 end
+    if n > Rules.MAX_ITEMS then return nil, "Too many items in the list." end
+    copy.u = math.max(Util.Now(), (cur.at or 0) + 1)
+    local clean, err = Schema.Validate(Rules.SCHEMA, copy)
+    if not clean then
+        ns.Log("error", "rules invalid: %s", tostring(err))
+        return nil, "Invalid value."
+    end
+    Replica.Publish("rules", clean)
+    invalidate()
+    return true
+end
+
+-- May this character post an event of this kind? ("officers" kinds: officers only.)
+function Rules.MayPost(kind, charKey)
+    if Rules.Get().perm[kind] == "officers" then return Guild.IsOfficer(charKey) end
+    return Guild.IsMember(charKey)
+end
+
+-- Points per unit of an item (hundredths), and whether it is listed.
+function Rules.ItemValue(itemID)
+    local p = Rules.Get().pts
+    local v = p.items[itemID]
+    if v then return v, true end
+    return p.item, false
+end
+
+function Rules:OnEnable()
+    Bus.On("Replica.Changed", function(_, kind) if kind == "rules" then invalidate() end end)
+    Bus.On("Guild.Changed", invalidate)
+end

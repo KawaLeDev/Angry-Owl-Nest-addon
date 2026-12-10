@@ -1,0 +1,277 @@
+----------------------------------------------------------------------
+-- Angry Owl Nest - Main window
+--
+-- Two levels of navigation:
+--   sections  in the sidebar: Character, Economy, Crafting, Guild, Settings
+--   pages     tabs at the top of a section
+--
+-- The sections are fixed here; pages come from UI/Pages/*.lua, which call
+--   Window.AddPage{ section, key, title, order, build(frame), show(frame, args), soon }
+-- A page marked `soon` is listed (so everybody sees what is coming) but not
+-- clickable. Pages are built the first time they are shown.
+--
+-- Window.Show(section, page, args) opens a page; args go to its show().
+----------------------------------------------------------------------
+local _, ns = ...
+local Theme, W, L = ns.Theme, ns.Widgets, ns.L
+local Window = ns:Module("Window", { deps = { "Players", "Economy", "Crafting" } })
+ns.Window = Window
+
+Window.WIDTH, Window.HEIGHT = 980, 620
+Window.SIDEBAR = 196
+Window.SEAL = 168        -- the full guild seal, top of the sidebar
+Window.HEADER = 56
+
+Window.SECTIONS = {
+    { key = "character", title = "Character" },
+    { key = "economy", title = "Economy" },
+    { key = "crafting", title = "Crafting" },
+    { key = "guild", title = "Guild" },
+    -- Bottom group, stacked upwards: Settings at the very bottom, Banlist above it.
+    { key = "settings", title = "Settings", bottom = true },
+    { key = "banlist", title = "Banlist", bottom = true },
+}
+
+local pages = {}          -- [section] = { def, ... } sorted by order
+local frame
+local current = { section = nil, page = {} }   -- page[section] = last page key
+
+function Window.AddPage(def)
+    assert(def.section and def.key and def.title, "AddPage needs section, key and title")
+    pages[def.section] = pages[def.section] or {}
+    local list = pages[def.section]
+    list[#list + 1] = def
+    table.sort(list, function(a, b) return (a.order or 99) < (b.order or 99) end)
+end
+
+function Window.Pages(section) return pages[section] or {} end
+
+local function firstOpen(section)
+    for _, def in ipairs(pages[section] or {}) do
+        if not def.soon then return def.key end
+    end
+end
+
+----------------------------------------------------------------------
+-- Building
+----------------------------------------------------------------------
+local function buildSectionFrame(f, section)
+    local sf = CreateFrame("Frame", nil, f.content)
+    sf:SetAllPoints()
+    sf:Hide()
+    local list = pages[section.key] or {}
+    sf.frames = {}
+    -- A tab bar only when there is more than one page.
+    local top = 0
+    if #list > 1 then
+        local items = {}
+        for _, def in ipairs(list) do
+            items[#items + 1] = { key = def.key, text = L[def.title] .. (def.soon and ("  " .. Theme.Hex("muted", L["soon"])) or "") }
+        end
+        local bar = W.TabBar(sf, items, function(key) Window.Show(section.key, key) end)
+        bar:SetPoint("TOPLEFT", 16, -10)
+        bar:SetPoint("TOPRIGHT", -16, -10)
+        for _, def in ipairs(list) do
+            if def.soon then
+                local t = bar.tabs[def.key]
+                t:SetScript("OnClick", nil)
+                t:SetAlpha(0.6)
+            end
+        end
+        sf.bar = bar
+        top = 46
+    end
+    local body = CreateFrame("Frame", nil, sf)
+    body:SetPoint("TOPLEFT", 0, -top)
+    body:SetPoint("BOTTOMRIGHT")
+    sf.body = body
+    return sf
+end
+
+local function build()
+    local f = CreateFrame("Frame", "AngryOwlNestWindow", UIParent)
+    f:SetSize(Window.WIDTH, Window.HEIGHT)
+    f:SetFrameStrata("HIGH")
+    f:SetToplevel(true)
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local point, _, rel, x, y = self:GetPoint()
+        ns.Store.Settings().window.point = { point, rel, x, y }
+    end)
+    -- Black glass: rounded, a little see-through (Settings > Transparency).
+    f.bg = W.Surface(f, "surface", "lg")
+    W.Border(f, "goldDeep", "lg")
+    local s = ns.Store.Settings().window
+    f.bg:SetAlpha(s.alpha or 0.9)
+    f:SetScale(s.scale or 1)
+    if type(s.point) == "table" and s.point[1] then
+        f:SetPoint(s.point[1], UIParent, s.point[2] or s.point[1], s.point[3] or 0, s.point[4] or 0)
+    else
+        f:SetPoint("CENTER")
+    end
+    table.insert(UISpecialFrames, "AngryOwlNestWindow")   -- Escape closes it
+
+    -- Sidebar: a darker rounded card, full height, the seal on top.
+    local side = CreateFrame("Frame", nil, f)
+    side:SetPoint("TOPLEFT", 8, -8)
+    side:SetPoint("BOTTOMLEFT", 8, 8)
+    side:SetWidth(Window.SIDEBAR)
+    local sideBg = W.Surface(side, "surfaceSunken", "lg")
+    sideBg:SetAlpha(0.75)
+    local seal = side:CreateTexture(nil, "ARTWORK")
+    seal:SetSize(Window.SEAL, Window.SEAL)
+    seal:SetPoint("TOP", 0, -10)
+    seal:SetTexture(ns.Brand.seal)
+    f.seal = seal
+    local foot = W.Text(side, "label", "inkMuted", "CENTER")
+    foot:SetPoint("BOTTOM", 0, 10)
+    f.foot = foot
+
+    -- Header, right of the sidebar: title, guild line, close.
+    local header = CreateFrame("Frame", nil, f)
+    header:SetPoint("TOPLEFT", side, "TOPRIGHT", 0, 0)
+    header:SetPoint("TOPRIGHT", -8, -8)
+    header:SetHeight(Window.HEADER)
+    local rule = W.Rule(header, "goldDeep")
+    rule:SetPoint("BOTTOMLEFT", 16, 0)
+    rule:SetPoint("BOTTOMRIGHT", -8, 0)
+    local title = W.Text(header, "display", "gold")
+    title:SetPoint("TOPLEFT", 18, -6)
+    title:SetText(ns.Brand.title)
+    local sub = W.Text(header, "small", "inkMuted")
+    sub:SetPoint("BOTTOMLEFT", 18, 9)
+    f.sub = sub
+    local close = W.Button(header, "X", "ghost", function() f:Hide() end)
+    close:SetSize(26, 26)
+    close:SetPoint("RIGHT", -6, 0)
+
+    local content = CreateFrame("Frame", nil, f)
+    content:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, 0)
+    content:SetPoint("BOTTOMRIGHT", -8, 8)
+    f.content = content
+
+    f.nav, f.sections = {}, {}
+    local y, yb = -(Window.SEAL + 22), 30
+    for _, section in ipairs(Window.SECTIONS) do
+        local b = W.Button(side, L[section.title], "nav", function() Window.Show(section.key) end)
+        if section.bottom then
+            b:SetPoint("BOTTOMLEFT", 8, yb)
+            yb = yb + 36
+        else
+            b:SetPoint("TOPLEFT", 8, y)
+            y = y - 36
+        end
+        b:SetPoint("RIGHT", -8, 0)
+        if not firstOpen(section.key) then
+            b:SetDisabled(true)
+            b.tooltip = L["Coming soon"]
+        end
+        f.nav[section.key] = b
+        f.sections[section.key] = buildSectionFrame(f, section)
+    end
+    f.built = {}            -- ["section/page"] = page frame
+    f:Hide()
+    f:SetScript("OnShow", function() Window.RefreshHeader() end)
+    return f
+end
+
+function Window.RefreshHeader()
+    if not frame then return end
+    local g = ns.Guild.Name()
+    local players = 0
+    for _ in pairs(ns.Players.All()) do players = players + 1 end
+    frame.sub:SetText(g and string.format(L["%s  -  %d members, %d players"], g, ns.Guild.Count(), players)
+        or L["Not in a guild"])
+    local stats = ns.Protocol.Stats()
+    frame.foot:SetText(string.format("v%s  -  %s", ns.VERSION,
+        ns.Transport.readOnly and L["read only"] or string.format(L["%d messages"], stats.accepted)))
+end
+
+local function findPage(section, key)
+    for _, def in ipairs(pages[section] or {}) do
+        if def.key == key then return def end
+    end
+end
+
+local function run(def, what, pf, args)
+    local fn = def[what]
+    if not fn then return end
+    local ok, err = pcall(fn, pf, args)
+    if not ok then ns.Log("error", "page %s/%s %s: %s", def.section, def.key, what, tostring(err)) end
+end
+
+-- Open a section, at `pageKey` (default: the last one shown there, or the
+-- first available), passing `args` to the page.
+function Window.Show(sectionKey, pageKey, args)
+    if not frame then frame = build() end
+    local sf = frame.sections[sectionKey]
+    if not sf then return end
+    pageKey = pageKey or current.page[sectionKey] or firstOpen(sectionKey)
+    local def = pageKey and findPage(sectionKey, pageKey)
+    if not def or def.soon then return end
+
+    for key, other in pairs(frame.sections) do other:SetShown(key == sectionKey) end
+    for key, b in pairs(frame.nav) do b:SetSelected(key == sectionKey) end
+    if sf.bar then
+        for key, t in pairs(sf.bar.tabs) do t:SetSelected(key == pageKey) end
+    end
+    local id = sectionKey .. "/" .. pageKey
+    for k, pf in pairs(frame.built) do
+        if k:find("^" .. sectionKey .. "/") then pf:SetShown(k == id) end
+    end
+    local pf = frame.built[id]
+    if not pf then
+        pf = CreateFrame("Frame", nil, sf.body)
+        pf:SetAllPoints()
+        frame.built[id] = pf
+        run(def, "build", pf)
+    end
+    pf:Show()
+    current.section, current.page[sectionKey] = sectionKey, pageKey
+    run(def, "show", pf, args)
+    frame:Show()
+end
+
+function Window.Toggle()
+    if frame and frame:IsShown() then
+        frame:Hide()
+    else
+        Window.Show(current.section or "character")
+    end
+end
+
+-- "section/page" of what is on screen, or nil.
+function Window.Current()
+    if not (frame and frame:IsShown() and current.section) then return nil end
+    return current.section .. "/" .. (current.page[current.section] or "")
+end
+
+-- Redraw what is on screen (data changed).
+-- Background transparency (Settings), applied live.
+function Window.SetAlpha(a)
+    ns.Store.Settings().window.alpha = a
+    if frame and frame.bg then frame.bg:SetAlpha(a) end
+end
+
+function Window.Redraw()
+    ns.Coalesce("window.redraw", 0.5, function()
+        local cur = Window.Current()
+        if not cur then return end
+        Window.RefreshHeader()
+        local section, key = cur:match("^([^/]+)/(.*)$")
+        local def = findPage(section, key)
+        if def then run(def, "show", frame.built[cur]) end
+    end)
+end
+
+function Window:OnEnable()
+    ns.Bus.On("Players.Changed", Window.Redraw)
+    ns.Bus.On("Replica.Changed", Window.Redraw)
+    ns.Bus.On("Economy.PricesChanged", Window.Redraw)
+    ns.Bus.On("Professions.Updated", Window.Redraw)
+end

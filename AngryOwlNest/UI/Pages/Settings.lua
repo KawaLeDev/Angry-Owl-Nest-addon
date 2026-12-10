@@ -1,0 +1,125 @@
+----------------------------------------------------------------------
+-- Angry Owl Nest - Settings section
+-- What this character shares, the minimap button, item tooltips, and a
+-- short diagnostic.
+----------------------------------------------------------------------
+local _, ns = ...
+local Theme, W, L = ns.Theme, ns.Widgets, ns.L
+local ui = {}
+
+local function toggle(parent, text, get, set)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetHeight(22)
+    local box = CreateFrame("Frame", nil, b)
+    box:SetSize(16, 16)
+    box:SetPoint("LEFT")
+    W.Box(box, "surfaceSunken", "goldDeep", "sm")
+    local mark = box:CreateTexture(nil, "ARTWORK")
+    mark:SetTexture(Theme.WHITE)
+    if W.Rounded() and mark.SetTextureSliceMargins then
+        mark:SetTexture("Interface\\AddOns\\AngryOwlNest\\Media\\Round4.tga")
+        mark:SetTextureSliceMargins(4, 4, 4, 4)
+    end
+    mark:SetVertexColor(Theme.Color("gold"))
+    mark:SetPoint("TOPLEFT", 4, -4)
+    mark:SetPoint("BOTTOMRIGHT", -4, 4)
+    local label = W.Text(b, "body")
+    label:SetPoint("LEFT", box, "RIGHT", 8, 0)
+    label:SetText(text)
+    b:SetWidth(label:GetStringWidth() + 30)
+    function b:Sync() mark:SetShown(get() == true) end
+    b:SetScript("OnClick", function(self) set(not get()); self:Sync() end)
+    b:Sync()
+    return b
+end
+
+
+local function build(page)
+    local s = ns.Store.Settings()
+    local left = CreateFrame("Frame", nil, page)
+    left:SetPoint("TOPLEFT", 20, -16)
+    left:SetPoint("BOTTOMLEFT", 20, 16)
+    left:SetWidth(300)
+
+    local h1 = W.Text(left, "heading", "gold")
+    h1:SetPoint("TOPLEFT")
+    h1:SetText(L["Sharing"])
+    local t1 = toggle(left, L["Share my gold with the guild"],
+        function() return s.share.gold end, function(v) s.share.gold = v; ns.Characters.Update() end)
+    t1:SetPoint("TOPLEFT", h1, "BOTTOMLEFT", 0, -10)
+    local t2 = toggle(left, L["Share my gear with the guild"],
+        function() return s.share.gear end, function(v) s.share.gear = v; ns.Characters.Update() end)
+    t2:SetPoint("TOPLEFT", t1, "BOTTOMLEFT", 0, -6)
+
+    local h2 = W.Text(left, "heading", "gold")
+    h2:SetPoint("TOPLEFT", t2, "BOTTOMLEFT", 0, -24)
+    h2:SetText(L["Interface"])
+    local t3 = toggle(left, L["Minimap button"],
+        function() return not s.minimap.hide end,
+        function(v) s.minimap.hide = not v; if ns.Minimap then ns.Minimap.Sync() end end)
+    t3:SetPoint("TOPLEFT", h2, "BOTTOMLEFT", 0, -10)
+    local t4 = toggle(left, L["Guild crafters in item tooltips"],
+        function() return s.tooltips end, function(v) s.tooltips = v end)
+    t4:SetPoint("TOPLEFT", t3, "BOTTOMLEFT", 0, -6)
+    local t5 = toggle(left, L["Banlist warnings (tooltip, group, whispers)"],
+        function() return s.banAlerts end, function(v) s.banAlerts = v end)
+    t5:SetPoint("TOPLEFT", t4, "BOTTOMLEFT", 0, -6)
+    local t6 = toggle(left, L["Rounded corners (after /reload)"],
+        function() return s.round ~= false end, function(v) s.round = v end)
+    t6:SetPoint("TOPLEFT", t5, "BOTTOMLEFT", 0, -6)
+
+    -- Background transparency: one button cycles 100 / 90 / 80 / 70 %.
+    local STEPS = { 1, 0.9, 0.8, 0.7 }
+    local alpha
+    alpha = W.Button(left, "", "ghost", function()
+        local cur, nextA = s.window.alpha or 0.9, STEPS[1]
+        for i, a in ipairs(STEPS) do
+            if math.abs(a - cur) < 0.01 then nextA = STEPS[i % #STEPS + 1] end
+        end
+        ns.Window.SetAlpha(nextA)
+        alpha.label:SetText(string.format(L["Background opacity: %d%%"], math.floor(nextA * 100 + 0.5)))
+    end)
+    alpha:SetWidth(220)
+    alpha:SetPoint("TOPLEFT", t6, "BOTTOMLEFT", 0, -10)
+    alpha.label:SetText(string.format(L["Background opacity: %d%%"], math.floor((s.window.alpha or 0.9) * 100 + 0.5)))
+
+    local h3 = W.Text(left, "heading", "gold")
+    h3:SetPoint("TOPLEFT", alpha, "BOTTOMLEFT", 0, -24)
+    h3:SetText(L["Diagnostic"])
+    local diag = W.Text(left, "small", "inkMuted")
+    diag:SetPoint("TOPLEFT", h3, "BOTTOMLEFT", 0, -10)
+    diag:SetWidth(290)
+    diag:SetWordWrap(true)
+    diag:SetJustifyV("TOP")
+    ui.diag = diag
+    local sync = W.Button(left, L["Sync now"], "ghost", function() SlashCmdList.ANGRYOWLNEST("sync") end)
+    sync:SetWidth(140)
+    sync:SetPoint("BOTTOMLEFT", 0, 0)
+    -- Everything the guild shares, in the format the Discord bot reads (contracts/).
+    local export = W.Button(left, L["Export everything (JSON)"], "ghost", function()
+        W.CopyWindow(page, L["Export everything (JSON)"], (ns.Export.Text()),
+            L["For the Discord bot or the website. Also written to the SavedVariables at logout."])
+    end)
+    export:SetWidth(200)
+    export:SetPoint("LEFT", sync, "RIGHT", 8, 0)
+
+end
+
+local function show()
+    local st = ns.Protocol.Stats()
+    local dropped = 0
+    for _, n in pairs(st.dropped) do dropped = dropped + n end
+    local lines = {
+        string.format("%s %s", ns.Brand.title, ns.VERSION),
+        string.format(L["Guild: %s, %d members"], ns.Guild.Name() or "-", ns.Guild.Count()),
+        string.format(L["Officer ranks: 0 to %d"], ns.Guild.OfficerMaxRank()),
+        string.format(L["Messages: %d received, %d accepted, %d refused"], st.received, st.accepted, dropped),
+        string.format(L["Waiting to send: %d"], ns.Transport.Pending()),
+        string.format(L["Recipe catalog: build %s"], ns.RecipeData and ns.RecipeData.build or "?"),
+    }
+    if ns.Transport.readOnly then lines[#lines + 1] = L["This account cannot send addon messages (trial account): read only."] end
+    ui.diag:SetText(table.concat(lines, "\n"))
+end
+
+ns.Window.AddPage({ section = "settings", key = "general", title = "Settings", order = 10, build = build, show = show })
+

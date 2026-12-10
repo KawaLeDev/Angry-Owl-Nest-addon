@@ -1,0 +1,411 @@
+----------------------------------------------------------------------
+-- Angry Owl Nest - Guild > Calendar
+-- Left: what is coming, by day, with a kind filter. Right: one event (join
+-- in one click, choose a role, who comes), or the form to post one fast
+-- (kind, a quick time, done). The organiser can announce it in guild chat
+-- and invite people with a click each.
+----------------------------------------------------------------------
+local _, ns = ...
+local Theme, W, L = ns.Theme, ns.Widgets, ns.L
+local E = ns.Events
+
+local DETAIL_W = 320
+local KIND_COLOR = { dungeon = "gold", farm = "success", raid = "ember", pvp = "danger", other = "goldPale" }
+local SIZES = { 5, 10, 20, 40 }
+
+local st = { mode = "view", selected = nil, filter = nil, form = {} }
+local ui = {}
+
+local function kindText(k) return Theme.Hex(KIND_COLOR[k] or "goldPale", L[k]) end
+
+local function dayLabel(at)
+    local text = E.When(at)
+    return (text:gsub(" %d%d:%d%d$", ""))
+end
+
+----------------------------------------------------------------------
+-- Detail
+----------------------------------------------------------------------
+local function fillDetail()
+    local d = ui.detail
+    local ev = st.selected and E.Get(st.selected)
+    d.empty:SetShown(not ev)
+    d.content:SetShown(ev ~= nil)
+    if not ev then return end
+    d.kind:SetText(kindText(ev.kind) .. (ev.cancelled and Theme.Hex("danger", "  " .. L["(cancelled)"]) or ""))
+    d.title:SetText(ev.title)
+    d.when:SetText(E.When(ev.at) .. (ev.duration and string.format(L[", about %d min"], ev.duration) or ""))
+    d.by:SetText(string.format(L["Posted by %s"], (ns.Players.CharInfo(ev.author) or {}).name or ev.author))
+    d.note:SetText(ev.note or "")
+    d.count:SetText(string.format(ev.max and "%d / %d" or "%d", #ev.going, ev.max or 0)
+        .. "   " .. Theme.Hex("muted", string.format(L["T %d  H %d  D %d"], ev.roles.tank, ev.roles.heal, ev.roles.dps)))
+    for k, b in pairs(d.answers) do b:SetBorderColor(ev.myAnswer == k and "gold" or "line") end
+    for k, b in pairs(d.roles) do b:SetBorderColor(ev.myRole == k and "gold" or "line") end
+    local people = {}
+    for _, x in ipairs(ev.going) do people[#people + 1] = { who = x, status = "yes" } end
+    for _, x in ipairs(ev.maybe) do people[#people + 1] = { who = x, status = "maybe" } end
+    d.people:SetItems(people)
+    d.announce:SetShown(ev.mine and not ev.cancelled)
+    d.cancel:SetShown(ev.mine)
+    d.cancel.label:SetText(ev.cancelled and L["Restore"] or L["Cancel event"])
+    d.whisper:SetShown(not ev.mine)
+    d.hint:SetShown(ev.mine)
+end
+
+----------------------------------------------------------------------
+-- Form
+----------------------------------------------------------------------
+local function syncForm()
+    local f, s = ui.form, st.form
+    for k, b in pairs(f.kinds) do b:SetBorderColor(s.kind == k and "gold" or "line") end
+    for n, b in pairs(f.sizes) do b:SetBorderColor(s.max == n and "gold" or "line") end
+    for k, b in pairs(f.roles) do b:SetBorderColor(s.role == k and "gold" or "line") end
+    f.day.label:SetText(s.day == 0 and L["Today"] or (s.day == 1 and L["Tomorrow"]
+        or (date and date("%a %d/%m", ns.Util.Now() + s.day * 86400) or ("+" .. s.day))))
+end
+
+local function setMode(mode)
+    st.mode = mode
+    ui.detail:SetShown(mode == "view")
+    ui.form:SetShown(mode == "add")
+    if mode == "add" then
+        st.form = { kind = nil, day = 0, max = nil, role = nil }
+        ui.form.title:SetText("")
+        ui.form.time:SetText("21:00")
+        ui.form.note:SetText("")
+        ui.form.err:SetText("")
+        syncForm()
+    else
+        fillDetail()
+    end
+end
+
+local function quickTime(minutes)
+    local at = ns.Util.Now() + minutes * 60
+    st.form.day = 0
+    if date then
+        local now = date("*t", ns.Util.Now())
+        local t = date("*t", at)
+        st.form.day = (t.yday ~= now.yday) and 1 or 0
+        ui.form.time:SetText(date("%H:%M", at))
+    end
+    st.form.exact = minutes == 0 and ns.Util.Now() or nil
+    syncForm()
+end
+
+local function submit()
+    local f, s = ui.form, st.form
+    local at = s.exact or E.TimeAt(s.day, f.time:GetText())
+    local key, err = E.Post({ kind = s.kind, title = f.title:GetText(), at = at, max = s.max, role = s.role,
+        note = f.note:GetText() })
+    if not key then f.err:SetText(L[err or "Pick a time."]); return end
+    st.selected = key
+    setMode("view")
+    ui.fill()
+end
+
+----------------------------------------------------------------------
+-- List
+----------------------------------------------------------------------
+local function fillList()
+    local items, lastDay = {}, nil
+    for _, ev in ipairs(E.List()) do
+        if not st.filter or ev.kind == st.filter then
+            local day = dayLabel(ev.at)
+            if day ~= lastDay then
+                items[#items + 1] = { header = true, text = day }
+                lastDay = day
+            end
+            items[#items + 1] = ev
+        end
+    end
+    ui.list:SetItems(items)
+    ui.none:SetShown(#items == 0)
+    for k, b in pairs(ui.filters) do b:SetBorderColor((st.filter or "all") == k and "gold" or "line") end
+    if st.mode == "view" then fillDetail() end
+end
+ui.fill = fillList
+
+local function build(page)
+    local left = CreateFrame("Frame", nil, page)
+    left:SetPoint("TOPLEFT", 8, -4)
+    left:SetPoint("BOTTOMRIGHT", -(DETAIL_W + 20), 8)
+    local create = W.Button(left, L["Post an event"], "primary", function() setMode("add") end)
+    create:SetWidth(150)
+    create:SetPoint("TOPRIGHT")
+    ui.filters = {}
+    local prev
+    for _, k in ipairs({ "all", "dungeon", "farm", "raid", "pvp" }) do
+        local b = W.Button(left, k == "all" and L["All"] or L[k], "ghost", function()
+            st.filter = (k ~= "all") and k or nil
+            ui.list.offset = 0
+            fillList()
+        end)
+        b:SetSize(k == "all" and 52 or 70, 24)
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT") end
+        ui.filters[k] = b
+        prev = b
+    end
+
+    ui.list = W.List(left, 40, function(row)
+        row.bg = W.Surface(row, "surfaceRaised", "md")
+        row.bg:SetAlpha(0)
+        row.head = W.Text(row, "label", "goldDeep")
+        row.head:SetPoint("BOTTOMLEFT", 4, 4)
+        row.kind = W.Text(row, "label")
+        row.kind:SetPoint("TOPLEFT", 10, -5)
+        row.kind:SetWidth(64)
+        row.title = W.Text(row, "heading")
+        row.title:SetPoint("TOPLEFT", 78, -4)
+        row.title:SetPoint("RIGHT", -96, 0)
+        row.sub = W.Text(row, "small", "inkMuted")
+        row.sub:SetPoint("BOTTOMLEFT", 78, 5)
+        row.sub:SetPoint("RIGHT", -96, 0)
+        row.n = W.Text(row, "heading", "gold", "RIGHT")
+        row.n:SetPoint("TOPRIGHT", -10, -4)
+        row.mine = W.Text(row, "small", "success", "RIGHT")
+        row.mine:SetPoint("BOTTOMRIGHT", -10, 5)
+        row:SetScript("OnEnter", function(self)
+            if self.item and not self.item.header and self.item.key ~= st.selected then self.bg:SetAlpha(0.5) end
+        end)
+        row:SetScript("OnLeave", function(self)
+            if self.item and not self.item.header and self.item.key ~= st.selected then self.bg:SetAlpha(0) end
+        end)
+        row:SetScript("OnClick", function(self)
+            if not self.item or self.item.header then return end
+            st.selected = self.item.key
+            ui.list:Refresh()
+            setMode("view")
+        end)
+    end, function(row, ev)
+        local h = ev.header == true
+        row.head:SetShown(h)
+        for _, f in ipairs({ row.kind, row.title, row.sub, row.n, row.mine }) do f:SetShown(not h) end
+        if h then
+            row.head:SetText(Theme.Hex("gold", (ev.text or ""):upper()))
+            row.bg:SetAlpha(0)
+            return
+        end
+        row.kind:SetText(kindText(ev.kind))
+        row.title:SetText(ev.title .. (ev.cancelled and Theme.Hex("danger", "  " .. L["(cancelled)"]) or ""))
+        row.sub:SetText(E.When(ev.at) .. "  -  " .. ((ns.Players.CharInfo(ev.author) or {}).name or ev.author))
+        row.n:SetText(ev.max and string.format("%d / %d", #ev.going, ev.max) or tostring(#ev.going))
+        row.mine:SetText(ev.myAnswer == "yes" and L["You go"] or (ev.myAnswer == "maybe" and L["maybe"] or ""))
+        row:SetAlpha(ev.cancelled and 0.55 or 1)
+        row.bg:SetAlpha(ev.key == st.selected and 1 or 0)
+    end)
+    ui.list:SetPoint("TOPLEFT", 0, -34)
+    ui.list:SetPoint("BOTTOMRIGHT")
+    ui.none = W.Text(left, "body", "inkMuted", "CENTER")
+    ui.none:SetPoint("CENTER", ui.list, "CENTER")
+    ui.none:SetWidth(380)
+    ui.none:SetWordWrap(true)
+    ui.none:SetText(L["Nothing planned. Post a dungeon or a farm run: everyone online with the add-on is told."])
+
+    local panel = W.Panel(page, "surfaceRaised")
+    panel:SetPoint("TOPRIGHT", -8, -4)
+    panel:SetPoint("BOTTOMRIGHT", -8, 8)
+    panel:SetWidth(DETAIL_W)
+
+    -- Detail
+    local d = CreateFrame("Frame", nil, panel)
+    d:SetAllPoints()
+    ui.detail = d
+    d.empty = W.Text(d, "body", "inkMuted", "CENTER")
+    d.empty:SetPoint("CENTER")
+    d.empty:SetWidth(DETAIL_W - 40)
+    d.empty:SetWordWrap(true)
+    d.empty:SetText(L["Pick an event to join it, or post one."])
+    local c = CreateFrame("Frame", nil, d)
+    c:SetPoint("TOPLEFT", 12, -12)
+    c:SetPoint("BOTTOMRIGHT", -12, 12)
+    d.content = c
+    d.kind = W.Text(c, "label")
+    d.kind:SetPoint("TOPLEFT")
+    d.title = W.Text(c, "title")
+    d.title:SetPoint("TOPLEFT", d.kind, "BOTTOMLEFT", 0, -4)
+    d.title:SetPoint("RIGHT")
+    d.when = W.Text(c, "heading", "gold")
+    d.when:SetPoint("TOPLEFT", d.title, "BOTTOMLEFT", 0, -4)
+    d.by = W.Text(c, "small", "inkMuted")
+    d.by:SetPoint("TOPLEFT", d.when, "BOTTOMLEFT", 0, -4)
+    d.note = W.Text(c, "small", "goldPale")
+    d.note:SetPoint("TOPLEFT", d.by, "BOTTOMLEFT", 0, -6)
+    d.note:SetPoint("RIGHT")
+    d.note:SetWordWrap(true)
+    d.note:SetJustifyV("TOP")
+    d.note:SetHeight(28)
+    d.answers, d.roles = {}, {}
+    local prevA
+    for _, k in ipairs(E.STATUS) do
+        local b = W.Button(c, L[k], k == "yes" and "ghost" or "ghost", function()
+            local ev = E.Get(st.selected)
+            if ev then E.Answer(ev.key, k, ev.myRole) end
+        end)
+        b:SetSize((DETAIL_W - 24 - 12) / 3, 26)
+        if prevA then b:SetPoint("LEFT", prevA, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", d.note, "BOTTOMLEFT", 0, -6) end
+        d.answers[k] = b
+        prevA = b
+    end
+    local prevR
+    for _, k in ipairs(E.ROLES) do
+        local b = W.Button(c, L[k], "ghost", function()
+            local ev = E.Get(st.selected)
+            if ev then E.Answer(ev.key, ev.myAnswer or "yes", k) end
+        end)
+        b:SetSize((DETAIL_W - 24 - 12) / 3, 22)
+        if prevR then b:SetPoint("LEFT", prevR, "RIGHT", 6, 0)
+        else b:SetPoint("TOPLEFT", d.answers.yes, "BOTTOMLEFT", 0, -6) end
+        d.roles[k] = b
+        prevR = b
+    end
+    d.count = W.Text(c, "heading", "gold")
+    d.count:SetPoint("TOPLEFT", d.roles.tank, "BOTTOMLEFT", 0, -12)
+    d.hint = W.Text(c, "small", "inkMuted")
+    d.hint:SetPoint("TOPLEFT", d.count, "BOTTOMLEFT", 0, -2)
+    d.hint:SetText(L["Click a name to invite them."])
+    d.announce = W.Button(c, L["Announce in guild chat"], "primary", function()
+        local ev = E.Get(st.selected)
+        if not ev or not SendChatMessage then return end
+        local text = string.format(L["[Angry Owl] %s: %s, %s. Join with /nest (Calendar)."], L[ev.kind], ev.title, E.When(ev.at))
+        pcall(SendChatMessage, text, "GUILD")
+    end)
+    d.announce:SetSize(DETAIL_W - 24, 24)
+    d.announce:SetPoint("BOTTOMLEFT", 0, 30)
+    d.cancel = W.Button(c, L["Cancel event"], "ghost", function()
+        local ev = E.Get(st.selected)
+        if ev then E.Cancel(ev.key, not ev.cancelled) end
+    end)
+    d.cancel:SetSize(140, 24)
+    d.cancel:SetPoint("BOTTOMLEFT")
+    d.whisper = W.Button(c, L["Whisper the organiser"], "ghost", function()
+        local ev = E.Get(st.selected)
+        if ev and ChatFrame_OpenChat then ChatFrame_OpenChat("/w " .. ns.Guild.WhisperName(ev.author) .. " ") end
+    end)
+    d.whisper:SetSize(DETAIL_W - 24, 24)
+    d.whisper:SetPoint("BOTTOMLEFT")
+    d.people = W.List(c, 22, function(row)
+        row.name = W.Text(row, "body")
+        row.name:SetPoint("LEFT", 2, 0)
+        row.role = W.Text(row, "small", "inkMuted", "RIGHT")
+        row.role:SetPoint("RIGHT", -8, 0)
+        row:SetScript("OnClick", function(self)
+            local ev = E.Get(st.selected)
+            local x = self.item and self.item.who
+            if not (ev and ev.mine and x) or x.key == ns.Transport.MyKey() then return end
+            -- One click, one invitation (the organiser's own click).
+            local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or _G.InviteUnit
+            if invite then pcall(invite, ns.Guild.WhisperName(x.key)) end
+        end)
+    end, function(row, p)
+        local x = p.who
+        row.name:SetText(Theme.ClassText(x.class, x.name) .. (x.online and "" or Theme.Hex("muted", "  " .. L["(offline)"])))
+        row.role:SetText((x.role and L[x.role] or "") .. (p.status == "maybe" and ("  " .. L["maybe"]) or ""))
+    end)
+    d.people:SetPoint("TOPLEFT", d.hint, "BOTTOMLEFT", 0, -4)
+    d.people:SetPoint("RIGHT")
+    d.people:SetPoint("BOTTOM", d.announce, "TOP", 0, 6)
+
+    -- Form
+    local f = CreateFrame("Frame", nil, panel)
+    f:SetPoint("TOPLEFT", 12, -12)
+    f:SetPoint("BOTTOMRIGHT", -12, 12)
+    f:Hide()
+    ui.form = f
+    local t = W.Text(f, "title", "gold")
+    t:SetPoint("TOPLEFT")
+    t:SetText(L["Post an event"])
+    local function label(text, anchor, y)
+        local l = W.Text(f, "label", "inkMuted")
+        l:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, y or -10)
+        l:SetText(text)
+        return l
+    end
+    local lk = label(L["WHAT"], t, -12)
+    f.kinds = {}
+    local prevK
+    for _, k in ipairs(E.KINDS) do
+        local b = W.Button(f, L[k], "ghost", function()
+            st.form.kind = k
+            if (f.title:GetText() or "") == "" then f.title:SetText(L[k] .. " : ") end
+            syncForm()
+        end)
+        b:SetSize((DETAIL_W - 24 - 16) / 5, 24)
+        if prevK then b:SetPoint("LEFT", prevK, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", lk, "BOTTOMLEFT", 0, -4) end
+        f.kinds[k] = b
+        prevK = b
+    end
+    f.title = W.Input(f, L["e.g. Blackrock Depths, full run"])
+    f.title:SetPoint("TOPLEFT", f.kinds.dungeon, "BOTTOMLEFT", 0, -8)
+    f.title:SetPoint("RIGHT")
+    if f.title.SetMaxLetters then f.title:SetMaxLetters(E.TITLE_MAX) end
+    local lw = label(L["WHEN"], f.title)
+    local quick = { { L["Now"], 0 }, { "+30 min", 30 }, { "+1 h", 60 }, { "+2 h", 120 } }
+    local prevQ
+    for _, q in ipairs(quick) do
+        local b = W.Button(f, q[1], "ghost", function() quickTime(q[2]) end)
+        b:SetSize((DETAIL_W - 24 - 12) / 4, 22)
+        if prevQ then b:SetPoint("LEFT", prevQ, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", lw, "BOTTOMLEFT", 0, -4) end
+        prevQ = b
+        f["q" .. q[2]] = b
+    end
+    f.day = W.Button(f, "", "ghost", function()
+        st.form.day = (st.form.day + 1) % 7
+        st.form.exact = nil
+        syncForm()
+    end)
+    f.day:SetSize(150, 24)
+    f.day:SetPoint("TOPLEFT", f.q0, "BOTTOMLEFT", 0, -6)
+    f.time = W.Input(f, "21:00", 80)
+    f.time:SetPoint("LEFT", f.day, "RIGHT", 8, 0)
+    f.time:HookScript("OnTextChanged", function(_, user) if user then st.form.exact = nil end end)
+    local ls = label(L["GROUP SIZE AND MY ROLE"], f.day)
+    f.sizes = {}
+    local prevS
+    for _, n in ipairs(SIZES) do
+        local b = W.Button(f, tostring(n), "ghost", function()
+            st.form.max = (st.form.max ~= n) and n or nil
+            syncForm()
+        end)
+        b:SetSize(34, 22)
+        if prevS then b:SetPoint("LEFT", prevS, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", ls, "BOTTOMLEFT", 0, -4) end
+        f.sizes[n] = b
+        prevS = b
+    end
+    f.roles = {}
+    for _, k in ipairs(E.ROLES) do
+        local b = W.Button(f, L[k], "ghost", function()
+            st.form.role = (st.form.role ~= k) and k or nil
+            syncForm()
+        end)
+        b:SetSize(42, 22)
+        b:SetPoint("LEFT", prevS, "RIGHT", 6, 0)
+        f.roles[k] = b
+        prevS = b
+    end
+    f.note = W.Input(f, L["A note (meeting point, level...)"])
+    f.note:SetPoint("TOPLEFT", f.sizes[5], "BOTTOMLEFT", 0, -10)
+    f.note:SetPoint("RIGHT")
+    if f.note.SetMaxLetters then f.note:SetMaxLetters(E.NOTE_MAX) end
+    f.err = W.Text(f, "small", "danger")
+    f.err:SetPoint("TOPLEFT", f.note, "BOTTOMLEFT", 0, -6)
+    f.err:SetPoint("RIGHT")
+    f.err:SetWordWrap(true)
+    local cancel = W.Button(f, L["Cancel"], "ghost", function() setMode("view") end)
+    cancel:SetWidth(100)
+    cancel:SetPoint("BOTTOMLEFT")
+    local ok = W.Button(f, L["Post"], "primary", submit)
+    ok:SetWidth(150)
+    ok:SetPoint("BOTTOMRIGHT")
+end
+
+local function show(_, args)
+    if args and args.post then setMode("add")
+    elseif st.mode ~= "add" then setMode("view") end
+    fillList()
+end
+
+ns.Window.AddPage({ section = "guild", key = "calendar", title = "Calendar", order = 12, build = build, show = show })
+ns.Bus.On("Events.Changed", function()
+    if ns.Window.Current and ns.Window.Current() == "guild/calendar" then ns.Window.Redraw() end
+end)

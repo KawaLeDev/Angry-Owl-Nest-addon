@@ -1,0 +1,220 @@
+-- UI smoke test: builds the window and every sheet against stub frames, to catch Lua errors
+-- (a nil field, a wrong argument count) in code that otherwise only runs in the game.
+ROOT = "./"
+dofile(ROOT .. "tests/mock.lua")
+math.randomseed(3)
+
+local calls = {}
+local function stubObject(kind)
+    local o = { _kind = kind, _shown = true, _w = 120, _h = 300, _text = "" }
+    return setmetatable(o, { __index = function(t, k)
+        -- Widget methods are CamelCase; any other missing field is nil, as on a real frame.
+        if type(k) ~= "string" or not k:find("^%u") then return nil end
+        local f = function(self, ...)
+            calls[k] = (calls[k] or 0) + 1
+            if k == "GetWidth" then return self._w end
+            if k == "GetHeight" then return self._h end
+            if k == "SetWidth" then self._w = ... return end
+            if k == "SetHeight" then self._h = ... return end
+            if k == "SetSize" then self._w, self._h = ... return end
+            if k == "GetStringWidth" then return #self._text * 6 end
+            if k == "SetText" then self._text = tostring((...) or "") return end
+            if k == "GetText" then return self._text end
+            if k == "IsShown" then return self._shown end
+            if k == "Show" then self._shown = true return end
+            if k == "Hide" then self._shown = false return end
+            if k == "SetShown" then self._shown = (...) and true or false return end
+            if k == "CreateTexture" or k == "CreateFontString" then return stubObject(k) end
+            if k == "GetPoint" then return "CENTER", nil, "CENTER", 0, 0 end
+            if k == "GetEffectiveScale" then return 1 end
+            if k == "GetCenter" then return 0, 0 end
+            if k == "IsOwned" then return false end
+            if k == "SetScript" then
+                local what, fn = ...
+                local sc = rawget(self, "_scripts") or {}
+                rawset(self, "_scripts", sc)
+                sc[what] = fn
+                return
+            end
+            if k == "HookScript" then return end
+            return nil
+        end
+        rawset(t, k, f)
+        return f
+    end })
+end
+
+local W = World.new()
+local tia = W:client("Tia Fil", { rank = 0 })
+tia.profSlots = { 1 }
+tia.profs = { { name = "Tailoring", rank = 300, max = 300, line = 197 } }
+tia.spells = { [18560] = true, [18401] = true }
+tia.cooldowns = { [18560] = { start = W.gt - 60, duration = 95 * 3600 } }
+tia.gear = { [1] = "|cnIQ4:|Hitem:16921:2543::::::::60:::::1:12761|h[Halo]|h|r", [5] = "|Hitem:16923::::::::60:::|h[Robe]|h" }
+local bob = W:client("Bob Doe", { rank = 3, class = "MAGE" })
+W:run(120)
+
+local env = tia.env
+local frameCount = 0
+env.CreateFrame = function(kind, name)
+    frameCount = frameCount + 1
+    local f = stubObject(kind)
+    f.events = {}
+    function f:RegisterEvent(e) self.events[e] = true end
+    if name then env[name] = f end
+    table.insert(tia.frames, f)
+    return f
+end
+env.UIParent = stubObject("UIParent")
+env.Minimap = stubObject("Minimap")
+env.GameTooltip = stubObject("GameTooltip")
+env.UISpecialFrames = {}
+env.GetCursorPosition = function() return 0, 0 end
+env.CLASS_ICON_TCOORDS = { WARLOCK = { 0, 1, 0, 1 }, MAGE = { 0, 1, 0, 1 } }
+env.RAID_CLASS_COLORS = { WARLOCK = { r = 0.5, g = 0.4, b = 0.8 }, MAGE = { r = 0.2, g = 0.7, b = 0.9 } }
+env.LOCALIZED_CLASS_NAMES_MALE = { WARLOCK = "Démoniste", MAGE = "Mage" }
+env.HEADSLOT, env.CHESTSLOT = "Tête", "Torse"
+env.C_Item = { GetItemInfo = function(x) return "Objet", nil, 4, 62, nil, nil, nil, nil, nil, 1234 end,
+    GetItemIconByID = function() return 1234 end, GetItemCount = function() return 1 end }
+env.ChatFrame_OpenChat = function(text) chatOpened = text end
+env.SlashCmdList = env.SlashCmdList
+
+local ns = tia.ns
+local errors = 0
+local origLog = ns.Log
+ns.Log = function(level, fmt, ...)
+    if level == "error" then
+        errors = errors + 1
+        print("ERROR " .. string.format(fmt, ...))
+    end
+    return origLog(level, fmt, ...)
+end
+
+ns.Minimap.Sync()
+local function click(f, ...)
+    local sc = rawget(f, "_scripts")
+    if sc and sc.OnClick then sc.OnClick(f, ...) end
+end
+ns.Banlist.Add("Zog Gredin", "ninja", "a tout pris")
+ns.Farm.AddGoal(12359, 100, "10% sur les Sénateurs")
+ns.Farm.Record("Bob Doe", 12359, 10, "manual", "courrier")
+ns.Farm.Record("Bob Doe", 0, 50000, "trade")
+W:run(10)
+local opened = 0
+for _, section in ipairs(ns.Window.SECTIONS) do
+    for _, def in ipairs(ns.Window.Pages(section.key)) do
+        if not def.soon then
+            ns.Window.Show(section.key, def.key)
+            opened = opened + 1
+            W:run(1)
+        end
+    end
+end
+-- Click every sheet tab and every list row that was built.
+for _, f in ipairs(tia.frames) do
+    local label = f.label
+    if f._kind == "Button" and type(label) == "table" then
+        local t = label._text
+        if t == "Métiers" or t == "Économie" or t == "Équipement" or t == "Contribution" or t == "Résumé" then
+            click(f); clicked = (clicked or 0) + 1
+        end
+    end
+    if f.item ~= nil and rawget(f, "_scripts") and rawget(f, "_scripts").OnClick then
+        click(f, "LeftButton"); rows = (rows or 0) + 1
+    end
+end
+ns.Window.Show("crafting", "recipes")
+ns.Window.Show("guild", "roster", { char = "bob doe" })
+ns.Window.Redraw()
+W:run(2)
+-- Report someone through the form, as a player would.
+local function button(text)
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and type(f.label) == "table" and f.label._text == text and f._shown then return f end
+    end
+end
+env.SlashCmdList.ANGRYOWLNEST("ban Vil Lain")
+local form
+for _, f in ipairs(tia.frames) do if f._kind == "EditBox" and f._text == "Vil Lain" then form = f end end
+local submit = button("Signaler")
+click(submit)                                   -- no reason yet: refused, form stays
+local stillOpen = ns.Banlist.Get("vil lain") == nil
+click(button("Arnaque"))
+click(submit)
+local reported = ns.Banlist.Get("vil lain") ~= nil
+print(string.format("ban form: name filled %s, refused without reason %s, reported %s",
+    tostring(form ~= nil), tostring(stillOpen), tostring(reported)))
+if not (form and stillOpen and reported) then errors = errors + 1 end
+-- Availability: paint three hours, save, look at the guild, export.
+ns.Window.Show("guild", "availability")
+local painted = 0
+env.IsMouseButtonDown = function() return true end
+for _, f in ipairs(tia.frames) do
+    if f.index and f.day == 5 and f.hour >= 20 and f.hour <= 22 then
+        local sc = rawget(f, "_scripts")
+        if f.hour == 20 then sc.OnMouseDown(f) else sc.OnEnter(f) end
+        painted = painted + 1
+    end
+end
+click(button("Enregistrer"))
+local saved = ns.Availability.Mine().g
+local friday = saved:sub(ns.Availability.Cell(5, 20), ns.Availability.Cell(5, 22))
+click(button("Toute la guilde"))
+for _, f in ipairs(tia.frames) do
+    if f.index == ns.Availability.Cell(5, 21) then rawget(f, "_scripts").OnEnter(f) end
+end
+for _, f in ipairs(tia.frames) do   -- Availability and Donations both have one
+    if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Exporter (JSON)" then click(f) end
+end
+local exported
+for _, f in ipairs(tia.frames) do
+    if f._kind == "EditBox" and f._text:find("angry-owl-nest/export", 1, true) and f._text:find("\"availability\"", 1, true) then exported = true end
+end
+print(string.format("availability: painted %d, saved friday 20-22h = %s, export shown %s", painted, friday, tostring(exported)))
+if friday ~= "222" or not exported then errors = errors + 1 end
+-- Calendar: post a dungeon with the buttons, as a player would.
+local function clickAll(text)
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and type(f.label) == "table" and f.label._text == text then click(f) end
+    end
+end
+env.date, env.time = os.date, os.time
+local said = {}
+env.SendChatMessage = function(text, channel) said[#said + 1] = channel .. ":" .. text end
+local invited = {}
+env.C_PartyInfo = { InviteUnit = function(name) invited[#invited + 1] = name end }
+env.SlashCmdList.ANGRYOWLNEST("event")
+clickAll("Donjon")                  -- the filter and the kind
+clickAll("+30 min")
+clickAll("5")
+clickAll("Tank")
+clickAll("Publier")
+local posted
+for _, ev in ipairs(ns.Events.List()) do
+    if ev.kind == "dungeon" and ev.max == 5 and ev.myRole == "tank" and ev.title:find("Donjon") then posted = ev end
+end
+bob.ns.Events.Answer(posted and posted.key or "x#1", "yes", "heal")
+W:run(30)
+ns.Window.Show("guild", "calendar")
+clickAll("Annoncer dans le canal de guilde")
+for _, f in ipairs(tia.frames) do        -- click Bob in the list of who comes: one invitation
+    if type(f.item) == "table" and f.item.who and f.item.who.key == "bob doe" then click(f) end
+end
+print(string.format("calendar: posted %s, announced %d, invited %s", tostring(posted ~= nil), #said, tostring(invited[1])))
+if not (posted and #said == 1 and said[1]:find("^GUILD:") and invited[1] == "Bob-Doe") then errors = errors + 1 end
+
+-- The full export of this guild (it has a tailor) matches the contract.
+env.date = os.date
+local fx = io.open("/tmp/aonest-export-ui.json", "w")
+fx:write((ns.Export.Text()))
+fx:close()
+local okx = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('contracts/export-1.schema.json')); "
+    .. "d=json.load(open('/tmp/aonest-export-ui.json')); jsonschema.validate(d,s); p=d['sections']['professions']; "
+    .. "assert p and p[0]['character']=='tia-fil' and len(p[0]['recipe_ids'])>0; e=d['sections']['events']; assert e and e[0]['kind']=='dungeon' and len(e[0]['going'])==2\"")
+print("export with professions matches the contract: " .. tostring(okx == 0 or okx == true))
+if not (okx == 0 or okx == true) then errors = errors + 1 end
+SlashCmdList = env.SlashCmdList
+env.SlashCmdList.ANGRYOWLNEST("status")
+W:run(2)
+print(string.format("frames built: %d, pages opened: %d, tabs clicked: %d, rows clicked: %d, UI errors: %d", frameCount, opened, clicked or 0, rows or 0, errors))
+os.exit(errors == 0 and 0 or 1)

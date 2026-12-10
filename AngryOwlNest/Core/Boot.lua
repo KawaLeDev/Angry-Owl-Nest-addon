@@ -1,0 +1,99 @@
+----------------------------------------------------------------------
+-- Angry Owl Nest - Start-up and slash command
+-- Loaded last: every module is declared by now.
+----------------------------------------------------------------------
+local ADDON, ns = ...
+local Bus, Store = ns.Bus, ns.Store
+local L = ns.L
+
+local loaded, enabled = false, false
+
+Bus.On("ADDON_LOADED", function(_, name)
+    if name ~= ADDON or loaded then return end
+    loaded = true
+    Store.Open()
+    ns:ApplyLocale()
+end)
+
+Bus.On("PLAYER_LOGIN", function()
+    if not loaded then return end
+    ns:InitializeModules()
+end)
+
+Bus.On("PLAYER_ENTERING_WORLD", function()
+    if not loaded or enabled then return end
+    enabled = true
+    ns:EnableModules()
+    Bus.Emit("Nest.Ready")
+end)
+
+----------------------------------------------------------------------
+-- /nest
+----------------------------------------------------------------------
+local commands = {}
+
+commands[""] = function()
+    local W = ns:Get("Window")
+    if W then W.Toggle() else ns.Print(L["The window is not available: see /nest status."]) end
+end
+
+commands.status = function()
+    ns.Print("%s %s", ns.Brand.title, ns.VERSION)
+    for _, m in ipairs(ns:Status()) do
+        local color = (m.state == "enabled") and "6dba65" or (m.state == "failed" and "e0574c" or "a39c8c")
+        ns.Print("|cff%s%s|r %s%s", color, m.state, m.name, m.error and (" - " .. tostring(m.error):match("^[^\n]*")) or "")
+    end
+    local P = ns.Protocol and ns.Protocol.Stats()
+    if P then ns.Print(L["Messages received: %d, accepted: %d"], P.received, P.accepted) end
+    if ns.Transport and ns.Transport.readOnly then ns.Print(L["This account cannot send addon messages (trial account): read only."]) end
+end
+
+commands.debug = function()
+    ns.debug = not ns.debug
+    ns.Print("debug %s", ns.debug and "on" or "off")
+end
+
+commands.sync = function()
+    if ns.Replica and ns.Replica.SendHello then ns.Replica.SendHello("GUILD") end
+    if ns.Characters then ns.Characters.Update() end
+    if ns.Professions then ns.Professions.Update() end
+    ns.Print(L["Sync requested."])
+end
+
+-- /nest ban [Name]: the banlist form, filled with Name or my target.
+commands.ban = function(rest)
+    local W = ns:Get("Window")
+    if not W then return commands[""]() end
+    local name = rest ~= "" and rest or nil
+    if not name and UnitExists and UnitExists("target") and UnitIsPlayer("target") then
+        name = ns.Util.UnitName("target")
+    end
+    W.Show("banlist", "list", { add = name or "" })
+end
+
+-- /nest event: the form to post a guild event.
+commands.event = function()
+    local W = ns:Get("Window")
+    if W then W.Show("guild", "calendar", { post = true }) end
+end
+
+commands.help = function()
+    ns.Print("/nest, /nest event, /nest ban [%s], /nest status, /nest sync, /nest debug", L["name"])
+end
+
+for i, s in ipairs(ns.Brand.slash) do _G["SLASH_ANGRYOWLNEST" .. i] = s end
+SlashCmdList = SlashCmdList or {}
+SlashCmdList.ANGRYOWLNEST = function(msg)
+    local cmd, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    local fn = commands[cmd:lower()] or commands.help
+    fn(rest or "")
+end
+
+----------------------------------------------------------------------
+-- A read-only handle for other addons and for /dump.
+----------------------------------------------------------------------
+_G.AngryOwlNest = setmetatable({}, {
+    __index = { version = ns.VERSION, Status = function() return ns:Status() end },
+    __newindex = function() end,
+    __metatable = false,
+})

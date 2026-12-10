@@ -1,0 +1,198 @@
+----------------------------------------------------------------------
+-- Angry Owl Nest - Players
+--
+-- A player is a person: one WoW account, several characters. Characters are
+-- grouped from their "char" records, and only on proof:
+--
+--   * A and B are linked when A's confirmed record lists B, B's confirmed
+--     record lists A, and both name the same account id.
+--   * My own account's characters are linked from my own database.
+--
+-- A record relayed by someone else (unconfirmed) never links anything: a
+-- changed addon cannot attach its characters to someone else's account, nor
+-- detach someone's alts. Guild members without the addon are players of
+-- their own, from the roster.
+----------------------------------------------------------------------
+local _, ns = ...
+local Util, Bus, Guild, Replica, Store = ns.Util, ns.Bus, ns.Guild, ns.Replica, ns.Store
+local Players = ns:Module("Players", { deps = { "Characters" } })
+ns.Players = Players
+
+local cache, dirty = nil, true
+
+local function invalidate() dirty = true; Bus.Emit("Players.Changed") end
+
+-- Union-find over character keys.
+local function newSets()
+    local parent = {}
+    local function find(x)
+        parent[x] = parent[x] or x
+        while parent[x] ~= x do
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        end
+        return x
+    end
+    local function union(a, b)
+        local ra, rb = find(a), find(b)
+        if ra ~= rb then
+            if ra < rb then parent[rb] = ra else parent[ra] = rb end
+        end
+    end
+    return find, union, parent
+end
+
+local function lists(rec, key)
+    if not (rec and rec.c and rec.d and rec.d.alts) then return false end
+    for _, k in ipairs(rec.d.alts) do if k == key then return true end end
+    return false
+end
+
+-- Rebuild the players. Returns { [playerId] = Player } and { [charKey] = playerId }.
+-- Player = { id, main, chars = { key, ... }, mine, online, level, class, name }
+function Players.Build()
+    local find, union, parent = newSets()
+    local records = {}
+    local own = Store.Account().chars
+    -- Characters who left the guild keep their record (they may come back)
+    -- but are not shown.
+    for key, rec in Replica.Each("char") do
+        if Guild.IsMember(key) or own[key] then records[key] = rec; find(key) end
+    end
+    for key in Guild.Each() do find(key) end
+
+    -- Mutual, confirmed, same account.
+    for key, rec in pairs(records) do
+        if rec.c and rec.d then
+            for _, other in ipairs(rec.d.alts) do
+                local o = records[other]
+                if o and o.d and o.d.acct == rec.d.acct and lists(o, key) then union(key, other) end
+            end
+        end
+    end
+    -- My own account.
+    local mine = Store.Account().chars
+    local me = ns.Characters.Me()
+    local myGuild = Guild.Name()
+    local anchor
+    for key, c in pairs(mine) do
+        if c.guild == myGuild then
+            find(key)
+            if anchor then union(anchor, key) else anchor = key end
+        end
+    end
+    if me then find(me.key); if anchor then union(anchor, me.key) end end
+
+    local players, byChar = {}, {}
+    for key in pairs(parent) do
+        local root = find(key)
+        local p = players[root]
+        if not p then
+            p = { id = root, chars = {} }
+            players[root] = p
+        end
+        p.chars[#p.chars + 1] = key
+        byChar[key] = root
+    end
+    -- Describe each player.
+    for _, p in pairs(players) do
+        table.sort(p.chars)
+        local bestLevel, wantedMain
+        for _, key in ipairs(p.chars) do
+            local info = Players.CharInfo(key)
+            if info.online then p.online = true end
+            if info.mine then p.mine = true end
+            if info.main and not wantedMain then wantedMain = info.main end
+            if not bestLevel or (info.level or 0) > bestLevel then bestLevel, p.main = info.level or 0, key end
+        end
+        -- The main the player chose, when it is one of their linked characters.
+        if p.mine and Store.Account().main and byChar[Store.Account().main] == p.id then
+            p.main = Store.Account().main
+        elseif wantedMain and byChar[wantedMain] == p.id then
+            p.main = wantedMain
+        end
+        local m = Players.CharInfo(p.main)
+        p.name, p.class, p.level = m.name, m.class, m.level
+    end
+    cache = { players = players, byChar = byChar }
+    dirty = false
+    return players, byChar
+end
+
+local function ensure()
+    if dirty or not cache then Players.Build() end
+    return cache
+end
+
+-- Everything known about a character, merged from the roster, its record
+-- and (for my own) the account database.
+function Players.CharInfo(key)
+    local info = { key = key }
+    local m = Guild.Member(key)
+    local rec = Replica.Get("char", key)
+    local own = Store.Account().chars[key]
+    if m then
+        info.name, info.level, info.class, info.online = m.name, m.level, m.class, m.online
+        info.rank, info.rankName, info.zone, info.inGuild = m.rank, m.rankName, m.zone, true
+    end
+    local d = rec and rec.d
+    if d then
+        info.name = info.name or d.name
+        info.class = info.class or d.class
+        info.level = math.max(info.level or 0, d.lvl or 0)
+        info.il, info.gold, info.gear, info.race, info.main = d.il, d.g, d.gear, d.race, d.main
+        info.version = d.v
+        info.confirmed = rec.c
+        info.updated = rec.r
+        info.hasAddon = true
+    end
+    if own then
+        info.mine = true
+        info.name = info.name or own.name
+        info.class = info.class or own.class
+        info.level = math.max(info.level or 0, own.level or 0)
+        info.il = info.il or own.il
+        info.gold = info.gold or own.g
+        info.gear = info.gear or own.gear
+        info.updated = info.updated or own.last
+        info.confirmed = true
+        info.hasAddon = true
+    end
+    info.name = info.name or key
+    return info
+end
+
+function Players.All() return ensure().players end
+function Players.OfChar(key)
+    local c = ensure()
+    local id = c.byChar[key]
+    return id and c.players[id] or nil
+end
+
+-- Players as a sorted list: mine first, then online, then by name.
+function Players.List(filter)
+    local out = {}
+    local q = filter and filter ~= "" and Util.Lower(filter) or nil
+    for _, p in pairs(ensure().players) do
+        local keep = true
+        if q then
+            keep = false
+            for _, k in ipairs(p.chars) do if k:find(q, 1, true) then keep = true break end end
+        end
+        if keep then out[#out + 1] = p end
+    end
+    table.sort(out, function(a, b)
+        if (a.mine or false) ~= (b.mine or false) then return a.mine == true end
+        if (a.online or false) ~= (b.online or false) then return a.online == true end
+        return (a.name or a.id) < (b.name or b.id)
+    end)
+    return out
+end
+
+function Players:OnEnable()
+    Bus.On("Replica.Changed", function(_, kind) if kind == "char" then invalidate() end end)
+    Bus.On("Guild.Changed", invalidate)
+    Bus.On("Characters.Updated", invalidate)
+end
+
+Players._Invalidate = invalidate

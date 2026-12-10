@@ -1,0 +1,105 @@
+----------------------------------------------------------------------
+-- Angry Owl Nest - Item tooltips
+-- On an item the guild can craft: "Angry Owl: Ana, Bob +2" (online first,
+-- at most three names). Can be turned off in the settings.
+-- On a player on the guild banlist: "Banlist: Scam, Ninja loot (3)".
+-- The unit menu (right-click on a player) gets "Report to the banlist".
+----------------------------------------------------------------------
+local _, ns = ...
+local Theme = ns.Theme
+local Tooltips = ns:Module("Tooltips", { deps = { "Crafting", "Banlist", "Farm" } })
+ns.Tooltips = Tooltips
+
+-- The line for an item, or nil. Exposed for tests.
+function Tooltips.Line(itemID)
+    local shown, more = ns.Crafting.ItemCrafters(itemID, 3)
+    if not shown then return nil end
+    local names = {}
+    for i, c in ipairs(shown) do
+        names[i] = c.online and Theme.Hex("ink", c.name) or Theme.Hex("muted", c.name)
+    end
+    local text = table.concat(names, ", ")
+    if more > 0 then text = text .. Theme.Hex("muted", string.format(" +%d", more)) end
+    return Theme.Hex("gold", ns.Brand.guild .. " : ") .. text
+end
+
+-- "Guild farm: 120 / 500" when the item is an open farm goal, or nil.
+function Tooltips.FarmLine(itemID)
+    local g = ns.Farm.GoalOfItem(itemID)
+    if not g then return nil end
+    return Theme.Hex("gold", ns.L["Guild farm"] .. " : ") .. string.format("%d / %d", g.have, g.want)
+        .. (g.note and ("\n" .. Theme.Hex("goldPale", g.note)) or "")
+end
+
+local function onItem(tooltip, data)
+    if not ns.Store.Settings().tooltips then return end
+    if tooltip ~= GameTooltip and tooltip ~= _G.ItemRefTooltip then return end
+    local id = data and data.id
+    if type(id) ~= "number" or not ns.Util.Readable(id) then return end
+    local line, farm = Tooltips.Line(id), Tooltips.FarmLine(id)
+    if line then tooltip:AddLine(line, 1, 1, 1, true) end
+    if farm then tooltip:AddLine(farm, 1, 1, 1, true) end
+    if line or farm then tooltip:Show() end
+end
+
+-- The banlist line for a player's name, or nil. Exposed for tests.
+function Tooltips.BanLine(name)
+    local _, key = ns.Banlist.CleanName(name)
+    local reasons, n = ns.Banlist.Summary(key)
+    if not reasons then return nil end
+    return Theme.Hex("danger", ns.L["Banlist"] .. " : " .. reasons)
+        .. (n > 1 and Theme.Hex("muted", string.format(" (%d)", n)) or "")
+end
+
+local function onUnit(tooltip)
+    if tooltip ~= GameTooltip or not tooltip.GetUnit then return end
+    local _, unit = tooltip:GetUnit()
+    if not unit or (issecretvalue and issecretvalue(unit)) then return end
+    if not (UnitIsPlayer and UnitIsPlayer(unit)) then return end
+    local name = ns.Util.UnitName(unit)
+    if not name then return end
+    local line = Tooltips.BanLine(name)
+    if line then
+        tooltip:AddLine(line, 1, 1, 1, true)
+        tooltip:Show()
+    end
+end
+
+-- Right-click menu on a player: open the banlist form with the name filled.
+local MENUS = { "MENU_UNIT_PLAYER", "MENU_UNIT_ENEMY_PLAYER", "MENU_UNIT_PARTY",
+    "MENU_UNIT_RAID_PLAYER", "MENU_UNIT_FRIEND", "MENU_UNIT_TARGET" }
+local function addMenus()
+    local Menu = _G.Menu
+    if not (Menu and Menu.ModifyMenu) then return end
+    for _, tag in ipairs(MENUS) do
+        pcall(Menu.ModifyMenu, tag, function(_, root, context)
+            -- The unit gives the full "First Surname"; a chat name may be "First-Surname".
+            local name = context and context.unit and ns.Util.UnitName(context.unit)
+            if not name and context then name = ns.Util.MenuName(context.name, context.server) end
+            if not ns.Banlist.CleanName(name) then return end
+            root:CreateDivider()
+            root:CreateButton(ns.L["Report to the banlist"], function()
+                ns.Window.Show("banlist", "list", { add = name })
+            end)
+        end)
+    end
+end
+
+function Tooltips:OnEnable()
+    addMenus()
+    local P = _G.TooltipDataProcessor
+    local E = _G.Enum and _G.Enum.TooltipDataType
+    if P and P.AddTooltipPostCall and E and E.Item then
+        P.AddTooltipPostCall(E.Item, function(tooltip, data)
+            local ok, err = pcall(onItem, tooltip, data)
+            if not ok then ns.Log("error", "tooltip: %s", tostring(err)) end
+        end)
+    end
+    if P and P.AddTooltipPostCall and E and E.Unit then
+        P.AddTooltipPostCall(E.Unit, function(tooltip)
+            if not ns.Store.Settings().banAlerts then return end
+            local ok, err = pcall(onUnit, tooltip)
+            if not ok then ns.Log("error", "unit tooltip: %s", tostring(err)) end
+        end)
+    end
+end

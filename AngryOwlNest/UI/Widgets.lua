@@ -1,0 +1,453 @@
+----------------------------------------------------------------------
+-- Angry Owl Nest - Widgets
+-- The few building blocks every section uses. All flat: a fill, a one-pixel
+-- border, text. Nothing here knows about guild data.
+----------------------------------------------------------------------
+local _, ns = ...
+local Theme = ns.Theme
+local W = {}
+ns.Widgets = W
+
+local WHITE = Theme.WHITE
+
+-- A solid fill on a frame.
+function W.Fill(frame, color, layer)
+    local t = frame:CreateTexture(nil, layer or "BACKGROUND")
+    t:SetTexture(WHITE)
+    t:SetVertexColor(Theme.Color(color))
+    t:SetAllPoints()
+    return t
+end
+
+----------------------------------------------------------------------
+-- Rounded shapes. A white rounded square (Media/Round*.tga) or its 1-pixel
+-- outline (Media/Ring*.tga), stretched with texture slicing so the corners
+-- keep their size. Radius: "sm" 4, "md" 8, "lg" 16. Falls back to square
+-- corners if the client has no slicing, or if the player turned them off.
+----------------------------------------------------------------------
+local RADIUS = { sm = 4, md = 8, lg = 16 }
+local MEDIA = "Interface\\AddOns\\AngryOwlNest\\Media\\"
+
+function W.Rounded()
+    local s = ns.Store and ns.Store.Settings and ns.Store.Settings()
+    return not (s and s.round == false)
+end
+
+local function slice(t, file, r)
+    if not (W.Rounded() and t.SetTextureSliceMargins) then return false end
+    t:SetTexture(MEDIA .. file .. r .. ".tga")
+    t:SetTextureSliceMargins(r, r, r, r)
+    local mode = Enum and Enum.UITextureSliceMode and Enum.UITextureSliceMode.Stretched
+    if mode and t.SetTextureSliceMode then t:SetTextureSliceMode(mode) end
+    return true
+end
+
+-- A rounded fill (or square, see above).
+function W.Surface(frame, color, radius, layer)
+    local t = frame:CreateTexture(nil, layer or "BACKGROUND")
+    if not slice(t, "Round", RADIUS[radius or "md"] or 8) then t:SetTexture(WHITE) end
+    t:SetVertexColor(Theme.Color(color))
+    t:SetAllPoints()
+    return t
+end
+
+-- A rounded fill with its outline: the look of every panel, button and field.
+-- frame:SetBorderColor(name) recolours the outline.
+function W.Box(frame, fill, border, radius)
+    local bg = W.Surface(frame, fill, radius)
+    W.Border(frame, border, radius)
+    return bg
+end
+
+-- A one-pixel border around a frame. Rounded when `radius` is given.
+function W.Border(frame, color, radius)
+    if radius then
+        local t = frame:CreateTexture(nil, "BORDER")
+        if slice(t, "Ring", RADIUS[radius] or 8) then
+            t:SetVertexColor(Theme.Color(color or "line"))
+            t:SetAllPoints()
+            function frame:SetBorderColor(name) t:SetVertexColor(Theme.Color(name)) end
+            return { t }
+        end
+        t:Hide()
+    end
+    local edges = {}
+    local function line(p1, p2, horizontal)
+        local t = frame:CreateTexture(nil, "BORDER")
+        t:SetTexture(WHITE)
+        t:SetVertexColor(Theme.Color(color or "line"))
+        t:SetPoint(p1)
+        t:SetPoint(p2)
+        if horizontal then t:SetHeight(1) else t:SetWidth(1) end
+        edges[#edges + 1] = t
+    end
+    line("TOPLEFT", "TOPRIGHT", true)
+    line("BOTTOMLEFT", "BOTTOMRIGHT", true)
+    line("TOPLEFT", "BOTTOMLEFT", false)
+    line("TOPRIGHT", "BOTTOMRIGHT", false)
+    function frame:SetBorderColor(name)
+        for _, e in ipairs(edges) do e:SetVertexColor(Theme.Color(name)) end
+    end
+    return edges
+end
+
+-- A panel: raised surface with a border, rounded.
+function W.Panel(parent, color)
+    local f = CreateFrame("Frame", nil, parent)
+    f.bg = W.Box(f, color or "surfaceRaised", "line", "md")
+    return f
+end
+
+-- A horizontal rule that fades out at both ends (Media/Rule.tga), softer
+-- than a hard line. Anchor it like any texture.
+function W.Rule(parent, color)
+    local t = parent:CreateTexture(nil, "ARTWORK")
+    t:SetTexture(W.Rounded() and (MEDIA .. "Rule.tga") or WHITE)
+    t:SetVertexColor(Theme.Color(color or "line"))
+    t:SetHeight(1)
+    return t
+end
+
+-- Text. style: "display" | "title" | "heading" | "body" | "small" | "label"
+function W.Text(parent, style, color, justify)
+    local fs = parent:CreateFontString(nil, "OVERLAY")
+    local font = (style == "display") and Theme.FONT_DISPLAY
+        or ((style == "title" or style == "heading" or style == "label") and Theme.FONT_HEADING)
+        or Theme.FONT_BODY
+    fs:SetFont(font, Theme.SIZE[style] or Theme.SIZE.body, "")
+    fs:SetTextColor(Theme.Color(color or "ink"))
+    fs:SetJustifyH(justify or "LEFT")
+    fs:SetJustifyV("MIDDLE")
+    fs:SetWordWrap(false)
+    return fs
+end
+
+-- A button. kind: "primary" (gold) | "ghost" (outlined) | "nav" (sidebar)
+function W.Button(parent, text, kind, onClick)
+    kind = kind or "ghost"
+    local b = CreateFrame("Button", nil, parent)
+    b:SetHeight(kind == "nav" and 32 or 24)
+    local bg
+    if kind == "nav" then
+        bg = W.Surface(b, "surfaceRaised", "md")
+        bg:SetAlpha(0)
+    else
+        bg = W.Box(b, kind == "primary" and "gold" or "surfaceRaised", kind == "primary" and "goldBright" or "line", "md")
+    end
+    local label = W.Text(b, kind == "nav" and "heading" or "body", kind == "primary" and "onGold" or "ink",
+        kind == "nav" and "LEFT" or "CENTER")
+    label:SetPoint("LEFT", kind == "nav" and 14 or 8, 0)
+    label:SetPoint("RIGHT", -8, 0)
+    label:SetText(text)
+    b.label, b.bg, b.kind = label, bg, kind
+    local accent
+    if kind == "nav" then
+        accent = b:CreateTexture(nil, "ARTWORK")
+        accent:SetTexture(WHITE)
+        accent:SetVertexColor(Theme.Color("gold"))
+        accent:SetPoint("TOPLEFT", 0, -8)
+        accent:SetPoint("BOTTOMLEFT", 0, 8)
+        accent:SetWidth(3)
+        accent:Hide()
+        b.accent = accent
+    end
+    b:SetScript("OnEnter", function(self)
+        if self.disabled then return end
+        if self.kind == "primary" then self.bg:SetVertexColor(Theme.Color("goldBright"))
+        elseif self.kind == "nav" then if not self.selected then self.bg:SetAlpha(0.6) end
+        else self:SetBorderColor("gold") end
+        if self.tooltip then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(self.tooltip, 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end
+    end)
+    b:SetScript("OnLeave", function(self)
+        if self.kind == "primary" then self.bg:SetVertexColor(Theme.Color("gold"))
+        elseif self.kind == "nav" then if not self.selected then self.bg:SetAlpha(0) end
+        else self:SetBorderColor("line") end
+        if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    end)
+    b:SetScript("OnClick", function(self, ...)
+        if self.disabled then return end
+        if onClick then onClick(self, ...) end
+    end)
+    function b:SetSelected(on)
+        self.selected = on
+        if self.kind == "nav" then
+            self.bg:SetAlpha(on and 1 or 0)
+            self.accent:SetShown(on)
+            self.label:SetTextColor(Theme.Color(on and "gold" or "ink"))
+        elseif self.kind == "tab" then
+            self.underline:SetShown(on)
+            self.label:SetTextColor(Theme.Color(on and "gold" or "inkMuted"))
+        end
+    end
+    function b:SetDisabled(off)
+        self.disabled = off
+        self.label:SetTextColor(Theme.Color(off and "inkMuted" or (self.kind == "primary" and "onGold" or "ink")))
+        self:SetAlpha(off and 0.6 or 1)
+    end
+    return b
+end
+
+-- A tab: text with a gold underline when selected.
+function W.Tab(parent, text, onClick)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetHeight(28)
+    b.kind = "tab"
+    local label = W.Text(b, "heading", "inkMuted", "CENTER")
+    label:SetPoint("CENTER")
+    label:SetText(text)
+    b.label = label
+    b:SetWidth(math.max(60, label:GetStringWidth() + 24))
+    local u = b:CreateTexture(nil, "ARTWORK")
+    u:SetTexture(WHITE)
+    u:SetVertexColor(Theme.Color("gold"))
+    u:SetHeight(2)
+    u:SetPoint("BOTTOMLEFT", 6, 0)
+    u:SetPoint("BOTTOMRIGHT", -6, 0)
+    u:Hide()
+    b.underline = u
+    b:SetScript("OnEnter", function(self) if not self.selected then self.label:SetTextColor(Theme.Color("ink")) end end)
+    b:SetScript("OnLeave", function(self) if not self.selected then self.label:SetTextColor(Theme.Color("inkMuted")) end end)
+    b:SetScript("OnClick", function(self) if onClick then onClick(self) end end)
+    function b:SetSelected(on)
+        self.selected = on
+        self.underline:SetShown(on)
+        self.label:SetTextColor(Theme.Color(on and "gold" or "inkMuted"))
+    end
+    return b
+end
+
+-- A row of tabs; returns the bar and a function to select by key.
+function W.TabBar(parent, items, onSelect)
+    local bar = CreateFrame("Frame", nil, parent)
+    bar:SetHeight(30)
+    local rule = W.Rule(bar)
+    rule:SetPoint("BOTTOMLEFT")
+    rule:SetPoint("BOTTOMRIGHT")
+    local tabs, prev = {}, nil
+    local function select(key)
+        for k, t in pairs(tabs) do t:SetSelected(k == key) end
+        bar.selected = key
+        if onSelect then onSelect(key) end
+    end
+    for _, item in ipairs(items) do
+        local t = W.Tab(bar, item.text, function() select(item.key) end)
+        if prev then t:SetPoint("LEFT", prev, "RIGHT", 4, 0) else t:SetPoint("LEFT", 0, 0) end
+        t:SetPoint("BOTTOM", 0, 1)
+        tabs[item.key] = t
+        prev = t
+    end
+    bar.tabs = tabs
+    return bar, select
+end
+
+-- An edit box with a placeholder.
+function W.Input(parent, placeholder, width)
+    local box = CreateFrame("EditBox", nil, parent)
+    box:SetAutoFocus(false)
+    box:SetHeight(24)
+    if width then box:SetWidth(width) end
+    box:SetFont(Theme.FONT_BODY, Theme.SIZE.body, "")
+    box:SetTextColor(Theme.Color("ink"))
+    box:SetTextInsets(8, 8, 0, 0)
+    W.Box(box, "surfaceSunken", "line", "md")
+    local hint = W.Text(box, "body", "inkMuted")
+    hint:SetPoint("LEFT", 8, 0)
+    hint:SetText(placeholder or "")
+    box:SetScript("OnEditFocusGained", function(self) self:SetBorderColor("gold") end)
+    box:SetScript("OnEditFocusLost", function(self) self:SetBorderColor("line") end)
+    box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    box:HookScript("OnTextChanged", function(self) hint:SetShown(self:GetText() == "") end)
+    return box
+end
+
+-- A progress bar (0..1).
+function W.Bar(parent, color)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetHeight(6)
+    W.Surface(f, "surfaceSunken", "sm")
+    local fill = f:CreateTexture(nil, "ARTWORK")
+    if not slice(fill, "Round", 4) then fill:SetTexture(WHITE) end
+    fill:SetVertexColor(Theme.Color(color or "gold"))
+    fill:SetPoint("TOPLEFT")
+    fill:SetPoint("BOTTOMLEFT")
+    fill:SetWidth(1)
+    function f:SetValue(v)
+        v = math.max(0, math.min(1, v or 0))
+        local w = self:GetWidth()
+        fill:SetWidth(math.max(1, w * v))
+        fill:SetShown(v > 0)
+    end
+    function f:SetColor(name) fill:SetVertexColor(Theme.Color(name)) end
+    return f
+end
+
+-- A small engraved badge.
+function W.Badge(parent, text, color)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetHeight(16)
+    W.Box(f, "surfaceSunken", color or "goldDeep", "sm")
+    local t = W.Text(f, "label", color == "danger" and "danger" or "gold", "CENTER")
+    t:SetPoint("CENTER")
+    function f:SetText(s)
+        t:SetText(s)
+        self:SetWidth(t:GetStringWidth() + 12)
+    end
+    f:SetText(text or "")
+    return f
+end
+
+-- A class icon (round).
+function W.ClassIcon(parent, size)
+    local t = parent:CreateTexture(nil, "ARTWORK")
+    t:SetSize(size or 20, size or 20)
+    t:SetTexture(Theme.CLASS_ICONS)
+    function t:SetClass(class)
+        if class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class] then
+            self:SetTexture(Theme.CLASS_ICONS)
+            self:SetTexCoord(Theme.ClassCoords(class))
+            self:Show()
+        else
+            self:Hide()
+        end
+    end
+    return t
+end
+
+----------------------------------------------------------------------
+-- A big read-only text window over a page (exports): the text is selected,
+-- ready for Ctrl+C. One window per page, reused.
+----------------------------------------------------------------------
+function W.CopyWindow(page, title, text, hint)
+    local f = page._copyWindow
+    if not f then
+        f = W.Panel(page, "surfaceRaised")
+        f:SetPoint("TOPLEFT", 40, -30)
+        f:SetPoint("BOTTOMRIGHT", -40, 20)
+        f:SetFrameLevel((page:GetFrameLevel() or 1) + 30)
+        f.title = W.Text(f, "title", "gold")
+        f.title:SetPoint("TOPLEFT", 14, -12)
+        f.hint = W.Text(f, "small", "inkMuted")
+        f.hint:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4)
+        f.hint:SetPoint("RIGHT", -130, 0)
+        local close = W.Button(f, ns.L["Close"], "ghost", function() f:Hide() end)
+        close:SetWidth(100)
+        close:SetPoint("TOPRIGHT", -12, -12)
+        local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
+        scroll:SetPoint("TOPLEFT", 14, -60)
+        scroll:SetPoint("BOTTOMRIGHT", -34, 14)
+        local box = CreateFrame("EditBox", nil, scroll)
+        box:SetMultiLine(true)
+        box:SetAutoFocus(false)
+        if box.SetMaxLetters then box:SetMaxLetters(0) end
+        box:SetFont(Theme.FONT_BODY, Theme.SIZE.small, "")
+        box:SetTextColor(Theme.Color("ink"))
+        box:SetWidth(600)
+        box:SetScript("OnEscapePressed", function() f:Hide() end)
+        scroll:SetScrollChild(box)
+        f.box = box
+        page._copyWindow = f
+    end
+    f.title:SetText(title)
+    f.hint:SetText(hint or ns.L["The text is selected: Ctrl+C to copy, then paste it where you want (Discord, a file, Claude)."])
+    f.box:SetText(text)
+    f:Show()
+    f.box:SetFocus()
+    f.box:HighlightText()
+    return f
+end
+
+----------------------------------------------------------------------
+-- A virtual list: a fixed pool of rows, a mouse wheel and a thin bar.
+--   local list = W.List(parent, rowHeight, makeRow(row), fillRow(row, item, index))
+--   list:SetItems(items)
+----------------------------------------------------------------------
+function W.List(parent, rowHeight, makeRow, fillRow)
+    local f = CreateFrame("Frame", nil, parent)
+    f:EnableMouseWheel(true)
+    f.rows, f.items, f.offset = {}, {}, 0
+    local track = CreateFrame("Frame", nil, f)
+    track:SetWidth(3)
+    track:SetPoint("TOPRIGHT", 0, 0)
+    track:SetPoint("BOTTOMRIGHT", 0, 0)
+    local thumb = track:CreateTexture(nil, "ARTWORK")
+    thumb:SetTexture(WHITE)
+    thumb:SetVertexColor(Theme.Color("goldDeep"))
+    thumb:SetWidth(3)
+
+    local function visible() return math.max(1, math.floor(f:GetHeight() / rowHeight)) end
+
+    function f:Refresh()
+        local n = visible()
+        for i = #self.rows + 1, n do
+            local row = CreateFrame("Button", nil, self)
+            row:SetHeight(rowHeight)
+            row:SetPoint("TOPLEFT", 0, -(i - 1) * rowHeight)
+            row:SetPoint("RIGHT", -6, 0)
+            makeRow(row)
+            self.rows[i] = row
+        end
+        local maxOffset = math.max(0, #self.items - n)
+        self.offset = math.max(0, math.min(self.offset, maxOffset))
+        for i, row in ipairs(self.rows) do
+            local item = (i <= n) and self.items[self.offset + i] or nil
+            if item then
+                row.item = item
+                fillRow(row, item, self.offset + i)
+                row:Show()
+            else
+                row.item = nil
+                row:Hide()
+            end
+        end
+        if maxOffset > 0 then
+            local h = track:GetHeight()
+            local th = math.max(16, h * n / #self.items)
+            thumb:SetHeight(th)
+            thumb:ClearAllPoints()
+            thumb:SetPoint("TOP", 0, -(h - th) * self.offset / maxOffset)
+            track:Show()
+        else
+            track:Hide()
+        end
+    end
+
+    function f:SetItems(items)
+        self.items = items or {}
+        self:Refresh()
+    end
+
+    f:SetScript("OnMouseWheel", function(self, delta)
+        self.offset = self.offset - delta * 3
+        self:Refresh()
+    end)
+    f:SetScript("OnSizeChanged", function(self) self:Refresh() end)
+    return f
+end
+
+-- Seconds as "2 j 16 h" / "3 h 05" / "12 min".
+function W.Duration(seconds)
+    local L = ns.L
+    if not seconds or seconds <= 0 then return L["Ready"] end
+    local d = math.floor(seconds / 86400)
+    local h = math.floor(seconds / 3600) % 24
+    local m = math.floor(seconds / 60) % 60
+    if d > 0 then return string.format(L["%dd %dh"], d, h) end
+    if h > 0 then return string.format(L["%dh %02d"], h, m) end
+    return string.format(L["%d min"], math.max(1, m))
+end
+
+-- "3 days ago" style text for a server time.
+function W.Ago(t)
+    local L = ns.L
+    if not t then return L["never"] end
+    local s = ns.Util.Now() - t
+    if s < 120 then return L["just now"] end
+    if s < 7200 then return string.format(L["%d min ago"], math.floor(s / 60)) end
+    if s < 172800 then return string.format(L["%d h ago"], math.floor(s / 3600)) end
+    return string.format(L["%d days ago"], math.floor(s / 86400))
+end
