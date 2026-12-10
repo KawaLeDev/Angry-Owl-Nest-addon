@@ -48,5 +48,12 @@ jobs:
 
           What it does: see the [README](https://github.com/${GITHUB_REPOSITORY}#readme).
           NOTES
-          gh release create "$GITHUB_REF_NAME" "AngryOwlNest-${VERSION}-early-access.zip" \
-            --title "Early access $VERSION" --notes-file notes.md --latest
+          ZIP="AngryOwlNest-${VERSION}-early-access.zip"
+          # The release may already exist (made in the GitHub page): then fill it in.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "Early access $VERSION" --notes-file notes.md \
+              --prerelease=false --latest
+          else
+            gh release create "$GITHUB_REF_NAME" "$ZIP" --title "Early access $VERSION" --notes-file notes.md --latest
+          fi
