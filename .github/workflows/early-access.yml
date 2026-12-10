@@ -1,0 +1,52 @@
+# Publish a frozen early-access build as a normal GitHub release when a tag
+# "early-access*" is pushed (Kawa's go, 2026-12-10). Nothing goes to
+# CurseForge: that is release.yml, on a v* tag only.
+name: early-access
+on:
+  push:
+    tags: ["early-access*"]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Lua 5.1 and luacheck
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q lua5.1 luarocks
+          sudo luarocks install luacheck
+      - name: Tests
+        run: luacheck . && lua5.1 tests/run.lua && lua5.1 tests/ui.lua
+      # Same number as the dev build of this commit: <toc version>-dev<commit count>.
+      - name: Number this build and zip the add-on folder
+        run: |
+          BASE=$(grep -m1 '^## Version:' AngryOwlNest/AngryOwlNest.toc | sed 's/^## Version: *//' | tr -d '\r')
+          VERSION="${BASE}-dev$(git rev-list --count HEAD)"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          sed -i "s/^## Version:.*/## Version: ${VERSION}/" AngryOwlNest/AngryOwlNest.toc
+          zip -qr "AngryOwlNest-${VERSION}-early-access.zip" AngryOwlNest
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<NOTES
+          **Angry Owl Nest $VERSION: early access for the Angry Owl guild.**
+
+          This build stays as it is for a few days, until the add-on is approved on CurseForge. After that, install it from CurseForge for automatic updates.
+
+          ## Install
+          1. Download \`AngryOwlNest-$VERSION-early-access.zip\` below.
+          2. Close WoW. Delete the old \`AngryOwlNest\` folder if there is one.
+          3. Unzip into \`World of Warcraft\\_forever_\\Interface\\AddOns\\\`. You must get \`AddOns\\AngryOwlNest\\AngryOwlNest.toc\`.
+          4. Start the game and type \`/nest\`. If the add-on list says "out of date", tick "Load out of date AddOns".
+
+          **A problem?** Type \`/nest log\` and send the text to an officer.
+
+          What it does: see the [README](https://github.com/${GITHUB_REPOSITORY}#readme).
+          NOTES
+          gh release create "$GITHUB_REF_NAME" "AngryOwlNest-${VERSION}-early-access.zip" \
+            --title "Early access $VERSION" --notes-file notes.md --latest
