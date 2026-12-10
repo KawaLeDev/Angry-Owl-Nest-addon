@@ -45,8 +45,8 @@ Replica.Kind("away", { schema = Charter.AWAY_SCHEMA, max = 800 })
 -- What the officers start from. They rewrite it in game (Guild > Charter).
 Charter.DEFAULT = {
     g = "ANGRY OWL GUILD RULES\n\n"
-        .. "1. Respect: be decent with everyone, in the guild and outside. No insults, no harassment, no "
-        .. "discrimination.\n"
+        .. "1. Respect: be decent with everyone, in the guild and outside.\n"
+        .. "No insults, no harassment, no discrimination.\n"
         .. "2. Help each other: help newer players and share what you know.\n"
         .. "3. Guild loot is shared by the rules the officers announce.\n"
         .. "4. A problem with someone? Talk to an officer, not in public.\n\n"
