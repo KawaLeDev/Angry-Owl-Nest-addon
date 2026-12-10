@@ -1,10 +1,14 @@
 # Publish a frozen early-access build as a normal GitHub release when a tag
 # "early-access*" is pushed (Kawa's go, 2026-12-10). Nothing goes to
 # CurseForge: that is release.yml, on a v* tag only.
+# "Run workflow" (Actions > early-access) refreshes the existing "early-access"
+# release with the newest main: same link, new zip, old zip removed, the
+# version number in the text updated, Kawa's text and pictures kept.
 name: early-access
 on:
   push:
     tags: ["early-access*"]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -33,6 +37,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          TAG="$GITHUB_REF_NAME"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="early-access"
+            # Point the tag at this commit too (its "Source code" links); not fatal if refused.
+            git push --force origin "HEAD:refs/tags/$TAG" || echo "::warning::could not move the tag $TAG"
+          fi
           cat > notes.md <<NOTES
           **Angry Owl Nest $VERSION: early access for the Angry Owl guild.**
 
@@ -50,15 +60,21 @@ jobs:
           NOTES
           ZIP="AngryOwlNest-${VERSION}-early-access.zip"
           # The release may already exist (made in the GitHub page): then fill it in.
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
-            # Keep what Kawa wrote (text, pictures); write our notes only into an empty release.
-            if [ -z "$(gh release view "$GITHUB_REF_NAME" --json body -q .body | tr -d '[:space:]')" ]; then
-              gh release edit "$GITHUB_REF_NAME" --title "Early access $VERSION" --notes-file notes.md \
-                --prerelease=false --latest
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" --clobber
+            # Only the newest zip stays.
+            for old in $(gh release view "$TAG" --json assets -q '.assets[].name'); do
+              [ "$old" = "$ZIP" ] || gh release delete-asset "$TAG" "$old" --yes
+            done
+            # Keep what Kawa wrote (text, pictures): only the build number changes.
+            # Write our notes only into an empty release.
+            gh release view "$TAG" --json body -q .body > body.md
+            if [ -z "$(tr -d '[:space:]' < body.md)" ]; then
+              cp notes.md body.md
             else
-              gh release edit "$GITHUB_REF_NAME" --title "Early access $VERSION" --prerelease=false --latest
+              sed -i -E "s/[0-9]+\.[0-9]+\.[0-9]+-dev[0-9]+/${VERSION}/g" body.md
             fi
+            gh release edit "$TAG" --title "Early access $VERSION" --notes-file body.md --prerelease=false --latest
           else
-            gh release create "$GITHUB_REF_NAME" "$ZIP" --title "Early access $VERSION" --notes-file notes.md --latest
+            gh release create "$TAG" "$ZIP" --title "Early access $VERSION" --notes-file notes.md --latest
           fi
