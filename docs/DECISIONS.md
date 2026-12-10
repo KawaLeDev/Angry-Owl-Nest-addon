@@ -161,3 +161,10 @@ le stock est ce que le jeu montre, daté et signé par celui qui l'a vu.
 Règle de Kawa : un membre n'a aucune saisie ni synchro à faire, tout se partage tout seul. La fenêtre
 s'ouvre sur Guilde › Roster (première section du menu) ; les sections du menu sont des boutons encadrés aux
 coins arrondis, texte centré, blanc au repos et or quand sélectionné.
+
+## D30 — Étiquettes par personnage
+Kawa : « ce perso-là est mon perso JcJ, celui-là mon artisan ». Chaque personnage a ses étiquettes ; on
+peut étiqueter un reroll depuis son main (le champ `ct` du record liste les étiquettes de tous les persos du
+compte, compté seulement pour les persos liés du même joueur). Les étiquettes d'un joueur = celles de tous
+ses persos (filtre du roster, public des événements). Les anciennes étiquettes de compte (0.8) sont copiées
+une fois sur chaque perso.

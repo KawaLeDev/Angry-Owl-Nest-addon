@@ -813,6 +813,58 @@ local okt = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('c
     .. "d=json.load(open('/tmp/aonest-export-tags.json')); jsonschema.validate(d,s); "
     .. "assert [p['tags'] for p in d['sections']['players'] if p['name']=='Bob Doe'][0]==['raider']\"")
 check("tags in the export (contract)", okt == 0 or okt == true)
+
+-- Per character: Bob logs his alt (same account), tags it "crafter" from the
+-- alt, then tags it "pvp" from his main without logging the alt again.
+local bobSaved = tB:logout()
+local tAlt = W13:client("Bob Forge", { rank = 4, saved = bobSaved })
+W13:run(60)
+check("tags are per character: the alt starts with none", #tAlt.ns.Characters.Tags() == 0,
+    table.concat(tAlt.ns.Characters.Tags(), ","))
+tAlt.ns.Characters.ToggleTag("crafter")
+W13:run(30)
+local altSaved = tAlt:logout()
+local tMain = W13:client("Bob Doe", { rank = 4, saved = altSaved })
+W13:run(60)
+check("main keeps its own tags", table.concat(tMain.ns.Characters.Tags(), ",") == "raider")
+check("main tags the alt", tMain.ns.Characters.ToggleTag("pvp", "bob forge") == true)
+check("cannot tag someone else's character", tMain.ns.Characters.ToggleTag("pvp", "ana costa") == false)
+W13:run(30)
+local pb2 = tA.ns.Players.OfChar("bob doe")
+check("guild sees tags per character", pb2 and table.concat(pb2.charTags["bob doe"] or {}, ",") == "raider"
+    and table.concat(pb2.charTags["bob forge"] or {}, ",") == "pvp,crafter",
+    pb2 and table.concat(pb2.charTags["bob forge"] or {}, ","))
+check("player's tags: all of them", pb2 and #pb2.tags == 3)
+check("filter matches any character", #tA.ns.Players.List("", "crafter") == 1)
+check("events for crafters reach Bob", tMain.ns.Events.ForMe({ audience = "crafter" })
+    and not tMain.ns.Events.ForMe({ audience = "rp" }))
+-- A forged list for a character that is not Bob's is ignored.
+tMain.ns.Replica.Publish("char", (function()
+    local r = tMain.ns.Characters.Snapshot()
+    r.ct = r.ct or {}
+    r.ct["ana costa"] = { "casual" }
+    return r
+end)())
+W13:run(30)
+local pa = tA.ns.Players.OfChar("ana costa")
+check("cannot tag another player's character", pa and #(pa.charTags["ana costa"] or {}) == 0)
+tA.env.date = os.date
+local fx13b = io.open("/tmp/aonest-export-tags2.json", "w")
+fx13b:write((tA.ns.Export.Text({ "players" })))
+fx13b:close()
+local okt2 = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('contracts/export-1.schema.json')); "
+    .. "d=json.load(open('/tmp/aonest-export-tags2.json')); jsonschema.validate(d,s); "
+    .. "b=[p for p in d['sections']['players'] if 'bob-forge' in [c['slug'] for c in p['characters']]][0]; "
+    .. "assert [c['tags'] for c in b['characters'] if c['slug']=='bob-forge'][0]==['pvp','crafter']\"")
+check("per-character tags in the export", okt2 == 0 or okt2 == true)
+-- An account saved by 0.8 (account-wide tags): every character gets them once.
+local oldSaved = tA:logout()
+oldSaved.account.charTags, oldSaved.account.tags = nil, { "pvp", "rp" }
+local tA2 = W13:client("Ana Costa", { rank = 0, saved = oldSaved })
+W13:run(30)
+check("0.8 tags copied onto the character", table.concat(tA2.ns.Characters.Tags(), ",") == "pvp,rp",
+    table.concat(tA2.ns.Characters.Tags(), ","))
+check("old account-wide field cleared", oldSaved.account.tags == nil)
 end
 
 ----------------------------------------------------------------------

@@ -38,7 +38,11 @@ Characters.SCHEMA = S.Obj({
     alts = S.List(KEY, 24),
     main = S.Opt(KEY),
     v = S.Opt(S.Str(16, "^[%w%.%-]+$")),    -- add-on version (officers see who should update)
-    tags = S.Opt(S.List(S.Tag(), 16)),      -- the player's own tags (Characters.TAGS), same on all their characters
+    tags = S.Opt(S.List(S.Tag(), 16)),      -- THIS character's tags (Characters.TAGS); before 0.9: the player's
+    -- The tags of every character of the account in this guild (key -> tags), so a
+    -- player can tag an alt without logging it in. Only counted for the player's own
+    -- linked characters (Modules/Players.lua).
+    ct = S.Opt(S.Map(KEY, S.List(S.Tag(), 16), 25)),
 })
 
 -- Tags a player can put on themselves (Perso > Profile). The list may grow:
@@ -149,7 +153,7 @@ function Characters.Snapshot()
         il = readItemLevel(),
         alts = {},
         v = ns.VERSION,
-        tags = Characters.Tags(),
+        tags = Characters.Tags(who.key),
     }
     if settings.share.gold then
         local money = GetMoney and GetMoney()
@@ -162,6 +166,12 @@ function Characters.Snapshot()
         if key ~= who.key and c.guild == guild and #rec.alts < 24 then rec.alts[#rec.alts + 1] = key end
     end
     table.sort(rec.alts)
+    local ct, any = { [who.key] = rec.tags }, #rec.tags > 0
+    for _, key in ipairs(rec.alts) do
+        ct[key] = Characters.Tags(key)
+        if #ct[key] > 0 then any = true end
+    end
+    if any then rec.ct = ct end
     if type(acct.main) == "string" and (acct.main == who.key or acct.chars[acct.main]) then rec.main = acct.main end
     return rec
 end
@@ -209,9 +219,24 @@ function Characters.TagText(tags)
     return table.concat(out, ", ")
 end
 
--- My tags (account-wide): a clean list of known tags, in Characters.TAGS order.
-function Characters.Tags()
-    local want = Store.Account().tags
+-- Tags are per character (Perso > Profile): my PvP character, my crafter...
+-- Stored in Store.Account().charTags[key]. Before 0.9 they were account-wide
+-- (Store.Account().tags): the first read copies them onto every character.
+local function tagStore()
+    local acct = Store.Account()
+    if type(acct.charTags) ~= "table" then
+        acct.charTags = {}
+        if type(acct.tags) == "table" and #acct.tags > 0 then
+            for key in pairs(acct.chars or {}) do acct.charTags[key] = Util.Copy(acct.tags) end
+            local who = Characters.Me()
+            if who then acct.charTags[who.key] = Util.Copy(acct.tags) end
+        end
+        acct.tags = nil
+    end
+    return acct.charTags
+end
+
+local function clean(want)
     local out = {}
     if type(want) == "table" then
         local set = {}
@@ -223,17 +248,40 @@ function Characters.Tags()
     return out
 end
 
--- Turn one of my tags on or off, for all my characters, and share it.
-function Characters.ToggleTag(tag)
+-- The tags of one of my characters (default: the one I play), in Characters.TAGS order.
+function Characters.Tags(key)
+    if not key then
+        local who = Characters.Me()
+        key = who and who.key
+    end
+    if not key then return {} end
+    return clean(tagStore()[key])
+end
+
+-- Every tag of any of my characters (who an event "for raiders" alerts).
+function Characters.AllTags()
+    local set, out = {}, {}
+    for _, tags in pairs(tagStore()) do for _, t in ipairs(tags) do set[t] = true end end
+    local who = Characters.Me()
+    for _, t in ipairs(Characters.Tags(who and who.key)) do set[t] = true end
+    for _, t in ipairs(Characters.TAGS) do if set[t] then out[#out + 1] = t end end
+    return out
+end
+
+-- Turn a tag on or off for one of my characters (default: the one I play), and share it.
+function Characters.ToggleTag(tag, key)
     local known = false
     for _, t in ipairs(Characters.TAGS) do if t == tag then known = true end end
     if not known then return false end
-    local cur, out, had = Characters.Tags(), {}, false
+    local who = Characters.Me()
+    key = key or (who and who.key)
+    if not key or (key ~= (who and who.key) and not Store.Account().chars[key]) then return false end
+    local cur, out, had = Characters.Tags(key), {}, false
     for _, t in ipairs(cur) do
         if t == tag then had = true else out[#out + 1] = t end
     end
     if not had then out[#out + 1] = tag end
-    Store.Account().tags = out
+    tagStore()[key] = clean(out)
     Characters.Update()
     return true
 end

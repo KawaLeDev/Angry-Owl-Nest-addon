@@ -306,9 +306,6 @@ ns:AddLocale("frFR", {
     ["No guild points yet. They come from gifts (Guild > Donations) and confirmed event attendance (Guild > Calendar)."] =
         "Pas encore de points de guilde. Ils viennent des dons (Guilde › Dons) et des présences validées (Guilde › Agenda).",
     -- Tags (v0.8)
-    ["My tags"] = "Mes étiquettes",
-    ["Tell the guild what you like to do. Your tags are shown in the roster, on all your characters, and anyone can filter the roster by tag."] =
-        "Dis à la guilde ce que tu aimes faire. Tes étiquettes s'affichent dans le roster, sur tous tes persos, et chacun peut filtrer le roster par étiquette.",
     ["Profile"] = "Profil",
     ["Tag: "] = "Étiquette : ",
     ["all"] = "toutes",
@@ -396,4 +393,9 @@ ns:AddLocale("frFR", {
     ["Banker characters"] = "Personnages banquiers",
     ["Character name"] = "Nom du personnage",
     ["Too many banker characters."] = "Trop de personnages banquiers.",
+    -- Tags per character
+    ["Tags of my characters"] = "Étiquettes de mes personnages",
+    ["Pick a character, then what it is for: your raider, your PvP character, your crafter... The guild sees it in the roster and can filter by tag."] =
+        "Choisis un personnage, puis à quoi il sert : ton raideur, ton perso JcJ, ton artisan… La guilde le voit dans le roster et peut filtrer par étiquette.",
+    ["Its tags"] = "Ses étiquettes",
 })

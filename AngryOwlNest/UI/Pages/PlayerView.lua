@@ -218,7 +218,9 @@ function PlayerView.Create(page, opts)
             end
             b.key = key
             b.icon:SetClass(info.class)
-            b.label:SetText(info.name .. "  " .. Theme.Hex("muted", info.level or "?"))
+            local tags = ns.Characters.TagText((p.charTags or {})[key])
+            b.label:SetText(info.name .. "  " .. Theme.Hex("muted", info.level or "?")
+                .. (tags ~= "" and Theme.Hex("goldPale", "  " .. tags) or ""))
             b:SetWidth(b.label:GetStringWidth() + 40)
             b:ClearAllPoints()
             b:SetPoint("LEFT", x, 0)

@@ -113,6 +113,13 @@
                     },
                     "has_addon": {
                       "type": "boolean"
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "This character's tags (raider, pvp, crafter...). Added in 0.9; the player's tags are all of them."
                     }
                   },
                   "required": [

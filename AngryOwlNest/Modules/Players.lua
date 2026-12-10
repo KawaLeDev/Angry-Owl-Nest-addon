@@ -113,13 +113,23 @@ function Players.Build()
         end
         local m = Players.CharInfo(p.main)
         p.name, p.class, p.level = m.name, m.class, m.level
-        -- Tags: the player's own, read from their most recently updated character.
-        local newest
+        -- Tags per character: the newest word on each of the player's characters,
+        -- from its own record or from a linked character's list (ct). p.tags =
+        -- every tag of any of them (the roster filter, event audiences).
+        p.charTags = {}
+        local set = {}
         for _, key in ipairs(p.chars) do
-            local info = Players.CharInfo(key)
-            if info.tags and (not newest or (info.updated or 0) > (newest.updated or 0)) then newest = info end
+            local tags = Players.CharTags(key, p.chars)
+            p.charTags[key] = tags
+            for _, t in ipairs(tags) do set[t] = true end
         end
-        p.tags = newest and newest.tags or {}
+        p.tags = {}
+        for _, t in ipairs(ns.Characters.TAGS) do if set[t] then p.tags[#p.tags + 1] = t end end
+        for t in pairs(set) do      -- tags from newer versions, after the known ones
+            local known = false
+            for _, k in ipairs(p.tags) do if k == t then known = true end end
+            if not known then p.tags[#p.tags + 1] = t end
+        end
     end
     cache = { players = players, byChar = byChar }
     dirty = false
@@ -165,10 +175,27 @@ function Players.CharInfo(key)
         info.updated = info.updated or own.last
         info.confirmed = true
         info.hasAddon = true
-        info.tags = ns.Characters.Tags()
+        info.tags = ns.Characters.Tags(key)
     end
     info.name = info.name or key
     return info
+end
+
+-- A character's tags. `group`: the player's linked characters, whose lists (ct)
+-- may speak for it; the newest record wins. Mine come from the account.
+function Players.CharTags(key, group)
+    if Store.Account().chars[key] or (ns.Characters.Me() and ns.Characters.Me().key == key) then
+        return ns.Characters.Tags(key)
+    end
+    local best, bestAt
+    local own = Replica.Get("char", key)
+    if own and own.d.tags then best, bestAt = own.d.tags, own.r end
+    for _, other in ipairs(group or {}) do
+        local rec = other ~= key and Replica.Get("char", other)
+        local t = rec and rec.d.ct and rec.d.ct[key]
+        if t and (not bestAt or rec.r > bestAt) then best, bestAt = t, rec.r end
+    end
+    return best or {}
 end
 
 function Players.All() return ensure().players end

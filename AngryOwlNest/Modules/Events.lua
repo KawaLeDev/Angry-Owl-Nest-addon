@@ -254,10 +254,10 @@ end
 local told = {}                     -- [key] = true once announced this session
 local reminded = {}
 
--- Is this event for me? (no audience, or I have its tag)
+-- Is this event for me? (no audience, or one of my characters has its tag)
 function Events.ForMe(ev)
     if not ev.audience then return true end
-    for _, t in ipairs(ns.Characters.Tags()) do if t == ev.audience then return true end end
+    for _, t in ipairs(ns.Characters.AllTags()) do if t == ev.audience then return true end end
     return false
 end
 

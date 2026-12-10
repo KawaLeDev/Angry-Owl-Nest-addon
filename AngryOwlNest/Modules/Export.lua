@@ -89,7 +89,9 @@ Export.Section("players", function()
                     race = info.race or Json.null, level = info.level or Json.null,
                     item_level = info.il or Json.null, rank = info.rankName or Json.null,
                     has_addon = info.hasAddon == true,
+                    tags = Json.Array(),
                 }
+                for i, t in ipairs((p.charTags or {})[key] or {}) do chars[#chars].tags[i] = t end
             end
         end
         if #chars > 0 then
