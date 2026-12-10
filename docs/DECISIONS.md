@@ -202,3 +202,11 @@ Un clic sur une recette crée une commande (quantité 1). Record `order` par per
 ouvertes au plus, 14 jours), réponses des artisans dans `orderack` (pris / fait, la plus récente gagne).
 Seuls les artisans qui connaissent la recette la voient et sont prévenus ; le membre est prévenu quand
 elle est prise et faite. Aucun message n'est envoyé dans le chat : chuchoter reste un bouton.
+
+## D36 — Charte de la guilde
+Règles de la guilde (tout le monde) et du roster raid (raideurs), écrites par les officiers (record
+`charter`, la plus récente d'un officier gagne ; texte de départ rédigé d'après Kawa). Chaque joueur accepte
+en un clic (`sign`, pour tout son compte) ; la fenêtre s'ouvre sur la charte tant que les règles de la guilde
+ne sont pas acceptées, et à nouveau quand elles changent. La synchro n'est jamais bloquée. Règle de Kawa :
+on peut utiliser son ID hors de la guilde à condition de prévenir au moins une semaine avant (`away`) ;
+sinon on sort du roster raid. L'add-on signale les avis tardifs aux officiers.

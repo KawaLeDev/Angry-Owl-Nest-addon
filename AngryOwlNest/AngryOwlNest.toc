@@ -51,6 +51,7 @@ Modules\Bank.lua
 Modules\Kos.lua
 Modules\Guides.lua
 Modules\Orders.lua
+Modules\Charter.lua
 
 UI\Theme.lua
 UI\Widgets.lua
@@ -64,6 +65,7 @@ UI\Pages\Bank.lua
 UI\Pages\Crafting.lua
 UI\Pages\Orders.lua
 UI\Pages\Guild.lua
+UI\Pages\Charter.lua
 UI\Pages\Banlist.lua
 UI\Pages\Kos.lua
 UI\Pages\Availability.lua

@@ -989,6 +989,89 @@
               }
             }
           }
+        },
+        "charter": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "The guild charter: rules text, who accepted the current version, and notices of raiding outside the guild.",
+          "required": [
+            "version",
+            "guild_rules",
+            "raid_rules",
+            "signed",
+            "raid_elsewhere"
+          ],
+          "properties": {
+            "version": {
+              "type": "integer"
+            },
+            "guild_rules": {
+              "type": "string"
+            },
+            "raid_rules": {
+              "type": "string"
+            },
+            "signed": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "required": [
+                  "player",
+                  "guild_rules",
+                  "raid_rules"
+                ],
+                "properties": {
+                  "player": {
+                    "type": "string"
+                  },
+                  "guild_rules": {
+                    "type": "boolean"
+                  },
+                  "raid_rules": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            "raid_elsewhere": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "required": [
+                  "player",
+                  "raid",
+                  "day",
+                  "told_at",
+                  "late"
+                ],
+                "properties": {
+                  "player": {
+                    "type": "string"
+                  },
+                  "raid": {
+                    "type": "string"
+                  },
+                  "day": {
+                    "type": "string"
+                  },
+                  "told_at": {
+                    "type": "string"
+                  },
+                  "late": {
+                    "type": "boolean"
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
         }
       },
       "required": [],

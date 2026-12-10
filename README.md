@@ -10,7 +10,7 @@ Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à pers
 
 | Section | Pages |
 |---|---|
-| **Guilde** (s'ouvre dessus) | Roster · Agenda · Farm · Dons · Contribution · Boutique · Disponibilités · Officiers |
+| **Guilde** (s'ouvre dessus) | Roster · Charte · Agenda · Farm · Dons · Contribution · Boutique · Disponibilités · Officiers |
 | **Perso** | Mes persos (résumé, métiers, économie, équipement, contribution) · Profil (étiquettes par perso) |
 | **Économie** | Or passif · Banque · Prix |
 | **Artisanat** | Recettes de la guilde · Artisans · Commandes |
@@ -39,6 +39,12 @@ taille normale). Pour la rendre plus petite : Réglages › Taille de la fenêtr
   - Chaque signalement est signé. Tu peux retirer le tien ; un officier peut effacer un nom.
   - **Importer mes ignorés** (page Banlist) : un clic ajoute toute ta liste d'ignorés du jeu, signée par
     toi (motif Autre). Chaque membre peut le faire.
+- **Charte** (Guilde › Charte) : les règles de la guilde et celles du roster raid, écrites par les officiers.
+  À la première ouverture (et quand les officiers changent le texte), l'add-on s'ouvre dessus : un clic sur
+  **J'ai lu et j'accepte**. Les raideurs acceptent aussi les règles du roster.
+  - **Je raide ailleurs** : prévenir les officiers (au moins une semaine avant) qu'on utilise son ID hors de
+    la guilde. Les officiers voient la liste, avec « EN RETARD » si c'est moins d'une semaine.
+  - Les officiers voient qui n'a pas encore accepté.
 - **Commandes** (Artisanat) : sur une recette, un clic sur **Commander** (quantité 1, modifiable ensuite).
   Les artisans de la guilde qui connaissent la recette sont prévenus ; l'un clique **Je m'en occupe**, puis
   **Fait**. Tu es prévenu, tu cliques **Reçu**.

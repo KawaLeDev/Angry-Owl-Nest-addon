@@ -1312,5 +1312,50 @@ local ok21 = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('
 check("orders export matches the contract", ok21 == 0 or ok21 == true)
 end
 
+----------------------------------------------------------------------
+section("charter")
+----------------------------------------------------------------------
+do
+local W22 = World.new()
+local hO = W22:client("Off Icer", { rank = 0 })
+local hM = W22:client("Mem Ber", { rank = 4 })
+W22:run(120)
+local CM = hM.ns.Charter
+check("default rules until officers write theirs", CM.Get().u == 0 and CM.Get().r:find("1 SEMAINE", 1, true) ~= nil)
+check("a new member must accept first", CM.MustSign() == true)
+check("one click accepts", CM.Accept("g") and not CM.MustSign())
+check("member cannot change the charter", CM.Save("x", "y") == nil)
+check("officer saves the charter", hO.ns.Charter.Save("Be nice.", "Tell us a week before.") == true)
+W22:run(30)
+check("new text for everyone", CM.Get().g == "Be nice.")
+check("changed rules must be accepted again", CM.MustSign() == true)
+CM.Accept("g")
+CM.Accept("r")
+W22:run(30)
+local signs = hO.ns.Charter.Signatures()
+local okSign = false
+for _, s in ipairs(signs) do if s.name == "Mem Ber" and s.g and s.r then okSign = true end end
+check("officer sees who accepted", okSign)
+-- Raiding elsewhere: a week ahead is fine, two days is late.
+check("tell the officers (8 days ahead)", CM.TellAway("Barrow Deeps", W22.now + 8 * 86400) == true)
+check("tell the officers (2 days ahead)", CM.TellAway("Hyjal Summit", W22.now + 2 * 86400) == true)
+check("a raid name is needed", CM.TellAway("", W22.now + 86400) == nil)
+W22:run(30)
+local ns22 = hO.ns.Charter.Notices()
+check("officer sees both notices", #ns22 == 2, #ns22)
+check("late one flagged", ns22[1] and ns22[1].late and not ns22[2].late)
+check("member cancels a notice", CM.CancelAway(ns22[1].n))
+W22:run(30)
+check("cancelled for the officer", #hO.ns.Charter.Notices() == 1)
+hO.env.date = os.date
+local fx22 = io.open("/tmp/aonest-export-charter.json", "w")
+fx22:write((hO.ns.Export.Text({ "charter" })))
+fx22:close()
+local ok22 = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('contracts/export-1.schema.json')); "
+    .. "d=json.load(open('/tmp/aonest-export-charter.json')); jsonschema.validate(d,s); "
+    .. "assert len(d['sections']['charter']['raid_elsewhere'])==1\"")
+check("charter export matches the contract", ok22 == 0 or ok22 == true)
+end
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

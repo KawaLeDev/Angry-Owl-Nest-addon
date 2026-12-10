@@ -281,6 +281,8 @@ end
 function Window.Toggle()
     if frame and frame:IsShown() then
         frame:Hide()
+    elseif ns.Charter and ns.Charter.MustSign() then
+        Window.Show("guild", "charter")      -- the guild rules first, until accepted
     else
         Window.Show(current.section or "guild")
     end
