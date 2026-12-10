@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Guild > Contribution and Guild > Officers
+-- Angry Owl Nest - Shop > Contribution and Guild > Officers
 --   Contribution  everyone's guild points (gifts and event attendance, valued
 --             by the officers' rules), and how they were earned.
 --   Officers  the guild rules (point values), editable by officers and
@@ -10,8 +10,8 @@ local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local P, R = ns.Points, ns.Rules
 
 local DETAIL_W = 310
-local OFFICER_TIPS = "Guild > Farm: post what to farm.\n"
-    .. "Guild > Donations: record gifts (trades to you are recorded by themselves).\n"
+local OFFICER_TIPS = "Shop > Farm: post what to farm.\n"
+    .. "Shop > Donations: record gifts (after a trade to you, the add-on asks).\n"
     .. "Banlist: clear a name for the whole guild.\nSettings: export everything for the Discord bot."
 
 local function itemName(id)
@@ -127,7 +127,7 @@ local function buildPoints(page)
     pui.none:SetPoint("CENTER", pui.list, "CENTER")
     pui.none:SetWidth(380)
     pui.none:SetWordWrap(true)
-    pui.none:SetText(L["No guild points yet. They come from gifts (Guild > Donations) and confirmed event attendance (Guild > Calendar)."])
+    pui.none:SetText(L["No guild points yet. They come from gifts (Shop > Donations) and confirmed event attendance (Guild > Calendar)."])
 
     local panel = W.Panel(page, "surfaceRaised")
     panel:SetPoint("TOPRIGHT", -8, -4)
@@ -417,13 +417,13 @@ end
 
 -- Guild points (contribution): a guild currency earned by giving and by coming
 -- to guild events; not PvP honor. Lives in the Guild section.
-ns.Window.AddPage({ section = "guild", key = "contribution", title = "Contribution", order = 18,
+ns.Window.AddPage({ section = "shop", key = "contribution", title = "Contribution", order = 20,
     build = buildPoints, show = fillPoints })
 ns.Window.AddPage({ section = "guild", key = "officers", title = "Officers", order = 30,
     build = buildOfficers, show = fillOfficers })
 for _, ev in ipairs({ "Points.Changed", "Rules.Changed" }) do
     ns.Bus.On(ev, function()
         local cur = ns.Window.Current and ns.Window.Current()
-        if cur == "guild/contribution" or cur == "guild/officers" then ns.Window.Redraw() end
+        if cur == "shop/contribution" or cur == "guild/officers" then ns.Window.Redraw() end
     end)
 end

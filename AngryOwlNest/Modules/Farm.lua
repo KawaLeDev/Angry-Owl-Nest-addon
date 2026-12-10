@@ -396,7 +396,7 @@ function Farm.ConfirmTrade(yes)
     if not (t and yes) then return false end
     for _, it in ipairs(t.items) do Farm.Record(t.partner, it.id, it.n, "trade") end
     if t.money > 0 then Farm.Record(t.partner, Farm.GOLD, t.money, "trade") end
-    ns.Print(string.format(ns.L["Donation recorded: %s (%d item(s)%s). Undo it in Guild > Donations."], t.partner,
+    ns.Print(string.format(ns.L["Donation recorded: %s (%d item(s)%s). Undo it in Shop > Donations."], t.partner,
         #t.items, t.money > 0 and (", " .. ns.Economy.Money(t.money)) or ""))
     return true
 end
@@ -416,7 +416,7 @@ local function ask(t)
             ns.L["Angry Owl Nest: record this trade from %s (%s) as a guild donation?"], t.partner, what)
         StaticPopup_Show("ANGRYOWLNEST_DONATION")
     else
-        ns.Print(ns.L["Trade from a member: record it as a donation in Guild > Donations if it was one."])
+        ns.Print(ns.L["Trade from a member: record it as a donation in Shop > Donations if it was one."])
     end
 end
 

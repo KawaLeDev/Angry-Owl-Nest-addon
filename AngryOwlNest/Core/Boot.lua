@@ -97,7 +97,7 @@ commands.kos = function(rest)
         return
     end
     local W = ns:Get("Window")
-    if W then W.Show("banlist", "kos") end
+    if W then W.Show("pvp", "kos") end
 end
 
 -- /nest event: the form to post a guild event.

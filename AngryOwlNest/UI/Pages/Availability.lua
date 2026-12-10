@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Guild > Availability
+-- Angry Owl Nest - User > Availability
 --   My week     paint my usual hours (click or drag): available, if needed, not
 --   Whole guild how many players are available each hour (hover: who)
 --   Export      the guild's grids as JSON, to copy (Ctrl+C) and process elsewhere
@@ -89,7 +89,7 @@ local function cellEnter(cell)
     local c = ui.heat and ui.heat[cell.index]
     if not c then return end
     GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
-    GameTooltip:SetText(string.format("%s %dh - %dh", L[DAY_NAMES[cell.day]], cell.hour, (cell.hour + 1) % 24), 1, 1, 1)
+    GameTooltip:SetText(string.format("%s %s - %s", L[DAY_NAMES[cell.day]], ns.Util.Hour12(cell.hour), ns.Util.Hour12(cell.hour + 1)), 1, 1, 1)
     if #c.yes > 0 then GameTooltip:AddLine(Theme.Hex("success", L["Available"] .. " : ") .. table.concat(c.yes, ", "), 1, 1, 1, true) end
     if #c.maybe > 0 then GameTooltip:AddLine(Theme.Hex("gold", L["If needed"] .. " : ") .. table.concat(c.maybe, ", "), 1, 1, 1, true) end
     if #c.yes + #c.maybe == 0 then GameTooltip:AddLine(L["Nobody"], 0.6, 0.6, 0.6) end
@@ -135,7 +135,9 @@ local function build(page)
         local t = W.Text(grid, "label", "inkMuted", "CENTER")
         t:SetPoint("TOPLEFT", LABEL_W + h * CELL_W, 0)
         t:SetWidth(CELL_W)
-        t:SetText(h .. "h")
+        -- Compact 12-hour labels: "12a", "2a" ... "12p", "10p".
+        local h12 = h % 12 == 0 and 12 or h % 12
+        t:SetText(h12 .. (h < 12 and "a" or "p"))
     end
     ui.cells = {}
     for d = 1, 7 do
@@ -222,7 +224,7 @@ local function show()
     redraw()
 end
 
-ns.Window.AddPage({ section = "guild", key = "availability", title = "Availability", order = 21, build = build, show = show })
+ns.Window.AddPage({ section = "character", key = "availability", title = "Availability", order = 5, build = build, show = show })
 ns.Bus.On("Availability.Changed", function()
-    if ns.Window.Current and ns.Window.Current() == "guild/availability" then ns.Window.Redraw() end
+    if ns.Window.Current and ns.Window.Current() == "character/availability" then ns.Window.Redraw() end
 end)

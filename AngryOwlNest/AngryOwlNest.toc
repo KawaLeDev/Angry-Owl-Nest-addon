@@ -70,6 +70,7 @@ UI\Pages\Availability.lua
 UI\Pages\Farm.lua
 UI\Pages\Officers.lua
 UI\Pages\Calendar.lua
+UI\Pages\EventViews.lua
 UI\Pages\Raid.lua
 UI\Pages\Guides.lua
 UI\Pages\Shop.lua

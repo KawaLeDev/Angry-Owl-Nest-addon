@@ -83,7 +83,7 @@ local function addMenus()
             end)
             if tag == "MENU_UNIT_ENEMY_PLAYER" or tag == "MENU_UNIT_TARGET" then
                 root:CreateButton(ns.L["Add to kill on sight"], function()
-                    ns.Window.Show("banlist", "kos", { add = name })
+                    ns.Window.Show("pvp", "kos", { add = name })
                 end)
             end
         end)

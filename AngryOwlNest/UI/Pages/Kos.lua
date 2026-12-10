@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Banlist > Kill on sight
+-- Angry Owl Nest - PvP > Kill on sight
 -- Left: every enemy on the list, last sightings first. Right: add one (name
 -- or my target, optional note), then the selected name: who added it, when
 -- it was last seen; withdraw mine, or clear it (officer).
@@ -150,7 +150,7 @@ local function build(page)
     end)
     W.Row({ d.withdraw, d.clear }, INNER, 26, 8, function(b) b:SetPoint("BOTTOMLEFT") end)
 
-    ns.Bus.On("Kos.Changed", function() if ns.Window.Current() == "banlist/kos" then fill() end end)
+    ns.Bus.On("Kos.Changed", function() if ns.Window.Current() == "pvp/kos" then fill() end end)
 end
 
 local function show(_, args)
@@ -158,4 +158,4 @@ local function show(_, args)
     fill()
 end
 
-ns.Window.AddPage({ section = "banlist", key = "kos", title = "Kill on sight", order = 15, build = build, show = show })
+ns.Window.AddPage({ section = "pvp", key = "kos", title = "Kill on sight", order = 10, build = build, show = show })

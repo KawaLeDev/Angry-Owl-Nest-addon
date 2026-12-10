@@ -12,12 +12,13 @@ L'add-on est entièrement en anglais (choix de la guilde). Les noms ci-dessous s
 
 | Section | Pages |
 |---|---|
-| **Guild** (s'ouvre dessus) | Roster · Charter · Calendar · Farm · Donations · Contribution · Bank · Availability · Officers |
-| **Character** | My characters (résumé, métiers, économie, équipement, contribution) · Passive gold · Profile (étiquettes par perso) |
+| **Guild** (s'ouvre dessus) | Calendar · Roster · Bank · Charter · Officers |
+| **User** | Availability · My characters · Passive gold · Profile (étiquettes par perso) · My schedule |
 | **Crafting** | Guild recipes · Crafters · Orders · Prices |
-| **Raid** | Guides (raids et donjons) · Pre-raid check · Roster rules · Raiding elsewhere |
-| **Shop** | Reward shop (récompenses contre des points de guilde) |
-| **Banlist** | Banlist · Kill on sight · Alliances *(bientôt)* |
+| **Raid** | Guides · Raid events · Pre-raid check · Roster rules · Raiding elsewhere |
+| **PvP** | Kill on sight · PvP events · Sightings |
+| **Shop** | Shop · Contribution · Farm · Donations |
+| **Banlist** | Banlist · Alliances *(bientôt)* |
 | **Settings** | partage, mini-carte, infobulles, transparence, taille de la fenêtre, diagnostic |
 
 La fenêtre se déplace en la tirant, et s'agrandit en tirant le coin en bas à droite (double-clic sur le coin :
@@ -58,7 +59,7 @@ taille normale). Pour la rendre plus petite : Réglages › Taille de la fenêtr
   - Un officier modifie directement, ajoute un boss ou un donjon.
   - Les notes sur les nouveaux raids (ouverts le 9 décembre) sont marquées **UNVERIFIED** : à la guilde de
     les confirmer ou corriger.
-- **Kill on sight** (Banlist) : la liste des ennemis à abattre. Pour en ajouter un : clic droit
+- **Kill on sight** (PvP) : la liste des ennemis à abattre. Pour en ajouter un : clic droit
   sur lui › « Add to kill on sight », ou `/nest kos` avec lui en cible (marche dans une macro).
   - Dès qu'un membre le croise (barre de nom, survol, cible) : un **crâne** sur lui, un son, un message à
     l'écran, et toute la guilde reçoit « Untel repéré à tel endroit ».
@@ -74,7 +75,9 @@ taille normale). Pour la rendre plus petite : Réglages › Taille de la fenêtr
   service (enchantement, crochetage : objet dans la case « ne sera pas échangé ») ne sont jamais proposés.
   Le reste (courrier, banque) s'ajoute à la main. Un don enregistré par erreur s'annule dans Guild ›
   Donations. Export JSON pour le futur système de récompenses.
-- **Agenda** : proposer un donjon, un farm, un raid… en deux clics (type, « Maintenant » / « +30 min » /
+- **Calendar** (Guild) : un seul agenda pour tout ; User › My schedule ne montre que tes événements, Raid ›
+  Raid events et PvP › PvP events ne montrent que leur type. Heures en AM/PM.
+   proposer un donjon, un farm, un raid… en deux clics (type, « Maintenant » / « +30 min » /
   heure). Tous les membres en ligne avec l'add-on sont prévenus (message et son), puis rappel 15 min avant à
   ceux qui viennent. S'inscrire en un clic (Je viens / Peut-être / Non, et Tank / Soin / DPS).
   L'organisateur annonce dans le canal de guilde et invite d'un clic par personne. `/nest event` ouvre le
@@ -86,7 +89,7 @@ taille normale). Pour la rendre plus petite : Réglages › Taille de la fenêtr
   On en gagne en **donnant** à la guilde et en **venant aux sorties** (présence validée par un officier
   dans l'Agenda). Les officiers fixent la valeur de chaque chose (Guilde › Officiers) ; changer le barème
   recalcule tout. Chacun voit le classement et le détail. La future boutique dépensera ces points.
-- **Boutique** (section Shop) : les officiers proposent des récompenses (un objet ou autre chose) à un
+- **Boutique** (Shop) : les officiers proposent des récompenses (un objet ou autre chose) à un
   prix en points de guilde, avec un stock si besoin. Un membre clique « Demander » ; l'officier la remet en
   jeu puis clique « Livré » : les points sont retirés à ce moment-là (refusé si le solde ne suffit pas).
   Chacun a ses **points gagnés** (le classement) et son **solde** (ce qui reste à dépenser).

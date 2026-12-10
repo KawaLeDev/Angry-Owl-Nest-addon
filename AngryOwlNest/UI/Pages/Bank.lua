@@ -161,4 +161,4 @@ local function build(page)
     end)
 end
 
-ns.Window.AddPage({ section = "guild", key = "bank", title = "Bank", order = 19, build = build, show = fill })
+ns.Window.AddPage({ section = "guild", key = "bank", title = "Bank", order = 12, build = build, show = fill })

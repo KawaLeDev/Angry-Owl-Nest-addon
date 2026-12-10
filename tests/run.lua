@@ -752,7 +752,7 @@ local at21 = EB.TimeAt(0, "21:00")
 check("local time to server time", at21 and os.date("%H:%M", at21) == "21:00")
 check("bad time refused", EB.TimeAt(0, "25:00") == nil and EB.TimeAt(0, "abc") == nil)
 check("when: now", EB.When(now11, now11) == "now")
-check("when: today", EB.When(at21, at21 - 60):find("^today 21:00") ~= nil, EB.When(at21, at21 - 60))
+check("when: today", EB.When(at21, at21 - 60):find("^today 9:00 PM") ~= nil, EB.When(at21, at21 - 60))
 
 ----------------------------------------------------------------------
 section("attendance and guild points")
@@ -1372,6 +1372,18 @@ local ok22 = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('
     .. "d=json.load(open('/tmp/aonest-export-charter.json')); jsonschema.validate(d,s); "
     .. "assert len(d['sections']['charter']['raid_elsewhere'])==1\"")
 check("charter export matches the contract", ok22 == 0 or ok22 == true)
+end
+
+----------------------------------------------------------------------
+section("12-hour time")
+----------------------------------------------------------------------
+do
+local U = (World.new():client("Time Test", { rank = 4 })).ns.Util
+local function pc(t) local h, m = U.ParseClock(t); return h and (h .. ":" .. m) or "nil" end
+check("9pm", pc("9pm") == "21:0" and pc("9:30 PM") == "21:30" and pc("12 AM") == "0:0" and pc("12pm") == "12:0")
+check("24 h still read", pc("21:00") == "21:0" and pc("21h") == "21:0")
+check("nonsense refused", pc("13pm") == "nil" and pc("25:00") == "nil" and pc("abc") == "nil")
+check("hour labels", U.Hour12(0) == "12 AM" and U.Hour12(13) == "1 PM" and U.Hour12(12) == "12 PM")
 end
 
 print(string.format("%d passed, %d failed", pass, fail))

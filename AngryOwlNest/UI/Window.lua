@@ -24,10 +24,11 @@ Window.HEADER = 56
 
 Window.SECTIONS = {
     { key = "guild", title = "Guild" },          -- first, and what the window opens on (the roster)
-    { key = "character", title = "Character" },
+    { key = "character", title = "User" },        -- what is yours: availability, characters, schedule
     { key = "crafting", title = "Crafting" },
     { key = "raid", title = "Raid" },
-    { key = "shop", title = "Shop" },
+    { key = "pvp", title = "PvP" },
+    { key = "shop", title = "Shop" },             -- the points chain: shop, contribution, farm, donations
     -- Bottom group, stacked upwards: Settings at the very bottom, Banlist above it.
     { key = "settings", title = "Settings", bottom = true },
     { key = "banlist", title = "Banlist", bottom = true },

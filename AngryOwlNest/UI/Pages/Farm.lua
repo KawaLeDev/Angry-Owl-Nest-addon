@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Guild > Farm and Guild > Donations
+-- Angry Owl Nest - Shop > Farm and Shop > Donations
 --   Farm       what the guild needs: item (real tooltip, link for the chat,
 --              Wowhead), how many, where it drops, progress, who gave.
 --              Officers post goals (an item, or a crafted item with its
@@ -390,7 +390,7 @@ local function buildFarm(page)
     ok:SetPoint("BOTTOMRIGHT")
 end
 
-ns.Window.AddPage({ section = "guild", key = "farm", title = "Farm", order = 16,
+ns.Window.AddPage({ section = "shop", key = "farm", title = "Farm", order = 30,
     build = buildFarm, show = function() if fs.mode ~= "add" then farmMode("view") end; fillFarm() end })
 
 ----------------------------------------------------------------------
@@ -601,14 +601,14 @@ local function buildDonations(page)
     ok:SetPoint("BOTTOMRIGHT")
 end
 
-ns.Window.AddPage({ section = "guild", key = "donations", title = "Donations", order = 17,
+ns.Window.AddPage({ section = "shop", key = "donations", title = "Donations", order = 40,
     build = buildDonations, show = function() if ds.mode ~= "add" then donMode("view") end; fillDonations() end })
 
 ns.Bus.On("Farm.Changed", function()
     local cur = ns.Window.Current and ns.Window.Current()
-    if cur == "guild/farm" or cur == "guild/donations" then ns.Window.Redraw() end
+    if cur == "shop/farm" or cur == "shop/donations" then ns.Window.Redraw() end
 end)
 ns.Bus.On("GET_ITEM_INFO_RECEIVED", function()
     local cur = ns.Window.Current and ns.Window.Current()
-    if cur == "guild/farm" or cur == "guild/donations" then ns.Coalesce("farm.items", 0.5, ns.Window.Redraw) end
+    if cur == "shop/farm" or cur == "shop/donations" then ns.Coalesce("farm.items", 0.5, ns.Window.Redraw) end
 end)

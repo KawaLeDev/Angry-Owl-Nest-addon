@@ -228,3 +228,11 @@ Les filtres de l'agenda partagent la place à gauche du bouton « Post an event 
 ## D39 — Plus de section Économie
 L'or passif est personnel : il va dans Character. La banque est à la guilde : Guild › Bank. Les prix vont
 dans Crafting. Les onglets se resserrent tout seuls quand il y en a trop pour la largeur.
+
+## D40 — Menu en six sections, un seul agenda, heures AM/PM
+Guild (Calendar, Roster, Bank, Charter, Officers) · User (Availability, My characters, Passive gold, Profile,
+My schedule) · Crafting · Raid (Guides, Raid events, Pre-raid check, Roster rules, Raiding elsewhere) · PvP
+(Kill on sight, PvP events, Sightings) · Shop (Shop, Contribution, Farm, Donations) ; en bas Banlist et
+Settings. Un seul agenda (Guild › Calendar) : My schedule, Raid events et PvP events n'en sont que des filtres,
+pour ne pas éparpiller l'information. Heures en 12 h (AM/PM) et dates en anglais (« Dec 10 ») ; la saisie
+accepte « 9pm », « 9:30 PM » ou « 21:00 ».

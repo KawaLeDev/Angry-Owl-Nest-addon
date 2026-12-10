@@ -298,25 +298,23 @@ local function checkSoon()
     end
 end
 
--- "today 21:00", "tomorrow 20:30", "Fri 12/12 21:00", "now".
+-- "today 9:00 PM", "tomorrow 8:30 PM", "Fri Dec 12 9:00 PM", "now".
 function Events.When(at, now)
     now = now or Util.Now()
     if at <= now and at > now - 3600 then return ns.L["now"] end
     if not date then return tostring(at) end
     local d, n = date("*t", at), date("*t", now)
-    local hm = date("%H:%M", at)
+    local hm = Util.Clock(at)
     if d.year == n.year and d.yday == n.yday then return ns.L["today"] .. " " .. hm end
     local t = date("*t", now + 86400)
     if d.year == t.year and d.yday == t.yday then return ns.L["tomorrow"] .. " " .. hm end
-    local days = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }
-    return ns.L[days[d.wday]] .. " " .. date("%d/%m", at) .. " " .. hm
+    return Util.Day(at, true) .. " " .. hm
 end
 
--- A local time today/later as server seconds: dayOffset 0 = today, "21:00".
+-- A local time today/later as server seconds: dayOffset 0 = today, "9:00 PM" (or "21:00").
 function Events.TimeAt(dayOffset, hhmm)
-    local h, m = tostring(hhmm or ""):match("^%s*(%d%d?)[:hH]?(%d?%d?)%s*$")
-    h, m = tonumber(h), tonumber(m ~= "" and m or "0")
-    if not h or h > 23 or not m or m > 59 or not (date and time) then return nil end
+    local h, m = Util.ParseClock(hhmm)
+    if not h or not (date and time) then return nil end
     local t = date("*t", Util.Now() + (dayOffset or 0) * 86400)
     t.hour, t.min, t.sec = h, m, 0
     return time(t)

@@ -177,6 +177,19 @@ end
 local function ensure() return cache or Kos.Build() end
 function Kos.Get(key) return key and ensure().byKey[key] or nil end
 function Kos.Seen(key) return seen[key] end
+
+-- Every sighting since I logged in, newest first: { key, name, at, zone, by, byName, listed }.
+function Kos.Sightings()
+    local out = {}
+    for key, v in pairs(seen) do
+        local k = Kos.Get(key)
+        local info = v.by and ns.Players.CharInfo(v.by)
+        out[#out + 1] = { key = key, name = k and k.name or key, at = v.at, zone = v.zone, by = v.by,
+            byName = info and info.name or v.by, listed = k ~= nil }
+    end
+    table.sort(out, function(a, b) return a.at > b.at end)
+    return out
+end
 function Kos.List(text)
     text = Util.Lower((text or ""):match("^%s*(.-)%s*$"))
     if text == "" then return ensure().list end

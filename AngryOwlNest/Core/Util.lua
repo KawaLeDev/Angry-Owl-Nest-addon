@@ -246,3 +246,49 @@ function ns.Print(fmt, ...)
     if not ok then msg = tostring(fmt) end
     if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cffcd9f43Angry Owl Nest|r " .. msg) end
 end
+
+----------------------------------------------------------------------
+-- Times and dates, the English way: "9:00 PM", "Dec 10", "Thu Dec 10".
+----------------------------------------------------------------------
+local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
+local WEEKDAYS = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }
+
+-- An hour of the day (0-23) as "9 PM" / "12 AM".
+function Util.Hour12(h)
+    h = (tonumber(h) or 0) % 24
+    local h12 = h % 12
+    if h12 == 0 then h12 = 12 end
+    return h12 .. (h < 12 and " AM" or " PM")
+end
+
+-- A time: "9:00 PM".
+function Util.Clock(t)
+    if not (date and t) then return tostring(t) end
+    local d = date("*t", t)
+    local h12 = d.hour % 12
+    if h12 == 0 then h12 = 12 end
+    return string.format("%d:%02d %s", h12, d.min, d.hour < 12 and "AM" or "PM")
+end
+
+-- A day: "Dec 10"; with the weekday: "Thu Dec 10".
+function Util.Day(t, withWeekday)
+    if not (date and t) then return tostring(t) end
+    local d = date("*t", t)
+    local s = MONTHS[d.month] .. " " .. d.day
+    return withWeekday and (WEEKDAYS[d.wday] .. " " .. s) or s
+end
+
+-- "9pm", "9:30 PM", "21:00", "21h" -> hour, minute (24 h); nil if it does not read.
+function Util.ParseClock(text)
+    text = Util.Lower(tostring(text or "")):gsub("%s+", "")
+    local h, m, ap = text:match("^(%d%d?)[:h%.]?(%d?%d?)([ap]?)m?$")
+    h, m = tonumber(h), tonumber(m ~= "" and m or "0")
+    if not h or not m or m > 59 then return nil end
+    if ap ~= "" then
+        if h < 1 or h > 12 then return nil end
+        if ap == "a" then h = (h == 12) and 0 or h else h = (h == 12) and 12 or h + 12 end
+    elseif h > 23 then
+        return nil
+    end
+    return h, m
+end

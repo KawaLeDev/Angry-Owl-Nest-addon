@@ -112,7 +112,7 @@ local function syncForm()
     f.weekly.label:SetText((s.weekly and "[x] " or "[  ] ") .. L["Every week"])
     f.audience.label:SetText(L["For: "] .. (s.audience and ns.Characters.TagLabel(s.audience) or L["everyone"]))
     f.day.label:SetText(s.day == 0 and L["Today"] or (s.day == 1 and L["Tomorrow"]
-        or (date and date("%a %d/%m", ns.Util.Now() + s.day * 86400) or ("+" .. s.day))))
+        or (date and ns.Util.Day(ns.Util.Now() + s.day * 86400, true) or ("+" .. s.day))))
 end
 
 local function setMode(mode)
@@ -122,7 +122,7 @@ local function setMode(mode)
     if mode == "add" then
         st.form = { kind = nil, day = 0, max = nil, role = nil, weekly = false, audience = nil }
         ui.form.title:SetText("")
-        ui.form.time:SetText("21:00")
+        ui.form.time:SetText("9:00 PM")
         ui.form.note:SetText("")
         ui.form.err:SetText("")
         syncForm()
@@ -138,7 +138,7 @@ local function quickTime(minutes)
         local now = date("*t", ns.Util.Now())
         local t = date("*t", at)
         st.form.day = (t.yday ~= now.yday) and 1 or 0
-        ui.form.time:SetText(date("%H:%M", at))
+        ui.form.time:SetText(ns.Util.Clock(at))
     end
     st.form.exact = minutes == 0 and ns.Util.Now() or nil
     syncForm()
@@ -420,7 +420,7 @@ local function build(page)
         st.form.exact = nil
         syncForm()
     end)
-    f.time = W.Input(f, "21:00", 80)
+    f.time = W.Input(f, "9:00 PM", 80)
     W.Row({ f.day, f.time }, INNER, 26, 6, function(b) b:SetPoint("TOPLEFT", f.q0, "BOTTOMLEFT", 0, -6) end)
     f.time:HookScript("OnTextChanged", function(_, user) if user then st.form.exact = nil end end)
     f.weekly = W.Button(f, "", "ghost", function()
@@ -475,12 +475,15 @@ local function build(page)
 end
 
 local function show(_, args)
-    if args and args.post then setMode("add")
+    if args and args.event and E.Get(args.event) then
+        st.selected = args.event
+        setMode("view")
+    elseif args and args.post then setMode("add")
     elseif st.mode ~= "add" then setMode("view") end
     fillList()
 end
 
-ns.Window.AddPage({ section = "guild", key = "calendar", title = "Calendar", order = 12, build = build, show = show })
+ns.Window.AddPage({ section = "guild", key = "calendar", title = "Calendar", order = 5, build = build, show = show })
 ns.Bus.On("Attendance.Changed", function()
     if ns.Window.Current and ns.Window.Current() == "guild/calendar" then ns.Window.Redraw() end
 end)

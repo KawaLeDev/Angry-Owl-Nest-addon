@@ -146,7 +146,7 @@ print(string.format("ban form: name filled %s, refused without reason %s, report
     tostring(form ~= nil), tostring(stillOpen), tostring(reported)))
 if not (form and stillOpen and reported) then errors = errors + 1 end
 -- Availability: paint three hours, save, look at the guild, export.
-ns.Window.Show("guild", "availability")
+ns.Window.Show("character", "availability")
 local painted = 0
 env.IsMouseButtonDown = function() return true end
 for _, f in ipairs(tia.frames) do

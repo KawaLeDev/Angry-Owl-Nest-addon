@@ -15,7 +15,7 @@ local ui = {}
 local function reasonText(k) return L[B.ReasonLabel(k)] end
 
 local function day(t)
-    if _G.date and t and t > 0 then return _G.date("%d/%m/%Y", t) end
+    if _G.date and t and t > 0 then return ns.Util.Day(t) .. ", " .. _G.date("%Y", t) end
     return W.Ago(t)
 end
 

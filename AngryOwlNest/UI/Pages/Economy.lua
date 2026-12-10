@@ -1,7 +1,7 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - Economy section
 --   Passive gold  this account's player: cooldowns and their income
---   Guild bank    UI/Pages/Bank.lua (guild points: Guild > Contribution)
+--   Guild bank    UI/Pages/Bank.lua (guild points: Shop > Contribution)
 --   Prices        prices typed by hand (Auctionator or TSM otherwise)
 ----------------------------------------------------------------------
 local _, ns = ...
