@@ -126,35 +126,20 @@ end
 function W.Button(parent, text, kind, onClick)
     kind = kind or "ghost"
     local b = CreateFrame("Button", nil, parent)
-    b:SetHeight(kind == "nav" and 32 or 24)
-    local bg
-    if kind == "nav" then
-        bg = W.Surface(b, "surfaceRaised", "md")
-        bg:SetAlpha(0)
-    else
-        bg = W.Box(b, kind == "primary" and "gold" or "surfaceRaised", kind == "primary" and "goldBright" or "line", "md")
-    end
-    local label = W.Text(b, kind == "nav" and "heading" or "body", kind == "primary" and "onGold" or "ink",
-        kind == "nav" and "LEFT" or "CENTER")
-    label:SetPoint("LEFT", kind == "nav" and 14 or 8, 0)
+    b:SetHeight(kind == "nav" and 34 or 24)
+    -- Every button is a rounded box. Nav buttons (the sidebar): dark box, white
+    -- centred text; hovered or selected, the outline and the text turn gold.
+    local bg = W.Box(b, (kind == "primary" and "gold") or (kind == "nav" and "surface") or "surfaceRaised",
+        (kind == "primary" and "goldBright") or (kind == "nav" and "bronze") or "line", "md")
+    if kind == "nav" then bg:SetAlpha(0.75) end
+    local label = W.Text(b, kind == "nav" and "heading" or "body", kind == "primary" and "onGold" or "ink", "CENTER")
+    label:SetPoint("LEFT", 8, 0)
     label:SetPoint("RIGHT", -8, 0)
     label:SetText(text)
     b.label, b.bg, b.kind = label, bg, kind
-    local accent
-    if kind == "nav" then
-        accent = b:CreateTexture(nil, "ARTWORK")
-        accent:SetTexture(WHITE)
-        accent:SetVertexColor(Theme.Color("gold"))
-        accent:SetPoint("TOPLEFT", 0, -8)
-        accent:SetPoint("BOTTOMLEFT", 0, 8)
-        accent:SetWidth(3)
-        accent:Hide()
-        b.accent = accent
-    end
     b:SetScript("OnEnter", function(self)
         if self.disabled then return end
         if self.kind == "primary" then self.bg:SetVertexColor(Theme.Color("goldBright"))
-        elseif self.kind == "nav" then if not self.selected then self.bg:SetAlpha(0.6) end
         else self:SetBorderColor("gold") end
         if self.tooltip then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -164,7 +149,7 @@ function W.Button(parent, text, kind, onClick)
     end)
     b:SetScript("OnLeave", function(self)
         if self.kind == "primary" then self.bg:SetVertexColor(Theme.Color("gold"))
-        elseif self.kind == "nav" then if not self.selected then self.bg:SetAlpha(0) end
+        elseif self.kind == "nav" then if not self.selected then self:SetBorderColor("bronze") end
         else self:SetBorderColor("line") end
         if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
     end)
@@ -175,8 +160,9 @@ function W.Button(parent, text, kind, onClick)
     function b:SetSelected(on)
         self.selected = on
         if self.kind == "nav" then
-            self.bg:SetAlpha(on and 1 or 0)
-            self.accent:SetShown(on)
+            self.bg:SetVertexColor(Theme.Color(on and "surfaceRaised" or "surface"))
+            self.bg:SetAlpha(on and 1 or 0.75)
+            self:SetBorderColor(on and "gold" or "bronze")
             self.label:SetTextColor(Theme.Color(on and "gold" or "ink"))
         elseif self.kind == "tab" then
             self.underline:SetShown(on)

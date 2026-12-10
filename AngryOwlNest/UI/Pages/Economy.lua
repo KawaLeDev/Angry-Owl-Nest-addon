@@ -1,7 +1,7 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - Economy section
 --   Passive gold  this account's player: cooldowns and their income
---   Guild bank          coming (guild points: Guild > Contribution, UI/Pages/Officers.lua)
+--   Guild bank    UI/Pages/Bank.lua (guild points: Guild > Contribution)
 --   Prices        prices typed by hand (Auctionator or TSM otherwise)
 ----------------------------------------------------------------------
 local _, ns = ...
@@ -92,6 +92,5 @@ local passive
 ns.Window.AddPage({ section = "economy", key = "passive", title = "Passive gold", order = 10,
     build = function(f) passive = ns.PlayerView.Create(f, { mine = true, tabs = { "economy" } }) end,
     show = function(_, args) passive.Show(args) end })
-ns.Window.AddPage({ section = "economy", key = "bank", title = "Guild bank", order = 20, soon = true })
 ns.Window.AddPage({ section = "economy", key = "prices", title = "Prices", order = 40,
     build = buildPrices, show = showPrices })

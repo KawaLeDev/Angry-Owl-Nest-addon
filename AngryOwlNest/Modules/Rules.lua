@@ -19,6 +19,7 @@ local Rules = ns:Module("Rules", { deps = { "Replica" } })
 ns.Rules = Rules
 
 Rules.MAX_ITEMS = 200
+Rules.MAX_BANKERS = 20
 local S = Schema
 local HUNDREDTHS = S.Int(0, 100000000)
 Rules.SCHEMA = S.Obj({
@@ -32,6 +33,8 @@ Rules.SCHEMA = S.Obj({
     })),
     -- Who may post each kind of event: "all" or "officers" (Modules/Events.lua).
     perm = S.Opt(S.Map(S.Tag(), S.Tag(), 32)),
+    -- Banker characters (names): their bags and bank count as guild stock (Modules/Bank.lua).
+    bankers = S.Opt(S.List(S.Text(48), 40)),
     -- Later: shop, tasks per rank... (new optional fields; older versions ignore them)
 })
 Replica.Kind("rules", { schema = Rules.SCHEMA, max = 50 })
@@ -66,6 +69,7 @@ function Rules.Get()
         pts = { gold = p.gold or D.gold, item = p.item or D.item, items = p.items or {}, bonus = p.bonus or D.bonus,
             event = p.event or {} },
         perm = perm,
+        bankers = Util.Copy(d.bankers or {}),
         author = current and current.author or nil, at = current and current.at or nil,
     }
 end
@@ -80,11 +84,13 @@ end
 function Rules.Edit(fn)
     if not Rules.CanEdit() then return nil, "Only officers can change the guild rules." end
     local cur = Rules.Get()
-    local copy = { u = 0, pts = Util.Copy(cur.pts), perm = Util.Copy(cur.perm) }
+    local copy = { u = 0, pts = Util.Copy(cur.pts), perm = Util.Copy(cur.perm), bankers = Util.Copy(cur.bankers) }
     fn(copy)
     local n = 0
     for _ in pairs(copy.pts.items or {}) do n = n + 1 end
     if n > Rules.MAX_ITEMS then return nil, "Too many items in the list." end
+    if #(copy.bankers or {}) > Rules.MAX_BANKERS then return nil, "Too many banker characters." end
+    if copy.bankers and #copy.bankers == 0 then copy.bankers = nil end
     copy.u = math.max(Util.Now(), (cur.at or 0) + 1)
     local clean, err = Schema.Validate(Rules.SCHEMA, copy)
     if not clean then
@@ -100,6 +106,16 @@ end
 function Rules.MayPost(kind, charKey)
     if Rules.Get().perm[kind] == "officers" then return Guild.IsOfficer(charKey) end
     return Guild.IsMember(charKey)
+end
+
+-- Is this character one of the guild's banker characters?
+function Rules.IsBanker(charKey)
+    if not charKey then return false end
+    for _, name in ipairs(Rules.Get().bankers) do
+        local _, key = ns.Banlist.CleanName(name)
+        if key == charKey then return true end
+    end
+    return false
 end
 
 -- Points per unit of an item (hundredths), and whether it is listed.

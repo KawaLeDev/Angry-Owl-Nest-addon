@@ -250,6 +250,29 @@ local bobBal = ns.Shop.Balance(ns.Players.OfChar("bob doe").id)
 print(string.format("shop: reward added %s, delivered, Bob's balance %s", tostring(offerKey ~= nil), tostring(bobBal)))
 if not (offerKey and bobBal == 1250) then errors = errors + 1 end   -- 5 + 20 gold earlier, minus 12.5
 
+-- Guild bank: Tia names Bob banker on the Officers page; Bob's bags show up.
+ns.Window.Show("guild", "officers")
+local bankerBox
+for _, f in ipairs(tia.frames) do
+    if f._kind == "EditBox" and rawget(f, "placeholder") == "Nom du personnage" then bankerBox = f end
+end
+if bankerBox then
+    bankerBox:SetText("Bob Doe")
+    clickAll("Ajouter")
+end
+W:run(30)
+bob.env.C_Container = {
+    GetContainerNumSlots = function(bag) return bag == 0 and 1 or 0 end,
+    GetContainerItemInfo = function() return { itemID = 2589, stackCount = 33 } end,
+}
+bob.ns.Bank.ReadBags()
+W:run(30)
+ns.Window.Show("economy", "bank")
+ns.Window.Redraw()
+W:run(1)
+print(string.format("bank: banker named %s, stock seen %d", tostring(ns.Rules.IsBanker("bob doe")), ns.Bank.Count(2589)))
+if not (ns.Rules.IsBanker("bob doe") and ns.Bank.Count(2589) == 33) then errors = errors + 1 end
+
 -- The full export of this guild (it has a tailor) matches the contract.
 env.date = os.date
 local fx = io.open("/tmp/aonest-export-ui.json", "w")

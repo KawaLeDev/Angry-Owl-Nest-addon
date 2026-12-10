@@ -379,4 +379,21 @@ ns:AddLocale("frFR", {
     ["Only officers can record a delivery."] = "Seuls les officiers enregistrent une remise.",
     ["Not enough points."] = "Pas assez de points.",
     ["Balance to spend in the shop: %s"] = "Solde à dépenser à la boutique : %s",
+    -- Guild bank
+    ["Tab %d"] = "Onglet %d",
+    ["%s (bags)"] = "%s (sacs)",
+    ["%s (bank)"] = "%s (banque)",
+    ["Guild bank: %s   Bankers: %s"] = "Banque de guilde : %s   Banquiers : %s",
+    ["not seen yet"] = "pas encore vue",
+    ["None yet."] = "Aucune pour l'instant.",
+    ["This character is a guild banker: its bags and bank are shared."] = "Ce personnage est banquier de la guilde : ses sacs et sa banque sont partagés.",
+    ["Search an item"] = "Chercher un objet",
+    ["Nothing seen yet. It fills itself: when anyone opens the guild bank, and from the banker characters officers name in Guild > Officers."] =
+        "Rien pour l'instant. Ça se remplit tout seul : dès qu'un membre ouvre la banque de guilde, et avec les personnages banquiers que les officiers désignent dans Guilde > Officiers.",
+    ["Farm goals and stock"] = "Objectifs de farm et stock",
+    ["No open farm goal."] = "Aucun objectif de farm ouvert.",
+    ["Where the counts come from"] = "D'où viennent les chiffres",
+    ["Banker characters"] = "Personnages banquiers",
+    ["Character name"] = "Nom du personnage",
+    ["Too many banker characters."] = "Trop de personnages banquiers.",
 })

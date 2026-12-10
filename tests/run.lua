@@ -968,5 +968,85 @@ local oks = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('c
 check("shop export matches the contract", oks == 0 or oks == true)
 end
 
+----------------------------------------------------------------------
+section("guild bank")
+----------------------------------------------------------------------
+do
+local W17 = World.new()
+local bA = W17:client("Ana Costa", { rank = 0 })
+local bB = W17:client("Bob Doe", { rank = 4 })
+local bK = W17:client("Kas Sa", { rank = 4 })       -- the banker
+W17:run(120)
+check("member cannot name a banker", bB.ns.Rules.Edit(function(c) c.bankers = { "Kas Sa" } end) == nil)
+check("officer names a banker", bA.ns.Rules.Edit(function(c) c.bankers = { "Kas Sa" } end) == true)
+W17:run(30)
+check("everyone sees the banker", bB.ns.Rules.IsBanker("kas sa") and not bB.ns.Rules.IsBanker("bob doe"))
+-- The banker's bags (bag 0: 2 stacks of 12359, bag 1: one 2589) and bank.
+local function containers(map)
+    return {
+        GetContainerNumSlots = function(bag) return map[bag] and #map[bag] or 0 end,
+        GetContainerItemInfo = function(bag, slot)
+            local x = map[bag] and map[bag][slot]
+            if x then return { itemID = x[1], stackCount = x[2] } end
+        end,
+    }
+end
+bK.env.C_Container = containers({ [0] = { { 12359, 20 }, { 12359, 15 } }, [1] = { { 2589, 40 } },
+    [-1] = { { 12359, 100 } } })
+bK.money = 50000
+bK.ns.Bank.ReadBags()
+bK.ns.Bank.ReadVault()
+-- A member who is not a banker shares nothing, and a forged page is ignored.
+bB.env.C_Container = containers({ [0] = { { 12359, 999 } } })
+bB.ns.Bank.ReadBags()
+bB.ns.Replica.Publish("bstock", { u = W17.now, i = { [12359] = 999 } }, "bob doe#1")
+-- Bob opens the guild bank: one tab he can see, one he cannot.
+bB.env.GetNumGuildBankTabs = function() return 2 end
+bB.env.GetGuildBankTabInfo = function(tab) return tab == 1 and "Consos" or "Secret", nil, tab == 1 end
+bB.env.GetGuildBankItemLink = function(tab, slot)
+    if slot <= 2 then return "|cff|Hitem:" .. (slot == 1 and 13444 or 12359) .. ":0|h[x]|h|r" end
+end
+bB.env.GetGuildBankItemInfo = function(_, slot) return 1, slot == 1 and 5 or 7 end
+bB.env.GetGuildBankMoney = function() return 1234567 end
+bB.env.QueryGuildBankTab = function() end
+bB:event("GUILDBANKFRAME_OPENED")
+W17:run(30)
+local BK = bA.ns.Bank
+check("stock: bags + bank + guild bank", BK.Count(12359) == 20 + 15 + 100 + 7, BK.Count(12359))
+check("not a banker: ignored", BK.Count(12359) < 999)
+local _, e17 = BK.Count(12359)
+check("three places for that item", e17 and #e17.places == 3, e17 and #e17.places)
+check("guild bank tab named", BK.Count(13444) == 5 and e17.places[3].where ~= nil)
+check("guild bank gold", BK.Gold().bank == 1234567 and BK.Gold().bankers == 50000)
+check("sources listed", #BK.Sources() == 3, #BK.Sources())
+check("search by id", #BK.Search("2589") == 1 and #BK.Search("") == #BK.Items())
+-- A newer view of the tab replaces the old one.
+bB.env.GetGuildBankItemInfo = function(_, slot) return 1, slot == 1 and 1 or 7 end
+W17:run(60)
+bB:event("GUILDBANKFRAME_OPENED")
+W17:run(30)
+check("newest guild bank view wins", BK.Count(13444) == 1, BK.Count(13444))
+-- Farm goals compared with the stock.
+bA.ns.Farm.AddGoal(2589, 100, "x")
+W17:run(5)
+local gl17
+for _, x in ipairs(BK.Goals()) do if x.goal.item == 2589 then gl17 = x end end
+check("farm goal: 40 in stock, 60 missing", gl17 and gl17.stock == 40 and gl17.missing == 60)
+-- No longer a banker: the stock stops counting.
+bA.ns.Rules.Edit(function(c) c.bankers = {} end)
+W17:run(30)
+check("removed banker no longer counted", BK.Count(2589) == 0, BK.Count(2589))
+bA.ns.Rules.Edit(function(c) c.bankers = { "Kas Sa" } end)
+W17:run(30)
+bA.env.date = os.date
+local fx17 = io.open("/tmp/aonest-export-bank.json", "w")
+fx17:write((bA.ns.Export.Text({ "bank" })))
+fx17:close()
+local okb = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('contracts/export-1.schema.json')); "
+    .. "d=json.load(open('/tmp/aonest-export-bank.json')); jsonschema.validate(d,s); b=d['sections']['bank']; "
+    .. "assert b['guild_bank_gold']==1234567 and len(b['sources'])==3\"")
+check("bank export matches the contract", okb == 0 or okb == true)
+end
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

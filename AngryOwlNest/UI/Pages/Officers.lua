@@ -218,6 +218,7 @@ local function fillOfficers()
     for _, f in ipairs(oui.editOnly) do f:SetShown(can) end
     oui.readOnly:SetShown(not can)
     oui.versions:SetText(versionsText())
+    oui.bankers:SetItems(r.bankers)
     for k, b in pairs(oui.perm) do
         local who = r.perm[k] == "officers" and L["officers"] or L["everyone"]
         b.label:SetText(L[k] .. " : " .. who)
@@ -373,8 +374,45 @@ local function buildOfficers(page)
     tips:SetPoint("RIGHT", -14, 0)
     tips:SetWordWrap(true)
     tips:SetJustifyV("TOP")
-    tips:SetHeight(70)
+    tips:SetHeight(52)
     tips:SetText(L[OFFICER_TIPS])
+
+    -- Banker characters: their bags and bank count as guild stock (Economy > Guild bank).
+    local hb = W.Text(right, "heading", "gold")
+    hb:SetPoint("TOPLEFT", tips, "BOTTOMLEFT", 0, -6)
+    hb:SetText(L["Banker characters"])
+    local addBanker = W.Input(right, L["Character name"])
+    addBanker:SetPoint("TOPLEFT", hb, "BOTTOMLEFT", 0, -6)
+    addBanker:SetPoint("RIGHT", -84, 0)
+    local addB = W.Button(right, L["Add"], "ghost", function()
+        local name, key = ns.Banlist.CleanName(addBanker:GetText())
+        if not key then oui.err:SetText(L["Enter a character name."]); return end
+        if R.IsBanker(key) then return end
+        local ok, err = R.Edit(function(c) c.bankers[#c.bankers + 1] = name end)
+        if ok then addBanker:SetText("") else oui.err:SetText(L[err]) end
+    end)
+    addB:SetPoint("LEFT", addBanker, "RIGHT", 6, 0)
+    addB:SetPoint("RIGHT", -14, 0)
+    oui.editOnly[#oui.editOnly + 1] = addBanker
+    oui.editOnly[#oui.editOnly + 1] = addB
+    oui.bankers = W.List(right, 24, function(row)
+        row.name = W.Text(row, "body")
+        row.name:SetPoint("LEFT")
+        row.name:SetPoint("RIGHT", -30, 0)
+        row.del = W.Button(row, "x", "ghost", function()
+            local who = row.item
+            R.Edit(function(c)
+                for i, n in ipairs(c.bankers) do if n == who then table.remove(c.bankers, i); break end end
+            end)
+        end)
+        row.del:SetSize(22, 20)
+        row.del:SetPoint("RIGHT")
+    end, function(row, name)
+        row.name:SetText(name)
+        row.del:SetShown(R.CanEdit())
+    end)
+    oui.bankers:SetPoint("TOPLEFT", addBanker, "BOTTOMLEFT", 0, -6)
+    oui.bankers:SetPoint("BOTTOMRIGHT", -14, 10)
 end
 
 -- Guild points (contribution): a guild currency earned by giving and by coming

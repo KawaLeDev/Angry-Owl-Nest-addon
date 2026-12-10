@@ -3,6 +3,8 @@ max_line_length = 200
 exclude_files = { "AngryOwlNest/Data/Recipes.lua", "tests/**" }
 globals = { "AngryOwlNestDB", "AngryOwlNest", "SlashCmdList", "UISpecialFrames" }
 read_globals = {
+    "GetGuildBankItemInfo", "GetGuildBankItemLink", "GetGuildBankMoney", "GetGuildBankTabInfo",
+    "GetNumGuildBankTabs", "QueryGuildBankTab",
   "C_AddOns", "C_ChatInfo", "C_Container", "ChatFrame_OpenChat", "C_ClassColor", "C_GuildInfo", "C_Item", "C_Spell", "C_Timer", "C_TradeSkillUI",
   "CreateFrame", "DEFAULT_CHAT_FRAME", "GameTooltip", "GetAddOnMetadata", "GetAverageItemLevel", "GetCursorPosition",
   "GetGuildInfo", "GetGuildRosterInfo", "GetInventoryItemLink", "GetItemInfo", "GetLocale", "GetMoney",

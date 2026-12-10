@@ -150,3 +150,14 @@ Une nouvelle section « Raid » accueille ce genre d'outils (un add-on jumeau re
 Les points ne bougent qu'au moment où un officier enregistre la remise (registre `spend`, officiers seuls),
 après l'avoir faite en jeu : pas de points perdus pour une récompense jamais reçue, pas d'achat sans
 officier. On distingue les points gagnés (le classement, la contribution) du solde (ce qui reste).
+
+## D28 — Banque : deux sources, aucune saisie
+Forever ne documente pas clairement sa banque de guilde, et beaucoup de guildes y utilisent des personnages
+banquiers. L'add-on lit donc les deux : la banque de guilde quand un membre l'ouvre (vue la plus récente par
+onglet) et les sacs/banque des personnages que les officiers désignent. Personne ne tape de quantités :
+le stock est ce que le jeu montre, daté et signé par celui qui l'a vu.
+
+## D29 — Les membres ne font rien, la Guilde ouvre la fenêtre
+Règle de Kawa : un membre n'a aucune saisie ni synchro à faire, tout se partage tout seul. La fenêtre
+s'ouvre sur Guilde › Roster (première section du menu) ; les sections du menu sont des boutons encadrés aux
+coins arrondis, texte centré, blanc au repos et or quand sélectionné.

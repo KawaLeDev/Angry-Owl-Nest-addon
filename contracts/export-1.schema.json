@@ -738,6 +738,99 @@
               }
             }
           }
+        },
+        "bank": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "guild_bank_gold",
+            "bankers_gold",
+            "sources",
+            "items"
+          ],
+          "description": "What the guild owns: the game's guild bank (newest view of each tab) and the officer-designated banker characters (bags and bank). Gold in copper.",
+          "properties": {
+            "guild_bank_gold": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "bankers_gold": {
+              "type": "integer"
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "required": [
+                  "kind",
+                  "where",
+                  "seen_at",
+                  "seen_by"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "where": {
+                    "type": "string"
+                  },
+                  "seen_at": {
+                    "type": "string"
+                  },
+                  "seen_by": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "required": [
+                  "item_id",
+                  "total",
+                  "places"
+                ],
+                "properties": {
+                  "item_id": {
+                    "type": "integer"
+                  },
+                  "total": {
+                    "type": "integer"
+                  },
+                  "places": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "required": [
+                        "kind",
+                        "where",
+                        "count"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "description": "guild_bank or banker"
+                        },
+                        "where": {
+                          "type": "string"
+                        },
+                        "count": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       },
       "required": [],

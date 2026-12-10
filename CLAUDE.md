@@ -13,3 +13,5 @@
   (docs/ARCHITECTURE.md §13) and add an export section when the bot may need the data.
 - WoW Forever runs the modern (Midnight) client, Interface 16001: combat data is secret; verify Forever facts.
 - The owner (Kawa) is not a developer: user-facing docs (README, docs/*.md for players) step-by-step and short, in French.
+- Members do (almost) nothing: no manual entries, no "sync" button; the add-on reads what the game shows and
+  shares it silently. Only officers configure things (docs/DECISIONS.md D29).

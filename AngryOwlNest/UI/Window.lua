@@ -23,10 +23,10 @@ Window.SEAL = 168        -- the full guild seal, top of the sidebar
 Window.HEADER = 56
 
 Window.SECTIONS = {
+    { key = "guild", title = "Guild" },          -- first, and what the window opens on (the roster)
     { key = "character", title = "Character" },
     { key = "economy", title = "Economy" },
     { key = "crafting", title = "Crafting" },
-    { key = "guild", title = "Guild" },
     { key = "raid", title = "Raid" },
     -- Bottom group, stacked upwards: Settings at the very bottom, Banlist above it.
     { key = "settings", title = "Settings", bottom = true },
@@ -161,13 +161,13 @@ local function build()
     for _, section in ipairs(Window.SECTIONS) do
         local b = W.Button(side, L[section.title], "nav", function() Window.Show(section.key) end)
         if section.bottom then
-            b:SetPoint("BOTTOMLEFT", 8, yb)
-            yb = yb + 36
+            b:SetPoint("BOTTOMLEFT", 12, yb)
+            yb = yb + 42
         else
-            b:SetPoint("TOPLEFT", 8, y)
-            y = y - 36
+            b:SetPoint("TOPLEFT", 12, y)
+            y = y - 42
         end
-        b:SetPoint("RIGHT", -8, 0)
+        b:SetPoint("RIGHT", -12, 0)
         if not firstOpen(section.key) then
             b:SetDisabled(true)
             b.tooltip = L["Coming soon"]
@@ -242,7 +242,7 @@ function Window.Toggle()
     if frame and frame:IsShown() then
         frame:Hide()
     else
-        Window.Show(current.section or "character")
+        Window.Show(current.section or "guild")
     end
 end
 

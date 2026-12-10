@@ -58,6 +58,10 @@ Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à pers
   prix en points de guilde, avec un stock si besoin. Un membre clique « Demander » ; l'officier la remet en
   jeu puis clique « Livré » : les points sont retirés à ce moment-là (refusé si le solde ne suffit pas).
   Chacun a ses **points gagnés** (le classement) et son **solde** (ce qui reste à dépenser).
+- **Banque** (Économie › Banque) : tout ce que la guilde possède, sans rien taper. Quand un membre ouvre la
+  banque de guilde, l'add-on la lit et la partage. Les officiers peuvent aussi désigner des **personnages
+  banquiers** (Guilde › Officiers) : leurs sacs et leur banque comptent dans le stock. Recherche, quantité
+  par objet, où il se trouve, et les objectifs de farm comparés au stock.
 - **Officiers** : le barème (modifiable par les officiers, lisible par tous) et qui a quelle version de
   l'add-on.
 - **Tout exporter** (Réglages) : toutes les données partagées, en JSON, au format que lira le bot Discord

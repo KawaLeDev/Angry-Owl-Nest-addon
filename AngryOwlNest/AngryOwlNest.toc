@@ -46,6 +46,7 @@ Modules\Attendance.lua
 Modules\Points.lua
 Modules\RaidCheck.lua
 Modules\Shop.lua
+Modules\Bank.lua
 
 UI\Theme.lua
 UI\Widgets.lua
@@ -55,6 +56,7 @@ UI\Tooltips.lua
 UI\Pages\PlayerView.lua
 UI\Pages\Character.lua
 UI\Pages\Economy.lua
+UI\Pages\Bank.lua
 UI\Pages\Crafting.lua
 UI\Pages\Guild.lua
 UI\Pages\Banlist.lua

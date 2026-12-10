@@ -19,7 +19,10 @@ l'étude des add-ons existants dans `docs/analysis/`.
 4. **Conforme à Blizzard.** Gratuit, code lisible, aucune demande de dons, aucune action protégée,
    aucune automatisation de jeu. Les actions de chat ne partent que d'un clic.
 5. **Discret.** Pas de pop-up, de son ni de spam. Une fenêtre qu'on ouvre, des lignes d'infobulle.
-6. **Testé hors jeu.** Chaque module logique a ses tests `lua5.1` avec un client simulé, y compris des
+6. **Zéro effort pour les membres.** Un membre ne saisit rien et ne clique sur aucun « synchroniser » :
+   l'add-on lit ce que le jeu montre déjà (métiers, sacs, banque, échanges) et partage tout seul, sans
+   que le joueur le voie. Seuls les officiers font quelques réglages.
+7. **Testé hors jeu.** Chaque module logique a ses tests `lua5.1` avec un client simulé, y compris des
    tests de sûreté à plusieurs clients.
 
 ## 2. Arborescence
@@ -262,6 +265,16 @@ données changent.
 - `spend` : registre des officiers (pages) `{ o, w, p, t, at, c }` ; seul ce registre fait baisser un solde.
 - Solde = points gagnés (Points) − dépensés ; une remise est refusée si le solde ne suffit pas. Une demande
   est close par une remise postérieure ; le stock restant = stock − remises.
+
+## 11 quinquies. Banque
+
+- `gbank` : une vue d'un onglet de la banque de guilde `{ u, n, m, i }` (nom d'onglet, or en cuivre,
+  objet → nombre), id « perso#onglet ». N'importe quel membre qui ouvre la banque la lit et la partage ;
+  pour chaque onglet, la vue la plus récente gagne.
+- `bstock` : le stock d'un personnage banquier, page 1 = sacs (+ son or), page 2 = banque (lue à chaque
+  ouverture). Compté seulement si le perso figure dans `rules.bankers` (désignés par les officiers).
+- Au plus 300 objets différents par page (~4 Ko). Économie › Banque montre le total par objet, où il est,
+  l'âge de chaque source, et les objectifs de farm comparés au stock. Section d'export `bank`.
 
 ## 12. Le contrat avec l'extérieur (bot, site)
 
