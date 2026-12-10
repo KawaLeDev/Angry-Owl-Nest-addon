@@ -126,6 +126,7 @@ function Client:makeEnv(opts)
     setmetatable(env, { __index = _G })
     -- Timers
     env.GetTime = function() return w.gt end
+    env.SlashCmdList = {}   -- the game always has it; the add-on must never reassign it
     env.GetServerTime = function() return math.floor(w.now) end
     env.time = function() return math.floor(w.now) end
     env.C_Timer = {

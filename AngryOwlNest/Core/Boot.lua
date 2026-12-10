@@ -118,7 +118,7 @@ commands.help = function()
 end
 
 for i, s in ipairs(ns.Brand.slash) do _G["SLASH_ANGRYOWLNEST" .. i] = s end
-SlashCmdList = SlashCmdList or {}
+-- Never reassign SlashCmdList itself: that taints every typed command (/ginvite was blocked).
 SlashCmdList.ANGRYOWLNEST = function(msg)
     local cmd, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     local fn = commands[cmd:lower()] or commands.help

@@ -1388,5 +1388,21 @@ check("nonsense refused", pc("13pm") == "nil" and pc("25:00") == "nil" and pc("a
 check("hour labels", U.Hour12(0) == "12 AM" and U.Hour12(13) == "1 PM" and U.Hour12(12) == "12 PM")
 end
 
+do -- taint: never reassign a Blizzard global table (it blocked /ginvite)
+    local bad
+    local list = io.popen("find AngryOwlNest -name '*.lua'")
+    for file in list:lines() do
+        local f = io.open(file)
+        for line in f:lines() do
+            for _, g in ipairs({ "SlashCmdList", "StaticPopupDialogs", "UnitPopupMenus", "ChatTypeInfo" }) do
+                if line:match("^%s*" .. g .. "%s*=") then bad = file .. ": " .. line end
+            end
+        end
+        f:close()
+    end
+    list:close()
+    check("no Blizzard global table reassigned" .. (bad and (" (" .. bad .. ")") or ""), not bad)
+end
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)
