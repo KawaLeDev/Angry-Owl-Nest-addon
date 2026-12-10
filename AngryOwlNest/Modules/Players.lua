@@ -230,7 +230,54 @@ function Players.List(filter, tag)
     return out
 end
 
+----------------------------------------------------------------------
+-- A newer add-on version in the guild? (people who installed it by hand
+-- get no update from CurseForge: tell them once per session)
+----------------------------------------------------------------------
+-- "1.2.3" or "1.2.3-beta1" -> comparable list; nil if it does not read.
+function Players.ParseVersion(v)
+    if type(v) ~= "string" then return nil end
+    local a, b, c, rest = v:match("^v?(%d+)%.(%d+)%.?(%d*)(.*)$")
+    if not a then return nil end
+    local pre = rest:match("^%-%a*(%d*)")
+    -- A pre-release (beta) comes before the release itself.
+    return { tonumber(a), tonumber(b), tonumber(c) or 0, pre and (tonumber(pre) or 0) or math.huge }
+end
+
+function Players.IsNewer(a, b)
+    local x, y = Players.ParseVersion(a), Players.ParseVersion(b)
+    if not (x and y) then return false end
+    for i = 1, 4 do
+        if x[i] ~= y[i] then return x[i] > y[i] end
+    end
+    return false
+end
+
+-- The newest version a guild member runs, when newer than mine.
+function Players.NewerVersion()
+    local best
+    for _, rec in Replica.Each("char") do
+        local v = rec.d.v
+        if v and rec.c and ns.Guild.IsMember(rec.a) and Players.IsNewer(v, best or ns.VERSION) then best = v end
+    end
+    return best
+end
+
+local told
+local function checkVersion()
+    local v = Players.NewerVersion()
+    if v and v ~= told then
+        told = v
+        ns.Print(string.format(ns.L["A newer version of the add-on is in the guild (%s, you have %s). Update it: CurseForge, or github.com/KawaLeDev/Angry-Owl-Nest-addon/releases"],
+            v, tostring(ns.VERSION)))
+    end
+end
+Players._CheckVersion = checkVersion
+
 function Players:OnEnable()
+    Bus.On("Replica.Changed", function(_, kind)
+        if kind == "char" then ns.Coalesce("players.version", 10, checkVersion) end
+    end)
     Bus.On("Replica.Changed", function(_, kind) if kind == "char" then invalidate() end end)
     Bus.On("Guild.Changed", invalidate)
     Bus.On("Characters.Updated", invalidate)

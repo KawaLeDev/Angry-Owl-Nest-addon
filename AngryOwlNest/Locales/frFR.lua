@@ -479,4 +479,8 @@ ns:AddLocale("frFR", {
     ["You are not in a guild."] = "Tu n'es pas dans une guilde.",
     ["UNVERIFIED: notes gathered from the first kills and the game files ("] = "NON VÉRIFIÉ : notes tirées des premiers kills et des fichiers du jeu (",
     ["). Check in game; propose a fix if it is wrong."] = "). À vérifier en jeu ; propose une correction si c'est faux.",
+    ["A newer version of the add-on is in the guild (%s, you have %s). Update it: CurseForge, or github.com/KawaLeDev/Angry-Owl-Nest-addon/releases"] =
+        "Une version plus récente de l'add-on circule dans la guilde (%s, tu as %s). Mets-la à jour : CurseForge, ou github.com/KawaLeDev/Angry-Owl-Nest-addon/releases",
+    ["Something went wrong (it was logged). Type /nest log and send the text to an officer."] =
+        "Un souci est survenu (il est noté). Tape /nest log et envoie le texte à un officier.",
 })

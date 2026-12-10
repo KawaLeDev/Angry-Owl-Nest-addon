@@ -224,7 +224,9 @@ function ns.Log(level, fmt, ...)
     if ns.debug or level == "error" then
         local out = DEFAULT_CHAT_FRAME
         if out and out.AddMessage and (ns.debug or level == "error") then
-            out:AddMessage("|cffcd9f43Nest|r [" .. level .. "] " .. msg)
+            -- Errors: the first line only (the full text is in /nest log).
+            local line = ns.debug and msg or (msg:match("^[^\n]*") or msg)
+            out:AddMessage("|cffcd9f43Nest|r [" .. level .. "] " .. line)
         end
     end
 end

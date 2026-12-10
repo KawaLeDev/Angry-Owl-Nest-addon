@@ -292,7 +292,12 @@ function Window.Current()
     return current.section .. "/" .. (current.page[current.section] or "")
 end
 
--- Redraw what is on screen (data changed).
+-- The frame of the page on screen (for overlays such as the copy window).
+function Window.CurrentFrame()
+    local cur = Window.Current()
+    return cur and frame.built[cur] or frame
+end
+
 -- Background transparency (Settings), applied live.
 -- Settings > Window size: the whole window bigger or smaller (80 to 130 %).
 function Window.SetScale(v)

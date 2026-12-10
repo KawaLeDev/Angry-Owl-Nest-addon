@@ -53,6 +53,19 @@ commands.debug = function()
     ns.Print("debug %s", ns.debug and "on" or "off")
 end
 
+-- /nest log: the recent log (errors included), selected, ready to copy.
+commands.log = function()
+    local W = ns:Get("Window")
+    if not (W and ns.Widgets) then return end
+    W.Show("settings")
+    local lines = {}
+    for _, e in ipairs(ns.LogLines()) do
+        lines[#lines + 1] = string.format("[%.0f] %s: %s", e.t or 0, e.level, e.msg)
+    end
+    lines[#lines + 1] = "version " .. tostring(ns.VERSION)
+    ns.Widgets.CopyWindow(W.CurrentFrame(), "Log", table.concat(lines, "\n"))
+end
+
 commands.sync = function()
     if ns.Replica and ns.Replica.SendHello then ns.Replica.SendHello("GUILD") end
     if ns.Characters then ns.Characters.Update() end
@@ -101,7 +114,7 @@ commands.check = function()
 end
 
 commands.help = function()
-    ns.Print("/nest, /nest event, /nest check, /nest ban [%s], /nest kos [%s], /nest status, /nest sync, /nest debug", L["name"], L["name"])
+    ns.Print("/nest, /nest event, /nest check, /nest ban [%s], /nest kos [%s], /nest status, /nest log, /nest sync, /nest debug", L["name"], L["name"])
 end
 
 for i, s in ipairs(ns.Brand.slash) do _G["SLASH_ANGRYOWLNEST" .. i] = s end

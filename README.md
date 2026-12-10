@@ -101,8 +101,21 @@ taille normale). Pour la rendre plus petite : Réglages › Taille de la fenêtr
 
 ## Installer
 
-Copier le dossier `AngryOwlNest` dans `World of Warcraft\_forever_\Interface\AddOns\`.
-Si la liste des add-ons indique « périmé », cocher « Charger les add-ons périmés ».
+**Avec CurseForge** (le plus simple, mises à jour automatiques) : chercher « Angry Owl Nest ».
+
+**À la main** :
+1. Télécharger le fichier `.zip` de la dernière version :
+   https://github.com/KawaLeDev/Angry-Owl-Nest-addon/releases/latest
+2. Fermer WoW. Supprimer l'ancien dossier `AngryOwlNest` s'il existe.
+3. Dézipper dans `World of Warcraft\_forever_\Interface\AddOns\` : on doit obtenir
+   `AddOns\AngryOwlNest\AngryOwlNest.toc`.
+4. Lancer le jeu, taper `/nest`. Si la liste des add-ons indique « périmé », cocher « Charger les add-ons
+   périmés ».
+
+Installé à la main, l'add-on ne se met pas à jour tout seul : il prévient dans le chat quand un membre de
+la guilde a une version plus récente.
+
+**Un problème ?** Taper `/nest log` et envoyer le texte à un officier.
 
 ## Sûreté
 

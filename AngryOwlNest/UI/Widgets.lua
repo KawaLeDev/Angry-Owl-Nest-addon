@@ -155,7 +155,7 @@ function W.Button(parent, text, kind, onClick)
     end)
     b:SetScript("OnClick", function(self, ...)
         if self.disabled then return end
-        if onClick then onClick(self, ...) end
+        if onClick then W.Safe(onClick)(self, ...) end
     end)
     function b:SetSelected(on)
         self.selected = on
@@ -376,6 +376,8 @@ function W.List(parent, rowHeight, makeRow, fillRow)
             row:SetPoint("TOPLEFT", 0, -(i - 1) * rowHeight)
             row:SetPoint("RIGHT", -6, 0)
             makeRow(row)
+            local click = row.GetScript and row:GetScript("OnClick")
+            if click then row:SetScript("OnClick", W.Safe(click)) end
             self.rows[i] = row
         end
         local maxOffset = math.max(0, #self.items - n)
@@ -414,6 +416,24 @@ function W.List(parent, rowHeight, makeRow, fillRow)
     end)
     f:SetScript("OnSizeChanged", function(self) self:Refresh() end)
     return f
+end
+
+-- Run a click handler so a bug never shows the game's error popup: it is
+-- logged (/nest debug) and reported once per session in the chat frame.
+local warnedError
+function W.Safe(fn)
+    return function(...)
+        local args, n = { ... }, select("#", ...)
+        local ok, err = xpcall(function() return fn(unpack(args, 1, n)) end,
+            function(e) return tostring(e) .. "\n" .. (debugstack and debugstack(2) or "") end)
+        if not ok then
+            ns.Log("error", "click: %s", err)
+            if not warnedError then
+                warnedError = true
+                ns.Print(ns.L["Something went wrong (it was logged). Type /nest log and send the text to an officer."])
+            end
+        end
+    end
 end
 
 -- Read-only text that scrolls (mouse wheel). :SetText(text)

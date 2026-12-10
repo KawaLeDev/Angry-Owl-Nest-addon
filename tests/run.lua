@@ -1252,5 +1252,16 @@ local ok20 = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('
 check("guides export matches the contract", ok20 == 0 or ok20 == true)
 end
 
+----------------------------------------------------------------------
+section("newer version notice")
+----------------------------------------------------------------------
+do
+local P = (World.new():client("Solo Test", { rank = 4 })).ns.Players
+check("1.0.0 newer than 0.9.0", P.IsNewer("1.0.0", "0.9.0") and not P.IsNewer("0.9.0", "1.0.0"))
+check("release newer than its beta", P.IsNewer("1.0.0", "1.0.0-beta1") and not P.IsNewer("1.0.0-beta1", "1.0.0"))
+check("beta2 newer than beta1", P.IsNewer("1.0.0-beta2", "1.0.0-beta1"))
+check("same version is not newer", not P.IsNewer("1.0.0", "1.0.0") and not P.IsNewer("garbage", "1.0.0"))
+end
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

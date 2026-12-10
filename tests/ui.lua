@@ -284,6 +284,15 @@ if not (onyx and onyx.at) then errors = errors + 1 end
 ns.Window.Show("raid", "guides")
 clickAll("Propositions (0)")
 
+-- /nest log opens the copy window with the log.
+env.SlashCmdList.ANGRYOWLNEST("log")
+local logShown = false
+for _, f in ipairs(tia.frames) do
+    if f._kind == "EditBox" and f._text:find("version ", 1, true) then logShown = true end
+end
+print("log window: " .. tostring(logShown))
+if not logShown then errors = errors + 1 end
+
 -- The full export of this guild (it has a tailor) matches the contract.
 env.date = os.date
 local fx = io.open("/tmp/aonest-export-ui.json", "w")
