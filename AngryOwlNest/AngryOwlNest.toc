@@ -1,13 +1,15 @@
 ## Interface: 16001
 ## Title: |cffcd9f43Angry Owl Nest|r
-## Notes: The Angry Owl guild hub: characters, professions and guild recipes, cooldowns and passive income.
-## Notes-frFR: Le repaire d'Angry Owl : persos, métiers et recettes de la guilde, recharges et revenus passifs.
+## Notes: The Angry Owl guild hub: guild recipes, calendar, banlist, guild farm and donations, points, availability.
+## Notes-frFR: Le repaire d'Angry Owl : recettes de la guilde, agenda, banlist, farm et dons, points, disponibilités.
 ## Author: Angry Owl
 ## Version: 0.7.0
 ## SavedVariables: AngryOwlNestDB
 ## IconTexture: Interface\AddOns\AngryOwlNest\Media\Emblem
 ## X-License: MIT
 ## X-Category: Guild
+## X-Curse-Project-ID: 1864877
+## X-Website: https://github.com/KawaLeDev/Angry-Owl-Nest-addon
 
 Core\Namespace.lua
 Core\Util.lua

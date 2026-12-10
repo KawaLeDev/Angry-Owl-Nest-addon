@@ -1,0 +1,15 @@
+# BigWigs packager (CurseForge releases, .github/workflows/release.yml).
+# The add-on folder AngryOwlNest/ becomes the zip's only top-level folder.
+package-as: AngryOwlNest
+
+move-folders:
+  AngryOwlNest/AngryOwlNest: AngryOwlNest
+
+ignore:
+  - tests
+  - tools
+  - docs
+  - contracts
+  - .github
+  - .luacheckrc
+  - CLAUDE.md

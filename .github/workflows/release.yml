@@ -1,0 +1,31 @@
+# Publish a version to CurseForge (and a GitHub release) when a tag "v*" is pushed.
+# Tags with "alpha" or "beta" in the name are published as alpha / beta files.
+# Needs the repository secret CF_API_KEY (a CurseForge API token).
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Lua 5.1, luacheck, JSON Schema validator
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q lua5.1 luarocks python3-jsonschema
+          sudo luarocks install luacheck
+      - name: Tests must pass before anything is published
+        run: |
+          luacheck .
+          lua5.1 tests/run.lua
+          lua5.1 tests/ui.lua
+      - name: Package and upload
+        uses: BigWigsMods/packager@v2
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}

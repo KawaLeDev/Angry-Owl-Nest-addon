@@ -4,6 +4,8 @@
   (all green), then commit and push to `origin main` (public repo KawaLeDev/Angry-Owl-Nest-addon).
 - **Public repo**: never commit secrets, tokens, personal data or anything about the private Discord bot beyond
   the export contract (`contracts/`).
+- **Releases**: bump `## Version` in the .toc, then a tag `vX.Y.Z` (or `vX.Y.Z-beta1`) publishes to CurseForge
+  (project 1864877) through `.github/workflows/release.yml`. Publishing is public: only on Kawa's go.
 - Blizzard add-on policy: free, readable code, no in-game donation requests or ads, no protected actions,
   nothing sent to chat without a click.
 - New features go in a module (`AngryOwlNest/Modules/`) with its page (`AngryOwlNest/UI/Pages/`); data shared
