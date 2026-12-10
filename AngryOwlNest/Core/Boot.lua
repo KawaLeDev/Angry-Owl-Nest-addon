@@ -77,8 +77,15 @@ commands.event = function()
     if W then W.Show("guild", "calendar", { post = true }) end
 end
 
+-- /nest check: the pre-raid check.
+commands.check = function()
+    local W = ns:Get("Window")
+    if ns.RaidCheck then ns.RaidCheck.Start() end
+    if W then W.Show("raid", "check") end
+end
+
 commands.help = function()
-    ns.Print("/nest, /nest event, /nest ban [%s], /nest status, /nest sync, /nest debug", L["name"])
+    ns.Print("/nest, /nest event, /nest check, /nest ban [%s], /nest status, /nest sync, /nest debug", L["name"])
 end
 
 for i, s in ipairs(ns.Brand.slash) do _G["SLASH_ANGRYOWLNEST" .. i] = s end

@@ -138,3 +138,10 @@ dans les fichiers.
 Les présences rapportent des points de guilde, donc seuls les officiers les valident (un organisateur ne
 peut pas distribuer des points à ses amis). Les points ont quitté Économie pour Guilde › Contribution :
 Kawa les prenait pour des points JcJ ; ce sont des points de guilde (dons + présences).
+
+## D26 — Vérification avant raid : chacun répond pour soi, hors combat
+Le client moderne cache les données de combat, et aucun add-on ne lit la durabilité d'un autre joueur. Donc
+la vérification marche comme un appel entre add-ons : le chef demande (canal de guilde, avec la liste du
+groupe), chaque add-on répond avec son propre état (chuchotement), au plus une fois toutes les 20 s par
+demandeur. Ce qu'un joueur dit de lui-même est sa parole : assez pour voir qui a oublié de réparer.
+Une nouvelle section « Raid » accueille ce genre d'outils (un add-on jumeau reste possible plus tard).

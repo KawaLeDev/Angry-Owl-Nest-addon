@@ -14,6 +14,7 @@ Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à pers
 | **Économie** | Or passif · Banque *(bientôt)* · Prix |
 | **Artisanat** | Recettes de la guilde · Artisans · Commandes *(bientôt)* |
 | **Guilde** | Roster · Agenda · Farm · Dons · Contribution · Disponibilités · Officiers |
+| **Raid** | Vérification (avant le pull) |
 | **Banlist** | Banlist · Alliances *(bientôt)* |
 | **Réglages** | partage, mini-carte, infobulles, diagnostic |
 
@@ -59,13 +60,16 @@ Un seul add-on pour la vie de la guilde, noir et or, qui ne demande rien à pers
   une seule fois pour tous ses persos. « Toute la guilde » montre combien de joueurs sont là à chaque heure
   (survol : qui). **Exporter (JSON)** sort tout pour faire un planning de raid avec Claude :
   [docs/DISPONIBILITES.md](docs/DISPONIBILITES.md).
+- **Vérification avant raid** (Raid › Vérification, `/nest check`) : hors combat, chaque membre qui a
+  l'add-on répond avec sa durabilité la plus basse, son flacon, sa nourriture et son niveau d'objet ; ceux qui
+  n'ont pas l'add-on sont signalés. Un clic annonce les manques au groupe ou au raid.
 - **Étiquettes** (Perso › Profil) : Raider, JcJ, JcE, RP, Artisan, Farmer, Montée de niveau, Détente.
   Chacun choisit les siennes, pour tous ses persos ; le roster les affiche et se filtre par étiquette.
 - **Mes persos / Roster** : persos regroupés par compte, fiches résumé, métiers, équipement.
 - **Or passif** : recharges de métier (Étoffe lunaire, transmutations, Tamis à sel), comptes à rebours,
   gain par mois, et ce que tu pourrais gagner en plus.
 - Les recettes sont lues **sans ouvrir la fenêtre de métier**.
-- `/nest` ouvre la fenêtre, `/nest event`, `/nest ban`, `/nest status`, `/nest sync`.
+- `/nest` ouvre la fenêtre, `/nest event`, `/nest check`, `/nest ban`, `/nest status`, `/nest sync`.
 
 ## Installer
 
@@ -84,7 +88,7 @@ protégée, rien n'est envoyé dans le chat sans clic.
 ## Développer
 
 ```
-lua5.1 tests/run.lua     # logique et multi-clients (227 vérifications)
+lua5.1 tests/run.lua     # logique et multi-clients (235 vérifications)
 lua5.1 tests/ui.lua      # ouvre chaque page contre des frames simulées
 luacheck .               # 0 avertissement
 ```

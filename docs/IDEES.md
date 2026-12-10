@@ -3,7 +3,7 @@
 Notées pour plus tard, pas encore décidées. Ordre approximatif de priorité.
 
 1. ~~Présence aux événements → points~~ : fait (v0.8).
-2. **Vérification avant raid** (hors combat) : buffs, consommables, durabilité, qui a l'add-on.
+2. ~~Vérification avant raid~~ : fait (v0.8). À compléter : liste des flacons propres à Forever, élixirs.
 3. ~~Étiquettes de joueur~~ : fait (v0.8), choisies par le joueur. Reste à voir : étiquettes posées par
    les officiers, et alertes d'événements ciblées par étiquette (ex. prévenir seulement les Raiders).
 4. **Banque de guilde** : stock de la banque ou des persos banquiers (« gbank » dans la note d'officier).

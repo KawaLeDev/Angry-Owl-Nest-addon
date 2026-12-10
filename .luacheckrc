@@ -13,7 +13,7 @@ read_globals = {
   "issecretvalue", "UnitIsPlayer", "UnitName", "UnitExists", "GetNumGroupMembers", "IsInRaid", "PlaySound", "SOUNDKIT", "date", "IsMouseButtonDown", "Enum",
   "TradeFrame", "GetTradeTargetItemLink", "GetTradeTargetItemInfo", "GetTargetTradeMoney", "GetPlayerTradeMoney",
   "GetTradePlayerItemLink", "ERR_TRADE_COMPLETE", "GetLocale", "ChatEdit_InsertLink", "GetCursorInfo", "ClearCursor",
-  "hooksecurefunc", "C_Item", "RaidNotice_AddMessage", "RaidWarningFrame", "ChatTypeInfo", "SendChatMessage", "C_PartyInfo", "IsShiftKeyDown", "GetItemInfo", "ChatFrame_OpenChat",
+  "hooksecurefunc", "C_Item", "RaidNotice_AddMessage", "RaidWarningFrame", "ChatTypeInfo", "SendChatMessage", "C_PartyInfo", "GetInventoryItemDurability", "C_UnitAuras", "C_Spell", "GetSpellInfo", "InCombatLockdown", "GetTime", "IsShiftKeyDown", "GetItemInfo", "ChatFrame_OpenChat",
   "RAID_CLASS_COLORS", "CLASS_ICON_TCOORDS", "ITEM_QUALITY_COLORS", "LOCALIZED_CLASS_NAMES_MALE",
 }
 self = false

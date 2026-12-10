@@ -811,5 +811,49 @@ local okt = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('c
     .. "assert [p['tags'] for p in d['sections']['players'] if p['name']=='Bob Doe'][0]==['raider']\"")
 check("tags in the export (contract)", okt == 0 or okt == true)
 
+----------------------------------------------------------------------
+section("pre-raid check")
+----------------------------------------------------------------------
+local W14 = World.new()
+local rA = W14:client("Ana Costa", { rank = 0 })
+local rB = W14:client("Bob Doe", { rank = 4 })
+local rC = W14:client("Cid Roux", { rank = 4 })
+W14:run(120)
+local group = { { "Bob", "Doe" }, { "Cid", "Roux" }, { "Zog", "Gredin" } }
+rA.env.GetNumGroupMembers = function() return #group end
+rA.env.IsInRaid = function() return false end
+rA.env.UnitName = function(u) local g = group[tonumber(u:match("%d+"))]; if g then return g[1], g[2] end end
+-- Bob: low durability, flask and food. Cid: full durability, nothing. Ana: nothing to read.
+rB.env.GetInventoryItemDurability = function(slot) if slot == 5 then return 10, 100 end return 80, 100 end
+local auras = { { spellId = 17626, name = "Flask of the Titans" }, { spellId = 1, name = "Bien nourri" } }
+rB.env.C_UnitAuras = { GetAuraDataByIndex = function(_, i) return auras[i] end }
+rB.env.C_Spell = { GetSpellName = function(id) if id == 19705 then return "Bien nourri" end end }
+rC.env.GetInventoryItemDurability = function() return 100, 100 end
+check("check refused in combat", (function()
+    rA.env.InCombatLockdown = function() return true end
+    local ok = rA.ns.RaidCheck.Start()
+    rA.env.InCombatLockdown = nil
+    return ok == false
+end)())
+check("check starts", rA.ns.RaidCheck.Start() == true)
+W14:run(10)
+local res = {}
+for _, r in ipairs(rA.ns.RaidCheck.Results()) do res[r.key] = r end
+check("Bob answered: durability, flask, food", res["bob doe"] and res["bob doe"].answered and res["bob doe"].durability == 10
+    and res["bob doe"].flask == true and res["bob doe"].fed == true, res["bob doe"] and res["bob doe"].durability)
+check("Cid answered: no flask, not fed", res["cid roux"] and res["cid roux"].answered and res["cid roux"].flask == false
+    and res["cid roux"].durability == 100)
+check("stranger listed without answer", res["zog gredin"] and not res["zog gredin"].answered)
+local sum = rA.ns.RaidCheck.Summary()
+check("summary for the group chat", sum:find("Bob Doe (10%)", 1, true) and sum:find("Sans flacon", 1, true)
+    and sum:find("Zog Gredin", 1, true), sum)
+-- Bob does not answer the same asker twice within 20 s.
+local sentBefore = #W14.sent
+rA.ns.RaidCheck.Start()
+W14:run(2)
+local rcAgain = 0
+for i = sentBefore + 1, #W14.sent do if W14.sent[i].from == "Bob Doe" and W14.sent[i].channel == "WHISPER" then rcAgain = rcAgain + 1 end end
+check("answers rate-limited per asker", rcAgain == 0, rcAgain)
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)
