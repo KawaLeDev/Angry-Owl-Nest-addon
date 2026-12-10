@@ -236,3 +236,11 @@ My schedule) · Crafting · Raid (Guides, Raid events, Pre-raid check, Roster ru
 Settings. Un seul agenda (Guild › Calendar) : My schedule, Raid events et PvP events n'en sont que des filtres,
 pour ne pas éparpiller l'information. Heures en 12 h (AM/PM) et dates en anglais (« Dec 10 ») ; la saisie
 accepte « 9pm », « 9:30 PM » ou « 21:00 ».
+
+## D41 — Numéros de version
+Chaque changement est enregistré (historique GitHub) et chaque build de test a son numéro :
+« version-devN » (N = nombre de changements), par ex. 0.9.0-dev214. Un build de test passe après le
+précédent et avant la version stable du même numéro (0.9.0). Une version stable (publiée sur CurseForge sur le
+feu vert de Kawa) porte un numéro simple (0.9.0, 1.0.0) ; juste après, le numéro de base passe au suivant
+(0.9.1) pour que les builds de test suivants soient « plus récents ». Le message en jeu « une version plus
+récente est dans la guilde » marche donc aussi pour ceux qui installent à la main.

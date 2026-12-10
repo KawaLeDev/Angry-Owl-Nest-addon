@@ -32,10 +32,18 @@ jobs:
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
-      - name: Zip the add-on folder
+        with:
+          fetch-depth: 0
+      # Every build gets its own number: <toc version>-dev<number of commits on main>,
+      # e.g. 0.9.0-dev214. It sorts after the previous dev build and before the
+      # release itself (0.9.0), so the in-game "newer version" notice works.
+      - name: Number this build and zip the add-on folder
         run: |
-          VERSION=$(grep -m1 '^## Version:' AngryOwlNest/AngryOwlNest.toc | sed 's/^## Version: *//')
+          BASE=$(grep -m1 '^## Version:' AngryOwlNest/AngryOwlNest.toc | sed 's/^## Version: *//' | tr -d '\r')
+          BUILD=$(git rev-list --count HEAD)
+          VERSION="${BASE}-dev${BUILD}"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          sed -i "s/^## Version:.*/## Version: ${VERSION}/" AngryOwlNest/AngryOwlNest.toc
           zip -qr AngryOwlNest-dev.zip AngryOwlNest
       - name: Update the "dev" pre-release
         env:
@@ -43,10 +51,13 @@ jobs:
         run: |
           git tag -f dev
           git push -f origin dev
-          NOTES="Latest code from main ($VERSION, commit ${GITHUB_SHA::7}), tested but not released on CurseForge yet. Install: unzip in World of Warcraft/_forever_/Interface/AddOns (you get AddOns/AngryOwlNest/AngryOwlNest.toc)."
+          LAST=$(git log -1 --pretty=%s)
+          NOTES="Build $VERSION (commit ${GITHUB_SHA::7}): $LAST
+          Latest tested code, not released on CurseForge yet. Every change is listed at https://github.com/${GITHUB_REPOSITORY}/commits/main
+          Install: unzip in World of Warcraft/_forever_/Interface/AddOns (you get AddOns/AngryOwlNest/AngryOwlNest.toc)."
           if gh release view dev >/dev/null 2>&1; then
-            gh release edit dev --prerelease --title "Dev build ($VERSION)" --notes "$NOTES"
+            gh release edit dev --prerelease --title "Dev build $VERSION" --notes "$NOTES"
           else
-            gh release create dev --prerelease --title "Dev build ($VERSION)" --notes "$NOTES"
+            gh release create dev --prerelease --title "Dev build $VERSION" --notes "$NOTES"
           fi
           gh release upload dev AngryOwlNest-dev.zip --clobber

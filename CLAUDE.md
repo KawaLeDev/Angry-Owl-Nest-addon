@@ -6,6 +6,9 @@
   the export contract (`contracts/`).
 - **Releases**: bump `## Version` in the .toc, then a tag `vX.Y.Z` (or `vX.Y.Z-beta1`) publishes to CurseForge
   (project 1864877) through `.github/workflows/release.yml`. Publishing is public: only on Kawa's go.
+  Right after a stable release, bump the .toc to the next version (0.9.0 released -> 0.9.1), so dev builds sort after it.
+- **Dev builds**: every tested push to main refreshes the GitHub pre-release `dev` (ci.yml, job dev-build), numbered
+  `<toc version>-dev<commit count>` (e.g. 0.9.0-dev214). When installing on Kawa's PC, stamp the same number in the .toc.
 - Blizzard add-on policy: free, readable code, no in-game donation requests or ads, no protected actions,
   nothing sent to chat without a click.
 - New features go in a module (`AngryOwlNest/Modules/`) with its page (`AngryOwlNest/UI/Pages/`); data shared

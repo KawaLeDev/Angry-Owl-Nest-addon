@@ -1277,6 +1277,8 @@ local P = (World.new():client("Solo Test", { rank = 4 })).ns.Players
 check("1.0.0 newer than 0.9.0", P.IsNewer("1.0.0", "0.9.0") and not P.IsNewer("0.9.0", "1.0.0"))
 check("release newer than its beta", P.IsNewer("1.0.0", "1.0.0-beta1") and not P.IsNewer("1.0.0-beta1", "1.0.0"))
 check("beta2 newer than beta1", P.IsNewer("1.0.0-beta2", "1.0.0-beta1"))
+check("dev builds: by number, before the release", P.IsNewer("0.9.0-dev214", "0.9.0-dev99")
+    and P.IsNewer("0.9.0", "0.9.0-dev214") and P.IsNewer("0.9.1-dev215", "0.9.0"))
 check("same version is not newer", not P.IsNewer("1.0.0", "1.0.0") and not P.IsNewer("garbage", "1.0.0"))
 end
 
