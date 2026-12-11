@@ -486,7 +486,7 @@ function W.Safe(fn)
 end
 
 -- Read-only text that scrolls (mouse wheel). :SetText(text)
-function W.ScrollText(parent, style, justify)
+function W.ScrollText(parent, style, justify, centerV)
     local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
     local child = CreateFrame("Frame", nil, scroll)
     child:SetSize(10, 10)
@@ -497,13 +497,22 @@ function W.ScrollText(parent, style, justify)
     if style == "reading" and text.SetSpacing then text:SetSpacing(6) end
     text:SetJustifyV("TOP")
     scroll.text = text
+    -- Short text: no scroll bar (nothing to scroll), and centred top to
+    -- bottom when centerV is set.
     local function fit()
         local w = (scroll:GetWidth() or 0)
         if w > 0 then
             child:SetWidth(w)
             text:SetWidth(w - 4)
         end
-        child:SetHeight((text:GetStringHeight() or 0) + 12)
+        local th, sh = (text:GetStringHeight() or 0), (scroll:GetHeight() or 0)
+        local fits = sh > 0 and th + 12 <= sh
+        local top = (centerV and fits) and math.floor((sh - th) / 2) or 0
+        text:ClearAllPoints()
+        text:SetPoint("TOPLEFT", 0, -top)
+        child:SetHeight(th + 12 + top)
+        local bar = scroll.ScrollBar
+        if type(bar) == "table" and bar.SetShown then bar:SetShown(not fits) end
     end
     scroll:SetScript("OnSizeChanged", fit)
     function scroll:SetText(t)

@@ -60,8 +60,9 @@ size). To make it smaller: Settings › Window size.
 - **Charter** (Guild › Charter): the guild rules. On first open (and when officers change the text) the
   add-on opens on it: one click on **I have read and accept the guild rules**. Officers edit it with
   **Edit the charter**.
-- **Roster rules** (Raid): the raid roster rules; raiders click **I accept these rules**. Officers see who
-  accepted what, and click **Edit the roster rules** to change the text (second box of the editor).
+- **Roster rules** (Raid): the raid roster rules; raiders click **I accept these rules**. Officers click
+  **Edit the roster rules** to change the text (second box of the editor). Who accepted: Guild › Officers
+  (officers only).
 - **Raiding elsewhere** (Raid): you're free to raid outside the guild; tell an officer here at least one week
   before. Officers see the list, with **LATE** when it is less than a week.
 - **Orders** (Crafting): on a recipe, click **Order**. Guild crafters who know it are told; one clicks

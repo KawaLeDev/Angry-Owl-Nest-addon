@@ -2,8 +2,8 @@
 -- Angry Owl Nest - the charter, on three pages
 --   Guild > Charter            the guild rules only, and "I accept". The window
 --                              opens here until they are accepted (UI/Window.lua).
---   Raid > Roster rules        the raid roster rules, "I accept"; officers also
---                              see who has accepted what.
+--   Raid > Roster rules        the raid roster rules, "I accept". Who accepted
+--                              is on Guild > Officers (officers only).
 --   Raid > Raiding elsewhere   tell the officers you use your lockout outside
 --                              the guild (a week ahead); officers see every notice.
 -- Officers edit both texts from the Charter page (one editor); Roster rules
@@ -83,7 +83,7 @@ local function buildGuild(page)
     box:SetPoint("LEFT", 60, 0)
     box:SetPoint("RIGHT", -60, 0)
     box:SetPoint("BOTTOM", g.accept, "TOP", 0, 14)
-    g.text = W.ScrollText(box, "reading", "CENTER")
+    g.text = W.ScrollText(box, "reading", "CENTER", true)
     g.text:SetPoint("TOPLEFT", 28, -20)
     g.text:SetPoint("BOTTOMRIGHT", -40, 20)
 
@@ -127,7 +127,6 @@ ns.Window.AddPage({ section = "guild", key = "charter", title = "Charter", order
 -- Raid > Roster rules
 ----------------------------------------------------------------------
 local rr = {}
-local SIDE_W = 300
 
 local function fillRoster()
     local t = C.Get()
@@ -135,50 +134,14 @@ local function fillRoster()
     rr.text:SetText(t.r)
     rr.accept:SetShown(not accepted)
     rr.ok:SetShown(accepted)
-    local officer = C.CanEdit()
-    rr.side:SetShown(officer)
-    rr.left:SetPoint("BOTTOMRIGHT", rr.left:GetParent(), "BOTTOMRIGHT", officer and -(SIDE_W + 20) or -8, 10)
-    if officer then
-        local lines, missingG, missingR = {}, 0, 0
-        for _, s in ipairs(C.Signatures()) do
-            if not s.g then missingG = missingG + 1 end
-            if not s.r then missingR = missingR + 1 end
-            lines[#lines + 1] = s.name .. "  " .. Theme.Hex(s.g and "success" or "danger", L["guild"])
-                .. "  " .. Theme.Hex(s.r and "success" or "muted", L["roster"])
-        end
-        rr.count:SetText(string.format(L["%d without the guild rules, %d without the roster rules"], missingG, missingR))
-        rr.list:SetText(table.concat(lines, "\n"))
-    end
+    rr.edit:SetShown(C.CanEdit())
 end
 
 local function buildRoster(page)
-    rr.side = W.Panel(page, "surfaceRaised")
-    rr.side:SetPoint("TOPRIGHT", -8, -4)
-    rr.side:SetPoint("BOTTOMRIGHT", -8, 8)
-    rr.side:SetWidth(SIDE_W)
-    local h = W.Text(rr.side, "heading", "gold")
-    h:SetPoint("TOPLEFT", 12, -12)
-    h:SetText(L["Who accepted (officers)"])
-    rr.count = W.Text(rr.side, "small", "goldPale")
-    rr.count:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -4)
-    rr.count:SetWidth(SIDE_W - 24)
-    rr.count:SetWordWrap(true)
-    -- Officers edit the roster rules in the charter editor (second box).
-    local edit = W.Button(rr.side, L["Edit the roster rules"], "ghost", function()
-        ns.Window.Show("guild", "charter")
-        g.openEditor()
-    end)
-    edit:SetSize(SIDE_W - 24, 26)
-    edit:SetPoint("BOTTOM", 0, 12)
-    rr.list = W.ScrollText(rr.side, "small")
-    rr.list:SetPoint("TOPLEFT", rr.count, "BOTTOMLEFT", 0, -8)
-    rr.list:SetPoint("BOTTOMRIGHT", -30, 46)
-
     -- Black, gold and green, centred: the owl, the title, the rules, the button.
     local left = CreateFrame("Frame", nil, page)
     left:SetPoint("TOPLEFT", 8, -6)
     left:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -8, 10)
-    rr.left = left
     local owl = left:CreateTexture(nil, "ARTWORK")
     owl:SetTexture(ns.Brand.emblem)
     owl:SetSize(56, 56)
@@ -202,13 +165,20 @@ local function buildRoster(page)
     rr.ok = W.Text(left, "heading", "success", "CENTER")
     rr.ok:SetPoint("BOTTOM", 0, 10)
     rr.ok:SetText(L["You accepted the raid roster rules."])
+    -- Officers: the roster rules are the second box of the charter editor.
+    rr.edit = W.Button(left, L["Edit the roster rules"], "ghost", function()
+        ns.Window.Show("guild", "charter")
+        g.openEditor()
+    end)
+    rr.edit:SetSize(160, 26)
+    rr.edit:SetPoint("BOTTOMRIGHT")
     local box = CreateFrame("Frame", nil, left)
     W.Box(box, "surface", "goldDeep", "md")
     box:SetPoint("TOP", rule, "BOTTOM", 0, -12)
     box:SetPoint("LEFT", 30, 0)
     box:SetPoint("RIGHT", -30, 0)
     box:SetPoint("BOTTOM", rr.accept, "TOP", 0, 14)
-    rr.text = W.ScrollText(box, "reading", "CENTER")
+    rr.text = W.ScrollText(box, "reading", "CENTER", true)
     rr.text:SetPoint("TOPLEFT", 28, -20)
     rr.text:SetPoint("BOTTOMRIGHT", -40, 20)
 

@@ -3,7 +3,8 @@
 --   Contribution  everyone's guild points (gifts and event attendance, valued
 --             by the officers' rules), and how they were earned.
 --   Officers  the guild rules (point values), editable by officers and
---             readable by all; an overview of who runs which add-on version.
+--             readable by all; an overview of who runs which add-on version,
+--             and (officers only) who accepted the charter.
 ----------------------------------------------------------------------
 local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
@@ -203,6 +204,22 @@ local function versionsText()
     return text
 end
 
+-- Who accepted the charter (officers only; Raid > Roster rules stays clean).
+local function charterText()
+    local noGuild, roster = {}, {}
+    for _, x in ipairs(ns.Charter.Signatures()) do
+        if not x.g then noGuild[#noGuild + 1] = x.name end
+        if x.r then roster[#roster + 1] = x.name end
+    end
+    local function names(t)
+        if #t == 0 then return "-" end
+        return table.concat(t, ", ", 1, math.min(#t, 12)) .. (#t > 12 and (" +" .. (#t - 12)) or "")
+    end
+    table.sort(roster)
+    return string.format(L["Guild rules not accepted yet (%d): %s"], #noGuild, names(noGuild)) .. "\n"
+        .. string.format(L["Roster rules accepted (%d): %s"], #roster, names(roster))
+end
+
 local function fillOfficers()
     local r = R.Get()
     local can = R.CanEdit()
@@ -217,7 +234,10 @@ local function fillOfficers()
     oui.items:SetItems(rows)
     for _, f in ipairs(oui.editOnly) do f:SetShown(can) end
     oui.readOnly:SetShown(not can)
-    oui.versions:SetText(versionsText())
+    local text = versionsText()
+    if ns.Charter.CanEdit() then text = text .. "\n\n" .. charterText() end
+    oui.versions:SetText(text)
+    oui.versions:SetHeight(math.min(170, math.max(80, (oui.versions:GetStringHeight() or 0) + 4)))
     oui.bankers:SetItems(r.bankers)
     for k, b in pairs(oui.perm) do
         local who = r.perm[k] == "officers" and L["officers"] or L["everyone"]

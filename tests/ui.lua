@@ -296,6 +296,10 @@ local inEditor = ns.Window.Current() == "guild/charter"
 print("roster rules: edit button opens the charter editor: " .. tostring(inEditor))
 if not inEditor then errors = errors + 1 end
 clickAll("Cancel")
+-- Who accepted the charter: on Guild > Officers, for officers.
+ns.Window.Show("guild", "officers")
+if not ns.Charter.CanEdit() then errors = errors + 1 end
+ns.Window.Redraw()
 
 -- Guides: Tia (officer) opens Onyxia, edits, saves.
 ns.Window.Show("encyclopedia", "guides", { page = "onyxias-lair/onyxia" })
