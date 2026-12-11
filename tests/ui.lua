@@ -328,6 +328,22 @@ ns.Window.Show("guild", "officers")
 if not ns.Charter.CanEdit() then errors = errors + 1 end
 ns.Window.Redraw()
 
+-- User > Notepad: typed text is kept for the account, and shown again.
+do
+    ns.Window.Show("character", "notepad")
+    local box = ns.Notepad.area and ns.Notepad.area.box
+    local ok = false
+    if box and rawget(box, "_scripts") and box._scripts.OnTextChanged then
+        box._text = "farm 20 Felcloth"
+        box._scripts.OnTextChanged(box, true)
+        box._text = ""
+        ns.Window.Show("guild", "news")
+        ns.Window.Show("character", "notepad")
+        ok = ns.Store.Account().notepad == "farm 20 Felcloth" and box._text == "farm 20 Felcloth"
+    end
+    print("notepad: saved as typed and shown again: " .. tostring(ok))
+    if not ok then errors = errors + 1 end
+end
 -- Guides: Tia (officer) opens Onyxia, edits, saves.
 ns.Window.Show("encyclopedia", "raids", { page = "onyxias-lair/onyxia" })
 clickAll("Edit")

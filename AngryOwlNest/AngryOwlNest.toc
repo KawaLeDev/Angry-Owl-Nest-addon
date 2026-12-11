@@ -71,6 +71,7 @@ UI\Minimap.lua
 UI\Tooltips.lua
 UI\Pages\PlayerView.lua
 UI\Pages\Character.lua
+UI\Pages\Notepad.lua
 UI\Pages\Economy.lua
 UI\Pages\Bank.lua
 UI\Pages\Crafting.lua

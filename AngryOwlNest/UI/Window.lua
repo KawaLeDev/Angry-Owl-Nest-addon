@@ -28,16 +28,16 @@ Window.HEADER = 56
 Window.NAV_STEP = 48     -- from one sidebar section button to the next (34 high + 14 apart)
 
 Window.SECTIONS = {
-    { key = "guild", title = "Guild" },          -- first, and what the window opens on (the news)
-    { key = "character", title = "User" },        -- what is yours: availability, characters, schedule
-    { key = "crafting", title = "Crafting" },
-    { key = "raid", title = "Raid" },
-    { key = "pvp", title = "PvP" },
-    { key = "encyclopedia", title = "Encyclopedia" },  -- spells, macros, hunter pets, guides (D54)
-    { key = "shop", title = "Shop" },             -- the points chain: shop, contribution, donations (farm is under crafting)
+    { key = "guild", icon = "INV_Shirt_GuildTabard_01", title = "Guild" },          -- first, and what the window opens on (the news)
+    { key = "character", icon = "INV_Misc_Head_Human_01", title = "User" },        -- what is yours: availability, characters, schedule
+    { key = "crafting", icon = "Trade_BlackSmithing", title = "Crafting" },
+    { key = "raid", icon = "INV_Misc_Head_Dragon_01", title = "Raid" },
+    { key = "pvp", icon = "Ability_DualWield", title = "PvP" },
+    { key = "encyclopedia", icon = "INV_Misc_Book_09", title = "Encyclopedia" },  -- spells, macros, hunter pets, guides (D54)
+    { key = "shop", icon = "INV_Misc_Coin_01", title = "Shop" },             -- the points chain: shop, contribution, donations (farm is under crafting)
     -- Bottom group, stacked upwards: Settings at the very bottom, Banlist above it.
-    { key = "settings", title = "Settings", bottom = true },
-    { key = "banlist", title = "Banlist", bottom = true },
+    { key = "settings", icon = "INV_Misc_Gear_01", title = "Settings", bottom = true },
+    { key = "banlist", icon = "Spell_Holy_Silence", title = "Banlist", bottom = true },
 }
 
 local pages = {}          -- [section] = { def, ... } sorted by order
@@ -247,6 +247,14 @@ local function build()
             b:SetPoint("TOPLEFT", stack, "TOPLEFT", 12, y)
             b:SetPoint("RIGHT", stack, "RIGHT", -12, 0)
             y = y - NAV_STEP
+        end
+        if section.icon then       -- a small game icon on the left (Kawa 2026-12-11)
+            local ic = b:CreateTexture(nil, "ARTWORK")
+            ic:SetSize(20, 20)
+            ic:SetPoint("LEFT", 10, 0)
+            ic:SetTexture("Interface\\Icons\\" .. section.icon)
+            ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            b.icon = ic
         end
         if not firstOpen(section.key) then
             b:SetDisabled(true)

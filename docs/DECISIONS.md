@@ -453,3 +453,10 @@ Kawa (2026-12-11, no screenshots, lean pass):
 - Window resize: pages fill the window up to 1280 px wide (Window.PAGE_MAX), then stay centred. The window
   can't be smaller than its designed size, so the top-left is always visible.
 - Every page keeps a margin from the header (14 px) and the sides (10 px): Window.PAGE_INSET.
+
+## D60 — Notepad; icons in the left menu
+Kawa (2026-12-11):
+- User › **Notepad**: a private notepad, one text per account (all my characters), saved as you type in the
+  account's saved data (`account.notepad`, 20,000 letters max). Never shared, never exported.
+- Left menu: each section button has a small game icon (Interface\Icons, classic names that the modern
+  client still ships). Menu stays fully visible (Kawa likes it). UNVERIFIED in game: icons and spacing.

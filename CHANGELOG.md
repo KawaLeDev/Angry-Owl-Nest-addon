@@ -17,6 +17,7 @@ Big update since 0.7.0. Everything is in English.
 - **Guild charter and roster rules**: read and accept in one click. Officers see who accepted (Guild > Officers).
 - **Welcome page** and **+1 point** the first time you do each key thing.
 - **Feedback** button: send an idea or a problem to the officers.
+- **User > Notepad**: your private notes, the same on all your characters.
 
 ## Changed
 - Menu in sections: Guild, User, Crafting, Raid, PvP, Shop, Encyclopedia.
