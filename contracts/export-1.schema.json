@@ -473,6 +473,10 @@
               "events_attended": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "from_first_steps": {
+                "type": "number",
+                "description": "Points from first steps (D47). Added 2026-12-11."
               }
             }
           }

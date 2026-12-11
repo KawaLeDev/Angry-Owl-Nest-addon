@@ -300,3 +300,20 @@ already exported. No analysis screen in game: the export is analysed outside.
 Kawa (2026-12-11, a member found it big): the minimap button is the standard 31 px one, with the game's
 round gold border (`MiniMap-TrackingBorder`, the ring with the hole) and the owl inside, instead of the
 36 px owl alone.
+
+## D50 — Points are never lost
+Kawa (2026-12-11). Points are not stored: every client computes them from records (officers' donation,
+attendance and spending ledgers, the rules, first steps), and every client keeps a copy of the guild's
+records in its SavedVariables. Three holes are closed:
+- **Lost SavedVariables / new PC**: a copy of one of my records that comes back from a guildmate is taken
+  back into my own data when newer (`Replica.OnRestore`: donations, attendance, spending, shop offers, farm
+  goals, first steps, rules accepted, availability), so my next write continues it instead of overwriting
+  it. An officer whose ledger is empty cannot record during the first 90 s after login (time for the guild
+  to send it back).
+- **An officer steps down or leaves**: their ledgers counted only while they were an officer. Officers'
+  clients now remember who wrote ledgers as an officer and add them to the rules' `keep` list (optional
+  field); their records keep counting for everyone (`Rules.Trusted`). They cannot write new ones.
+- **A member leaves and comes back**: nothing to do: records are kept, points come back with them.
+Off-game backup: the export carries the ledgers (`donations`, `attendance`), the totals (`points`, now with
+`from_first_steps`) and `first_steps`. Limits: if every client holding a record is gone at once, it is gone;
+the export (and later the bot) is the copy outside the game. Older builds ignore `keep`.

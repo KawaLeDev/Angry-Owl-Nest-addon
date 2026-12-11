@@ -126,7 +126,8 @@ ns.Export.Section("points", function()
         local player = ns.Players.All()[pl.id]
         for _, k in ipairs(player and player.chars or { pl.id }) do chars[#chars + 1] = Util.Slug(k) end
         list[#list + 1] = { player = pl.name, characters = chars, points = pl.points / 100, gifts = pl.gifts, rank = pl.rank,
-            from_gifts = pl.fromGifts / 100, from_events = pl.fromEvents / 100, events_attended = pl.attended }
+            from_gifts = pl.fromGifts / 100, from_events = pl.fromEvents / 100, events_attended = pl.attended,
+            from_first_steps = pl.fromFirsts / 100 }
     end
     return list
 end)

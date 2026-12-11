@@ -162,6 +162,16 @@ end
 ----------------------------------------------------------------------
 -- Spending (officers): what lowers a balance
 ----------------------------------------------------------------------
+-- My offers and spending pages, back from the guild after a lost SavedVariables (D50).
+Replica.OnRestore("shop", function(_, data)
+    local s = own()
+    if s and Replica.TakeBack(s, "offers", data) then invalidate() end
+end)
+Replica.OnRestore("spend", function(id, data)
+    local s, n = own(), tonumber(id:match("#(%d+)$"))
+    if s and n and Replica.TakeBack(s.pages, n, data) then invalidate() end
+end)
+
 local function publishPage(n)
     ns.Coalesce("shop.page." .. n, 2, function()
         local s, me = own(), ns.Transport.MyKey()
@@ -176,6 +186,10 @@ end
 -- something else (offerKey nil: give title and price). Checks the balance.
 function Shop.Deliver(player, offerKey, title, price, comment)
     if not Shop.IsOfficer() then return nil, "Only officers can record a delivery." end
+    local s0 = own()
+    if s0 and next(s0.pages) == nil and not Replica.Settled() then
+        return nil, "Getting your past records back from the guild: try again in a minute."
+    end
     local name, key = ns.Banlist.CleanName(player)
     if not key or not Guild.IsMember(key) then return nil, "Not a guild member." end
     local offer = offerKey and Shop.Get(offerKey)
@@ -227,7 +241,7 @@ end
 function Shop.Build()
     local offers, byKey = {}, {}
     for author, rec in Replica.Each("shop") do
-        if Guild.IsOfficer(rec.a) then
+        if ns.Rules.Trusted(rec.a) then
             for _, x in ipairs(rec.d.o) do
                 local o = { key = author .. "#" .. x.id, author = rec.a, title = x.t, item = x.i, price = x.p,
                     stock = x.s, note = x.n, closed = x.x == true, at = x.id, delivered = 0, asks = {},
@@ -248,7 +262,7 @@ function Shop.Build()
             at = e.at, comment = e.c }
     end
     for _, rec in Replica.Each("spend") do
-        if Guild.IsOfficer(rec.a) then
+        if ns.Rules.Trusted(rec.a) then
             for _, e in ipairs(rec.d.e) do addSpend(rec.a, e) end
         end
     end

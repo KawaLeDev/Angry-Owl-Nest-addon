@@ -868,6 +868,55 @@ check("first steps and usage in the export (contract)", okx == 0 or okx == true)
 end
 
 ----------------------------------------------------------------------
+section("points are never lost (D50)")
+----------------------------------------------------------------------
+do
+local Wp = World.new()
+local gm = Wp:client("Ana Costa", { rank = 0 })      -- guild master
+local off = Wp:client("Eva Lune", { rank = 1 })      -- officer
+local bob = Wp:client("Bob Doe", { rank = 4 })
+for _, c in ipairs({ gm, off, bob }) do c.env.date, c.env.time = os.date, os.time end
+Wp:run(120)
+local function bobGifts(c)
+    c.ns.Farm._Invalidate()
+    local n = 0
+    for _, e in ipairs(c.ns.Farm.Entries()) do if e.donor == "bob doe" then n = n + 1 end end
+    return n
+end
+check("officer records a gift", off.ns.Farm.Record("Bob Doe", 0, 50000) ~= nil)
+Wp:run(30)
+check("guild sees it", bobGifts(gm) == 1, bobGifts(gm))
+-- The officer reinstalls the add-on (SavedVariables gone) and logs in again.
+off:logout()
+off.inGuild = false
+local off2 = Wp:client("Eva Lune", { rank = 1 })
+off2.env.date, off2.env.time = os.date, os.time
+check("waits for the guild before writing into an empty ledger", off2.ns.Farm.Record("Bob Doe", 0, 10000) == nil)
+Wp:run(150)
+check("her old page came back from the guild", bobGifts(off2) == 1, bobGifts(off2))
+check("then she records again", off2.ns.Farm.Record("Bob Doe", 0, 20000) ~= nil)
+Wp:run(30)
+check("nothing overwritten: both gifts counted", bobGifts(gm) == 2 and bobGifts(bob) == 2, bobGifts(gm))
+-- She steps down: her gifts still count.
+off2.rank = 4
+for _, c in ipairs({ gm, off2, bob }) do c:later(0.5, "GUILD_ROSTER_UPDATE", true) end
+Wp:run(700)
+check("former officer kept by the officers", #gm.ns.Rules.Get().keep == 1 and gm.ns.Rules.Get().keep[1] == "eva lune",
+    #gm.ns.Rules.Get().keep)
+check("her gifts still count for everyone", bobGifts(bob) == 2 and bobGifts(gm) == 2, bobGifts(bob))
+check("but she cannot record new ones", off2.ns.Farm.Record("Bob Doe", 0, 10000) == nil)
+-- A member reinstalls: their first steps come back.
+bob.ns.Charter.Accept("g")
+Wp:run(60)
+bob:logout()
+bob.inGuild = false
+local bob2 = Wp:client("Bob Doe", { rank = 4 })
+Wp:run(150)
+check("first steps back after a reinstall", bob2.ns.Firsts.IsDone("charter"))
+check("the rules stay accepted after a reinstall", bob2.ns.Charter.Accepted("g"))
+end
+
+----------------------------------------------------------------------
 section("attendance and guild points")
 ----------------------------------------------------------------------
 do

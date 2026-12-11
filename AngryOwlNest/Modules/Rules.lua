@@ -35,6 +35,9 @@ Rules.SCHEMA = S.Obj({
     perm = S.Opt(S.Map(S.Tag(), S.Tag(), 32)),
     -- Banker characters (names): their bags and bank count as guild stock (Modules/Bank.lua).
     bankers = S.Opt(S.List(S.Text(48), 40)),
+    -- Former officers (character keys) whose ledgers still count: donations,
+    -- attendance, spending, rules (D50). Added by officers' clients by themselves.
+    keep = S.Opt(S.List(S.Str(64), 100)),
     -- Later: shop, tasks per rank... (new optional fields; older versions ignore them)
 })
 Replica.Kind("rules", { schema = Rules.SCHEMA, max = 50 })
@@ -50,15 +53,22 @@ local function invalidate()
     Bus.Emit("Rules.Changed")
 end
 
--- The guild's rules: the newest record from a current officer, or defaults.
+-- The guild's rules: the newest record from a current officer, or from a
+-- former officer the current officers keep (D50), or defaults.
 function Rules.Get()
     if current == nil then
         current = false
+        local keep = {}
+        for _, rec in Replica.Each("rules") do
+            if Guild.IsOfficer(rec.a) then for _, k in ipairs(rec.d.keep or {}) do keep[k] = true end end
+        end
         for author, rec in Replica.Each("rules") do
-            if Guild.IsOfficer(rec.a) and (not current or rec.d.u > current.data.u) then
+            if (Guild.IsOfficer(rec.a) or keep[rec.a]) and (not current or rec.d.u > current.data.u) then
                 current = { data = rec.d, author = author, at = rec.d.u }
             end
         end
+        current = current or false
+        if current then current.keep = keep end
     end
     local d = current and current.data or {}
     local p = d.pts or {}
@@ -70,9 +80,51 @@ function Rules.Get()
             event = p.event or {} },
         perm = perm,
         bankers = Util.Copy(d.bankers or {}),
+        keep = Util.Copy(d.keep or {}),
         author = current and current.author or nil, at = current and current.at or nil,
     }
 end
+
+-- Does this author's ledger count (donations, attendance, spending)? A
+-- current officer, or a former one the officers keep: points recorded by an
+-- officer who steps down or leaves are not lost (D50).
+function Rules.Trusted(author)
+    if Guild.IsOfficer(author) then return true end
+    if current == nil then Rules.Get() end
+    return current and current.keep and current.keep[author] == true or false
+end
+
+-- Ledger kinds: an author with records of these kinds "holds points".
+Rules.LEDGERS = { "don", "att", "spend", "rules" }
+
+-- An officer's client remembers who it saw as an officer with a ledger; when
+-- one of them is no longer an officer (demoted, left), it adds them to `keep`.
+local function rememberOfficers()
+    local name = Guild.Name()
+    if not name or Guild.Count() == 0 then return end
+    local g = ns.Store.Guild(name)
+    if type(g.seenOfficers) ~= "table" then g.seenOfficers = {} end
+    local seen = g.seenOfficers
+    for _, kind in ipairs(Rules.LEDGERS) do
+        for _, rec in Replica.Each(kind) do
+            if type(rec.a) == "string" and Guild.IsOfficer(rec.a) then seen[rec.a] = true end
+        end
+    end
+    if not Rules.CanEdit() then return end
+    local kept = {}
+    for _, k in ipairs(Rules.Get().keep) do kept[k] = true end
+    local add = {}
+    for who in pairs(seen) do
+        if not Guild.IsOfficer(who) and not kept[who] then add[#add + 1] = who end
+    end
+    if #add == 0 then return end
+    table.sort(add)
+    Rules.Edit(function(c)
+        c.keep = c.keep or {}
+        for _, k in ipairs(add) do if #c.keep < 100 then c.keep[#c.keep + 1] = k end end
+    end)
+end
+Rules._RememberOfficers = rememberOfficers
 
 function Rules.CanEdit()
     local me = ns.Transport.MyKey()
@@ -84,13 +136,15 @@ end
 function Rules.Edit(fn)
     if not Rules.CanEdit() then return nil, "Only officers can change the guild rules." end
     local cur = Rules.Get()
-    local copy = { u = 0, pts = Util.Copy(cur.pts), perm = Util.Copy(cur.perm), bankers = Util.Copy(cur.bankers) }
+    local copy = { u = 0, pts = Util.Copy(cur.pts), perm = Util.Copy(cur.perm), bankers = Util.Copy(cur.bankers),
+        keep = Util.Copy(cur.keep) }
     fn(copy)
     local n = 0
     for _ in pairs(copy.pts.items or {}) do n = n + 1 end
     if n > Rules.MAX_ITEMS then return nil, "Too many items in the list." end
     if #(copy.bankers or {}) > Rules.MAX_BANKERS then return nil, "Too many banker characters." end
     if copy.bankers and #copy.bankers == 0 then copy.bankers = nil end
+    if copy.keep and #copy.keep == 0 then copy.keep = nil end
     copy.u = math.max(Util.Now(), (cur.at or 0) + 1)
     local clean, err = Schema.Validate(Rules.SCHEMA, copy)
     if not clean then
@@ -128,5 +182,8 @@ end
 
 function Rules:OnEnable()
     Bus.On("Replica.Changed", function(_, kind) if kind == "rules" then invalidate() end end)
+    -- Rank changes come with the roster: look again a little after, and now and then.
+    Bus.On("Guild.Changed", function() ns.Coalesce("rules.keep", 60, function() pcall(rememberOfficers) end) end)
+    ns.Ticker(600, function() pcall(rememberOfficers) end)
     Bus.On("Guild.Changed", invalidate)
 end

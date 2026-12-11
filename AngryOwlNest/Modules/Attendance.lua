@@ -58,6 +58,12 @@ local function own()
     return g.att
 end
 
+-- My pages, back from the guild after a lost SavedVariables (D50).
+Replica.OnRestore("att", function(id, data)
+    local pages, n = own(), tonumber(id:match("#(%d+)$"))
+    if pages and n and Replica.TakeBack(pages, n, data) then invalidate() end
+end)
+
 local function publishPage(n)
     ns.Coalesce("attendance.page." .. n, 2, function()
         local pages, me = own(), ns.Transport.MyKey()
@@ -77,6 +83,10 @@ end
 -- Returns the number of players recorded, or nil and an error key.
 function Attendance.Confirm(eventKey, present)
     if not Attendance.CanConfirm() then return nil, "Only officers can confirm attendance." end
+    local p0 = own()
+    if p0 and next(p0) == nil and not Replica.Settled() then
+        return nil, "Getting your past records back from the guild: try again in a minute."
+    end
     local ev = ns.Events.Get(eventKey)
     if not ev then return nil, "This event is no longer listed." end
     if ev.at > Util.Now() then return nil, "The event has not started yet." end
@@ -130,7 +140,7 @@ end
 function Attendance.Build()
     local byEvent = {}
     for _, rec in Replica.Each("att") do
-        if Guild.IsOfficer(rec.a) then
+        if ns.Rules.Trusted(rec.a) then
             for _, e in ipairs(rec.d.e) do
                 local id = e.ev .. "@" .. e.at          -- one event occurrence
                 local cur = byEvent[id]

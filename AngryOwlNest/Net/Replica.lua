@@ -72,6 +72,10 @@ Replica.Bucket = bucket
 --   max      most records kept (default 600)
 --   idOk     fn(id, author) -> bool; default: id is the author's key
 --   onChange fn(id, rec) after a record was stored or replaced
+--   restore  fn(id, data) when a copy of one of MY records comes back from a
+--            guildmate (D50: a lost SavedVariables file, a new PC): the
+--            module takes it back into its own data if it is newer, so my
+--            next publish continues it instead of overwriting it
 -- }
 function Replica.Kind(kind, def)
     assert(type(kind) == "string" and #kind <= 16 and not kinds[kind], "bad or duplicate record kind")
@@ -80,6 +84,21 @@ function Replica.Kind(kind, def)
     def.idOk = def.idOk or function(id, author) return id == author end
     kinds[kind] = def
     kindOrder[#kindOrder + 1] = kind
+end
+
+-- Set a kind's restore function (see Replica.Kind), once the module's own data is reachable.
+function Replica.OnRestore(kind, fn)
+    assert(kinds[kind], "unknown kind")
+    kinds[kind].restore = fn
+end
+
+-- For a module's restore function: take `data` back into `t[key]` when it is
+-- newer (field u). Returns true when it did.
+function Replica.TakeBack(t, key, data)
+    local mine = t[key]
+    if type(mine) == "table" and (mine.u or 0) >= (data.u or 0) then return false end
+    t[key] = data
+    return true
 end
 
 function Replica.Get(kind, id)
@@ -131,6 +150,10 @@ function Replica.Put(kind, id, author, rev, data, confirmed, via)
     if def.onChange then
         local ok, err = pcall(def.onChange, id, b[id])
         if not ok then ns.Log("error", "onChange %s: %s", kind, err) end
+    end
+    if def.restore and via ~= nil and author == ns.Transport.MyKey() then
+        local ok, err = pcall(def.restore, id, Util.Copy(data))
+        if not ok then ns.Log("error", "restore %s: %s", kind, err) end
     end
     Bus.Emit("Replica.Changed", kind, id)
     return true
@@ -340,7 +363,14 @@ function Replica.CheckStored()
     return dropped
 end
 
+-- Has the guild had time to send back my own records after login? Ledgers
+-- wait for it before writing into an empty local copy (D50).
+local startedAt
+Replica.SETTLE = 90
+function Replica.Settled() return startedAt ~= nil and Util.Now() - startedAt >= Replica.SETTLE end
+
 function Replica:OnEnable()
+    startedAt = Util.Now()
     -- Once the guild is known (the roster may come a little after login).
     local checked = false
     Bus.On("Guild.Changed", function()

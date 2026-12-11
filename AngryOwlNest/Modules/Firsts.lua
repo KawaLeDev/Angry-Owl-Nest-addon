@@ -64,6 +64,16 @@ local function mine()
     return g.firsts
 end
 
+-- My steps, back from the guild after a lost SavedVariables (D50): merged.
+Replica.OnRestore("first", function(_, data)
+    local m = mine()
+    if not m then return end
+    for step, at in pairs(data.f) do
+        if not m.f[step] or at < m.f[step] then m.f[step] = at end
+    end
+    if (data.u or 0) > m.u then m.u = data.u end
+end)
+
 local function publish(m)
     m.u = math.max(Util.Now(), m.u + 1)
     Replica.Publish("first", m)

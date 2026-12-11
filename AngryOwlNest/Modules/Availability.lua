@@ -66,6 +66,13 @@ local function mine()
 end
 Availability.Mine = mine
 
+-- My grid, back from the guild after a lost SavedVariables (D50).
+Replica.OnRestore("avail", function(_, data)
+    local a = Store.Account()
+    mine()
+    if valid(data) and Replica.TakeBack(a, "avail", data) then Bus.Emit("Availability.Changed") end
+end)
+
 -- Save my grid (a 168-character string of 0/1/2) and note, and share them.
 function Availability.Save(grid, note)
     if type(grid) ~= "string" or #grid ~= Availability.CELLS or not grid:find("^[012]+$") then return false end

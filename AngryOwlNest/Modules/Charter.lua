@@ -115,6 +115,14 @@ local function mySign()
     return a.signs[g]
 end
 
+-- My acceptance, back from the guild after a lost SavedVariables (D50): no
+-- need to accept the same rules again.
+Replica.OnRestore("sign", function(_, data)
+    local a, g = Store.Account(), Guild.Name() or "?"
+    mySign()
+    if Replica.TakeBack(a.signs, g, data) then invalidate() end
+end)
+
 -- part: "g" (guild rules) or "r" (raid roster rules).
 function Charter.Accept(part)
     if part ~= "g" and part ~= "r" then return false end

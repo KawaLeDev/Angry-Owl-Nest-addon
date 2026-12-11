@@ -94,6 +94,16 @@ end
 
 local function bump(t) t.u = math.max(Util.Now(), (t.u or 0) + 1) end
 
+-- My goals and ledger pages, back from the guild after a lost SavedVariables (D50).
+Replica.OnRestore("farm", function(_, data)
+    local f = own()
+    if f and Replica.TakeBack(f, "goals", data) then invalidate() end
+end)
+Replica.OnRestore("don", function(id, data)
+    local f, n = own(), tonumber(id:match("#(%d+)$"))
+    if f and n and Replica.TakeBack(f.pages, n, data) then invalidate() end
+end)
+
 -- Send a ledger page at most every 2 seconds: twenty gifts in a row are one
 -- message, not twenty copies of a 7 KB page.
 local function publishPage(n)
@@ -175,6 +185,10 @@ function Farm.RemoveGoal(id) return editGoal(id, function(list, i) table.remove(
 -- Record a donation. donor: a character name; itemID 0 = gold (count in copper).
 function Farm.Record(donor, itemID, count, source, comment)
     if not Farm.IsOfficer() then return nil, "Only officers can record donations." end
+    local f0 = own()
+    if f0 and next(f0.pages) == nil and not Replica.Settled() then
+        return nil, "Getting your past records back from the guild: try again in a minute."
+    end
     local name, key = ns.Banlist.CleanName(donor)
     if not key then return nil, "Enter a character name." end
     if not Guild.IsMember(key) then return nil, "Not a guild member." end
@@ -234,7 +248,7 @@ end
 function Farm.Build()
     local goals, entries = {}, {}
     for author, rec in Replica.Each("farm") do
-        if Guild.IsOfficer(rec.a) then
+        if ns.Rules.Trusted(rec.a) then
             for _, g in ipairs(rec.d.g) do
                 goals[#goals + 1] = { key = author .. ":" .. g.id, author = rec.a, id = g.id, item = g.i, want = g.w,
                     note = g.t, forItem = g.p, closed = g.x == true, at = g.id, mine = author == ns.Transport.MyKey() }
@@ -242,7 +256,7 @@ function Farm.Build()
         end
     end
     for id, rec in Replica.Each("don") do
-        if Guild.IsOfficer(rec.a) then
+        if ns.Rules.Trusted(rec.a) then
             local n = tonumber(id:match("#(%d+)$"))
             for idx, e in ipairs(rec.d.e) do
                 local _, donorKey = ns.Banlist.CleanName(e.w)
