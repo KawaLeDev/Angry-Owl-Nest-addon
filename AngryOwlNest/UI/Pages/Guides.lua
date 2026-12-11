@@ -32,6 +32,14 @@ local function pageText(p)
         for i, b in ipairs(p.bosses) do names[i] = i .. ". " .. b.name end
         parts[#parts + 1] = Theme.Hex("gold", L["BOSSES"]) .. "\n" .. table.concat(names, "\n")
     end
+    if p.kind == "boss" and ns.BossHealth then
+        -- Its real health, noted by a guildmate who targeted it (Modules/BossHealth.lua).
+        local hp = ns.BossHealth.Of(p.name)
+        parts[#parts + 1] = Theme.Hex("gold", L["HEALTH"]) .. "\n" .. (hp
+            and string.format(L["%s (seen by %s, %s)"], ns.BossHealth.Format(hp.hp),
+                (ns.Players.CharInfo(hp.by) or {}).name or hp.by, W.Ago(hp.at))
+            or Theme.Hex("muted", L["Not seen yet: target the boss out of combat and the add-on notes it."]))
+    end
     if p.g then parts[#parts + 1] = Theme.Hex("gold", L["GEAR"]) .. "\n" .. p.g end
     if p.c then parts[#parts + 1] = Theme.Hex("gold", L["CONSUMABLES"]) .. "\n" .. p.c end
     return table.concat(parts, "\n\n")
@@ -366,6 +374,9 @@ local function build(page)
     v.none:SetPoint("CENTER")
     v.none:SetText(L["No proposal waiting."])
 
+    ns.Bus.On("BossHealth.Changed", function()
+        if ns.Window.Current() == "raid/guides" and st.mode ~= "review" then refresh() end
+    end)
     ns.Bus.On("Guides.Changed", function()
         if ns.Window.Current() == "raid/guides" then
             if st.mode == "review" then fillReview() end

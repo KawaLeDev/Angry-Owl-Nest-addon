@@ -113,8 +113,13 @@ commands.check = function()
     if W then W.Show("raid", "check") end
 end
 
+-- /nest boss: was the last boss's health readable? (Modules/BossHealth.lua)
+commands.boss = function()
+    if ns.BossHealth then ns.BossHealth.Report() end
+end
+
 commands.help = function()
-    ns.Print("/nest, /nest event, /nest check, /nest ban [%s], /nest kos [%s], /nest status, /nest log, /nest sync, /nest debug", L["name"], L["name"])
+    ns.Print("/nest, /nest event, /nest check, /nest boss, /nest ban [%s], /nest kos [%s], /nest status, /nest log, /nest sync, /nest debug", L["name"], L["name"])
 end
 
 for i, s in ipairs(ns.Brand.slash) do _G["SLASH_ANGRYOWLNEST" .. i] = s end

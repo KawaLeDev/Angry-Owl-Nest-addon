@@ -1159,6 +1159,42 @@
               }
             }
           }
+        },
+        "boss_health": {
+          "type": "array",
+          "description": "Maximum health of bosses, noted when a member targets them out of combat (D52). Added 2026-12-11.",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "npc_id",
+              "name",
+              "health"
+            ],
+            "properties": {
+              "npc_id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "name": {
+                "type": "string"
+              },
+              "health": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "seen_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "seen_by": {
+                "type": "string",
+                "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+              }
+            }
+          }
         }
       },
       "required": [],

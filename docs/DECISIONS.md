@@ -325,3 +325,12 @@ records in its SavedVariables. Three holes are closed:
 Off-game backup: the export carries the ledgers (`donations`, `attendance`), the totals (`points`, now with
 `from_first_steps`) and `first_steps`. Limits: if every client holding a record is gone at once, it is gone;
 the export (and later the bot) is the copy outside the game. Older builds ignore `keep`.
+
+## D52 — Boss health, noted by whoever targets the boss
+Kawa (2026-12-11): when a member targets a boss (level "??" or world boss) OUT OF COMBAT, the add-on reads
+its maximum health and shares it (record `bosshp`, newest reading wins per boss name). Raid > Guides shows
+it under HEALTH on the boss page; export section `boss_health`. The modern client may hide enemy health
+from add-ons ("secret values": the 12.0 API marks UnitHealthMax secret for units that are not
+player-controlled when restrictions are active); then nothing is recorded, and `/nest boss` tells the
+player what happened (recorded / in combat / hidden). Not verified on Forever 1.60.1 yet: Kawa tests
+in game. Reading the target is allowed (no automation, nothing sent to chat).

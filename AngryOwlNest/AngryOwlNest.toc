@@ -55,6 +55,7 @@ Modules\Charter.lua
 Modules\Firsts.lua
 Modules\Feedback.lua
 Modules\Usage.lua
+Modules\BossHealth.lua
 
 UI\Theme.lua
 UI\Widgets.lua

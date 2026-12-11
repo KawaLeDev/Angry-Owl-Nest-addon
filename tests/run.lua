@@ -917,6 +917,54 @@ check("the rules stay accepted after a reinstall", bob2.ns.Charter.Accepted("g")
 end
 
 ----------------------------------------------------------------------
+section("boss health (D52)")
+----------------------------------------------------------------------
+do
+local SECRET = setmetatable({}, { __tostring = function() return "secret" end })
+issecretvalue = function(v) return v == SECRET end         -- the game's secret values
+local Wb = World.new()
+local bA = Wb:client("Ana Costa", { rank = 0 })
+local bB = Wb:client("Bob Doe", { rank = 4 })
+issecretvalue = nil
+Wb:run(120)
+local said = {}
+bB.ns.Print = function(fmt, ...) said[#said + 1] = select("#", ...) > 0 and string.format(fmt, ...) or fmt end
+local target = { level = -1, class = "worldboss", name = "Chillhowl", guid = "Creature-0-1-2-3-201234-0000ABCD", hp = 1234567 }
+local e = bB.env
+e.UnitExists = function(u) return u == "target" and target ~= nil end
+e.UnitIsPlayer = function() return false end
+e.UnitLevel = function(u) if u == "target" then return target.level end return 60 end
+e.UnitClassification = function() return target.class end
+e.UnitName = function(u) if u == "target" then return target.name end return "Bob", "Doe" end
+e.UnitGUID = function() return target.guid end
+e.UnitHealthMax = function() return target.hp end
+check("npc id from a guid", bB.ns.BossHealth.NpcID(target.guid) == 201234 and bB.ns.BossHealth.NpcID("Player-1-2") == nil)
+check("number format", bB.ns.BossHealth.Format(1234567) == "1,234,567" and bB.ns.BossHealth.Format(999) == "999")
+bB.combat = true
+check("not read in combat", bB.ns.BossHealth.Read() == false)
+bB.combat = false
+target.hp = SECRET
+check("hidden by the game: nothing recorded", bB.ns.BossHealth.Read() == false)
+bB.ns.BossHealth.Report()
+check("/nest boss says it was hidden", said[#said] and said[#said]:find("hides") ~= nil, said[#said])
+target.hp = 1234567
+check("boss read out of combat", bB.ns.BossHealth.Read() == true)
+check("told once in chat", said[#said]:find("1,234,567") ~= nil, said[#said])
+target.level, target.class, target.name, target.guid = 58, "elite", "Deepscar Brute", "Creature-0-1-2-3-201999-0000ABCD"
+check("trash not recorded", bB.ns.BossHealth.Read() == false)
+Wb:run(30)
+local seen = bA.ns.BossHealth.Of("chillhowl")
+check("the guild sees the boss health", seen and seen.hp == 1234567 and seen.by == "bob doe", seen and seen.hp)
+local fx = io.open("/tmp/aonest-export-boss.json", "w")
+fx:write((bA.ns.Export.Text({ "boss_health" })))
+fx:close()
+local okb = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('contracts/export-1.schema.json')); "
+    .. "d=json.load(open('/tmp/aonest-export-boss.json')); jsonschema.validate(d,s); "
+    .. "assert d['sections']['boss_health'][0]['health']==1234567\"")
+check("boss health in the export (contract)", okb == 0 or okb == true)
+end
+
+----------------------------------------------------------------------
 section("attendance and guild points")
 ----------------------------------------------------------------------
 do
