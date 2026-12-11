@@ -1,27 +1,45 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Boss health (D52)
+-- Angry Owl Nest - Boss data bank (D52, D53)
 --
--- Kawa (2026-12-11): when a member targets a raid or dungeon boss, note its
--- maximum health and share it, so Raid > Guides shows the real number.
--- Passive and silent: nothing to click. Only reading what the target frame
--- already shows; no protected action.
+-- Kawa (2026-12-11): when a member targets (or mouses over) a boss in a
+-- dungeon or a raid, note what the game shows about it and share it, so
+-- Raid > Guides shows real numbers. Passive and silent: nothing to click,
+-- only reading what the target frame already shows; no protected action.
+--
+-- Noted: name, max health, max mana, creature type and family, level,
+-- classification, the instance, and the spells it was seen casting.
+-- Not available to add-ons: armor and resistances (UnitArmor and
+-- UnitResistance only work on the player and pets), and the combat log
+-- (closed to add-ons since the Midnight client).
 --
 -- The modern client hides combat numbers from add-ons ("secret values"):
--- the boss's health may be unreadable in combat or inside instances. So it
--- is read only OUT OF COMBAT, and only when the game lets the add-on read
--- it (Util.Readable). If the game hides it, nothing is recorded; /nest boss
--- says what happened with the last boss targeted.
+-- health is read only OUT OF COMBAT and only when Util.Readable says the
+-- game lets us; spells are kept only when their id is readable. Otherwise
+-- nothing is noted; /nest boss tells what happened with the last boss.
 --
---   "bosshp"  one record per character: { u, m = { [npcID] = { n = name, h = max health, t = when } } }
+--   "bosshp"  one record per character: { u, m = { [npcID] = { n, h, t, mp, ty, fa, lv, cl, z, s } } }
+--             (the newest bosses this account saw; the guild merges them)
 ----------------------------------------------------------------------
 local _, ns = ...
 local Util, Schema, Bus, Store, Replica, Guild = ns.Util, ns.Schema, ns.Bus, ns.Store, ns.Replica, ns.Guild
 local BossHealth = ns:Module("BossHealth", { deps = { "Replica", "Players", "Export" } })
 ns.BossHealth = BossHealth
 
-BossHealth.MAX = 64
+BossHealth.MAX = 40               -- bosses per record (a record must fit in one message)
+BossHealth.SPELLS = 8             -- spells per boss per record
 local S = Schema
-local READING = S.Obj({ n = S.Text(48), h = S.Int(1, 2 ^ 40), t = S.Int(0, 2 ^ 40) })
+local READING = S.Obj({
+    n = S.Text(48),                        -- name
+    h = S.Int(1, 2 ^ 40),                  -- max health
+    t = S.Int(0, 2 ^ 40),                  -- when
+    mp = S.Opt(S.Int(0, 2 ^ 40)),          -- max mana (0 = none)
+    ty = S.Opt(S.Text(24)),                -- creature type ("Elemental")
+    fa = S.Opt(S.Text(24)),                -- family ("Spider")
+    lv = S.Opt(S.Int(-1, 100)),            -- level, -1 = "??"
+    cl = S.Opt(S.Tag()),                   -- classification ("worldboss", "elite"...)
+    z = S.Opt(S.Text(40)),                 -- instance
+    s = S.Opt(S.List(S.Int(1, 2 ^ 31), 16)),   -- spells seen
+})
 BossHealth.SCHEMA = S.Obj({ u = S.Int(0, 2 ^ 40), m = S.Map(S.Int(1, 2 ^ 31), READING, 80) })
 Replica.Kind("bosshp", { schema = BossHealth.SCHEMA, max = 800 })
 
@@ -53,72 +71,159 @@ end
 
 local function call(fn, ...)
     if not fn then return nil end
-    local ok, a = pcall(fn, ...)
-    if ok then return a end
+    local ok, a, b = pcall(fn, ...)
+    if ok then return a, b end
     return nil
 end
 
--- Look at the target. Returns true when a reading was recorded.
-function BossHealth.Read()
-    if not (UnitExists and call(UnitExists, "target")) then return false end
-    if UnitIsPlayer and call(UnitIsPlayer, "target") then return false end
-    local level = call(UnitLevel, "target")
-    local class = call(UnitClassification, "target")
-    if not Util.Readable(level, class) then return false end
-    if level ~= -1 and class ~= "worldboss" then return false end      -- bosses only ("??" level)
-    local name = call(UnitName, "target")
-    local guid = call(UnitGUID, "target")
-    if not Util.Readable(name, guid) or type(name) ~= "string" then return false end
+local function readable(v, kind) return v ~= nil and Util.Readable(v) and type(v) == kind end
+
+-- The dungeon or raid I am in: name, or nil outside one.
+function BossHealth.Instance()
+    if not GetInstanceInfo then return nil end
+    local ok, name, itype = pcall(GetInstanceInfo)
+    if not (ok and readable(name, "string") and readable(itype, "string")) then return nil end
+    if itype ~= "party" and itype ~= "raid" then return nil end
+    return name
+end
+
+-- Is this unit a boss? "??" level, world boss, the game's boss flag, or a
+-- boss named in our guides.
+local guideBosses
+local function isGuideBoss(name)
+    if not guideBosses then
+        guideBosses = {}
+        for _, inst in ipairs(ns.GuideData or {}) do
+            for _, b in ipairs(inst.bosses or {}) do
+                if type(b.name) == "string" then guideBosses[Util.Lower(b.name)] = true end
+            end
+        end
+    end
+    return guideBosses[Util.Lower(name)] == true
+end
+
+local function isBoss(unit, name, level, class)
+    if level == -1 or class == "worldboss" then return true end
+    local flag = call(UnitIsBossMob, unit)
+    if readable(flag, "boolean") and flag then return true end
+    return isGuideBoss(name)
+end
+
+local function publishSoon()
+    ns.Coalesce("bosshp.publish", 10, function()
+        ns.OutOfCombat(function()
+            local mm = mine()
+            if mm and Guild.InGuild() then
+                mm.u = math.max(Util.Now(), mm.u + 1)
+                Replica.Publish("bosshp", mm)
+            end
+        end)
+    end)
+end
+
+local function trim(m)
+    local ids = {}
+    for id in pairs(m.m) do ids[#ids + 1] = id end
+    if #ids <= BossHealth.MAX then return end
+    table.sort(ids, function(a, b) return m.m[a].t < m.m[b].t end)
+    for i = 1, #ids - BossHealth.MAX do m.m[ids[i]] = nil end
+end
+
+-- Look at a unit ("target", "mouseover"). Returns true when something new was noted.
+function BossHealth.Read(unit)
+    unit = unit or "target"
+    if not call(UnitExists, unit) then return false end
+    if call(UnitIsPlayer, unit) then return false end
+    local zone = BossHealth.Instance()
+    local level = call(UnitLevel, unit)
+    local class = call(UnitClassification, unit)
+    local name = call(UnitName, unit)
+    local guid = call(UnitGUID, unit)
+    if not (readable(level, "number") and readable(class, "string") and readable(name, "string")
+        and readable(guid, "string")) then return false end
+    -- In a dungeon or a raid; outside, only world bosses.
+    if not zone and level ~= -1 and class ~= "worldboss" then return false end
+    if not isBoss(unit, name, level, class) then return false end
     local npc = BossHealth.NpcID(guid)
     if not npc then return false end
     if InCombatLockdown and InCombatLockdown() then
-        last = { name = name, why = "in combat" }
+        if unit == "target" then last = { name = name, why = "in combat" } end
         return false
     end
-    local hp = call(UnitHealthMax, "target")
-    if not Util.Readable(hp) or type(hp) ~= "number" or hp < 1 then
-        last = { name = name, why = "hidden" }
+    local hp = call(UnitHealthMax, unit)
+    if not readable(hp, "number") or hp < 1 then
+        if unit == "target" then last = { name = name, why = "hidden" } end
         return false
     end
     hp = math.floor(hp)
-    last = { name = name, hp = hp }
+    local mp = call(UnitPowerMax, unit, 0)                       -- 0 = mana
+    local ty, fa = call(UnitCreatureType, unit), call(UnitCreatureFamily, unit)
+    local r = {
+        n = Util.CleanText(name, 48), h = hp, t = Util.Now(),
+        mp = readable(mp, "number") and mp >= 0 and math.floor(mp) or nil,
+        ty = readable(ty, "string") and Util.CleanText(ty, 24) or nil,
+        fa = readable(fa, "string") and Util.CleanText(fa, 24) or nil,
+        lv = level, cl = class:match("^[a-z][a-z_]*$") and #class <= 16 and class or nil,
+        z = zone and Util.CleanText(zone, 40) or nil,
+    }
+    if unit == "target" then last = { name = name, hp = hp } end
     local m = mine()
     if not m then return false end
     local old = m.m[npc]
-    if old and old.h == hp and Util.Now() - old.t < 86400 then return false end
-    m.m[npc] = { n = Util.CleanText(name, 48), h = hp, t = Util.Now() }
-    -- Keep the newest readings only.
-    local ids = {}
-    for id in pairs(m.m) do ids[#ids + 1] = id end
-    if #ids > BossHealth.MAX then
-        table.sort(ids, function(a, b) return m.m[a].t < m.m[b].t end)
-        for i = 1, #ids - BossHealth.MAX do m.m[ids[i]] = nil end
-    end
+    r.s = old and old.s or nil
+    local same = old and old.h == r.h and old.mp == r.mp and old.ty == r.ty and old.z == r.z
+    if same and Util.Now() - old.t < 86400 then return false end
+    m.m[npc] = r
+    trim(m)
     if not told[npc] then
         told[npc] = true
-        ns.Print(string.format(ns.L["Boss health noted for the guild: %s, %s."], name, BossHealth.Format(hp)))
+        ns.Print(string.format(ns.L["Boss noted for the guild: %s, %s health."], name, BossHealth.Format(hp)))
     end
-    ns.Coalesce("bosshp.publish", 10, function()
-        local mm = mine()
-        if mm and Guild.InGuild() then
-            mm.u = math.max(Util.Now(), mm.u + 1)
-            Replica.Publish("bosshp", mm)
-        end
-    end)
+    publishSoon()
     Bus.Emit("BossHealth.Changed")
     return true
 end
 
--- The guild's newest reading for each boss: { [lower name] = { npc, name, hp, at, by } }.
+-- A spell a unit started casting. Kept for bosses we noted, when the game
+-- lets us read which spell it is.
+function BossHealth.SawCast(unit, spellID)
+    if type(unit) ~= "string" or not readable(spellID, "number") then return false end
+    local guid = call(UnitGUID, unit)
+    if not readable(guid, "string") then return false end
+    local npc = BossHealth.NpcID(guid)
+    local m = mine()
+    local r = npc and m and m.m[npc]
+    if not r then return false end
+    r.s = r.s or {}
+    for _, id in ipairs(r.s) do if id == spellID then return false end end
+    if #r.s >= BossHealth.SPELLS then return false end
+    r.s[#r.s + 1] = math.floor(spellID)
+    publishSoon()
+    Bus.Emit("BossHealth.Changed")
+    return true
+end
+
+-- The guild's knowledge of each boss: { [lower name] = { npc, name, hp, mp, type, family, level, class,
+-- zone, spells = { id, ... }, at, by } }. Numbers: the newest reading; spells: everyone's.
 function BossHealth.All()
-    local out = {}
+    local out, spells = {}, {}
     for who, rec in Replica.Each("bosshp") do
         if Guild.IsMember(who) then
             for npc, r in pairs(rec.d.m) do
                 local k = Util.Lower(r.n)
-                if not out[k] or r.t > out[k].at then out[k] = { npc = npc, name = r.n, hp = r.h, at = r.t, by = who } end
+                if not out[k] or r.t > out[k].at then
+                    out[k] = { npc = npc, name = r.n, hp = r.h, mp = r.mp, type = r.ty, family = r.fa, level = r.lv,
+                        class = r.cl, zone = r.z, at = r.t, by = who }
+                end
+                spells[k] = spells[k] or {}
+                for _, id in ipairs(r.s or {}) do spells[k][id] = true end
             end
         end
+    end
+    for k, b in pairs(out) do
+        b.spells = {}
+        for id in pairs(spells[k] or {}) do b.spells[#b.spells + 1] = id end
+        table.sort(b.spells)
     end
     return out
 end
@@ -128,11 +233,17 @@ function BossHealth.Of(name)
     return BossHealth.All()[Util.Lower(name)]
 end
 
+function BossHealth.SpellName(id)
+    local get = (C_Spell and C_Spell.GetSpellName) or (GetSpellInfo and function(x) return (GetSpellInfo(x)) end)
+    local name = get and call(get, id)
+    return readable(name, "string") and name or ("spell " .. id)
+end
+
 -- /nest boss: what happened with the last boss targeted.
 function BossHealth.Report()
     local L = ns.L
     if not last then
-        ns.Print(L["No boss targeted yet. Target a boss out of combat."])
+        ns.Print(L["No boss targeted yet. Target a boss out of combat, in a dungeon or a raid."])
     elseif last.hp then
         ns.Print(string.format(L["Last boss: %s, %s health (shared with the guild)."], last.name, BossHealth.Format(last.hp)))
     elseif last.why == "in combat" then
@@ -144,17 +255,26 @@ end
 
 ns.Export.Section("boss_health", function()
     local Json, list = ns.Json, ns.Json.Array()
-    for _, r in pairs(BossHealth.All()) do
-        list[#list + 1] = { npc_id = r.npc, name = r.name, health = r.hp, seen_at = Json.Time(r.at),
-            seen_by = Util.Slug(r.by) }
+    for _, b in pairs(BossHealth.All()) do
+        local spells = Json.Array()
+        for i, id in ipairs(b.spells) do spells[i] = { id = id, name = BossHealth.SpellName(id) } end
+        list[#list + 1] = { npc_id = b.npc, name = b.name, health = b.hp, mana = b.mp or Json.null,
+            creature_type = b.type or Json.null, family = b.family or Json.null, level = b.level or Json.null,
+            classification = b.class or Json.null, instance = b.zone or Json.null, spells = spells,
+            seen_at = Json.Time(b.at), seen_by = Util.Slug(b.by) }
     end
     table.sort(list, function(a, b) return a.name < b.name end)
     return list
 end)
 
 function BossHealth:OnEnable()
-    Bus.On("PLAYER_TARGET_CHANGED", function() pcall(BossHealth.Read) end)
+    Bus.On("PLAYER_TARGET_CHANGED", function() pcall(BossHealth.Read, "target") end)
+    Bus.On("UPDATE_MOUSEOVER_UNIT", function() pcall(BossHealth.Read, "mouseover") end)
     -- Targeted during the fight: try again once it is over.
-    Bus.On("PLAYER_REGEN_ENABLED", function() ns.After(1, function() pcall(BossHealth.Read) end) end)
+    Bus.On("PLAYER_REGEN_ENABLED", function() ns.After(1, function() pcall(BossHealth.Read, "target") end) end)
+    local function cast(_, unit, _, spellID) pcall(BossHealth.SawCast, unit, spellID) end
+    Bus.On("UNIT_SPELLCAST_START", cast)
+    Bus.On("UNIT_SPELLCAST_CHANNEL_START", cast)
+    Bus.On("UNIT_SPELLCAST_SUCCEEDED", cast)
     Bus.On("Replica.Changed", function(_, kind) if kind == "bosshp" then Bus.Emit("BossHealth.Changed") end end)
 end

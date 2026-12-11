@@ -929,7 +929,7 @@ issecretvalue = nil
 Wb:run(120)
 local said = {}
 bB.ns.Print = function(fmt, ...) said[#said + 1] = select("#", ...) > 0 and string.format(fmt, ...) or fmt end
-local target = { level = -1, class = "worldboss", name = "Chillhowl", guid = "Creature-0-1-2-3-201234-0000ABCD", hp = 1234567 }
+local target = { level = 62, class = "elite", name = "Chillhowl", guid = "Creature-0-1-2-3-201234-0000ABCD", hp = 1234567 }
 local e = bB.env
 e.UnitExists = function(u) return u == "target" and target ~= nil end
 e.UnitIsPlayer = function() return false end
@@ -938,6 +938,13 @@ e.UnitClassification = function() return target.class end
 e.UnitName = function(u) if u == "target" then return target.name end return "Bob", "Doe" end
 e.UnitGUID = function() return target.guid end
 e.UnitHealthMax = function() return target.hp end
+e.UnitPowerMax = function() return 50000 end
+e.UnitCreatureType = function() return "Beast" end
+e.UnitCreatureFamily = function() return "Wolf" end
+local inside = false
+e.GetInstanceInfo = function() if inside then return "Barrow Deeps", "raid" end return "Kalimdor", "none" end
+check("outside a dungeon or raid: nothing", bB.ns.BossHealth.Read() == false)
+inside = true
 check("npc id from a guid", bB.ns.BossHealth.NpcID(target.guid) == 201234 and bB.ns.BossHealth.NpcID("Player-1-2") == nil)
 check("number format", bB.ns.BossHealth.Format(1234567) == "1,234,567" and bB.ns.BossHealth.Format(999) == "999")
 bB.combat = true
@@ -950,11 +957,16 @@ check("/nest boss says it was hidden", said[#said] and said[#said]:find("hides")
 target.hp = 1234567
 check("boss read out of combat", bB.ns.BossHealth.Read() == true)
 check("told once in chat", said[#said]:find("1,234,567") ~= nil, said[#said])
+check("its spells are noted", bB.ns.BossHealth.SawCast("target", 12345) == true
+    and bB.ns.BossHealth.SawCast("target", 12345) == false)
+check("a hidden spell is not", bB.ns.BossHealth.SawCast("target", SECRET) == false)
 target.level, target.class, target.name, target.guid = 58, "elite", "Deepscar Brute", "Creature-0-1-2-3-201999-0000ABCD"
 check("trash not recorded", bB.ns.BossHealth.Read() == false)
 Wb:run(30)
 local seen = bA.ns.BossHealth.Of("chillhowl")
 check("the guild sees the boss health", seen and seen.hp == 1234567 and seen.by == "bob doe", seen and seen.hp)
+check("and what it is", seen and seen.mp == 50000 and seen.type == "Beast" and seen.family == "Wolf"
+    and seen.level == 62 and seen.zone == "Barrow Deeps" and seen.spells[1] == 12345)
 local fx = io.open("/tmp/aonest-export-boss.json", "w")
 fx:write((bA.ns.Export.Text({ "boss_health" })))
 fx:close()

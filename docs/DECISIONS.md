@@ -334,3 +334,14 @@ from add-ons ("secret values": the 12.0 API marks UnitHealthMax secret for units
 player-controlled when restrictions are active); then nothing is recorded, and `/nest boss` tells the
 player what happened (recorded / in combat / hidden). Not verified on Forever 1.60.1 yet: Kawa tests
 in game. Reading the target is allowed (no automation, nothing sent to chat).
+
+## D53 — Boss data bank (dungeons and raids)
+Kawa (2026-12-11) widened D52: in any dungeon or raid, a boss targeted or moused over out of combat is noted
+with what the game shows add-ons: max health, max mana, creature type and family, level, classification,
+the instance, and the spells it is seen casting (UNIT_SPELLCAST_* events, kept only when the spell id is
+readable). A boss = level "??", world boss, the game's boss flag (UnitIsBossMob), or a boss named in the
+guides; trash is skipped to keep records small (40 bosses per record, 8 spells each; the guild merges every
+member's record, spells united). Raid > Guides shows it under WHAT THE GAME SHOWS; export section
+`boss_health` (new optional fields). Not available to add-ons: armor and resistances (player and pets only)
+and the combat log (closed since the Midnight client). Not verified on Forever yet: Kawa tests with
+`/nest boss`.

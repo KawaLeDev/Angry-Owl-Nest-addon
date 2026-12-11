@@ -20,6 +20,7 @@ read_globals = {
   "GetTradePlayerItemLink", "ERR_TRADE_COMPLETE", "GetLocale", "ChatEdit_InsertLink", "GetCursorInfo", "ClearCursor",
   "hooksecurefunc", "C_Item", "RaidNotice_AddMessage", "RaidWarningFrame", "ChatTypeInfo", "SendChatMessage", "C_PartyInfo", "GetInventoryItemDurability", "C_UnitAuras", "C_Spell", "GetSpellInfo", "InCombatLockdown", "GetTime", "IsShiftKeyDown", "GetItemInfo", "ChatFrame_OpenChat",
   "C_TooltipInfo", "ENCHANTED_TOOLTIP_LINE", "UnitGUID", "UnitClassification", "UnitHealthMax",
+  "UnitPowerMax", "UnitCreatureType", "UnitCreatureFamily", "UnitIsBossMob", "GetInstanceInfo",
   "RAID_CLASS_COLORS", "CLASS_ICON_TCOORDS", "ITEM_QUALITY_COLORS", "LOCALIZED_CLASS_NAMES_MALE",
 }
 self = false

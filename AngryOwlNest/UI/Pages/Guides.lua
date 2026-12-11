@@ -34,11 +34,28 @@ local function pageText(p)
     end
     if p.kind == "boss" and ns.BossHealth then
         -- Its real health, noted by a guildmate who targeted it (Modules/BossHealth.lua).
-        local hp = ns.BossHealth.Of(p.name)
-        parts[#parts + 1] = Theme.Hex("gold", L["HEALTH"]) .. "\n" .. (hp
-            and string.format(L["%s (seen by %s, %s)"], ns.BossHealth.Format(hp.hp),
-                (ns.Players.CharInfo(hp.by) or {}).name or hp.by, W.Ago(hp.at))
-            or Theme.Hex("muted", L["Not seen yet: target the boss out of combat and the add-on notes it."]))
+        local B = ns.BossHealth
+        local b = B.Of(p.name)
+        if b then
+            local lines = { string.format(L["Health %s"], B.Format(b.hp))
+                .. (b.mp and b.mp > 0 and ("   " .. string.format(L["Mana %s"], B.Format(b.mp))) or "") }
+            local what = {}
+            if b.type then what[#what + 1] = b.type end
+            if b.family then what[#what + 1] = b.family end
+            if b.level then what[#what + 1] = b.level == -1 and L["level ??"] or string.format(L["level %d"], b.level) end
+            if #what > 0 then lines[#lines + 1] = table.concat(what, ", ") end
+            if #b.spells > 0 then
+                local names = {}
+                for i, id in ipairs(b.spells) do names[i] = B.SpellName(id) end
+                lines[#lines + 1] = L["Seen casting: "] .. table.concat(names, ", ")
+            end
+            lines[#lines + 1] = Theme.Hex("muted", string.format(L["Noted by %s, %s."],
+                (ns.Players.CharInfo(b.by) or {}).name or b.by, W.Ago(b.at)))
+            parts[#parts + 1] = Theme.Hex("gold", L["WHAT THE GAME SHOWS"]) .. "\n" .. table.concat(lines, "\n")
+        else
+            parts[#parts + 1] = Theme.Hex("gold", L["WHAT THE GAME SHOWS"]) .. "\n"
+                .. Theme.Hex("muted", L["Not seen yet: target the boss out of combat and the add-on notes it."])
+        end
     end
     if p.g then parts[#parts + 1] = Theme.Hex("gold", L["GEAR"]) .. "\n" .. p.g end
     if p.c then parts[#parts + 1] = Theme.Hex("gold", L["CONSUMABLES"]) .. "\n" .. p.c end

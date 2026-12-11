@@ -1162,7 +1162,7 @@
         },
         "boss_health": {
           "type": "array",
-          "description": "Maximum health of bosses, noted when a member targets them out of combat (D52). Added 2026-12-11.",
+          "description": "Bosses as the game shows them to add-ons, noted when a member targets them out of combat in a dungeon or raid (D52, D53). Added 2026-12-11.",
           "items": {
             "type": "object",
             "additionalProperties": true,
@@ -1192,6 +1192,59 @@
               "seen_by": {
                 "type": "string",
                 "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+              },
+              "mana": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "creature_type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "family": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "level": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "classification": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "instance": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "spells": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
               }
             }
           }
