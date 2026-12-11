@@ -402,3 +402,28 @@ Kawa (2026-12-11): officers post a guild news; every member sees it once.
 - Charter fix (same day, Kawa's go): an officer's charter lost its line breaks on the wire. Line breaks now
   travel as the paragraph sign (¶) and come back as line breaks; older versions show ¶ instead. Officers
   re-save the charter once to get their layout back.
+
+## D58 — First-open steps and Friend of the guild
+Kawa (2026-12-11): new members fill their availability before using the add-on; players outside the guild
+can sign up for events (Onyxia pugs) without Discord.
+- **First open**: 1. accept the guild rules, 2. fill User › Availability (save with at least one hour),
+  3. the Welcome tips once. Until 1 and 2 are done, any page opens on the missing step (`Window.Gate`).
+  Members who already accepted the rules but never saved a week get the Availability step once.
+- **Friend of the guild**: a player not in any guild who opens the add-on gets only this panel
+  (UI/GuestView.lua). Players in another guild open it with `/nest friend`. The guest types the name of the
+  member who invited them once; after that the add-on asks by itself (login, every 15 min, on opening).
+- Events are open to friends only when the poster ticks **Friends** in the Calendar form (event field `g`).
+- Transport: add-on **whispers** only (the guild channel never reaches outsiders; whisper works between any
+  two online players on Forever, which has no realms). Two new message kinds, `gq` (guest asks, with all
+  their answers) and `gev` (member answers: guild name, open events, up to 6 members to ask next time).
+  They are the only kinds heard from non-members (`open = true` in Protocol): whisper only, nothing
+  believed beyond the guest's own answers, only for events open to friends, 8 answers per guest, answers
+  rate-limited (one per guest per 10 s, 30 a minute).
+- The member who answered keeps the guest's answers in record kind `gst` (one per member, 60 guests max) and
+  shares it with the guild like any record. Calendar shows guests as "(friend)"; the organiser invites them
+  by clicking their name. Export: `guest: true` on the person, `open_to_guests` on the event.
+- The game's "No player named X is currently playing" line is hidden only for our own silent question to an
+  offline contact (chat filter, 10 s window).
+- Older versions: they drop the `g` field (event not shown as open) and ignore `gst` (friends not listed).
+- UNVERIFIED in game: add-on whisper to a player outside the guild on Forever 1.60.1 (documented for the
+  Midnight client: same or connected realm; Forever Whisper add-on relies on it).

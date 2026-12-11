@@ -66,6 +66,13 @@ local function mine()
 end
 Availability.Mine = mine
 
+-- Has my week been filled in (saved with at least one hour)? The first-open
+-- gate (Window.Gate) waits for it.
+function Availability.Filled()
+    local m = mine()
+    return m.u > 0 and m.g:find("[12]") ~= nil
+end
+
 -- My grid, back from the guild after a lost SavedVariables (D51).
 Replica.OnRestore("avail", function(_, data)
     local a = Store.Account()

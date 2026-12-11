@@ -11,6 +11,10 @@
 -- clickable. Pages are built the first time they are shown.
 --
 -- Window.Show(section, page, args) opens a page; args go to its show().
+--
+-- First open (Kawa, 2026-12-11): the guild rules, then the availability
+-- week, and only then the rest (Window.Gate). Players outside any guild get
+-- the Friend of the guild panel instead (UI/GuestView.lua).
 ----------------------------------------------------------------------
 local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
@@ -289,9 +293,39 @@ local function run(def, what, pf, args)
     if not ok then ns.Log("error", "page %s/%s %s: %s", def.section, def.key, what, tostring(err)) end
 end
 
+-- The step a member must finish before using the add-on, as section, page;
+-- nil when there is none. 1. accept the guild rules, 2. fill the week.
+function Window.Gate()
+    if ns.Charter and ns.Charter.MustSign() then return "guild", "charter" end
+    if ns.Guild.InGuild() and ns.Availability and not ns.Availability.Filled() then
+        return "character", "availability"
+    end
+    return nil
+end
+
+-- Not in a guild at all: only the Friend of the guild panel.
+function Window.GuestOnly()
+    return not (IsInGuild and IsInGuild())
+end
+
+-- After a first-open step: the next one, or the welcome tips once.
+function Window.Next()
+    local gs, gp = Window.Gate()
+    if gs then Window.Show(gs, gp)
+    elseif ns.Welcome and ns.Welcome.Due() then Window.Show("guild", "welcome") end
+end
+
 -- Open a section, at `pageKey` (default: the last one shown there, or the
 -- first available), passing `args` to the page.
 function Window.Show(sectionKey, pageKey, args)
+    if Window.GuestOnly() and ns.GuestView then
+        ns.GuestView.Show()
+        return
+    end
+    local gs, gp = Window.Gate()
+    if gs and not (sectionKey == gs and (pageKey or gp) == gp) then
+        sectionKey, pageKey, args = gs, gp, nil
+    end
     if not frame then frame = build() end
     local sf = frame.sections[sectionKey]
     if not sf then return end
@@ -323,13 +357,18 @@ function Window.Show(sectionKey, pageKey, args)
 end
 
 function Window.Toggle()
+    if Window.GuestOnly() and ns.GuestView then
+        ns.GuestView.Toggle()
+        return
+    end
     if frame and frame:IsShown() then
         frame:Hide()
         return
     end
     if ns.Usage then ns.Usage.Count() end       -- one more opening (D48)
-    if ns.Charter and ns.Charter.MustSign() then
-        Window.Show("guild", "charter")      -- the guild rules first, until accepted
+    local gs, gp = Window.Gate()
+    if gs then
+        Window.Show(gs, gp)                  -- the rules, then the week, until done
     elseif ns.Welcome and ns.Welcome.Due() then
         Window.Show("guild", "welcome")      -- then the tips, once
     else

@@ -1,6 +1,6 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - Guild > Welcome
--- Shown once, right after the guild rules are accepted (and once to members
+-- Shown once, right after the guild rules and the availability week (and once to members
 -- who accepted them before this page existed). Four short tips, in the
 -- charter's black and gold. It stays in Guild > Welcome to read again.
 ----------------------------------------------------------------------
@@ -13,7 +13,7 @@ ns.Welcome = Welcome
 Welcome.TIPS = {
     { "Open the Nest",
       "Type /nest or click the owl on the minimap. Drag the owl to move it." },
-    { "Nothing to fill in",
+    { "Nothing else to fill in",
       "The add-on reads your gear and professions by itself and shares them with the guild. "
         .. "Log in each of your characters once so they all appear. Opening a profession window refreshes your recipes at once." },
     { "Open the guild bank now and then",
@@ -28,7 +28,7 @@ end
 
 -- The window opens here once: after the rules, before anything else.
 function Welcome.Due()
-    return not Welcome.Seen() and not (ns.Charter and ns.Charter.MustSign())
+    return not Welcome.Seen() and not (ns.Window.Gate and ns.Window.Gate())
 end
 
 local function build(page)

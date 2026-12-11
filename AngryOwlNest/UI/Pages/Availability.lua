@@ -55,8 +55,13 @@ local function redraw()
         ui.info:SetText(string.format(players > 1 and L["%d players filled in their week"]
             or L["%d player filled in their week"], players))
     else
-        ui.info:SetText(st.dirty and Theme.Hex("goldBright", L["Not saved yet"])
-            or (A.Mine().u > 0 and string.format(L["Saved %s"], W.Ago(A.Mine().u)) or L["Paint your usual week, then save."]))
+        local gated = ns.Window.Gate() == "character"
+        if gated then
+            ui.info:SetText(Theme.Hex("goldBright", L["Last step: paint the hours you usually play, then click Save to enter the Nest."]))
+        else
+            ui.info:SetText(st.dirty and Theme.Hex("goldBright", L["Not saved yet"])
+                or (A.Mine().u > 0 and string.format(L["Saved %s"], W.Ago(A.Mine().u)) or L["Paint your usual week, then save."]))
+        end
     end
     for _, cell in ipairs(ui.cells) do paintCell(cell) end
     for k, b in pairs(ui.modes) do b:SetBorderColor(st.mode == k and "gold" or "line") end
@@ -199,9 +204,11 @@ local function build(page)
     ui.note:SetText(A.Mine().n or "")
     ui.note:HookScript("OnTextChanged", function(self, user) if user then st.dirty = true end end)
     local save = W.Button(bar, L["Save"], "primary", function()
+        local wasGated = ns.Window.Gate() ~= nil
         if A.Save(st.draft, ui.note:GetText()) then
             st.dirty = false
             redraw()
+            if wasGated then ns.Window.Next() end      -- first open: on to the tips
         end
     end)
     save:SetWidth(150)

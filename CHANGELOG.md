@@ -3,6 +3,9 @@
 Big update since 0.7.0. Everything is in English.
 
 ## New
+- **First open**: accept the guild rules, then fill your availability, then the add-on opens.
+- **Friend of the guild**: players outside the guild can install the add-on and sign up for events the
+  organiser opened to friends (tick **Friends** when you post). No Discord needed.
 - **Guild news**: officers post news; you see it once at login, with today's events.
 - **Encyclopedia** (left menu): Spells, Macros (one click makes the macro), Hunter pets, raid and dungeon Guides.
 - **Raid > Leader panel** (leader, assistants, officers): buffs, flask and food on everyone, out of combat.

@@ -14,6 +14,10 @@
 --           account's database, so every character of the account publishes
 --           the same list: per event, one answer per player, the newest
 --           record wins.
+--   "gst"   one record per member: the answers of friends of the guild
+--           (players outside it, Modules/Guests.lua) who signed up through
+--           that member's add-on. { [guestKey] = { n = name, a = answers } }.
+--           Only events open to friends (field g) count.
 --
 -- An event key is "<author>#<id>", id = when it was posted. Times are
 -- server time (UTC seconds); the interface shows local time. Events more
@@ -58,6 +62,7 @@ local EVENT = S.Obj({
     x = S.Opt(S.Bool()),                         -- cancelled
     w = S.Opt(S.Bool()),                         -- repeats every week (at = first occurrence)
     aud = S.Opt(S.Tag()),                        -- for players with this tag (Characters.TAGS): only they are alerted
+    g = S.Opt(S.Bool()),                         -- open to friends of the guild (0.9.0-dev74 on; older builds drop it)
 })
 Events.SCHEMA = S.Obj({ u = STAMP, e = S.List(EVENT, 32) })     -- we write at most MAX_OPEN
 -- o: the occurrence answered (start time), for weekly events; older versions leave it out.
@@ -66,8 +71,18 @@ Events.SCHEMA = S.Obj({ u = STAMP, e = S.List(EVENT, 32) })     -- we write at m
 local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), c = S.Opt(S.Str(64)) })
 Events.RSVP_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(80, "^.+#%d+$"), ANSWER, 64) })
 
+-- Friends of the guild: their answers, kept by the member they signed up through.
+Events.GUESTS_MAX = 60             -- guests per member's record
+Events.GUEST_ANSWERS = 8           -- events answered per guest
+local GUEST_ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), t = STAMP })
+Events.GUEST_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(64), S.Obj({
+    n = S.Text(48),                                          -- the guest's name, as the game writes it
+    a = S.Map(S.Str(80, "^.+#%d+$"), GUEST_ANSWER, Events.GUEST_ANSWERS),
+}), Events.GUESTS_MAX) })
+
 Replica.Kind("evt", { schema = Events.SCHEMA, max = 300 })
 Replica.Kind("rsvp", { schema = Events.RSVP_SCHEMA, max = 800 })
+Replica.Kind("gst", { schema = Events.GUEST_SCHEMA, max = 300 })
 
 local function isIn(list, v) for _, x in ipairs(list) do if x == v then return true end end return false end
 
@@ -130,7 +145,7 @@ function Events.Post(o)
     g.events.e[#g.events.e + 1] = { id = id, k = o.kind, t = title, at = math.floor(at),
         d = tonumber(o.duration) and math.floor(tonumber(o.duration)) or nil,
         n = note ~= "" and note or nil, max = tonumber(o.max) and math.floor(tonumber(o.max)) or nil,
-        w = o.weekly and true or nil, aud = aud }
+        w = o.weekly and true or nil, aud = aud, g = o.guests and true or nil }
     publishMine(g)
     local key = me .. "#" .. id
     Events.Answer(key, "yes", o.role)            -- the organiser comes
@@ -222,7 +237,7 @@ function Events.Build()
                 local at = Events.Occurrence(e, now)
                 if ns.Rules.MayPost(kind, rec.a) and at + Events.KEEP >= now then
                     local ev = { key = author .. "#" .. e.id, author = rec.a, kind = kind, title = e.t, at = at,
-                        weekly = e.w == true, audience = e.aud, firstAt = e.at,
+                        weekly = e.w == true, audience = e.aud, firstAt = e.at, guests = e.g == true,
                         duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,
                         mine = author == me, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
                     list[#list + 1] = ev
@@ -269,6 +284,37 @@ function Events.Build()
             bucket[#bucket + 1] = entry
             if a.s == "yes" and role then ev.roles[role] = ev.roles[role] + 1 end
             if pid == myPlayer then ev.myAnswer, ev.myRole, ev.myChar = a.s, role, char end
+        end
+    end
+    -- Friends of the guild: per event and guest, the newest answer among the
+    -- members' records. A guest is never a member (a member's own answer wins).
+    local guestBest = {}            -- [eventKey] = { [guestKey] = { n, a } }
+    for who, rec in Replica.Each("gst") do
+        if Guild.IsMember(who) then
+            for gk, gr in pairs(rec.d.r) do
+                if not Guild.IsMember(gk) then
+                    for key, a in pairs(gr.a) do
+                        local ev = byKey[key]
+                        if ev and ev.weekly and a.o and a.o ~= ev.at then ev = nil end
+                        if ev and ev.guests and isIn(Events.STATUS, a.s) then
+                            guestBest[key] = guestBest[key] or {}
+                            local b = guestBest[key][gk]
+                            if not b or a.t > b.a.t then guestBest[key][gk] = { n = gr.n, a = a } end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    for key, guests in pairs(guestBest) do
+        local ev = byKey[key]
+        for gk, b in pairs(guests) do
+            local role = isIn(Events.ROLES, b.a.r or "") and b.a.r or nil
+            local entry = { key = gk, name = Util.DisplayName(b.n) or gk, role = role, guest = true,
+                whisper = (b.n:gsub(" ", "-")), player = "guest:" .. gk }
+            local bucket = (b.a.s == "yes" and ev.going) or (b.a.s == "maybe" and ev.maybe) or ev.no
+            bucket[#bucket + 1] = entry
+            if b.a.s == "yes" and role then ev.roles[role] = ev.roles[role] + 1 end
         end
     end
     for _, ev in ipairs(list) do
@@ -392,14 +438,16 @@ ns.Export.Section("events", function()
     for _, ev in ipairs(Events.List()) do
         local function names(bucket)
             local out = Json.Array()
-            for i, x in ipairs(bucket) do out[i] = { character = Util.Slug(x.key), role = x.role or Json.null } end
+            for i, x in ipairs(bucket) do
+                out[i] = { character = Util.Slug(x.key), role = x.role or Json.null, guest = x.guest == true }
+            end
             return out
         end
         list[#list + 1] = { id = Util.Slug(ev.author) .. "#" .. ev.key:match("#(%d+)$"), kind = ev.kind,
             title = ev.title, starts_at = Json.Time(ev.at), duration_minutes = ev.duration or Json.null,
             note = ev.note or Json.null, size = ev.max or Json.null, posted_by = Util.Slug(ev.author),
             cancelled = ev.cancelled, going = names(ev.going), maybe = names(ev.maybe),
-            weekly = ev.weekly, audience = ev.audience or Json.null }
+            weekly = ev.weekly, audience = ev.audience or Json.null, open_to_guests = ev.guests }
     end
     return list
 end)
@@ -407,7 +455,7 @@ end)
 function Events:OnEnable()
     local ready = false
     Bus.On("Replica.Changed", function(_, kind)
-        if kind == "evt" or kind == "rsvp" then
+        if kind == "evt" or kind == "rsvp" or kind == "gst" then
             invalidate()
             if kind == "evt" and ready then ns.Coalesce("events.new", 1, function() checkNew(false) end) end
         end

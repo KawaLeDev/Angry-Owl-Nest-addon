@@ -61,10 +61,12 @@ Modules\BossHealth.lua
 Modules\Encyclopedia.lua
 Modules\News.lua
 Modules\Briefing.lua
+Modules\Guests.lua
 
 UI\Theme.lua
 UI\Widgets.lua
 UI\Window.lua
+UI\GuestView.lua
 UI\Minimap.lua
 UI\Tooltips.lua
 UI\Pages\PlayerView.lua

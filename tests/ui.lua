@@ -113,6 +113,19 @@ else
     ns.Window.Show("guild", "welcome")
 end
 W:run(1)
+-- Then the availability week (Kawa 2026-12-11): every other page waits for it.
+ns.Window.Show("shop", "shop")
+local gated = ns.Window.Current() == "character/availability"
+print("availability asked after the rules: " .. tostring(gated))
+if not gated then errors = errors + 1 end
+env.IsMouseButtonDown = function() return true end
+for _, f in ipairs(tia.frames) do
+    if f.index and f.day == 2 and f.hour == 20 then rawget(f, "_scripts").OnMouseDown(f) end
+end
+for _, f in ipairs(tia.frames) do
+    if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Save" and f._shown then click(f) end
+end
+W:run(1)
 local welcomeOk = ns.Window.Current() == "guild/welcome" and ns.Welcome.Seen() and not ns.Welcome.Due()
 print("welcome page after the rules: " .. tostring(welcomeOk))
 if not welcomeOk then errors = errors + 1 end
@@ -357,6 +370,23 @@ end
 local newsOk = posted and covered and not ns.NewsView.Covering() and ns.News.Unread() == nil
 print("news covers the panel until closed: " .. tostring(newsOk) .. " (posted " .. tostring(posted) .. ", covered " .. tostring(covered) .. ")")
 if not newsOk then errors = errors + 1 end
+-- Friend of the guild panel (/nest friend): built, an event picked and answered.
+local gs = ns.Guests.State()
+gs.guild, gs.at = "Other Guild", ns.Util.Now()
+gs.events = { { k = "ana costa#1", kd = "raid", t = "Onyxia", at = ns.Util.Now() + 3600, max = 40, y = 3, m = 1 } }
+env.SlashCmdList.ANGRYOWLNEST("friend")
+W:run(1)
+for _, f in ipairs(tia.frames) do
+    if type(f.item) == "table" and f.item.k == "ana costa#1" then click(f) end
+end
+for _, f in ipairs(tia.frames) do
+    if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Healer" then click(f) end
+end
+local ga = ns.Guests.MyAnswer("ana costa#1")
+
+local guestOk = env.AngryOwlNestGuest ~= nil and ga ~= nil and ga.s == "yes" and ga.r == "heal"
+print("friend panel: built and answered: " .. tostring(guestOk))
+if not guestOk then errors = errors + 1 end
 SlashCmdList = env.SlashCmdList
 env.SlashCmdList.ANGRYOWLNEST("status")
 W:run(2)

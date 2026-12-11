@@ -19,6 +19,10 @@
 --              "officer" only an officer may send it, under their own name
 --              "any"     a plain request; nothing is stored from it
 --   schema     the data's schema (ns.Schema)
+--   open       true: heard from players outside the guild too (friends of
+--              the guild, Modules/Guests.lua). Whisper only, authority "any":
+--              the handler gets the sender's name and nothing is believed
+--              beyond what its own checks allow.
 --   handler    fn(msg) with msg = { kind, id, author, sender, senderKey,
 --              channel, stamp, data, confirmed }
 ----------------------------------------------------------------------
@@ -53,6 +57,8 @@ function Protocol.Register(kind, def)
     assert(type(kind) == "string" and #kind <= 16 and not kinds[kind], "bad or duplicate kind " .. tostring(kind))
     assert(def.authority == "self" or def.authority == "officer" or def.authority == "any", "bad authority")
     assert(type(def.channels) == "table" and type(def.handler) == "function", "channels and handler required")
+    assert(not def.open or (def.authority == "any" and not def.channels.GUILD and not def.channels.OFFICER),
+        "open kinds are whisper-only requests")
     kinds[kind] = def
 end
 
@@ -81,8 +87,25 @@ function Protocol.Receive(text, channel, sender)
     if not def then return drop("unknown kind") end
     if not def.channels[channel] then return drop("channel") end
 
-    -- Only guild members are heard, under the name the roster has for them.
     local senderKey = Util.CharKey(sender)
+    -- Friends of the guild (outside it): open kinds only, by whisper.
+    if def.open then
+        if not senderKey then return drop("sender") end
+        if not Util.StampOk(env.t) then return drop("stamp") end
+        if not markSeen(env.i) then return drop("duplicate") end
+        local data = nil
+        if def.schema then
+            local clean, why = Schema.Validate(def.schema, raw.d)
+            if clean == nil then return drop("schema " .. tostring(why)) end
+            data = clean
+        end
+        local msg = { kind = env.k, id = env.i, author = senderKey, sender = Util.DisplayName(sender),
+            senderKey = senderKey, replyTo = sender, channel = channel, stamp = env.t, data = data, confirmed = false }
+        stats.accepted = stats.accepted + 1
+        def.handler(msg)
+        return msg
+    end
+    -- Only guild members are heard, under the name the roster has for them.
     if not senderKey or not Guild.IsMember(sender) then
         Guild.Request()        -- maybe a new member: refresh for next time
         return drop("not a member")

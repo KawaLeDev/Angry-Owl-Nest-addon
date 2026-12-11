@@ -64,8 +64,8 @@ local function buildGuild(page)
     g.accept = W.Button(r, L["I have read and accept the guild rules"], "primary", function()
         C.Accept("g")
         fillGuild()
-        -- First time: the tips page right after the rules.
-        if ns.Welcome and ns.Welcome.Due() then ns.Window.Show("guild", "welcome") end
+        -- First time: the availability week, then the tips.
+        ns.Window.Next()
     end)
     g.accept:SetSize(360, 34)
     g.accept:SetPoint("BOTTOM")

@@ -60,6 +60,8 @@ size). To make it smaller: Settings › Window size.
 - **Charter** (Guild › Charter): the guild rules. On first open (and when officers change the text) the
   add-on opens on it: one click on **I have read and accept the guild rules**. Officers edit it with
   **Edit the charter**.
+- **First open**: 1. accept the guild rules, 2. paint your week in User › Availability and click **Save**,
+  3. read the Welcome tips. The rest of the add-on opens after steps 1 and 2.
 - **Roster rules** (Raid): the raid roster rules; raiders click **I accept these rules**. Officers click
   **Edit the roster rules** to change the text (second box of the editor). Who accepted: Guild › Officers
   (officers only).
@@ -98,6 +100,14 @@ size). To make it smaller: Settings › Window size.
   - Sign up in one click (Yes / Maybe / No, and Tank / Healer / DPS), with any of your characters: click
     **Sign up as** to switch to another one (it must have been logged in once with the add-on). The organiser announces in guild chat
     and invites with one click per person. `/nest event` opens the form.
+  - **Friends** (in the form): players outside the guild may sign up too (see Friend of the guild).
+- **Friend of the guild** (for a pug):
+  1. The player installs the add-on. Not in a guild: `/nest` opens the **Friend of the guild** panel.
+     In another guild: type `/nest friend`.
+  2. They type the name of the member who invited them (e.g. Kawa Doe) and click **Connect**.
+     That member must be online with the add-on, the first time only.
+  3. They see the events opened to friends and click **I'm in** / **Maybe** / **Can't** and a role.
+  4. The guild sees them in the event list with "(friend)". The organiser clicks their name to invite them.
   - By default everyone can post; raids are for officers (Guild › Officers, type by type). **Weekly**: an
     event comes back every week. **For: Raiders…**: only players with that tag are told.
 - **First steps**: +1 guild point the first time you do each key thing (accept the rules, fill in your

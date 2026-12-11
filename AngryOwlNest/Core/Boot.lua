@@ -126,8 +126,13 @@ commands.macros = function()
     for _, line in ipairs(bad) do ns.Print("Macros: %s", line) end
 end
 
+-- /nest friend: the Friend of the guild panel (sign up for another guild's events).
+commands.friend = function()
+    if ns.GuestView then ns.GuestView.Show() end
+end
+
 commands.help = function()
-    ns.Print("/nest, /nest event, /nest check, /nest boss, /nest macros, /nest ban [%s], /nest kos [%s], /nest status, /nest log, /nest sync, /nest debug", L["name"], L["name"])
+    ns.Print("/nest, /nest event, /nest friend, /nest check, /nest boss, /nest macros, /nest ban [%s], /nest kos [%s], /nest status, /nest log, /nest sync, /nest debug", L["name"], L["name"])
 end
 
 for i, s in ipairs(ns.Brand.slash) do _G["SLASH_ANGRYOWLNEST" .. i] = s end

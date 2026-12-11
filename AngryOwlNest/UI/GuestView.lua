@@ -1,0 +1,192 @@
+----------------------------------------------------------------------
+-- Angry Owl Nest - Friend of the guild panel
+--
+-- What a player outside the guild sees (/nest, the minimap owl): the
+-- events the guild opened to friends, and Yes / Maybe / No with a role.
+-- Players in another guild open it with /nest friend.
+-- Data and messages: Modules/Guests.lua.
+----------------------------------------------------------------------
+local _, ns = ...
+local Theme, W, L = ns.Theme, ns.Widgets, ns.L
+local GuestView = {}
+ns.GuestView = GuestView
+
+local frame
+local st = { selected = nil }
+
+local function events() return ns.Guests.State().events end
+local function find(key)
+    for _, e in ipairs(events()) do if e.k == key then return e end end
+end
+
+local function statusText()
+    local s, gs = ns.Guests.status, ns.Guests.State()
+    if s == "asking" then return Theme.Hex("goldPale", L["Asking the guild..."]) end
+    if s == "nobody" then return Theme.Hex("goldBright", L["Nobody answered. Your contact must be online with the add-on."]) end
+    if s == "nocontact" or #gs.contacts == 0 then
+        return L["Type the name of the guild member who invited you, then click Connect."]
+    end
+    if gs.at then return string.format(L["Updated %s"], W.Ago(gs.at)) end
+    return ""
+end
+
+local function fill()
+    if not frame then return end
+    local gs = ns.Guests.State()
+    frame.sub:SetText(gs.guild and string.format(L["Events of %s open to friends"], gs.guild)
+        or L["Sign up for a guild's events without joining it."])
+    frame.status:SetText(statusText())
+    local items = {}
+    for _, e in ipairs(events()) do items[#items + 1] = e end
+    frame.list:SetItems(items)
+    frame.none:SetShown(#items == 0)
+    local e = st.selected and find(st.selected)
+    frame.detail:SetShown(e ~= nil)
+    if not e then return end
+    local mine = ns.Guests.MyAnswer(e.k)
+    frame.dTitle:SetText(e.t .. (e.x and Theme.Hex("muted", "  " .. L["(cancelled)"]) or ""))
+    frame.dWhen:SetText(ns.Events.When(e.at) .. (e.d and string.format(L[", about %d min"], e.d) or "")
+        .. (e.by and ("   " .. Theme.Hex("muted", string.format(L["Posted by %s"], e.by))) or ""))
+    frame.dNote:SetText(e.n or "")
+    for k, b in pairs(frame.answers) do
+        b:SetBorderColor(mine and mine.s == k and "gold" or "line")
+        b:SetDisabled(e.x == true)
+    end
+    for k, b in pairs(frame.roles) do b:SetBorderColor(mine and mine.r == k and "gold" or "line") end
+end
+GuestView.Fill = fill
+
+local function answer(status, role)
+    local e = st.selected and find(st.selected)
+    if not e or e.x then return end
+    local mine = ns.Guests.MyAnswer(e.k)
+    ns.Guests.Answer(e.k, status or (mine and mine.s) or "yes", role or (mine and mine.r))
+    fill()
+end
+
+local function build()
+    local f = CreateFrame("Frame", "AngryOwlNestGuest", UIParent)
+    f:SetSize(620, 470)
+    f:SetFrameStrata("HIGH")
+    f:SetToplevel(true)
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+    f:SetPoint("CENTER")
+    W.Surface(f, "surface", "lg")
+    W.Border(f, "goldDeep", "lg")
+    table.insert(UISpecialFrames, "AngryOwlNestGuest")
+
+    local owl = f:CreateTexture(nil, "ARTWORK")
+    owl:SetTexture(ns.Brand.emblem)
+    owl:SetSize(40, 40)
+    owl:SetPoint("TOPLEFT", 14, -10)
+    local title = W.Text(f, "display", "gold")
+    title:SetPoint("TOPLEFT", owl, "TOPRIGHT", 10, -2)
+    title:SetText(L["Friend of the guild"])
+    f.sub = W.Text(f, "small", "inkMuted")
+    f.sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
+    local close = W.Button(f, "X", "ghost", function() f:Hide() end)
+    close:SetSize(26, 26)
+    close:SetPoint("TOPRIGHT", -10, -10)
+
+    -- Contact: the member who invited me.
+    f.contact = W.Input(f, L["Guild contact, e.g. Kawa Doe"], 260)
+    f.contact:SetPoint("TOPLEFT", 16, -64)
+    local connect = W.Button(f, L["Connect"], "primary", function()
+        ns.Guests.Refresh(f.contact:GetText())
+        f.contact:SetText("")
+        fill()
+    end)
+    connect:SetSize(110, 24)
+    connect:SetPoint("LEFT", f.contact, "RIGHT", 8, 0)
+    local refresh = W.Button(f, L["Refresh"], "ghost", function() ns.Guests.Refresh(); fill() end)
+    refresh:SetSize(90, 24)
+    refresh:SetPoint("LEFT", connect, "RIGHT", 8, 0)
+    f.status = W.Text(f, "small", "inkMuted")
+    f.status:SetPoint("TOPLEFT", f.contact, "BOTTOMLEFT", 0, -6)
+    f.status:SetPoint("RIGHT", -16, 0)
+
+    -- Events (left), the one picked (right).
+    f.list = W.List(f, 40, function(row)
+        row.bg = W.Box(row, "surfaceRaised", "line", "md")
+        row.title = W.Text(row, "body")
+        row.title:SetPoint("TOPLEFT", 8, -4)
+        row.title:SetPoint("RIGHT", -8, 0)
+        row.sub = W.Text(row, "small", "inkMuted")
+        row.sub:SetPoint("BOTTOMLEFT", 8, 5)
+        row.sub:SetPoint("RIGHT", -8, 0)
+        row:SetScript("OnClick", function(self)
+            st.selected = self.item and self.item.k
+            fill()
+        end)
+    end, function(row, e)
+        local mine = ns.Guests.MyAnswer(e.k)
+        row:SetBorderColor(st.selected == e.k and "gold" or "line")
+        row.title:SetText((e.x and Theme.Hex("muted", e.t) or e.t)
+            .. (mine and Theme.Hex("success", "  " .. L[mine.s]) or ""))
+        row.sub:SetText(ns.Events.When(e.at) .. "   "
+            .. string.format(e.max and L["%d going / %d"] or L["%d going"], e.y, e.max or 0))
+    end)
+    f.list:SetPoint("TOPLEFT", 16, -122)
+    f.list:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", 300, 16)
+    f.none = W.Text(f, "small", "inkMuted", "CENTER")
+    f.none:SetPoint("TOP", f.list, "TOP", 0, -20)
+    f.none:SetWidth(270)
+    f.none:SetWordWrap(true)
+    f.none:SetText(L["No event open to friends yet."])
+
+    local d = CreateFrame("Frame", nil, f)
+    d:SetPoint("TOPLEFT", f.list, "TOPRIGHT", 16, 0)
+    d:SetPoint("BOTTOMRIGHT", -16, 16)
+    f.detail = d
+    f.dTitle = W.Text(d, "heading", "gold")
+    f.dTitle:SetPoint("TOPLEFT")
+    f.dTitle:SetPoint("RIGHT")
+    f.dWhen = W.Text(d, "small", "inkMuted")
+    f.dWhen:SetPoint("TOPLEFT", f.dTitle, "BOTTOMLEFT", 0, -6)
+    f.dWhen:SetPoint("RIGHT")
+    f.dNote = W.Text(d, "body")
+    f.dNote:SetPoint("TOPLEFT", f.dWhen, "BOTTOMLEFT", 0, -10)
+    f.dNote:SetPoint("RIGHT")
+    f.dNote:SetWordWrap(true)
+    f.answers, f.roles = {}, {}
+    local list = {}
+    for _, k in ipairs({ "yes", "maybe", "no" }) do
+        f.answers[k] = W.Button(d, L[k], "ghost", function() answer(k) end)
+        list[#list + 1] = f.answers[k]
+    end
+    W.Row(list, 270, 26, 6, function(b) b:SetPoint("TOPLEFT", f.dNote, "BOTTOMLEFT", 0, -16) end)
+    list = {}
+    for _, k in ipairs(ns.Events.ROLES) do
+        f.roles[k] = W.Button(d, L[k], "ghost", function() answer(nil, k) end)
+        list[#list + 1] = f.roles[k]
+    end
+    W.Row(list, 270, 26, 6, function(b) b:SetPoint("TOPLEFT", f.answers.yes, "BOTTOMLEFT", 0, -8) end)
+    local hint = W.Text(d, "small", "inkMuted")
+    hint:SetPoint("BOTTOMLEFT")
+    hint:SetPoint("RIGHT")
+    hint:SetWordWrap(true)
+    hint:SetText(L["The organiser sees your answer and invites you to the group at start time."])
+
+    f:SetScript("OnShow", fill)
+    f:Hide()
+    return f
+end
+
+function GuestView.Show()
+    if not frame then frame = build() end
+    frame:Show()
+    fill()
+    local gs = ns.Guests.State()
+    if #gs.contacts > 0 and (not gs.at or ns.Util.Now() - gs.at > 60) then ns.Guests.Refresh() end
+end
+
+function GuestView.Toggle()
+    if frame and frame:IsShown() then frame:Hide() else GuestView.Show() end
+end
+
+ns.Bus.On("Guests.Changed", function() if frame and frame:IsShown() then fill() end end)

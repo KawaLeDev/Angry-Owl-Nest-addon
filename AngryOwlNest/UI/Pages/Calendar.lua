@@ -29,6 +29,7 @@ local function extras(ev)
     local parts = {}
     if ev.weekly then parts[#parts + 1] = L["weekly"] end
     if ev.audience then parts[#parts + 1] = string.format(L["for %s"], ns.Characters.TagLabel(ev.audience) or ev.audience) end
+    if ev.guests then parts[#parts + 1] = L["friends welcome"] end
     return #parts > 0 and Theme.Hex("muted", "  " .. table.concat(parts, " - ")) or ""
 end
 
@@ -124,6 +125,8 @@ local function syncForm()
     for k, b in pairs(f.roles) do b:SetBorderColor(s.role == k and "gold" or "line") end
     f.weekly:SetBorderColor(s.weekly and "gold" or "line")
     f.weekly.label:SetText((s.weekly and "[x] " or "[  ] ") .. L["Every week"])
+    f.guests:SetBorderColor(s.guests and "gold" or "line")
+    f.guests.label:SetText((s.guests and "[x] " or "[  ] ") .. L["Friends"])
     f.audience.label:SetText(L["For: "] .. (s.audience and ns.Characters.TagLabel(s.audience) or L["everyone"]))
     f.day.label:SetText(s.day == 0 and L["Today"] or (s.day == 1 and L["Tomorrow"]
         or (date and ns.Util.Day(ns.Util.Now() + s.day * 86400, true) or ("+" .. s.day))))
@@ -134,7 +137,7 @@ local function setMode(mode)
     ui.detail:SetShown(mode == "view")
     ui.form:SetShown(mode == "add")
     if mode == "add" then
-        st.form = { kind = nil, day = 0, max = nil, role = nil, weekly = false, audience = nil }
+        st.form = { kind = nil, day = 0, max = nil, role = nil, weekly = false, audience = nil, guests = false }
         ui.form.title:SetText("")
         ui.form.time:SetText("9:00 PM")
         ui.form.note:SetText("")
@@ -162,7 +165,7 @@ local function submit()
     local f, s = ui.form, st.form
     local at = s.exact or E.TimeAt(s.day, f.time:GetText())
     local key, err = E.Post({ kind = s.kind, title = f.title:GetText(), at = at, max = s.max, role = s.role,
-        note = f.note:GetText(), weekly = s.weekly, audience = s.audience })
+        note = f.note:GetText(), weekly = s.weekly, audience = s.audience, guests = s.guests })
     if not key then f.err:SetText(L[err or "Pick a time."]); return end
     st.selected = key
     setMode("view")
@@ -399,14 +402,16 @@ local function build(page)
             if not (ev and ev.mine and x) or x.key == ns.Transport.MyKey() then return end
             -- One click, one invitation (the organiser's own click).
             local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or _G.InviteUnit
-            if invite then pcall(invite, ns.Guild.WhisperName(x.key)) end
+            local target = x.whisper or ns.Guild.WhisperName(x.key)
+            if invite and target then pcall(invite, target) end
         end)
     end, function(row, p)
         local x = p.who
         local ev = E.Get(st.selected)
         local absent = ev and st.absent[ev.key] and st.absent[ev.key][x.key]
         row.name:SetText((absent and Theme.Hex("muted", x.name .. "  " .. L["(absent)"]) or Theme.ClassText(x.class, x.name))
-            .. (x.online and "" or Theme.Hex("muted", "  " .. L["(offline)"])))
+            .. (x.guest and Theme.Hex("goldPale", "  " .. L["(friend)"])
+                or (x.online and "" or Theme.Hex("muted", "  " .. L["(offline)"]))))
         row.role:SetText((x.role and L[x.role] or "") .. (p.status == "maybe" and ("  " .. L["maybe"]) or ""))
     end)
     d.c = c
@@ -473,7 +478,13 @@ local function build(page)
         st.form.audience = nxt
         syncForm()
     end)
-    W.Row({ f.weekly, f.audience }, INNER, 26, 6, function(b) b:SetPoint("TOPLEFT", f.day, "BOTTOMLEFT", 0, -6) end)
+    -- Friends of the guild (players outside it) may sign up with the add-on.
+    f.guests = W.Button(f, "", "ghost", function()
+        st.form.guests = not st.form.guests
+        syncForm()
+    end)
+    f.guests.tooltip = L["Players outside the guild who have the add-on can sign up (Friend of the guild)."]
+    W.Row({ f.weekly, f.audience, f.guests }, INNER, 26, 6, function(b) b:SetPoint("TOPLEFT", f.day, "BOTTOMLEFT", 0, -6) end)
     local ls = label(L["GROUP SIZE"], f.weekly)
     f.sizes = {}
     btns = {}

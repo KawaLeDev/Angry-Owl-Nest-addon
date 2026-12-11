@@ -556,6 +556,10 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "guest": {
+                      "type": "boolean",
+                      "description": "A friend of the guild (not a member), signed up through a member's add-on."
                     }
                   }
                 }
@@ -578,6 +582,10 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "guest": {
+                      "type": "boolean",
+                      "description": "A friend of the guild (not a member), signed up through a member's add-on."
                     }
                   }
                 }
@@ -592,6 +600,10 @@
                   "null"
                 ],
                 "description": "A player tag (e.g. raider): only those players are alerted."
+              },
+              "open_to_guests": {
+                "type": "boolean",
+                "description": "Friends of the guild (players outside it) may sign up."
               }
             }
           }

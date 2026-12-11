@@ -25,6 +25,8 @@ English only.
 - **Calendar**: post a dungeon, farm run, raid or PvP event in two clicks. Everyone online with the add-on is
   told and reminded 15 minutes before. Sign up in one click with your role, **with any of your characters**.
   Weekly events, events for a tag only (Raiders, PvP...).
+- **Friend of the guild**: players outside the guild install the add-on, type the name of the member who
+  invited them, and sign up for the events opened to friends (a pug for a raid).
 - **Guild recipes and crafters**: every recipe your guildmates know, searchable, crafters online first,
   reagents with what is in your bags. Item tooltips show who in the guild can craft it. Place a crafting
   **Order** in one click; the crafter is told.
@@ -62,7 +64,7 @@ English only.
 
 ## Commands
 
-`/nest` opens the window · `/nest event` posts an event · `/nest check` opens the leader panel ·
+`/nest` opens the window · `/nest event` posts an event · `/nest friend` opens the Friend of the guild panel · `/nest check` opens the leader panel ·
 `/nest ban First Surname` reports a player · `/nest kos` puts your target on kill on sight · `/nest log` shows
 the diagnostic log.
 

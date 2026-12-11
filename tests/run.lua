@@ -1826,5 +1826,79 @@ do
     check("new post shows again", N.Unread() and N.Unread().title == nil)
 end
 
+section("friends of the guild (guests)")
+----------------------------------------------------------------------
+do
+    local Wg = World.new()
+    local gO = Wg:client("Ana Costa", { rank = 0 })            -- officer, the guest's contact
+    local gM = Wg:client("Bob Doe", { rank = 4 })
+    local gG = Wg:client("Gus Pug", { inGuild = false })       -- outside any guild
+    local gX = Wg:client("Off Line", { rank = 4 })
+    gX.online = false
+    for _, c in ipairs({ gO, gM, gG }) do c.env.date, c.env.time = os.date, os.time end
+    Wg:run(120)
+    local now = gO.ns.Util.Now()
+    local ony = gO.ns.Events.Post({ kind = "raid", title = "Onyxia", at = now + 7200, max = 40, guests = true })
+    local brd = gO.ns.Events.Post({ kind = "dungeon", title = "BRD", at = now + 3600 })
+    Wg:run(30)
+    check("event open to friends", gM.ns.Events.Get(ony).guests == true and not gM.ns.Events.Get(brd).guests)
+    local G = gG.ns.Guests
+    check("no contact yet: nothing asked", G.Refresh() == false and G.status == "nocontact")
+    -- The guest types a contact who is offline first, then the officer answers.
+    G.State().contacts = { "Off-Line" }
+    G.Refresh("Ana Costa")
+    Wg:run(20)
+    local st = G.State()
+    check("guest got the guild's name", st.guild == Wg.guild, st.guild)
+    check("only events open to friends", #st.events == 1 and st.events[1].k == ony, #st.events)
+    check("contact list starts with who answered", st.contacts[1] == "Ana-Costa", st.contacts[1])
+    check("guest signs up as healer", G.Answer(ony, "yes", "heal") == true)
+    Wg:run(20)
+    local ev = gM.ns.Events.Get(ony)
+    local guest
+    for _, x in ipairs(ev.going) do if x.guest then guest = x end end
+    check("members see the friend in the list", guest and guest.name == "Gus Pug" and guest.role == "heal" and guest.whisper == "Gus-Pug")
+    check("friend counted in the roles", ev.roles.heal == 1)
+    check("guest sees the new count", G.State().events[1].y == 2, G.State().events[1].y)
+    -- A guest cannot answer an event that is not open to friends.
+    st.answers[brd] = { s = "yes", t = gG.ns.Util.Now() }
+    G.Refresh()
+    Wg:run(20)
+    check("closed event refused", #gM.ns.Events.Get(brd).going == 1)
+    -- A member's whisper with a guest message is ignored (members use the calendar).
+    local before = gO.ns.Guests.Keep
+    local kept = 0
+    gO.ns.Guests.Keep = function(...) kept = kept + 1 return before(...) end
+    gM.ns.Protocol.Send("gq", { a = { [ony] = { s = "no", t = now } } }, { channel = "WHISPER", target = "Ana-Costa" })
+    Wg:run(20)
+    gO.ns.Guests.Keep = before
+    check("member's guest query ignored", kept == 0)
+    -- Open kinds never ride the guild channel; members-only kinds still refuse outsiders.
+    check("open kind not on guild channel", gO.ns.Protocol.Send("gq", {}, { channel = "GUILD" }) == false)
+    check("guest changes to no", G.Answer(ony, "no") == true)
+    Wg:run(20)
+    ev = gM.ns.Events.Get(ony)
+    guest = nil
+    for _, x in ipairs(ev.no) do if x.guest then guest = x end end
+    check("guest's no replaces the yes", guest ~= nil and ev.roles.heal == 0)
+    -- The guest's own "player offline" line is hidden, nothing else.
+    G._ping("Off-Line")
+    check("offline line hidden", G._systemFilter(nil, nil, "No player named 'Off-Line' is currently playing.") == true)
+    check("other system lines kept", G._systemFilter(nil, nil, "Bob Doe has come online.") == false)
+    -- Export marks the friend.
+    G.Answer(ony, "maybe", "dps")
+    Wg:run(20)
+    local json = gO.ns.Export.Text()
+    check("export marks the event and the friend", json:find('"open_to_guests":true', 1, true) ~= nil
+        and json:find('"character":"gus-pug","guest":true', 1, true) ~= nil or json:find('"guest":true', 1, true) ~= nil)
+    local fg = io.open("/tmp/aonest-export-guests.json", "w")
+    fg:write(json)
+    fg:close()
+    local okg = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('contracts/export-1.schema.json')); "
+        .. "d=json.load(open('/tmp/aonest-export-guests.json')); jsonschema.validate(d,s); "
+        .. "assert any(x.get('guest') for e in d['sections']['events'] for x in e['maybe'])\"")
+    check("export with a friend matches the contract", okg == 0 or okg == true)
+end
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

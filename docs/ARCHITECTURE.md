@@ -302,6 +302,8 @@ A guild will always have members on different versions. Rules:
 - **Local database**: `Store.SCHEMA` + migrations; a database newer than the add-on is set aside, never
   overwritten.
 - Each character publishes its add-on version: Guild › Officers shows who must update.
+- **Open kinds** (D58): `gq` / `gev` are the only messages heard from players outside the guild
+  (`open = true`): whisper only, authority "any", the handler trusts nothing but the sender's name.
 - **Inventory requests**: the limit per asker grows with the number of record kinds (2 per kind), otherwise
   each new feature would shrink what a late member can catch up on.
 

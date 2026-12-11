@@ -1,0 +1,311 @@
+----------------------------------------------------------------------
+-- Angry Owl Nest - Friends of the guild (Kawa, 2026-12-11)
+--
+-- Players outside the guild (a pug for Onyxia) install the add-on and sign
+-- up for the events the organiser opened to them, without Discord.
+--
+-- The guild channel never reaches them, so everything goes by add-on
+-- whisper (works between any two players online; Forever has no realms):
+--
+--   "gq"   guest -> a member they know: "what is open?" + all their answers
+--   "gev"  member -> guest: the guild's name, the events open to friends,
+--          and a few more members to ask next time
+--
+-- The member's add-on keeps the guest's answers in its own record "gst"
+-- (Modules/Events.lua) and shares it with the guild like any record, so
+-- every member sees the guest in the event's list. A guest is believed
+-- only about themselves (the game names the sender), only for events open
+-- to friends, and at most Events.GUEST_ANSWERS answers each.
+--
+-- Members do nothing: their add-on answers by itself. The guest types one
+-- name once (the member who invited them).
+----------------------------------------------------------------------
+local _, ns = ...
+local Util, Schema, Bus, Store, Replica, Guild = ns.Util, ns.Schema, ns.Bus, ns.Store, ns.Replica, ns.Guild
+local Guests = ns:Module("Guests", { deps = { "Events", "Protocol" } })
+ns.Guests = Guests
+
+Guests.CONTACTS_MAX = 6
+Guests.EVENTS_MAX = 12          -- events sent to a guest
+Guests.WAIT = 8                 -- seconds to wait for an answer before asking the next contact
+Guests.REFRESH = 15 * 60        -- a guest asks again this often while online
+Guests.HOST_GAP = 10            -- a member answers one guest at most this often
+Guests.HOST_PER_MINUTE = 30     -- and all guests together at most this many times a minute
+
+local S = Schema
+local STAMP = S.Int(0, 2 ^ 40)
+local EVENT_KEY = S.Str(80, "^.+#%d+$")
+local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), t = STAMP })
+Guests.QUERY_SCHEMA = S.Obj({ a = S.Opt(S.Map(EVENT_KEY, ANSWER, 8)) })
+Guests.EVENTS_SCHEMA = S.Obj({
+    g = S.Text(48),                                   -- the guild's name
+    h = S.List(S.Str(64), Guests.CONTACTS_MAX),       -- members to ask next time
+    e = S.List(S.Obj({
+        k = EVENT_KEY, kd = S.Tag(), t = S.Text(48), at = STAMP,
+        d = S.Opt(S.Int(0, 24 * 60)), n = S.Opt(S.Text(120)), max = S.Opt(S.Int(1, 40)),
+        w = S.Opt(S.Bool()), x = S.Opt(S.Bool()),
+        by = S.Opt(S.Text(48)),                        -- who posted it
+        y = S.Int(0, 99), m = S.Int(0, 99),            -- going, maybe
+    }), Guests.EVENTS_MAX),
+})
+
+local function isIn(list, v) for _, x in ipairs(list) do if x == v then return true end end return false end
+
+----------------------------------------------------------------------
+-- Member side: answer guests, keep their answers
+----------------------------------------------------------------------
+local function myRecord()
+    local name = Guild.Name()
+    if not name then return nil end
+    local g = Store.Guild(name)
+    g.guests = (type(g.guests) == "table" and Schema.Validate(ns.Events.GUEST_SCHEMA, g.guests)) or { u = 0, r = {} }
+    return g
+end
+
+Replica.OnRestore("gst", function(_, data)
+    local g = myRecord()
+    if g and Replica.TakeBack(g, "guests", data) then ns.Events._Invalidate() end
+end)
+
+-- The events open to friends, as sent to a guest.
+function Guests.OpenEvents()
+    local out = {}
+    for _, ev in ipairs(ns.Events.List()) do
+        if ev.guests and #out < Guests.EVENTS_MAX then
+            out[#out + 1] = { k = ev.key, kd = ev.kind, t = ev.title, at = ev.at, d = ev.duration, n = ev.note,
+                max = ev.max, w = ev.weekly or nil, x = ev.cancelled or nil,
+                by = (ns.Players.CharInfo(ev.author) or {}).name, y = math.min(99, #ev.going), m = math.min(99, #ev.maybe) }
+        end
+    end
+    return out
+end
+
+-- Store a guest's answers in my record. Returns true when it changed.
+function Guests.Keep(guestKey, guestName, answers)
+    local g = myRecord()
+    if not (g and guestKey) or Guild.IsMember(guestKey) then return false end
+    local clean, n = {}, 0
+    for key, a in pairs(answers or {}) do
+        local ev = ns.Events.Get(key)
+        if ev and ev.guests and not ev.cancelled and isIn(ns.Events.STATUS, a.s) and Util.StampOk(a.t) and n < 8 then
+            clean[key] = { s = a.s, r = isIn(ns.Events.ROLES, a.r or "") and a.r or nil, o = a.o, t = a.t }
+            n = n + 1
+        end
+    end
+    local r = g.guests.r
+    local old = r[guestKey]
+    if n == 0 and not old then return false end
+    local same = old ~= nil and n > 0
+    if same then
+        for key, a in pairs(clean) do
+            local b = old.a[key]
+            if not (b and b.s == a.s and b.r == a.r and b.o == a.o) then same = false end
+        end
+        for key in pairs(old.a) do if not clean[key] then same = false end end
+    end
+    if same then return false end
+    r[guestKey] = n > 0 and { n = Util.CleanText(guestName, 48) or guestKey, a = clean } or nil
+    -- Forget answers to events that are gone, then guests with none, then the oldest past the limit.
+    local count = 0
+    for gk, gr in pairs(r) do
+        for key in pairs(gr.a) do if not ns.Events.Get(key) then gr.a[key] = nil end end
+        if next(gr.a) == nil then r[gk] = nil else count = count + 1 end
+    end
+    while count > ns.Events.GUESTS_MAX do
+        local oldest, ot
+        for gk, gr in pairs(r) do
+            local t = 0
+            for _, a in pairs(gr.a) do t = math.max(t, a.t) end
+            if not ot or t < ot then oldest, ot = gk, t end
+        end
+        r[oldest] = nil
+        count = count - 1
+    end
+    g.guests.u = math.max(Util.Now(), (g.guests.u or 0) + 1)
+    Replica.Publish("gst", g.guests)
+    ns.Events._Invalidate()
+    return true
+end
+
+-- Members a guest can ask next time: me first, then officers online.
+local function contacts()
+    local out = { ns.Transport.MyKey() and Guild.WhisperName(ns.Transport.MyKey()) or nil }
+    for _, m in Guild.Each() do
+        if #out >= Guests.CONTACTS_MAX then break end
+        if m.online and m.rank <= Guild.OfficerMaxRank() then
+            local w = (m.full or m.name or ""):gsub(" ", "-")
+            if w ~= "" and not isIn(out, w) then out[#out + 1] = w end
+        end
+    end
+    return out
+end
+
+local clock = function() return (GetTime and GetTime()) or 0 end
+Guests._SetClock = function(fn) clock = fn end
+local lastAnswer, minute = {}, { since = -math.huge, n = 0 }
+
+local function onQuery(msg)
+    if not Guild.InGuild() or Guild.IsMember(msg.senderKey) then return end
+    local now = clock()
+    if now - (lastAnswer[msg.senderKey] or -math.huge) < Guests.HOST_GAP then return end
+    if now - minute.since > 60 then minute.since, minute.n = now, 0 end
+    if minute.n >= Guests.HOST_PER_MINUTE then return end
+    lastAnswer[msg.senderKey] = now
+    minute.n = minute.n + 1
+    if msg.data and msg.data.a then Guests.Keep(msg.senderKey, msg.sender, msg.data.a) end
+    ns.Protocol.Send("gev", { g = Guild.Name(), h = contacts(), e = Guests.OpenEvents() },
+        { channel = "WHISPER", target = msg.replyTo })
+end
+
+----------------------------------------------------------------------
+-- Guest side: ask, keep what came back, answer
+----------------------------------------------------------------------
+-- The guest's state, account-wide: { contacts = { "Bob-Doe", ... },
+-- guild, events, at (when they came), answers = { [key] = answer } }.
+function Guests.State()
+    local a = Store.Account()
+    local st = type(a.guest) == "table" and a.guest or {}
+    st.contacts = type(st.contacts) == "table" and st.contacts or {}
+    st.answers = type(st.answers) == "table" and st.answers or {}
+    st.events = type(st.events) == "table" and st.events or {}
+    a.guest = st
+    return st
+end
+
+local pending       -- { list, i, timer token } while asking
+local pinged = {}   -- [lower-case name] = time, to hide the game's "not online" line
+
+local askNext
+local function ask(name)
+    pinged[Util.Lower(name)] = clock()
+    local answers = {}
+    local n = 0
+    for key, a in pairs(Guests.State().answers) do
+        if n < 8 then answers[key] = a; n = n + 1 end
+    end
+    ns.Protocol.Send("gq", { a = next(answers) and answers or nil }, { channel = "WHISPER", target = name })
+end
+
+askNext = function(token)
+    if not pending or pending.token ~= token then return end
+    pending.i = pending.i + 1
+    local name = pending.list[pending.i]
+    if not name then
+        pending = nil
+        Guests.status = "nobody"
+        Bus.Emit("Guests.Changed")
+        return
+    end
+    ask(name)
+    ns.After(Guests.WAIT, function() askNext(token) end)
+end
+
+-- Ask my contacts, one after the other, until one answers. `first`: a name
+-- to try before them (the one just typed).
+function Guests.Refresh(first)
+    local list = {}
+    if type(first) == "string" and first ~= "" then
+        local w = Util.CleanText(first, 64)
+        if w then list[1] = (w:gsub(" ", "-")) end
+    end
+    for _, c in ipairs(Guests.State().contacts) do if not isIn(list, c) then list[#list + 1] = c end end
+    if #list == 0 then
+        Guests.status = "nocontact"
+        Bus.Emit("Guests.Changed")
+        return false
+    end
+    pending = { list = list, i = 0, token = {} }
+    Guests.status = "asking"
+    Bus.Emit("Guests.Changed")
+    askNext(pending.token)
+    return true
+end
+
+local function onEvents(msg)
+    -- Only an answer to our own question, from the member we asked.
+    if not pending then return end
+    local asked = pending.list[pending.i]
+    if not asked or Util.CharKey(asked) ~= msg.senderKey then return end
+    pending = nil
+    local st = Guests.State()
+    st.guild, st.events, st.at = msg.data.g, msg.data.e, Util.Now()
+    -- The member who answered first, then the ones they named.
+    local list = { asked }
+    for _, c in ipairs(msg.data.h) do
+        if #list < Guests.CONTACTS_MAX and not isIn(list, c) and Util.CharKey(c) ~= ns.Transport.MyKey() then
+            list[#list + 1] = c
+        end
+    end
+    st.contacts = list
+    -- Forget answers to events that are no longer open.
+    local live = {}
+    for _, e in ipairs(st.events) do live[e.k] = true end
+    for key in pairs(st.answers) do if not live[key] then st.answers[key] = nil end end
+    Guests.status = "ok"
+    Bus.Emit("Guests.Changed")
+end
+
+-- My answer to an open event: status yes | maybe | no, role tank | heal | dps.
+function Guests.Answer(key, status, role)
+    local st = Guests.State()
+    local ev
+    for _, e in ipairs(st.events) do if e.k == key then ev = e end end
+    if not ev or not isIn(ns.Events.STATUS, status) then return false end
+    if role ~= nil and not isIn(ns.Events.ROLES, role) then role = nil end
+    st.answers[key] = { s = status, r = role, o = ev.w and ev.at or nil, t = Util.Now() }
+    Guests.Refresh()            -- sends the answers, brings the new counts back
+    return true
+end
+
+function Guests.MyAnswer(key)
+    return Guests.State().answers[key]
+end
+
+-- Hide the game's "no player named X is currently playing" for our own
+-- silent questions (a contact offline), never for anything else.
+local function systemFilter(_, _, text)
+    if type(text) ~= "string" or not Util.Readable(text) then return false end
+    local now = clock()
+    for name, t in pairs(pinged) do
+        if now - t > 10 then
+            pinged[name] = nil
+        else
+            local plain = Util.Lower(text)
+            local short = name:match("^([^-]+)") or name
+            if (plain:find(name, 1, true) or plain:find(short, 1, true))
+                and (plain:find("currently playing", 1, true) or plain:find("offline", 1, true)
+                    or plain:find("not found", 1, true)) then
+                return true
+            end
+        end
+    end
+    return false
+end
+Guests._systemFilter = systemFilter
+Guests._ping = function(name, t) pinged[Util.Lower(name)] = t or clock() end
+
+function Guests:OnInitialize()
+    local P = ns.Protocol
+    P.Register("gq", { channels = { WHISPER = true }, authority = "any", open = true,
+        schema = Guests.QUERY_SCHEMA, handler = onQuery })
+    P.Register("gev", { channels = { WHISPER = true }, authority = "any", open = true,
+        schema = Guests.EVENTS_SCHEMA, handler = onEvents })
+end
+
+function Guests:OnEnable()
+    local add = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or _G.ChatFrame_AddMessageEventFilter
+    if add then pcall(add, "CHAT_MSG_SYSTEM", systemFilter) end
+    -- A guest asks at login and every so often, so new events reach them.
+    local function tick()
+        if #Guests.State().contacts == 0 then return end
+        if not pending then Guests.Refresh() end
+    end
+    ns.After(20, tick)
+    ns.Ticker(Guests.REFRESH, tick)
+end
+
+-- Tests.
+function Guests._Reset()
+    pending, lastAnswer, minute = nil, {}, { since = -math.huge, n = 0 }
+end
+function Guests._Pending() return pending end
