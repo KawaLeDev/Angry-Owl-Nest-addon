@@ -420,6 +420,12 @@ can sign up for events (Onyxia pugs) without Discord.
 - **Friend of the guild**: a player not in any guild who opens the add-on gets only this panel
   (UI/GuestView.lua). Players in another guild open it with `/nest friend`. The guest types the name of the
   member who invited them once; after that the add-on asks by itself (login, every 15 min, on opening).
+- Easiest connection (Kawa, same day: many pugs are in other guilds): a member right-clicks the player ›
+  **Invite as friend of the guild** (or `/nest invite Name`). Message `ginv` (open kind, whisper); the
+  player's add-on shows a card, one click adds the inviter as contact and opens the panel. One card per
+  sender per 10 min. Players in another guild work the same way (their own guild's panel is untouched).
+  Not chosen: a shared custom channel (add-on messages on custom channels are disabled on Classic clients,
+  unverified on Forever) and auto-connect when grouped (pugs sign up before the group exists).
 - Events are open to friends only when the poster ticks **Friends** in the Calendar form (event field `g`).
 - Transport: add-on **whispers** only (the guild channel never reaches outsiders; whisper works between any
   two online players on Forever, which has no realms). Two new message kinds, `gq` (guest asks, with all

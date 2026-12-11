@@ -90,6 +90,10 @@ local function addMenus()
             root:CreateButton(ns.L["Report to the banlist"], function()
                 ns.Window.Show("banlist", "list", { add = name })
             end)
+            -- Someone outside my guild: invite them to our events (Friend of the guild, D58).
+            if tag ~= "MENU_UNIT_ENEMY_PLAYER" and ns.Guild.InGuild() and not ns.Guild.IsMember(name) then
+                root:CreateButton(ns.L["Invite as friend of the guild"], function() ns.Guests.Invite(name) end)
+            end
             if tag == "MENU_UNIT_ENEMY_PLAYER" or tag == "MENU_UNIT_TARGET" then
                 root:CreateButton(ns.L["Add to kill on sight"], function()
                     ns.Window.Show("pvp", "kos", { add = name })

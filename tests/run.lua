@@ -1885,6 +1885,25 @@ do
     G._ping("Off-Line")
     check("offline line hidden", G._systemFilter(nil, nil, "No player named 'Off-Line' is currently playing.") == true)
     check("other system lines kept", G._systemFilter(nil, nil, "Bob Doe has come online.") == false)
+    -- Invitation (right-click > Invite as friend of the guild): one click on the card connects.
+    local gH = Wg:client("Hal Guilded", { inGuild = false })     -- stands for a player of another guild
+    gH.env.date, gH.env.time = os.date, os.time
+    Wg:run(5)
+    local card
+    gH.ns.Toast = { Show = function(title, text, onClick) card = { title = title, text = text, click = onClick } end }
+    check("member cannot invite a guildmate", gM.ns.Guests.Invite("Ana Costa") == false)
+    check("member invites an outsider", gM.ns.Guests.Invite("Hal Guilded") == true)
+    Wg:run(5)
+    check("outsider gets a card", card ~= nil and card.text:find("Bob Doe", 1, true) ~= nil, card and card.text)
+    gH.ns.GuestView = nil                                       -- no frames in this simulator
+    if card then card.click() end
+    Wg:run(20)
+    local hs = gH.ns.Guests.State()
+    check("one click: connected, events seen", hs.contacts[1] == "Bob-Doe" and #hs.events == 1, hs.contacts[1])
+    card = nil
+    gM.ns.Guests.Invite("Hal Guilded")
+    Wg:run(5)
+    check("no second card within 10 min", card == nil)
     -- Export marks the friend.
     G.Answer(ony, "maybe", "dps")
     Wg:run(20)

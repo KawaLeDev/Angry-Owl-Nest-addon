@@ -101,12 +101,13 @@ size). To make it smaller: Settings › Window size.
     **Sign up as** to switch to another one (it must have been logged in once with the add-on). The organiser announces in guild chat
     and invites with one click per person. `/nest event` opens the form.
   - **Friends** (in the form): players outside the guild may sign up too (see Friend of the guild).
-- **Friend of the guild** (for a pug):
-  1. The player installs the add-on. Not in a guild: `/nest` opens the **Friend of the guild** panel.
-     In another guild: type `/nest friend`.
-  2. They type the name of the member who invited them (e.g. Kawa Doe) and click **Connect**.
-     That member must be online with the add-on, the first time only.
+- **Friend of the guild** (for a pug, in another guild or in none):
+  1. The player installs the add-on.
+  2. You right-click their name (in chat, on their portrait, in your group) › **Invite as friend of the guild**
+     (or `/nest invite First Surname`). They get a card on screen: one click and they are connected.
+     Other way: they type your name in the panel and click **Connect**.
   3. They see the events opened to friends and click **I'm in** / **Maybe** / **Can't** and a role.
+     Not in a guild: `/nest` opens this panel. In another guild: `/nest friend`.
   4. The guild sees them in the event list with "(friend)". The organiser clicks their name to invite them.
   - By default everyone can post; raids are for officers (Guild › Officers, type by type). **Weekly**: an
     event comes back every week. **For: Raiders…**: only players with that tag are told.

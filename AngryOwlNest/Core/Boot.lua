@@ -131,8 +131,14 @@ commands.friend = function()
     if ns.GuestView then ns.GuestView.Show() end
 end
 
+-- /nest invite First Surname: invite a player outside the guild to our events.
+commands.invite = function(rest)
+    if ns.Guests and rest ~= "" then ns.Guests.Invite(rest) end
+end
+
 commands.help = function()
-    ns.Print("/nest, /nest event, /nest friend, /nest check, /nest boss, /nest macros, /nest ban [%s], /nest kos [%s], /nest status, /nest log, /nest sync, /nest debug", L["name"], L["name"])
+    ns.Print("/nest, /nest event, /nest friend, /nest invite [%s], /nest check, /nest boss, /nest macros, "
+        .. "/nest ban [%s], /nest kos [%s], /nest status, /nest log, /nest sync, /nest debug", L["name"], L["name"], L["name"])
 end
 
 for i, s in ipairs(ns.Brand.slash) do _G["SLASH_ANGRYOWLNEST" .. i] = s end

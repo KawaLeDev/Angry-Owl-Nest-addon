@@ -10,6 +10,9 @@
 --   "gq"   guest -> a member they know: "what is open?" + all their answers
 --   "gev"  member -> guest: the guild's name, the events open to friends,
 --          and a few more members to ask next time
+--   "ginv" member -> player: "come to our events" (right-click a player ›
+--          Invite as friend of the guild). The player gets a card; one click
+--          connects them. Nothing to type.
 --
 -- The member's add-on keeps the guest's answers in its own record "gst"
 -- (Modules/Events.lua) and shares it with the guild like any record, so
@@ -17,8 +20,8 @@
 -- only about themselves (the game names the sender), only for events open
 -- to friends, and at most Events.GUEST_ANSWERS answers each.
 --
--- Members do nothing: their add-on answers by itself. The guest types one
--- name once (the member who invited them).
+-- Members do nothing: their add-on answers by itself. The guest clicks the
+-- invitation card once (or types the inviter's name in the panel).
 ----------------------------------------------------------------------
 local _, ns = ...
 local Util, Schema, Bus, Store, Replica, Guild = ns.Util, ns.Schema, ns.Bus, ns.Store, ns.Replica, ns.Guild
@@ -31,11 +34,13 @@ Guests.WAIT = 8                 -- seconds to wait for an answer before asking t
 Guests.REFRESH = 15 * 60        -- a guest asks again this often while online
 Guests.HOST_GAP = 10            -- a member answers one guest at most this often
 Guests.HOST_PER_MINUTE = 30     -- and all guests together at most this many times a minute
+Guests.INVITE_GAP = 600         -- one invitation card per sender per 10 minutes
 
 local S = Schema
 local STAMP = S.Int(0, 2 ^ 40)
 local EVENT_KEY = S.Str(80, "^.+#%d+$")
 local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), t = STAMP })
+Guests.INVITE_SCHEMA = S.Obj({ g = S.Text(48) })
 Guests.QUERY_SCHEMA = S.Obj({ a = S.Opt(S.Map(EVENT_KEY, ANSWER, 8)) })
 Guests.EVENTS_SCHEMA = S.Obj({
     g = S.Text(48),                                   -- the guild's name
@@ -245,6 +250,45 @@ local function onEvents(msg)
     Bus.Emit("Guests.Changed")
 end
 
+-- Member: invite a player outside the guild (one click, their add-on shows a card).
+function Guests.Invite(name)
+    local w = Util.CleanText(name, 64)
+    if not (w and Guild.InGuild()) or Guild.IsMember(w) then return false end
+    w = w:gsub(" ", "-")
+    local ok = ns.Protocol.Send("ginv", { g = Guild.Name() }, { channel = "WHISPER", target = w })
+    if ok then ns.Print(ns.L["Invitation sent to %s. If they have the add-on, they get a card to connect."], Util.DisplayName(w) or w) end
+    return ok and true or false
+end
+
+-- Guest: accept an invitation, i.e. ask the inviter first from now on.
+function Guests.Accept(name)
+    local st = Guests.State()
+    local list = { name }
+    for _, c in ipairs(st.contacts) do
+        if #list < Guests.CONTACTS_MAX and not isIn(list, c) then list[#list + 1] = c end
+    end
+    st.contacts = list
+    Guests.Refresh()
+    if ns.GuestView then ns.GuestView.Show() end
+end
+
+local invitedBy = {}
+local function onInvite(msg)
+    if Guild.IsMember(msg.senderKey) then return end          -- from my own guild: nothing to do
+    local now = clock()
+    if now - (invitedBy[msg.senderKey] or -math.huge) < Guests.INVITE_GAP then return end
+    invitedBy[msg.senderKey] = now
+    local who = msg.sender or msg.replyTo
+    Guests.lastInvite = { from = msg.replyTo, guild = msg.data.g }
+    if ns.Toast then
+        ns.Toast.Show(ns.L["Friend of the guild"],
+            string.format(ns.L["%s invites you to the events of %s. Click to see them."], who, msg.data.g),
+            function() Guests.Accept(msg.replyTo) end)
+    else
+        Guests.Accept(msg.replyTo)
+    end
+end
+
 -- My answer to an open event: status yes | maybe | no, role tank | heal | dps.
 function Guests.Answer(key, status, role)
     local st = Guests.State()
@@ -290,6 +334,8 @@ function Guests:OnInitialize()
         schema = Guests.QUERY_SCHEMA, handler = onQuery })
     P.Register("gev", { channels = { WHISPER = true }, authority = "any", open = true,
         schema = Guests.EVENTS_SCHEMA, handler = onEvents })
+    P.Register("ginv", { channels = { WHISPER = true }, authority = "any", open = true,
+        schema = Guests.INVITE_SCHEMA, handler = onInvite })
 end
 
 function Guests:OnEnable()
@@ -306,6 +352,6 @@ end
 
 -- Tests.
 function Guests._Reset()
-    pending, lastAnswer, minute = nil, {}, { since = -math.huge, n = 0 }
+    pending, lastAnswer, minute, invitedBy = nil, {}, { since = -math.huge, n = 0 }, {}
 end
 function Guests._Pending() return pending end
