@@ -28,3 +28,4 @@ Big update since 0.7.0. Everything is in English.
 - `/ginvite` was blocked by the add-on.
 - Kill on sight no longer marks targets by itself (not allowed on WoW: Forever).
 - Charter line breaks are kept.
+- Right-click on a creature no longer offers "Report to the banlist" (players only).

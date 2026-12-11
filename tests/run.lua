@@ -1919,5 +1919,28 @@ do
     check("export with a friend matches the contract", okg == 0 or okg == true)
 end
 
+----------------------------------------------------------------------
+section("right-click menu: players only")
+----------------------------------------------------------------------
+do
+    local Wm = World.new()
+    local m = Wm:client("Bob Doe", { rank = 4 })
+    Wm:run(30)
+    local hooks = {}
+    m.env.Menu = { ModifyMenu = function(tag, fn) hooks[tag] = fn end }
+    m.ns.Tooltips:OnEnable()
+    local function buttons(unit, isPlayer)
+        m.env.UnitIsPlayer = function() return isPlayer end
+        m.env.UnitName = function(u) if u == unit then return "Panther" end return "Bob", "Doe" end
+        local n = 0
+        local root = { CreateDivider = function() end, CreateButton = function() n = n + 1 end }
+        hooks.MENU_UNIT_TARGET(nil, root, { unit = unit })
+        return n
+    end
+    check("menu hooked on the target frame", hooks.MENU_UNIT_TARGET ~= nil)
+    check("no banlist entry on a creature (the Panther)", hooks.MENU_UNIT_TARGET and buttons("target", false) == 0)
+    check("banlist entry on a player", hooks.MENU_UNIT_TARGET and buttons("target", true) > 0)
+end
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

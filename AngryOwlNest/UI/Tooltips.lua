@@ -82,6 +82,12 @@ local function addMenus()
     if not (Menu and Menu.ModifyMenu) then return end
     for _, tag in ipairs(MENUS) do
         pcall(Menu.ModifyMenu, tag, function(_, root, context)
+            -- Players only: MENU_UNIT_TARGET also opens on a creature (a Panther
+            -- was banned, 2026-12-11). Unknown or secret answer = not a player.
+            if context and context.unit then
+                local ok, isPlayer = pcall(UnitIsPlayer, context.unit)
+                if not ok or (issecretvalue and issecretvalue(isPlayer)) or not isPlayer then return end
+            end
             -- The unit gives the full "First Surname"; a chat name may be "First-Surname".
             local name = context and context.unit and ns.Util.UnitName(context.unit)
             if not name and context then name = ns.Util.MenuName(context.name, context.server) end
