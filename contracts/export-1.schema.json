@@ -1075,7 +1075,7 @@
         },
         "first_steps": {
           "type": "array",
-          "description": "When each player earned each first-step point (one point per step, D47). Added in 0.9.0-dev50.",
+          "description": "When each player earned each first-step point (one point per step, D47). Added 2026-12-11.",
           "items": {
             "type": "object",
             "additionalProperties": true,
@@ -1118,7 +1118,7 @@
         },
         "usage": {
           "type": "array",
-          "description": "How often each player opens the window and each page (counts only, D48). Added in 0.9.0-dev50.",
+          "description": "How often each player opens the window and each page (counts only, D48). Added 2026-12-11.",
           "items": {
             "type": "object",
             "additionalProperties": true,
