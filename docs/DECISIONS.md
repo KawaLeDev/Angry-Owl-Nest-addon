@@ -295,3 +295,8 @@ Two export sections (in "Export everything" and in the file written at logout): 
 player earned each first-step point) and `usage` (how many times each player opened the window and each
 page; counts only, record `use`, shared at most every 30 minutes). Attendance and donation points were
 already exported. No analysis screen in game: the export is analysed outside.
+
+## D49 — Smaller minimap button
+Kawa (2026-12-11, a member found it big): the minimap button is the standard 31 px one, with the game's
+round gold border (`MiniMap-TrackingBorder`, the ring with the hole) and the owl inside, instead of the
+36 px owl alone.
