@@ -63,6 +63,21 @@ end
 ----------------------------------------------------------------------
 -- Building
 ----------------------------------------------------------------------
+-- Pages grow with the window up to PAGE_MAX wide; past that they stay
+-- centred instead of sticking to the left (Kawa 2026-12-11).
+Window.PAGE_MAX = 1280
+local function fitPage(pf, body)
+    local w = body:GetWidth() or 0
+    pf:ClearAllPoints()
+    if w <= Window.PAGE_MAX then
+        pf:SetAllPoints(body)
+    else
+        pf:SetPoint("TOP", body)
+        pf:SetPoint("BOTTOM", body)
+        pf:SetWidth(Window.PAGE_MAX)
+    end
+end
+
 local function buildSectionFrame(f, section)
     local sf = CreateFrame("Frame", nil, f.content)
     sf:SetAllPoints()
@@ -92,6 +107,9 @@ local function buildSectionFrame(f, section)
     local body = CreateFrame("Frame", nil, sf)
     body:SetPoint("TOPLEFT", 0, -top)
     body:SetPoint("BOTTOMRIGHT")
+    body:SetScript("OnSizeChanged", function(self)
+        for _, child in ipairs({ self:GetChildren() }) do fitPage(child, self) end
+    end)
     sf.body = body
     return sf
 end
@@ -351,7 +369,7 @@ function Window.Show(sectionKey, pageKey, args)
     local pf = frame.built[id]
     if not pf then
         pf = CreateFrame("Frame", nil, sf.body)
-        pf:SetAllPoints()
+        fitPage(pf, sf.body)
         frame.built[id] = pf
         run(def, "build", pf)
     end

@@ -87,6 +87,8 @@ end
 
 -- opts: list (bool: show the guild's players on the left), tabs (keys to show,
 -- default all), mine (bool: always the player of this account).
+local CARD_W, CARD_H = 180, 52
+
 function PlayerView.Create(page, opts)
     opts = opts or {}
     local state = { player = nil, char = nil, tab = (opts.tabs and opts.tabs[1]) or "summary", filter = "",
@@ -190,11 +192,11 @@ function PlayerView.Create(page, opts)
         ui.subtitle = W.Text(right, "small", "inkMuted")
         ui.subtitle:SetPoint("TOPLEFT", ui.title, "BOTTOMLEFT", 0, -4)
 
-        -- Character chips
+        -- Character cards (portrait, name, level, tags), wrapped on rows
         local chips = CreateFrame("Frame", nil, right)
         chips:SetPoint("TOPLEFT", ui.subtitle, "BOTTOMLEFT", 0, -10)
         chips:SetPoint("RIGHT")
-        chips:SetHeight(26)
+        chips:SetHeight(CARD_H)
         chips.buttons = {}
         ui.chips = chips
 
@@ -220,44 +222,80 @@ function PlayerView.Create(page, opts)
         return right
     end
 
-    local function chip(parent)
-        local b = W.Button(parent, "", "ghost")
-        b.icon = W.ClassIcon(b, 16)
-        b.icon:SetPoint("LEFT", 6, 0)
-        b.label:ClearAllPoints()
-        b.label:SetPoint("LEFT", b.icon, "RIGHT", 6, 0)
-        b.label:SetJustifyH("LEFT")
+    -- A character card: portrait (the live one for the character I play, the
+    -- class crest for the others: the game draws portraits only for units it
+    -- can see), name, level and class, tags. Gold outline when picked.
+    local function card(parent)
+        local b = CreateFrame("Button", nil, parent)
+        b:SetSize(CARD_W, CARD_H)
+        b.bg = W.Box(b, "panel", "line", "md")
+        b.portrait = b:CreateTexture(nil, "ARTWORK")
+        b.portrait:SetSize(CARD_H - 12, CARD_H - 12)
+        b.portrait:SetPoint("LEFT", 6, 0)
+        b.name = W.Text(b, "heading")
+        b.name:SetPoint("TOPLEFT", b.portrait, "TOPRIGHT", 8, -2)
+        b.name:SetPoint("RIGHT", -6, 0)
+        b.name:SetJustifyH("LEFT")
+        b.sub = W.Text(b, "small", "inkMuted")
+        b.sub:SetPoint("LEFT", b.portrait, "RIGHT", 8, 0)
+        b.sub:SetPoint("RIGHT", -6, 0)
+        b.sub:SetJustifyH("LEFT")
+        b.tags = W.Text(b, "label", "goldPale")
+        b.tags:SetPoint("BOTTOMLEFT", b.portrait, "BOTTOMRIGHT", 8, 2)
+        b.tags:SetPoint("RIGHT", -6, 0)
+        b.tags:SetJustifyH("LEFT")
+        b:SetScript("OnEnter", function(self) if not self.picked then self:SetBorderColor("goldDeep") end end)
+        b:SetScript("OnLeave", function(self) if not self.picked then self:SetBorderColor("line") end end)
         return b
+    end
+
+    local function setPortrait(tex, key, class)
+        local me = ns.Characters.Me()
+        if me and me.key == key and SetPortraitTexture then
+            tex:SetTexCoord(0, 1, 0, 1)
+            if tex.SetMask and not tex._masked then
+                pcall(tex.SetMask, tex, "Interface\\CharacterFrame\\TempPortraitAlphaMask")
+                tex._masked = true
+            end
+            if pcall(SetPortraitTexture, tex, "player") then return end
+        end
+        tex:SetTexture(Theme.CLASS_ICONS)
+        tex:SetTexCoord(Theme.ClassCoords(class))
     end
 
     local function fillChips(p)
         local chips = ui.chips
         for _, b in ipairs(chips.buttons) do b:Hide() end
-        local x = 0
+        local width = chips:GetWidth()
+        if not width or width < CARD_W then width = 4 * (CARD_W + 6) end
+        local perRow = math.max(1, math.floor((width + 6) / (CARD_W + 6)))
         for i, key in ipairs(p.chars) do
             local info = ns.Players.CharInfo(key)
             local b = chips.buttons[i]
             if not b then
-                b = chip(chips)
+                b = card(chips)
                 chips.buttons[i] = b
             end
             b.key = key
-            b.icon:SetClass(info.class)
-            local tags = ns.Characters.TagText((p.charTags or {})[key])
-            b.label:SetText(info.name .. "  " .. Theme.Hex("muted", info.level or "?")
-                .. (tags ~= "" and Theme.Hex("goldPale", "  " .. tags) or ""))
-            b:SetWidth(b.label:GetStringWidth() + 40)
+            setPortrait(b.portrait, key, info.class)
+            b.name:SetText(Theme.ClassText(info.class, info.name))
+            b.sub:SetText(string.format(L["level %s"], tostring(info.level or "?")) .. "  " .. className(info.class))
+            b.tags:SetText(ns.Characters.TagText((p.charTags or {})[key]))
+            local col, row = (i - 1) % perRow, math.floor((i - 1) / perRow)
             b:ClearAllPoints()
-            b:SetPoint("LEFT", x, 0)
-            x = x + b:GetWidth() + 6
+            b:SetPoint("TOPLEFT", col * (CARD_W + 6), -row * (CARD_H + 6))
             b:SetScript("OnClick", function(self)
                 state.char = self.key
                 fillChips(p)
                 if tabs[state.tab] then tabs[state.tab].fill() end
             end)
-            b:SetBorderColor(key == state.char and "gold" or "line")
+            b.picked = key == state.char
+            b:SetBorderColor(b.picked and "gold" or "line")
+            b.bg:SetVertexColor(Theme.Color(b.picked and "bronze" or "panel"))
             b:Show()
         end
+        local rows = math.max(1, math.ceil(#p.chars / perRow))
+        chips:SetHeight(rows * CARD_H + (rows - 1) * 6)
     end
 
     ----------------------------------------------------------------------

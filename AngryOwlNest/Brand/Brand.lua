@@ -27,9 +27,11 @@ ns.Brand = {
 
     colors = {
         surface       = hex("#0a0908"),   -- Seal Black
-        surfaceRaised = hex("#17161a"),
+        surfaceRaised = hex("#1b1712"),   -- warm black (was a cold grey-blue #17161a, Kawa 2026-12-11)
         surfaceSunken = hex("#050506"),
-        line          = hex("#2e2a22"),
+        line          = hex("#4a3b1f"),   -- fine dim-gold lines (Kawa 2026-12-11: golden borders)
+        panel         = hex("#ab7d2b", 0.07), -- gold glass: side panels see through to the window
+        lineGold      = hex("#ab7d2b", 0.7),  -- panel outlines
         ink           = hex("#f2ecdd"),
         inkMuted      = hex("#a39c8c"),
         gold          = hex("#cd9f43"),   -- Owl Gold: titles, key numbers, primary buttons

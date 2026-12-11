@@ -91,10 +91,12 @@ function W.Border(frame, color, radius)
     return edges
 end
 
--- A panel: raised surface with a border, rounded.
+-- A panel: gold glass (see-through, gold tint) with a fine gold outline,
+-- rounded (Kawa 2026-12-11). "surfaceRaised" panels get the glass too.
 function W.Panel(parent, color)
     local f = CreateFrame("Frame", nil, parent)
-    f.bg = W.Box(f, color or "surfaceRaised", "line", "md")
+    if color == nil or color == "surfaceRaised" then color = "panel" end
+    f.bg = W.Box(f, color, "lineGold", "md")
     return f
 end
 

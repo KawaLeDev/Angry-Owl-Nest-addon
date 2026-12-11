@@ -22,6 +22,8 @@ Big update since 0.7.0. Everything is in English.
 - Menu in sections: Guild, User, Crafting, Raid, PvP, Shop, Encyclopedia.
 - Guild tabs: Welcome, News, Calendar, Roster, Bank, Charter, Officers. The add-on opens on News.
 - Bigger window, standard minimap button, 12-hour times.
+- New look: gold-glass side panels with fine gold borders; your characters shown as cards with portraits.
+- A big window keeps pages centred.
 - Your points are never lost: if your saved data is deleted, the guild gives them back.
 
 ## Fixed

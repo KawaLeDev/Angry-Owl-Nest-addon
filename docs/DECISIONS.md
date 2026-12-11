@@ -441,3 +441,14 @@ can sign up for events (Onyxia pugs) without Discord.
 - Older versions: they drop the `g` field (event not shown as open) and ignore `gst` (friends not listed).
 - UNVERIFIED in game: add-on whisper to a player outside the guild on Forever 1.60.1 (documented for the
   Midnight client: same or connected realm; Forever Whisper add-on relies on it).
+
+## D59 — Gold glass panels, character cards, centred pages
+Kawa (2026-12-11, no screenshots, lean pass):
+- Colours (Brand.lua): side panels (W.Panel) are now gold glass (`panel` = Antique Gold at 7 %) with a fine gold
+  outline (`lineGold`); the default line colour is a dim gold (#4a3b1f); `surfaceRaised` is a warm black
+  instead of a cold grey-blue.
+- User › My characters (and the roster sheet): characters are cards with a portrait, name in class colour,
+  level, class and tags, wrapped on rows. Portrait = the live one for the character being played, the class
+  crest for the others (the game draws portraits only for units it can see).
+- Window resize: pages fill the window up to 1280 px wide (Window.PAGE_MAX), then stay centred. The window
+  can't be smaller than its designed size, so the top-left is always visible.
