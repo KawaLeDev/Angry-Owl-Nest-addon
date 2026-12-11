@@ -1,0 +1,25 @@
+# Angry Owl Nest 0.9.0 (beta)
+
+Big update since 0.7.0. Everything is in English.
+
+## New
+- **Guild news**: officers post news; you see it once at login, with today's events.
+- **Encyclopedia** (left menu): Spells, Macros (one click makes the macro), Hunter pets, raid and dungeon Guides.
+- **Raid > Leader panel** (leader, assistants, officers): buffs, flask and food on everyone, out of combat.
+  Pre-pull briefing on your ready check, **Pull in 10** button.
+- **Item sources**: tooltips and the Farm page show where an item comes from (no drop rates).
+- **Calendar**: sign up with any of your characters.
+- **Crafting orders**: order a craft in one click; the crafter is told.
+- **Guild charter and roster rules**: read and accept in one click. Officers see who accepted (Guild > Officers).
+- **Welcome page** and **+1 point** the first time you do each key thing.
+- **Feedback** button: send an idea or a problem to the officers.
+
+## Changed
+- Menu in sections: Guild, User, Crafting, Raid, PvP, Shop, Encyclopedia.
+- Bigger window, standard minimap button, 12-hour times.
+- Your points are never lost: if your saved data is deleted, the guild gives them back.
+
+## Fixed
+- `/ginvite` was blocked by the add-on.
+- Kill on sight no longer marks targets by itself (not allowed on WoW: Forever).
+- Charter line breaks are kept.

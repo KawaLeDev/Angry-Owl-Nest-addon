@@ -5,6 +5,11 @@ package-as: AngryOwlNest
 move-folders:
   AngryOwlNest/AngryOwlNest: AngryOwlNest
 
+# Players read this file on CurseForge instead of the list of commits.
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
 ignore:
   - tests
   - tools

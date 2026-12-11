@@ -24,6 +24,10 @@ jobs:
           luacheck .
           lua5.1 tests/run.lua
           lua5.1 tests/ui.lua
+      # The in-game version = the tag without "v" (v0.9.0-beta1 -> 0.9.0-beta1),
+      # so CurseForge users see the same number as the file.
+      - name: Stamp the tag version in the .toc
+        run: sed -i "s/^## Version:.*/## Version: ${GITHUB_REF_NAME#v}/" AngryOwlNest/AngryOwlNest.toc
       - name: Package and upload
         uses: BigWigsMods/packager@v2
         env:
