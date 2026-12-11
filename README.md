@@ -28,12 +28,12 @@ The add-on is in English only.
 
 | Section | Pages |
 |---|---|
-| **Guild** (opens here) | Calendar · Roster · Bank · Charter · Officers |
+| **Guild** (opens on News) | Welcome · News · Calendar · Roster · Bank · Charter · Officers |
 | **User** | Availability · My characters · Passive gold · Profile (tags per character) · My schedule |
 | **Crafting** | Guild recipes · Crafters · Orders · Farm · Prices |
 | **Raid** | Raid events · Leader panel · Roster rules · Raiding elsewhere |
 | **PvP** | Kill on sight · PvP events · Sightings |
-| **Encyclopedia** | Spells · Macros · Hunter pets · Guides |
+| **Encyclopedia** | Spells · Macros · Hunter pets · Raids · Dungeons |
 | **Shop** | Shop · Contribution · Donations |
 | **Banlist** | Banlist · Alliances *(soon)* |
 | **Settings** | sharing, minimap, tooltips, transparency, window size, diagnostics |
@@ -72,10 +72,10 @@ size). To make it smaller: Settings › Window size.
 - **Macros** (Encyclopedia): pick a class, pick a macro. **Make the macro** puts it in your character's macros
   (Esc › Macros), ready to drag to a bar. **Copy** shows it for Ctrl+C. Spell names follow your game's language.
 - **Hunter pets** (Encyclopedia): each pet skill, its ranks, and the beasts that teach it (family, level, zone).
-- **Guides** (Encyclopedia › Guides): Forever's raids and dungeons, readable in game. Click a raid: its overview and
+- **Raids** and **Dungeons** (Encyclopedia): Forever's raid and dungeon guides, readable in game. Click a raid: its overview and
   bosses; click a boss: strategy, gear and consumables.
   - A member clicks **Propose a change**: an officer checks it, fixes it if needed, and approves it
-    (Encyclopedia › Guides › Proposals). Then the whole guild sees it.
+    (**Proposals** button on the Raids or Dungeons page). Then the whole guild sees it.
   - An officer edits directly, adds a boss or a dungeon.
   - The notes on the new raids (opened on 9 December) are marked **UNVERIFIED** until the guild confirms them.
 - **Kill on sight** (PvP): the list of enemies. To add one: right-click them › "Add to kill on sight", or

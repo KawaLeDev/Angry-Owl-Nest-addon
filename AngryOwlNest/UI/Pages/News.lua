@@ -169,4 +169,4 @@ local function show()
         News.CanPost() and -24 or -16, 0)
 end
 
-ns.Window.AddPage({ section = "guild", key = "news", title = "News", order = 16, build = build, show = show })
+ns.Window.AddPage({ section = "guild", key = "news", title = "News", order = 2, build = build, show = show })

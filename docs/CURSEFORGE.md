@@ -34,7 +34,7 @@ English only.
   - **Spells**: every class's spells and levels, read from the game by guild members.
   - **Macros**: a ready-made macro library; **Make the macro** puts it in your macros, ready to drag to a bar.
   - **Hunter pets**: every pet skill, its ranks and the beasts that teach it.
-  - **Guides**: Forever's raids and dungeons, boss by boss (strategy, gear, consumables). Members propose
+  - **Raids** and **Dungeons**: Forever's raid and dungeon guides, boss by boss (strategy, gear, consumables). Members propose
     changes, officers approve them.
 - **Shared banlist**: report a player with a reason, or import your ignore list in one click. Warning in their
   tooltip and when they join your group, invite you or whisper you.

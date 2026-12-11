@@ -77,5 +77,5 @@ local function show()
     ns.Store.Settings().welcomeSeen = true
 end
 
-ns.Window.AddPage({ section = "guild", key = "welcome", title = "Welcome", order = 15,
+ns.Window.AddPage({ section = "guild", key = "welcome", title = "Welcome", order = 1,
     build = build, show = show })

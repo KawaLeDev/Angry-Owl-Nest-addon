@@ -100,6 +100,20 @@ ns.Farm.AddGoal(12359, 100, "10% on the Senators")
 ns.Farm.Record("Bob Doe", 12359, 10, "manual", "courrier")
 ns.Farm.Record("Bob Doe", 0, 50000, "trade")
 W:run(10)
+-- Guild tabs in Kawa's order; the guild section lands on the news.
+do
+    local keys = {}
+    for i, def in ipairs(ns.Window.Pages("guild")) do keys[i] = def.key end
+    local order = table.concat(keys, ",")
+    ns.Window.Show("guild")
+    local landing = ns.Window.Current()
+    print("guild tabs: " .. order .. ", lands on " .. tostring(landing))
+    if order ~= "welcome,news,calendar,roster,bank,charter,officers" or landing ~= "guild/news" then errors = errors + 1 end
+    local enc = {}
+    for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
+    print("encyclopedia tabs: " .. table.concat(enc, ","))
+    if table.concat(enc, ",") ~= "spells,macros,pets,raids,dungeons" then errors = errors + 1 end
+end
 -- First open: the rules, "I accept", then the welcome tips, once.
 ns.Store.Settings().welcomeSeen = false
 ns.Window.Show("guild", "charter")
@@ -302,14 +316,14 @@ if not ns.Charter.CanEdit() then errors = errors + 1 end
 ns.Window.Redraw()
 
 -- Guides: Tia (officer) opens Onyxia, edits, saves.
-ns.Window.Show("encyclopedia", "guides", { page = "onyxias-lair/onyxia" })
+ns.Window.Show("encyclopedia", "raids", { page = "onyxias-lair/onyxia" })
 clickAll("Edit")
 clickAll("Save")
 W:run(5)
 local onyx = ns.Guides.Get("onyxias-lair/onyxia")
 print("guides: page saved by an officer: " .. tostring(onyx and onyx.at ~= nil))
 if not (onyx and onyx.at) then errors = errors + 1 end
-ns.Window.Show("encyclopedia", "guides")
+ns.Window.Show("encyclopedia", "dungeons")
 clickAll("Proposals (0)")
 
 -- /nest log opens the copy window with the log.

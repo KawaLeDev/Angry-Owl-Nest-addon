@@ -4,7 +4,7 @@ Big update since 0.7.0. Everything is in English.
 
 ## New
 - **Guild news**: officers post news; you see it once at login, with today's events.
-- **Encyclopedia** (left menu): Spells, Macros (one click makes the macro), Hunter pets, raid and dungeon Guides.
+- **Encyclopedia** (left menu): Spells, Macros (one click makes the macro), Hunter pets, Raids, Dungeons (boss guides).
 - **Raid > Leader panel** (leader, assistants, officers): buffs, flask and food on everyone, out of combat.
   Pre-pull briefing on your ready check, **Pull in 10** button.
 - **Item sources**: tooltips and the Farm page show where an item comes from (no drop rates).
@@ -16,6 +16,7 @@ Big update since 0.7.0. Everything is in English.
 
 ## Changed
 - Menu in sections: Guild, User, Crafting, Raid, PvP, Shop, Encyclopedia.
+- Guild tabs: Welcome, News, Calendar, Roster, Bank, Charter, Officers. The add-on opens on News.
 - Bigger window, standard minimap button, 12-hour times.
 - Your points are never lost: if your saved data is deleted, the guild gives them back.
 

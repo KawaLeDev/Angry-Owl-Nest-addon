@@ -8,6 +8,6 @@
 local _, ns = ...
 
 local view
-ns.Window.AddPage({ section = "guild", key = "roster", title = "Roster", order = 10,
+ns.Window.AddPage({ section = "guild", key = "roster", title = "Roster", order = 4,
     build = function(f) view = ns.PlayerView.Create(f, { list = true }) end,
     show = function(_, args) view.Show(args) end })

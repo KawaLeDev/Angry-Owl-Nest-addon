@@ -520,7 +520,7 @@ local function show(_, args)
     fillList()
 end
 
-ns.Window.AddPage({ section = "guild", key = "calendar", title = "Calendar", order = 5, build = build, show = show })
+ns.Window.AddPage({ section = "guild", key = "calendar", title = "Calendar", order = 3, build = build, show = show })
 ns.Bus.On("Attendance.Changed", function()
     if ns.Window.Current and ns.Window.Current() == "guild/calendar" then ns.Window.Redraw() end
 end)

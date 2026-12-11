@@ -120,7 +120,7 @@ local function buildGuild(page)
     end)
 end
 
-ns.Window.AddPage({ section = "guild", key = "charter", title = "Charter", order = 14,
+ns.Window.AddPage({ section = "guild", key = "charter", title = "Charter", order = 6,
     build = buildGuild, show = fillGuild })
 
 ----------------------------------------------------------------------

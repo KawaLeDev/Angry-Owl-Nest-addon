@@ -1,6 +1,8 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Encyclopedia > Guides (was Raid > Guides until D54)
--- Left: raids and dungeons (click one to see its bosses), with a search.
+-- Angry Owl Nest - Encyclopedia > Raids and Encyclopedia > Dungeons
+-- (one "Guides" page until Kawa split it, 2026-12-11; Raid > Guides before D54).
+-- Two pages made by the same code: each lists only its own kind.
+-- Left: raids (or dungeons), click one to see its bosses, with a search.
 -- Right: the page (facts or strategy, gear, consumables). Members propose a
 -- change; officers edit directly, add a boss or a dungeon, and review the
 -- members' proposals.
@@ -10,6 +12,16 @@ local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local G = ns.Guides
 
 local LIST_W = 250
+
+-- The kind ("raid" or "dungeon") of a page, a boss taking its instance's kind.
+local function kindOf(p)
+    if not p then return nil end
+    if p.kind == "boss" then return p.parent and p.parent.kind end
+    return p.kind
+end
+
+local function makePage(KIND, KEY)
+local PATH = "encyclopedia/" .. KEY
 local st = { selected = nil, open = {}, text = "", mode = "read", edit = nil }
 local ui = {}
 
@@ -95,15 +107,13 @@ end
 -- The left list (instances, and the bosses of the open one)
 ----------------------------------------------------------------------
 local function fillList()
-    local items, lastKind = {}, nil
+    local items = {}
     for _, inst in ipairs(G.Search(st.text)) do
-        if inst.kind ~= lastKind then
-            items[#items + 1] = { header = true, text = inst.kind == "raid" and L["RAIDS"] or L["DUNGEONS"] }
-            lastKind = inst.kind
-        end
-        items[#items + 1] = inst
-        if st.open[inst.id] or st.text ~= "" then
-            for _, b in ipairs(inst.bosses) do items[#items + 1] = b end
+        if inst.kind == KIND then
+            items[#items + 1] = inst
+            if st.open[inst.id] or st.text ~= "" then
+                for _, b in ipairs(inst.bosses) do items[#items + 1] = b end
+            end
         end
     end
     ui.list:SetItems(items)
@@ -187,15 +197,15 @@ local function build(page)
     left:SetPoint("TOPLEFT", 8, -4)
     left:SetPoint("BOTTOMLEFT", 8, 8)
     left:SetWidth(LIST_W)
-    local search = W.Input(left, L["Search a raid, dungeon or boss"])
+    local search = W.Input(left, KIND == "raid" and L["Search a raid or boss"] or L["Search a dungeon or boss"])
     search:SetPoint("TOPLEFT")
     search:SetPoint("RIGHT")
     search:HookScript("OnTextChanged", function(self)
         st.text = self:GetText() or ""
         fillList()
     end)
-    local addInst = W.Button(left, L["Add a dungeon or raid"], "ghost", function()
-        openEditor({ kind = "dungeon", isNew = true }, {})
+    local addInst = W.Button(left, KIND == "raid" and L["Add a raid"] or L["Add a dungeon"], "ghost", function()
+        openEditor({ kind = KIND, isNew = true }, {})
     end)
     addInst:SetHeight(26)
     addInst:SetPoint("BOTTOMLEFT")
@@ -392,10 +402,10 @@ local function build(page)
     v.none:SetText(L["No proposal waiting."])
 
     ns.Bus.On("BossHealth.Changed", function()
-        if ns.Window.Current() == "encyclopedia/guides" and st.mode ~= "review" then refresh() end
+        if ns.Window.Current() == PATH and st.mode ~= "review" then refresh() end
     end)
     ns.Bus.On("Guides.Changed", function()
-        if ns.Window.Current() == "encyclopedia/guides" then
+        if ns.Window.Current() == PATH then
             if st.mode == "review" then fillReview() end
             refresh()
         end
@@ -403,8 +413,17 @@ local function build(page)
 end
 
 local function show(_, args)
-    if args and args.page and G.Get(args.page) then st.selected = args.page end
+    if args and args.page and kindOf(G.Get(args.page)) == KIND then st.selected = args.page end
+    if kindOf(G.Get(st.selected)) ~= KIND then st.selected = nil end
     if st.mode ~= "edit" then setMode(st.mode == "review" and "review" or "read") end
 end
 
-ns.Window.AddPage({ section = "encyclopedia", key = "guides", title = "Guides", order = 40, build = build, show = show })
+return build, show
+end
+
+do
+    local build, show = makePage("raid", "raids")
+    ns.Window.AddPage({ section = "encyclopedia", key = "raids", title = "Raids", order = 40, build = build, show = show })
+    build, show = makePage("dungeon", "dungeons")
+    ns.Window.AddPage({ section = "encyclopedia", key = "dungeons", title = "Dungeons", order = 50, build = build, show = show })
+end
