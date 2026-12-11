@@ -61,3 +61,31 @@ time. Members keep seeing their own line only. Nothing to configure (D29).
 5. Auto-refresh out of combat; freeze in combat.
 
 Later (not v1): potions/reagents count from bags (needs our add-on), soulstone, world-buff note.
+
+## 6. Pre-pull briefing (Kawa's idea, 2026-12-11)
+
+Idea: the leader writes short per-boss tips (phase 1, 2, 3). When the leader starts a ready check, every
+member sees the tips, then the pull countdown starts.
+
+What the client allows (warcraft.wiki.gg, checked 2026-12-11; still to test on Forever):
+
+- **Ready check**: when the leader starts one (Blizzard button or `/readycheck`), every member's client gets
+  the `READY_CHECK` event. Our add-on can listen to it and show the briefing **on each member's own
+  screen**. No chat message, so no Blizzard policy issue. `DoReadyCheck` is deprecated since 12.0.7,
+  replaced by `C_PartyInfo.DoReadyCheck`.
+- **Countdown**: `C_PartyInfo.DoCountdown(seconds)` sends the pull timer to the whole group (since 9.0.1).
+  It is "allowed when untainted": safe from a button click out of combat. To keep it simple and safe, the
+  countdown starts from a **click** by the leader ("Pull in 10"), not automatically after the ready check.
+- **Raid chat**: posting the tips to raid chat is allowed only on a click (D-rule: nothing to chat
+  without a click). Members without the add-on would only see it that way.
+- Members **with** the add-on get the tips as a frame on screen; members **without** it see nothing unless
+  the leader clicks "Post to raid chat".
+
+Where the text comes from: each boss already has notes in **Raid › Guides** (`Data/Guides.lua`). The
+briefing can start from those, and officers write a short guild version (3 lines max per boss), shared
+through `Net/Replica.lua` like other officer records.
+
+Flow (v2, after the leader panel):
+1. Leader targets the boss (or picks it in the panel).
+2. Leader starts the ready check: every member's add-on shows the boss's 3 lines for ~10 seconds.
+3. Leader clicks **Pull in 10** in the panel: Blizzard countdown for everyone.
