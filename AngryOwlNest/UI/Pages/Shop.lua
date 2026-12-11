@@ -68,6 +68,16 @@ local function fill()
     ui.none:SetShown(#offers == 0)
     ui.add:SetShown(Shop.IsOfficer())
     ui.balance:SetText(string.format(L["My balance: %s points"], P.Format(myBalance())))
+    -- First steps: one point each, done or still to do.
+    local cols, steps = { {}, {} }, ns.Firsts and ns.Firsts.STEPS or {}
+    for i, s in ipairs(steps) do
+        local done = ns.Firsts.IsDone(s.id)
+        local col = cols[i <= math.ceil(#steps / 2) and 1 or 2]
+        col[#col + 1] = (done and Theme.Hex("success", L["Done"] .. "   ") or Theme.Hex("gold", "+1      "))
+            .. (done and Theme.Hex("muted", L[s.text]) or L[s.text])
+    end
+    ui.steps1:SetText(table.concat(cols[1], "\n"))
+    ui.steps2:SetText(table.concat(cols[2], "\n"))
     if st.mode == "view" then fillDetail() end
 end
 
@@ -124,7 +134,33 @@ local function build(page)
         row:SetAlpha(o.closed and 0.55 or 1)
         row.bg:SetAlpha(o.key == st.selected and 1 or 0)
     end)
-    ui.list:SetPoint("TOPLEFT", 0, -34)
+    -- Under construction: what points are for, and the first ones to earn.
+    local notice = CreateFrame("Frame", nil, left)
+    W.Box(notice, "surface", "goldDeep", "md")
+    notice:SetPoint("TOPLEFT", 0, -36)
+    notice:SetPoint("RIGHT")
+    notice:SetHeight(150)
+    local nt = W.Text(notice, "heading", "gold")
+    nt:SetPoint("TOPLEFT", 14, -12)
+    nt:SetText(L["Under construction"])
+    local nb = W.Text(notice, "body", "goldPale")
+    nb:SetPoint("TOPLEFT", nt, "BOTTOMLEFT", 0, -4)
+    nb:SetPoint("RIGHT", -14, 0)
+    nb:SetWordWrap(true)
+    nb:SetText(L["The reward shop is being built. Every point you earn now is kept: you will spend it here later. Your first points:"])
+    ui.steps1 = W.Text(notice, "small")
+    ui.steps1:SetPoint("TOPLEFT", nb, "BOTTOMLEFT", 0, -8)
+    ui.steps1:SetPoint("RIGHT", notice, "CENTER", -6, 0)
+    ui.steps1:SetJustifyV("TOP")
+    ui.steps1:SetWordWrap(true)
+    if ui.steps1.SetSpacing then ui.steps1:SetSpacing(4) end
+    ui.steps2 = W.Text(notice, "small")
+    ui.steps2:SetPoint("TOPLEFT", ui.steps1, "TOPRIGHT", 12, 0)
+    ui.steps2:SetPoint("RIGHT", -14, 0)
+    ui.steps2:SetJustifyV("TOP")
+    ui.steps2:SetWordWrap(true)
+    if ui.steps2.SetSpacing then ui.steps2:SetSpacing(4) end
+    ui.list:SetPoint("TOPLEFT", notice, "BOTTOMLEFT", 0, -10)
     ui.list:SetPoint("BOTTOMRIGHT")
     ui.none = W.Text(left, "body", "inkMuted", "CENTER")
     ui.none:SetPoint("CENTER", ui.list, "CENTER")
@@ -268,3 +304,6 @@ for _, ev in ipairs({ "Shop.Changed", "Points.Changed" }) do
         if ns.Window.Current and ns.Window.Current() == "shop/shop" then ns.Window.Redraw() end
     end)
 end
+ns.Bus.On("Firsts.Earned", function()
+    if ns.Window.Current and ns.Window.Current() == "shop/shop" then ns.Window.Redraw() end
+end)

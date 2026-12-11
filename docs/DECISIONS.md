@@ -273,3 +273,18 @@ enchant column shows the enchant's name, read from the item's own tooltip (`C_To
 "Enchanted: ..."), else "enchanted". Hovering an item shows the game's full tooltip, enchant included (the
 shared record keeps the enchant id). Charter and Roster rules: text style `reading` (16 px, 6 px between
 lines).
+
+## D47 — First-step points, feedback to officers, big window, softer roster rule
+Kawa (2026-12-11), to get members exploring the add-on:
+- **First steps** (`Modules/Firsts.lua`): one guild point the first time a player accepts the rules, fills in
+  their availability, shares recipes (opens a profession window), tags themselves, posts an event, signs up
+  to someone's event, opens the guild bank, sends an idea. A black and gold pop-up with a sound says
+  "+1 guild point - GG!"; what was already done before the update is summed up in one pop-up. Record
+  `first` (new kind: older builds ignore it and do not count these points). Points.lua counts known steps
+  only, once per player. Values to balance later; a forged step is worth one point at most.
+- **Shop**: an "Under construction" box: points earned now are kept for later; the first steps, done or not.
+- **Feedback** (header button, Settings > Feedback): a member writes an idea; record `idea` (new kind);
+  officers read every idea of the last 3 months. No internet in game: it travels in the guild add-on channel.
+- **Window**: opens at about 80 % of the screen when no size was saved; double-click the corner to get it back.
+- **Roster rules** default: raiding elsewhere without telling the officers now means a talk with an officer
+  first, the roster only if it keeps happening (Kawa's pick). A text an officer saved in game wins over it.

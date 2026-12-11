@@ -93,6 +93,9 @@ size). To make it smaller: Settings › Window size.
     and invites with one click per person. `/nest event` opens the form.
   - By default everyone can post; raids are for officers (Guild › Officers, type by type). **Weekly**: an
     event comes back every week. **For: Raiders…**: only players with that tag are told.
+- **First steps**: +1 guild point the first time you do each key thing (accept the rules, fill in your
+  availability, open a profession window, post an event...). The list is in Shop › Reward shop.
+- **Feedback** (button at the top of the window): send an idea or a problem to the officers.
 - **Guild points** (Shop › Contribution): a guild currency (nothing to do with PvP honor). Earned by
   **giving** to the guild and **attending events** (attendance confirmed by an officer in the Calendar).
   Officers set the value of each thing (Guild › Officers); changing the scale recalculates everything.

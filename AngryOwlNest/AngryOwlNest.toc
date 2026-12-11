@@ -50,6 +50,8 @@ Modules\Kos.lua
 Modules\Guides.lua
 Modules\Orders.lua
 Modules\Charter.lua
+Modules\Firsts.lua
+Modules\Feedback.lua
 
 UI\Theme.lua
 UI\Widgets.lua
@@ -76,5 +78,7 @@ UI\Pages\Raid.lua
 UI\Pages\Guides.lua
 UI\Pages\Shop.lua
 UI\Pages\Settings.lua
+UI\Pages\Feedback.lua
+UI\Toast.lua
 
 Core\Boot.lua

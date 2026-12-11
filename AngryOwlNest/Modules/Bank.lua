@@ -208,6 +208,7 @@ local function readGuildBank()
             if clean then Replica.Publish("gbank", clean, me .. "#" .. tab) end
         end
     end
+    if ns.Firsts then ns.Firsts.Done("bank") end
     invalidate()
 end
 Bank._ReadGuildBank = readGuildBank

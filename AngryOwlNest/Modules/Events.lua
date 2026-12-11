@@ -134,6 +134,7 @@ function Events.Post(o)
     publishMine(g)
     local key = me .. "#" .. id
     Events.Answer(key, "yes", o.role)            -- the organiser comes
+    if ns.Firsts then ns.Firsts.Done("event") end
     return key
 end
 
@@ -203,6 +204,7 @@ function Events.Answer(key, status, role, char)
     bump(g.rsvp)
     Replica.Publish("rsvp", g.rsvp)
     invalidate()
+    if ev and not ev.mine and status ~= "no" and ns.Firsts then ns.Firsts.Done("join") end
     return true
 end
 

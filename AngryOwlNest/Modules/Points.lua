@@ -12,6 +12,8 @@
 --   gift of gold      gold pieces x value of a gold piece
 --   attendance        an event an officer confirmed I came to: the value the
 --                     officers set for that kind of event (Modules/Attendance.lua)
+--   first steps       one point the first time a player does each key thing
+--                     with the add-on (Modules/Firsts.lua)
 --
 -- Spending points (shop, auctions, roll bonuses) will be officer-written
 -- entries subtracted here; nothing else has to change.
@@ -55,7 +57,7 @@ function Points.Build()
         local pl = byPlayer[id]
         if not pl then
             pl = { id = id, name = p and p.name or fallbackName or charKey, class = p and p.class, points = 0, gifts = 0,
-                fromGifts = 0, fromEvents = 0, attended = 0, events = {}, byItem = {}, mine = p and p.mine or false }
+                fromGifts = 0, fromEvents = 0, fromFirsts = 0, firsts = 0, attended = 0, events = {}, byItem = {}, mine = p and p.mine or false }
             byPlayer[id] = pl
             list[#list + 1] = pl
         end
@@ -72,6 +74,18 @@ function Points.Build()
                 pl.fromEvents = pl.fromEvents + value
                 pl.attended = pl.attended + 1
                 pl.events[#pl.events + 1] = { title = a.title, kind = a.kind, at = a.at, points = value }
+            end
+        end
+    end
+    if ns.Firsts then
+        for id, steps in pairs(ns.Firsts.ByPlayer()) do
+            local n = 0
+            for _ in pairs(steps) do n = n + 1 end
+            if n > 0 then
+                local pl = player(id, (ns.Players.CharInfo(id) or {}).name)
+                pl.firsts = n
+                pl.fromFirsts = n * ns.Firsts.VALUE
+                pl.points = pl.points + pl.fromFirsts
             end
         end
     end
@@ -122,4 +136,5 @@ function Points:OnEnable()
     Bus.On("Rules.Changed", invalidate)
     Bus.On("Players.Changed", invalidate)
     Bus.On("Attendance.Changed", invalidate)
+    Bus.On("Replica.Changed", function(_, kind) if kind == "first" then invalidate() end end)
 end

@@ -91,6 +91,17 @@ local function buildSectionFrame(f, section)
     return sf
 end
 
+-- The size the window opens at: a big command center, about 80 % of the
+-- screen (D47), never below the designed size. Drag the corner to change it.
+function Window.DefaultSize(scale)
+    scale = scale or 1
+    local sw = UIParent and UIParent.GetWidth and UIParent:GetWidth() or 0
+    local sh = UIParent and UIParent.GetHeight and UIParent:GetHeight() or 0
+    local w = math.floor(math.min(2400, math.max(Window.WIDTH, sw * 0.8 / scale)))
+    local h = math.floor(math.min(1500, math.max(Window.HEIGHT, sh * 0.82 / scale)))
+    return w, h
+end
+
 local function build()
     local f = CreateFrame("Frame", "AngryOwlNestWindow", UIParent)
     f:SetSize(Window.WIDTH, Window.HEIGHT)
@@ -124,6 +135,8 @@ local function build()
     end
     if type(s.size) == "table" and tonumber(s.size[1]) and tonumber(s.size[2]) then
         f:SetSize(math.max(Window.WIDTH, s.size[1]), math.max(Window.HEIGHT, s.size[2]))
+    else
+        f:SetSize(Window.DefaultSize(s.scale))
     end
     if type(s.point) == "table" and s.point[1] then
         f:SetPoint(s.point[1], UIParent, s.point[2] or s.point[1], s.point[3] or 0, s.point[4] or 0)
@@ -165,6 +178,11 @@ local function build()
     local close = W.Button(header, "X", "ghost", function() f:Hide() end)
     close:SetSize(26, 26)
     close:SetPoint("RIGHT", -6, 0)
+    -- Ideas and problems go to the officers (Settings > Feedback).
+    local idea = W.Button(header, L["Feedback"], "ghost", function() Window.Show("settings", "feedback") end)
+    idea:SetSize(96, 26)
+    idea:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    idea.tooltip = L["An idea or a problem with the add-on? Tell the officers."]
 
     local content = CreateFrame("Frame", nil, f)
     content:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, 0)
@@ -231,7 +249,7 @@ local function build()
         Window.Redraw()
     end)
     grip:SetScript("OnDoubleClick", function()
-        f:SetSize(Window.WIDTH, Window.HEIGHT)
+        f:SetSize(Window.DefaultSize(ns.Store.Settings().window.scale))
         save()
         Window.Redraw()
     end)

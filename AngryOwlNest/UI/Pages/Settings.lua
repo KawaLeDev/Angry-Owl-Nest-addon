@@ -103,7 +103,7 @@ local function build(page)
     scale:SetWidth(220)
     scale:SetPoint("TOPLEFT", alpha, "BOTTOMLEFT", 0, -6)
     scale.label:SetText(string.format(L["Window size: %d%%"], math.floor((s.window.scale or 1) * 100 + 0.5)))
-    scale.tooltip = L["Or drag the bottom-right corner of the window; double-click it to go back to the normal size."]
+    scale.tooltip = L["Or drag the bottom-right corner of the window; double-click it to go back to the big default size."]
 
     local h3 = W.Text(left, "heading", "gold")
     h3:SetPoint("TOPLEFT", scale, "BOTTOMLEFT", 0, -24)

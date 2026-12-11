@@ -807,6 +807,50 @@ check("one answer per player, the newest", #list == 1 and list[1].key == "bob fo
 end
 
 ----------------------------------------------------------------------
+section("first steps and feedback")
+----------------------------------------------------------------------
+do
+local Wf = World.new()
+local fA = Wf:client("Ana Costa", { rank = 0 })
+local fB = Wf:client("Bob Doe", { rank = 4 })
+for _, c in ipairs({ fA, fB }) do c.env.date, c.env.time = os.date, os.time end
+local toasts = {}
+fB.ns.Bus.On("Firsts.Earned", function(_, ids, quiet) if not quiet then toasts[#toasts + 1] = ids[1] end end)
+local caught = 0
+fB.ns.Bus.On("Firsts.CaughtUp", function(_, n) caught = n end)
+fB.ns.Charter.Accept("g")                        -- before the login catch-up
+Wf:run(120)
+check("catch-up at login: the rules already accepted", caught >= 1 and fB.ns.Firsts.IsDone("charter"), caught)
+check("no pop-up per step at login", #toasts == 0, #toasts)
+local key = fA.ns.Events.Post({ kind = "farm", title = "Farm", at = fA.ns.Util.Now() + 3600 })
+Wf:run(30)
+fB.ns.Events.Answer(key, "yes", "dps")
+Wf:run(30)
+check("first sign-up: a point and a pop-up", fB.ns.Firsts.IsDone("join") and toasts[#toasts] == "join")
+local n = #toasts
+fB.ns.Events.Answer(key, "maybe")
+Wf:run(30)
+check("only the first time", #toasts == n)
+check("organiser's own event is not a sign-up", fA.ns.Firsts.IsDone("event") and not fA.ns.Firsts.IsDone("join"))
+local bob = fA.ns.Points.Of(fA.ns.Players.OfChar("bob doe").id)
+check("the guild counts first-step points", bob and bob.fromFirsts == 200 and bob.firsts == 2, bob and bob.fromFirsts)
+-- A made-up step from a newer (or forged) client is not counted.
+local forged = fB.ns.Util.Now()
+fB.ns.Replica.Publish("first", { u = forged + 999, f = { charter = forged, join = forged, cheat = forged } })
+Wf:run(30)
+bob = fA.ns.Points.Of(fA.ns.Players.OfChar("bob doe").id)
+check("unknown steps ignored", bob and bob.fromFirsts == 200, bob and bob.fromFirsts)
+-- Feedback: the officer reads it, a member cannot.
+check("empty idea refused", fB.ns.Feedback.Send("  ") == nil)
+check("send an idea", fB.ns.Feedback.Send("A loot list |cffff0000please|r") == true)
+Wf:run(30)
+local all = fA.ns.Feedback.All()
+check("officer reads it", fA.ns.Feedback.CanRead() and #all == 1 and all[1].text == "A loot list please", #all)
+check("member is not an officer", not fB.ns.Feedback.CanRead())
+check("an idea is a first step too", fB.ns.Firsts.IsDone("idea"))
+end
+
+----------------------------------------------------------------------
 section("attendance and guild points")
 ----------------------------------------------------------------------
 do
@@ -828,14 +872,14 @@ check("officer sets 2 points per dungeon", aA.ns.Rules.Edit(function(c) c.pts.ev
 W12:run(30)
 local PC = aC.ns.Points
 local cid = PC.Of(aC.ns.Players.OfChar("cid roux").id)
-check("attendance gives points", cid and cid.points == 200 and cid.attended == 1 and cid.fromEvents == 200,
+check("attendance gives points", cid and cid.points - cid.fromFirsts == 200 and cid.attended == 1 and cid.fromEvents == 200,
     cid and cid.points)
 check("confirmation seen by members", aC.ns.Attendance.Of(dk) and #aC.ns.Attendance.Of(dk).present == 2)
 -- A second confirmation by the officer replaces the first (Cid was not there after all).
 aA.ns.Attendance.Confirm(dk, { "bob doe" })
 W12:run(30)
 cid = PC.Of(aC.ns.Players.OfChar("cid roux").id)
-check("confirmation replaced", (cid == nil or cid.points == 0) and #aC.ns.Attendance.Of(dk).present == 1)
+check("confirmation replaced", (cid == nil or cid.points - cid.fromFirsts == 0) and #aC.ns.Attendance.Of(dk).present == 1)
 -- A member's own attendance page is ignored.
 aB.ns.Replica.Publish("att", { u = now12 + 900, e = { { ev = dk, k = "dungeon", t = "BRD", at = now12, v = now12 + 900,
     w = { "Bob Doe", "Cid Roux" } } } }, "bob doe#1")
@@ -847,7 +891,7 @@ aB.ns.Events.Post({ kind = "farm", title = "Farm", at = aB.ns.Util.Now() + 60 })
 W12:run(30)
 local bob = PC.Of(aC.ns.Players.OfChar("bob doe").id)
 check("event gone from the calendar", aC.ns.Events.Get(dk) == nil)
-check("points kept after the event is gone", bob and bob.points == 200, bob and bob.points)
+check("points kept after the event is gone", bob and bob.points - bob.fromFirsts == 200, bob and bob.points)
 local fa = io.open("/tmp/aonest-export-att.json", "w")
 fa:write((aA.ns.Export.Text()))
 fa:close()
@@ -1029,7 +1073,8 @@ wA.ns.Events._Invalidate()
 check("week 2 attendance separate", wA.ns.Attendance.Confirm(rk, { "bob doe" }) == 1)
 W15:run(30)
 local bobP = wC.ns.Points.Of(wC.ns.Players.OfChar("bob doe").id)
-check("two weeks, two attendances", bobP and bobP.attended == 2 and bobP.points == 1000, bobP and bobP.points)
+check("two weeks, two attendances", bobP and bobP.attended == 2 and bobP.points - bobP.fromFirsts == 1000,
+    bobP and bobP.points)
 check("weekly event kept by its author", #wA.ns.Store.Guild("Angry Owl").events.e == 1)
 end
 

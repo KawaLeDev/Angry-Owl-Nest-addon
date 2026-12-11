@@ -56,7 +56,8 @@ Charter.DEFAULT = {
         .. "- Your raid lockout belongs to the guild's roster.\n"
         .. "- You may raid outside the guild, but you TELL the officers at least 1 WEEK before "
         .. "(Raid > Raiding elsewhere).\n"
-        .. "- Use your lockout elsewhere without telling us: you leave the raid roster and no longer raid with us.\n"
+        .. "- You raid outside the guild without telling us? An officer talks with you first, no hard feelings: "
+        .. "anyone can miss a rule once. If it keeps happening, you leave the raid roster for a while.\n"
         .. "- Sign up for raids in the Calendar, be on time and ready (consumables, repairs).",
 }
 
