@@ -9,6 +9,7 @@
 -- the raids opened, in our own words: docs/raids/*.md lists the sources
 -- (first kill logs and videos, game files). It is marked unverified and
 -- shown with a warning until officers confirm or replace it in game.
+-- Hotfix lines (10 Dec 2026): Blizzard post via Wowhead news 384190.
 -- Text: { en = ... } (the add-on is English only). Ids are slugs; a boss page is "instance/boss".
 ----------------------------------------------------------------------
 local _, ns = ...
@@ -30,7 +31,12 @@ ns.GuideData = {
             .. "each drop a shard. With enough reputation with The Watchers, the 5 shards make the Brooch of the "
             .. "Wardens, which opens Vord'anaar Prison: Del'lynar Songwood, Ravus and Darlissa, Sonya Darkhallow.\n\n"
             .. "Starter group: 2 tanks, 3 healers, 5 DPS. Bring poison and curse removal.\n\n"
-            .. "Before release the first boss was called Deepscar Matriarch; the game says Chillhowl."),
+            .. "Before release the first boss was called Deepscar Matriarch; the game says Chillhowl.\n\n"
+            .. "HOTFIX 10 DEC 2026 (Blizzard, all easier): every enemy -25% melee damage. Chillhowl -20% health, "
+            .. "Blizzard -10%, Stalagmite Upheaval no longer hits twice. Elder Tangleclaw, his 4 totems and Crushing "
+            .. "Waters -20% health. Khalith and Arrax -10% health, Ruinous Blight first hit -10%. Well of Sorrow and "
+            .. "Corrupted Tears -20% health, Power Overwhelming -20% per stack. Amethrax: Geode Pulse -10%. Trash: "
+            .. "Deepscar Brute Cleave -40% and hits 3 (was 5), War Stomp and Execute -30%."),
         bosses = {
             boss("chillhowl", "Chillhowl", {
                 o = T("A yeti, one phase, a race (3 to 5 min). Killed on opening night.\n\n"
@@ -105,7 +111,13 @@ ns.GuideData = {
         o = T("20 players, level 60, 13 bosses, no attunement. NOT the Burning Crusade raid: old TBC guides do not "
             .. "apply.\n\nLAYOUT: Bandalar (the guardian) first. Then three paths in any order (Verdant Labyrinth, "
             .. "Undergrove, Southern Peaks, per a quest); all three open the end. The last boss is probably The Wild "
-            .. "King (not confirmed).\n\nGroup: 2-3 tanks, 4-5 healers."),
+            .. "King (not confirmed).\n\nGroup: 2-3 tanks, 4-5 healers.\n\n"
+            .. "HOTFIX 10 DEC 2026 (Blizzard, all easier): every enemy -25% melee damage. Bandalar and his treants "
+            .. "-20% health, Thorns aura -15%. Ancient of Decay -20% health, Mycosis -20%. Anara Chillwind -20% "
+            .. "health. Elder Minderel and Ala'ro -10% health, Moonfire -10%. Old Gloomlurker: Horrors -25% health, "
+            .. "Gruesome Wail -10%. Gharalis: Boiling Scream -10% hit, -20% over time. Time-Lost Battalion attacks "
+            .. "-10%. The Wild King: Dreamfall -10%, and Dreamfall/Convoke now always cast. Trash Snow Giant: "
+            .. "Frost Nova -50%, Frostbolt Volley hits 10 (was 15) but +20% damage."),
         bosses = {
             boss("bandalar", "Bandalar", {
                 o = T("Summit Guardian, a centaur. Killed on opening night (3 to 6 min).\n\n"
