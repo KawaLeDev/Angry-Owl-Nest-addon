@@ -1,52 +1,84 @@
 # CurseForge page text
 
-To paste into the project description (CurseForge accepts Markdown). English only (Kawa's choice, 2026-12-10); the description must stand on its own.
+To paste into the project description (CurseForge accepts Markdown). Everything below the line is the page text.
+Keep it true to the code: moderators check that the description matches the add-on. Last rewrite: 2026-12-11
+(features through 0.9.0-dev70).
 
 ---
 
 # Angry Owl Nest
 
-**The guild hub for WoW: Forever.** One add-on, black and gold, for guild life: who can craft what, guild
-runs, raid guides, a shared banlist and kill-on-sight list, guild bank, farming, donations and points.
-Members have nothing to fill in: everything syncs on its own, silently.
+**The guild hub for WoW: Forever.** One add-on, black and gold, for guild life: guild news and calendar,
+who can craft what, raid tools and guides, a spell and macro encyclopedia, a shared banlist and kill-on-sight
+list, guild bank, farming, donations and guild points.
+**Members have nothing to fill in**: the add-on reads what the game shows and shares it with the guild, silently.
 
-Made by and for the **Angry Owl** guild (Horde, RP-PvP), free and open source (MIT): any guild can use it.
-The interface is in French and English.
+Made by and for the **Angry Owl** guild (Horde, RP-PvP). Free and open source (MIT): any guild can use it.
+English only.
 
-## Features
+> **Early access (version 0.9.0).** The add-on is used every day by its guild and still changes often.
+> Some features on the newest raids are marked **UNVERIFIED** in game until the guild confirms them.
 
-- **Guild recipes**: every recipe your guildmates know, searchable, crafters online first, reagents and a
-  whisper button. Recipes are read **without opening the profession window**. Item tooltips show who in the
-  guild can craft them.
-- **Calendar**: post a dungeon, farm run or raid in two clicks. Everyone online with the add-on is told; join
-  in one click with your role; the organiser invites with a click.
-- **Raid guides**: Barrow Deeps, Hyjal Summit and Onyxia's Lair, boss by boss (strategy, gear,
-  consumables), plus the dungeons. Readable in game; members propose corrections, officers approve them.
-  The first notes on the new raids are marked unverified.
-- **Shared banlist**: report a player with a reason, or import your whole ignore list in one click. Warnings
-  in their tooltip, when they join your group, invite you or whisper you.
-- **Kill on sight**: put an enemy on the list (right-click, or `/nest kos` on your target). When anyone in
-  the guild sees them: an on-screen alert, a sound, and the guild is told where.
-- **Guild bank**: what the guild owns, where it is (guild bank tabs and officer-named banker characters),
-  and the farm goals compared with the stock.
-- **Guild farm and donations**: officers post what to farm (and where it drops); gifts go into a ledger kept
-  by officers (trades to an officer are recorded automatically).
-- **Points**: computed from donations and an officer-set scale that everyone can read.
-- **Availability**: everyone paints their week; the guild sees the best time slots.
-- **Characters and passive gold**: characters grouped by account, tags per character (raider, PvP,
-  crafter...), profession cooldowns (transmutes, Mooncloth, Salt Shaker) and monthly income.
-- **Officer tools**: point values, event permissions, attendance, reward shop, pre-raid check.
+## For everyone
+
+- **Guild news**: officers post news; you see it once at login, with today's events underneath.
+- **Calendar**: post a dungeon, farm run, raid or PvP event in two clicks. Everyone online with the add-on is
+  told and reminded 15 minutes before. Sign up in one click with your role, **with any of your characters**.
+  Weekly events, events for a tag only (Raiders, PvP...).
+- **Guild recipes and crafters**: every recipe your guildmates know, searchable, crafters online first,
+  reagents with what is in your bags. Item tooltips show who in the guild can craft it. Place a crafting
+  **Order** in one click; the crafter is told.
+- **Item sources**: item tooltips and the Farm page show where an item comes from (dungeon, boss, zone,
+  vendor, quest). No drop rates.
+- **Encyclopedia**:
+  - **Spells**: every class's spells and levels, read from the game by guild members.
+  - **Macros**: a ready-made macro library; **Make the macro** puts it in your macros, ready to drag to a bar.
+  - **Hunter pets**: every pet skill, its ranks and the beasts that teach it.
+  - **Guides**: Forever's raids and dungeons, boss by boss (strategy, gear, consumables). Members propose
+    changes, officers approve them.
+- **Shared banlist**: report a player with a reason, or import your ignore list in one click. Warning in their
+  tooltip and when they join your group, invite you or whisper you.
+- **Kill on sight**: put an enemy on the list (right-click, or `/nest kos` on your target). When anyone in the
+  guild sees them: an on-screen alert, a sound, and the guild is told where.
+- **Guild farm and bank**: officers post what to farm; everyone sees progress and who gave. The guild bank
+  stock is read when someone opens it.
+- **Guild points and shop**: points for giving to the guild and attending events, plus **+1 point the first
+  time** you do each key thing (accept the rules, fill in your availability...). Spend them in the officers'
+  reward shop.
+- **Availability**: paint your usual week once; the guild sees the best time slots.
+- **My characters**: characters grouped by account, tags (Raider, PvP, Crafter...), gear, profession cooldowns
+  (transmutes, Mooncloth, Salt Shaker) and the gold they make per month.
+- **Charter and roster rules**: read and accept the guild rules in one click.
+- **Feedback** button: send an idea or a problem to the officers.
+
+## For raid leaders and officers
+
+- **Leader panel** (raid leader, assistants, officers): out of combat, one click checks buffs, flask and food on
+  everyone, even players without the add-on. Members with the add-on also send durability and item level.
+- **Pre-pull briefing**: on your ready check, every member with the add-on sees the boss's key lines on screen.
+  **Pull in 10** starts the countdown. Nothing goes to chat without a click.
+- **Officer tools**: news, charter, point values, event permissions, attendance, donations ledger, reward shop.
 - **JSON export** of everything the guild shares, for a Discord bot or a spreadsheet.
 
-`/nest` opens the window. `/nest event` posts an event. `/nest ban First Surname` reports a player.
-`/nest kos` puts your target on kill on sight. The window can be resized from its bottom-right corner.
+## Commands
+
+`/nest` opens the window · `/nest event` posts an event · `/nest check` opens the leader panel ·
+`/nest ban First Surname` reports a player · `/nest kos` puts your target on kill on sight · `/nest log` shows
+the diagnostic log.
 
 ## Safe and within the rules
 
-- Everything received from other players is checked: data is trusted only from its author (or an officer).
-  Donations and points are written by officers only.
-- No protected actions, nothing sent to chat without a click, no ads, no donation requests.
-- Nothing leaves the game: add-ons cannot reach the internet.
+- Data from other players is checked: a record is trusted only from its author (or an officer). Donations and
+  points are written by officers only.
+- No protected actions, no automatic target marking, nothing sent to chat without a click.
+- No ads, no donation requests. Nothing leaves the game: add-ons cannot reach the internet.
 
-**WoW: Forever only** (client 1.60.1, interface 16001).
+## Credits
+
+- Recipe catalogue: [GuildOS](https://github.com/danielcosta42/guildos) (MIT).
+- Item sources and hunter pet skills: the WoW: Forever database of
+  [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT, Copyright (c) 2026 AllTheThings WoW Addon).
+- Spells are read from the game itself. Macros and guides are written by the guild.
+
+**WoW: Forever only** (interface 16001).
 Source code, ideas and bug reports: https://github.com/KawaLeDev/Angry-Owl-Nest-addon
