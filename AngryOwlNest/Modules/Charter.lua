@@ -61,6 +61,13 @@ Charter.DEFAULT = {
         .. "- Sign up for raids in the Calendar, be on time and ready (consumables, repairs).",
 }
 
+-- The wire refuses line breaks inside a text (Schema Text turns them into
+-- spaces): they travel as BREAK and come back as "\n". Older versions show
+-- the mark where a line break should be.
+Charter.BREAK = "\194\182"            -- the paragraph sign, UTF-8
+function Charter.Wrap(text) return text and (text:gsub("\n", Charter.BREAK)) end
+function Charter.Unwrap(text) return ((text or ""):gsub(Charter.BREAK, "\n")) end
+
 local cache
 local function invalidate()
     cache = nil
@@ -77,7 +84,7 @@ function Charter.Get()
     for _, rec in Replica.Each("charter") do
         if Guild.IsOfficer(rec.a) and (not best or rec.d.u > best.d.u) then best = rec end
     end
-    local t = best and { g = best.d.g or "", r = best.d.r or "", u = best.d.u, by = best.a }
+    local t = best and { g = Charter.Unwrap(best.d.g), r = Charter.Unwrap(best.d.r), u = best.d.u, by = best.a }
         or { g = Charter.DEFAULT.g, r = Charter.DEFAULT.r, u = 0 }
     cache = cache or {}
     cache.text = t
@@ -94,7 +101,7 @@ function Charter.Save(guildText, raidText)
     if not Charter.CanEdit() then return nil, "Only officers can change the charter." end
     local function clean(s)
         s = (s or ""):gsub("\r", ""):gsub("|", "/"):match("^%s*(.-)%s*$")
-        return s ~= "" and s:sub(1, Charter.TEXT_MAX) or nil
+        return s ~= "" and Charter.Wrap(s:sub(1, Charter.TEXT_MAX)) or nil
     end
     local d = Schema.Validate(Charter.SCHEMA, { u = Util.Now(), g = clean(guildText), r = clean(raidText) })
     if not d then return nil, "Unknown page." end

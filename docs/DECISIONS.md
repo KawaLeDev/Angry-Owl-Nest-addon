@@ -397,3 +397,6 @@ Kawa (2026-12-11): officers post a guild news; every member sees it once.
   (Calendar, not cancelled). Read state is account-wide: an alt does not see the same post again.
 - Hello limit lifted: kinds after the 32nd travel in `hello.k2` (ARCHITECTURE §13). `news` is the 33rd kind.
   Members on older versions don't get the news (they ignore it, nothing breaks).
+- Charter fix (same day, Kawa's go): an officer's charter lost its line breaks on the wire. Line breaks now
+  travel as the paragraph sign (¶) and come back as line breaks; older versions show ¶ instead. Officers
+  re-save the charter once to get their layout back.
