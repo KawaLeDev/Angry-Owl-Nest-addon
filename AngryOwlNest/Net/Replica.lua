@@ -25,6 +25,7 @@ Replica.HELLO_EVERY = 15 * 60
 Replica.INV_PAGE = 120
 Replica.GET_MAX = 24
 Replica.PULL_LOCK = 30          -- seconds one kind is pulled from one peer at a time
+Replica.HELLO_KINDS = 32          -- kinds in a hello's `k`; more go in `k2` (D56)
 Replica.REPLY_JITTER = { 2, 8 } -- seconds before answering a hello
 
 local kinds = {}
@@ -189,19 +190,33 @@ local ID = S.Str(64)
 
 local function sendHello(channel, target)
     if not Guild.InGuild() then return end
-    local k = {}
-    for _, kind in ipairs(kindOrder) do
+    -- Older versions accept at most HELLO_KINDS kinds in `k` and ignore unknown
+    -- fields: the kinds after the first HELLO_KINDS go in `k2` (D56), so a
+    -- new kind never gets our hellos dropped by an older version.
+    local k, k2 = {}, nil
+    for i, kind in ipairs(kindOrder) do
         local n, h = Replica.Digest(kind)
-        k[kind] = { n = n, h = h }
+        if i <= Replica.HELLO_KINDS then
+            k[kind] = { n = n, h = h }
+        else
+            k2 = k2 or {}
+            k2[kind] = { n = n, h = h }
+        end
     end
-    ns.Protocol.Send("hello", { k = k, ver = ns.VERSION:sub(1, 24) }, { channel = channel, target = target })
+    ns.Protocol.Send("hello", { k = k, k2 = k2, ver = ns.VERSION:sub(1, 24) }, { channel = channel, target = target })
 end
 Replica.SendHello = sendHello
 
 local function onHello(msg)
     local now = clock()
     local differs = false
-    for kind, theirs in pairs(msg.data.k) do
+    local all = msg.data.k
+    if msg.data.k2 then
+        all = {}
+        for kind, v in pairs(msg.data.k) do all[kind] = v end
+        for kind, v in pairs(msg.data.k2) do all[kind] = all[kind] or v end
+    end
+    for kind, theirs in pairs(all) do
         if kinds[kind] then
             local n, h = Replica.Digest(kind)
             if theirs.n > 0 and theirs.h ~= h then
@@ -324,7 +339,8 @@ end
 function Replica:OnInitialize()
     local P = ns.Protocol
     P.Register("hello", { channels = { GUILD = true, WHISPER = true }, authority = "any",
-        schema = S.Obj({ k = S.Map(KIND, S.Obj({ n = S.Int(0, 100000), h = S.Int(0, 2 ^ 32) }), 32),
+        schema = S.Obj({ k = S.Map(KIND, S.Obj({ n = S.Int(0, 100000), h = S.Int(0, 2 ^ 32) }), Replica.HELLO_KINDS),
+                         k2 = S.Opt(S.Map(KIND, S.Obj({ n = S.Int(0, 100000), h = S.Int(0, 2 ^ 32) }), 64)),
                          ver = S.Opt(S.Str(24)) }),
         handler = onHello })
     P.Register("invq", { channels = { WHISPER = true }, authority = "any",

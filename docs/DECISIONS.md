@@ -385,3 +385,15 @@ Kawa (2026-12-11): a panel for the raid leader (research: docs/analysis/06-raid-
 - **Pull in 10** = C_PartyInfo.DoCountdown, on click. Posting to group chat only on click.
 - No in-fight boss warnings: BigWigs supports Forever.
 
+## D56 — Guild news
+Kawa (2026-12-11): officers post a guild news; every member sees it once.
+- Guild › **News**: the current post to read again; officers write it there (title optional, up to 1,500
+  letters, line breaks kept). A new post replaces the old one. Record kind `news` (officer record, newest wins;
+  lines sent as a list because the wire refuses line breaks inside a text).
+- At login (20 s, once the guild's records have arrived), or when a post arrives while playing: a small card on
+  screen, "Guild news", click = open the Nest. Never in chat.
+- When the Nest opens on an unread post, the news covers the whole panel until **Close** is clicked (Escape
+  closes the window and the news shows again next time). Under the post: today's guild events for me
+  (Calendar, not cancelled). Read state is account-wide: an alt does not see the same post again.
+- Hello limit lifted: kinds after the 32nd travel in `hello.k2` (ARCHITECTURE §13). `news` is the 33rd kind.
+  Members on older versions don't get the news (they ignore it, nothing breaks).

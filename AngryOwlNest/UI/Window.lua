@@ -257,7 +257,10 @@ local function build()
     f.grip = grip
     f.built = {}            -- ["section/page"] = page frame
     f:Hide()
-    f:SetScript("OnShow", function() Window.RefreshHeader() end)
+    f:SetScript("OnShow", function()
+        Window.RefreshHeader()
+        if ns.NewsView then ns.NewsView.Check(f) end     -- unread guild news covers the panel (D56)
+    end)
     return f
 end
 

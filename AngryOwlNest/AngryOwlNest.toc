@@ -59,6 +59,7 @@ Modules\Feedback.lua
 Modules\Usage.lua
 Modules\BossHealth.lua
 Modules\Encyclopedia.lua
+Modules\News.lua
 Modules\Briefing.lua
 
 UI\Theme.lua
@@ -88,6 +89,7 @@ UI\Pages\Encyclopedia.lua
 UI\Pages\Shop.lua
 UI\Pages\Settings.lua
 UI\Pages\Feedback.lua
+UI\Pages\News.lua
 UI\Toast.lua
 
 Core\Boot.lua

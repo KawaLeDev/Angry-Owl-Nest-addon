@@ -329,6 +329,22 @@ local okx = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('c
     .. "assert p and p[0]['character']=='tia-fil' and len(p[0]['recipe_ids'])>0; e=d['sections']['events']; assert e and e[0]['kind']=='dungeon' and len(e[0]['going'])==2\"")
 print("export with professions matches the contract: " .. tostring(okx == 0 or okx == true))
 if not (okx == 0 or okx == true) then errors = errors + 1 end
+-- Guild news (D56): unread news covers the panel when the Nest opens; Close marks it read.
+local posted = ns.News.Post("Raid night", "Bring flasks.\n\nSee you at 9.")
+ns.Store.Account().newsSeen = {}
+local win = env.AngryOwlNestWindow
+if win and win:IsShown() then ns.Window.Toggle() end
+ns.Window.Toggle()
+win = env.AngryOwlNestWindow
+rawget(win, "_scripts").OnShow(win)          -- the stub's Show does not run OnShow
+W:run(1)
+local covered = ns.NewsView.Covering()
+for _, f in ipairs(tia.frames) do
+    if f._kind == "Button" and f.kind == "primary" and type(f.label) == "table" and f.label._text == "Close" then click(f) end
+end
+local newsOk = posted and covered and not ns.NewsView.Covering() and ns.News.Unread() == nil
+print("news covers the panel until closed: " .. tostring(newsOk) .. " (posted " .. tostring(posted) .. ", covered " .. tostring(covered) .. ")")
+if not newsOk then errors = errors + 1 end
 SlashCmdList = env.SlashCmdList
 env.SlashCmdList.ANGRYOWLNEST("status")
 W:run(2)

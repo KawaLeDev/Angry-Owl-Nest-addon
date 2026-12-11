@@ -32,7 +32,7 @@ local function build()
     f.text:SetJustifyV("TOP")
     f:SetScript("OnClick", function(self)
         self:Hide()
-        if ns.Window then ns.Window.Show("shop", "shop") end
+        if self.onClick then self.onClick() elseif ns.Window then ns.Window.Show("shop", "shop") end
     end)
     f:Hide()
     return f
@@ -45,6 +45,7 @@ local function nextOne()
     frame = frame or build()
     frame.title:SetText(item.title)
     frame.text:SetText(item.text)
+    frame.onClick = item.onClick
     frame:Show()
     if PlaySound and SOUNDKIT then
         pcall(PlaySound, SOUNDKIT.IG_QUEST_LIST_COMPLETE or SOUNDKIT.READY_CHECK)
@@ -55,8 +56,9 @@ local function nextOne()
     end)
 end
 
-function Toast.Show(title, text)
-    queue[#queue + 1] = { title = title, text = text }
+-- onClick (optional): what a click does; default opens the Shop.
+function Toast.Show(title, text, onClick)
+    queue[#queue + 1] = { title = title, text = text, onClick = onClick }
     if not busy then nextOne() end
 end
 

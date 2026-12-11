@@ -1779,5 +1779,47 @@ do
     check("bite rank 1 at level 10, taught by beasts", bite and bite.r[1].rank == 1 and bite.r[1].lvl == 10 and #bite.r[1].b > 0)
 end
 
+----------------------------------------------------------------------
+section("guild news (D56)")
+----------------------------------------------------------------------
+do
+    local Wn = World.new()
+    local nO = Wn:client("Off Icer", { rank = 0 })
+    local nM = Wn:client("Mem Ber", { rank = 4 })
+    nO.env.date, nM.env.date = os.date, os.date
+    Wn:run(60)
+    local N = nM.ns.News
+    check("no news at first", N.Get() == nil and N.Unread() == nil)
+    check("a member cannot post", N.Post("Hi", "text") == nil)
+    check("empty news refused", nO.ns.News.Post("Hi", "  \n ") == nil)
+    local reminded = 0
+    nM.ns.Bus.On("News.Remind", function() reminded = reminded + 1 end)
+    check("officer posts", nO.ns.News.Post("Raid night", "Line one\n\n\nLine |cffff0000two|r") == true)
+    check("the author has read it", nO.ns.News.Unread() == nil)
+    Wn:run(30)
+    local n = N.Unread()
+    check("member has unread news", n and n.title == "Raid night", n and n.title)
+    check("line breaks kept, one blank line", n and #n.lines == 3 and n.lines[2] == "" and n.lines[3] == "Line two",
+        n and table.concat(n.lines, "/"))
+    N._Remind()
+    check("login card once per post", reminded == 1, reminded)
+    N.MarkRead()
+    check("closed = read", N.Unread() == nil)
+    -- A member who logs in later gets it through the hello's k2 (33rd kind).
+    local sent
+    local origSend = nO.ns.Protocol.Send
+    nO.ns.Protocol.Send = function(t, data, o) if t == "hello" then sent = data end return origSend(t, data, o) end
+    local nL = Wn:client("Late Comer", { rank = 4 })
+    Wn:run(120)
+    nO.ns.Protocol.Send = origSend
+    local nk = 0
+    for _ in pairs(sent and sent.k or {}) do nk = nk + 1 end
+    check("hello k stays within what old versions accept", sent and nk <= 32 and sent.k2 and sent.k2.news, nk)
+    check("late member catches up on the news", nL.ns.News.Unread() ~= nil)
+    check("next post is unread again", nO.ns.News.Post(nil, "Second") == true)
+    Wn:run(30)
+    check("new post shows again", N.Unread() and N.Unread().title == nil)
+end
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

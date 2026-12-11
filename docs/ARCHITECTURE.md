@@ -293,10 +293,10 @@ A guild will always have members on different versions. Rules:
   the interface shows an unknown word as "Other". Only known values are **written**.
 - **Limits**: accept more than we write (e.g. banlist: 60 written, 64 accepted), so a future version can
   raise a limit without breaking old ones. The real bound stays the size of a message.
-- **New record kind**: old versions ignore it without error. Note: a `hello` accepts at most 32 kinds
-  (32 since D54: the limit is reached). A version with more kinds would have its hellos dropped by older
-  versions: before adding a 33rd kind, raise the hello limit in one release, then add the kind in a later one
-  once the guild has updated.
+- **New record kind**: old versions ignore it without error. A `hello` lists at most 32 kinds in `k`
+  (what versions before D56 accept); since D56 the kinds after the 32nd go in the optional field `k2`
+  (up to 64 more), which older versions ignore. So new kinds can be added freely: older versions just
+  don't catch up on them by hello (they still get live posts, and ignore them).
 - **Protocol**: `Protocol.VERSION` changes only for a break in the envelope; a message from a newer version
   is ignored.
 - **Local database**: `Store.SCHEMA` + migrations; a database newer than the add-on is set aside, never
