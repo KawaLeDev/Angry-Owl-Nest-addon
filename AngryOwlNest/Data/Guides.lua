@@ -187,8 +187,17 @@ ns.GuideData = {
                 o = T("No data yet. The Emerald Dream drains him; when he wakes he takes double damage."),
             }),
             boss("the-wild-king", "The Wild King", {
-                o = T("Valdrus Blackthorne, probably the last boss. No data yet. Wild god forms, wild spirits from 60%, "
-                    .. "wild form from 45%."),
+                o = T("Valdrus Blackthorne, the last boss. About 8 min for a trained raid. Source: conquestcapped.com "
+                    .. "guide (10 Dec 2026), not confirmed by a kill log.\n\n"
+                    .. "- PHASE 1, animal forms: Spider wraps ~5 players in SILKEN TOMBS (stack, AoE them free). Thunder "
+                    .. "Lizard CHARGES a random player (spread). Raven FEARS 4-5 players. DIRE LACERATION on the tank all "
+                    .. "fight: 2 tanks swap. DREAMFALL (3 s cast) hits the raid.\n"
+                    .. "- PHASE 2: CONVOKE THE SPIRITS summons spirits that chase a player and explode (20 yd) on contact. "
+                    .. "Kill them first; chased players run through the boss so the raid cleaves them.\n"
+                    .. "- PHASE 3, WILD FORM at 45%: fears and spirits go on. ASSIMILATION pools heal him: keep him out. "
+                    .. "Chain Lightning on the tank, dispel the poison. Use damage cooldowns here.\n"
+                    .. "- Bring shamans: Tremor Totem (fears), Grounding Totem, Nature Resistance Totem."),
+                g = T("2 tanks. Nature resistance helps."),
             }),
         },
     },

@@ -115,7 +115,7 @@ local function mySign()
     return a.signs[g]
 end
 
--- My acceptance, back from the guild after a lost SavedVariables (D50): no
+-- My acceptance, back from the guild after a lost SavedVariables (D51): no
 -- need to accept the same rules again.
 Replica.OnRestore("sign", function(_, data)
     local a, g = Store.Account(), Guild.Name() or "?"

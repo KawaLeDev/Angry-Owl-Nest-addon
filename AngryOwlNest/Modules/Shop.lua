@@ -162,7 +162,7 @@ end
 ----------------------------------------------------------------------
 -- Spending (officers): what lowers a balance
 ----------------------------------------------------------------------
--- My offers and spending pages, back from the guild after a lost SavedVariables (D50).
+-- My offers and spending pages, back from the guild after a lost SavedVariables (D51).
 Replica.OnRestore("shop", function(_, data)
     local s = own()
     if s and Replica.TakeBack(s, "offers", data) then invalidate() end

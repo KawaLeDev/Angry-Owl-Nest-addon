@@ -114,7 +114,9 @@ local function fillDetail()
     d.name:SetTextColor(Theme.QualityColor(itemQuality(rec[2])))
     local skill = rec[4] and rec[4] > 0 and string.format(L["skill %d"], rec[4]) or ""
     d.prof:SetText(ns.Professions.LineName(rec[1]) .. (skill ~= "" and ("  -  " .. skill) or ""))
-    d.makes:SetText(rec[2] > 0 and string.format(L["Makes %s x%d"], itemName(rec[2]), rec[3] or 1) or L["An enchant"])
+    local makes = rec[2] > 0 and string.format(L["Makes %s x%d"], itemName(rec[2]), rec[3] or 1) or L["An enchant"]
+    local src = ns.Sources.Text(ns.Sources.RecipeItem(id), 2)
+    d.makes:SetText(src and (makes .. "\n" .. Theme.Hex("muted", L["Recipe"] .. ": " .. src)) or makes)
     d.reagents:SetItems(ns.Crafting.Reagents(id))
     d.crafters:SetItems(ns.Crafting.CraftersOf(id))
     d.order.label:SetText(L["Order"])

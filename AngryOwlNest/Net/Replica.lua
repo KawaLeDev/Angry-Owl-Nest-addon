@@ -73,7 +73,7 @@ Replica.Bucket = bucket
 --   idOk     fn(id, author) -> bool; default: id is the author's key
 --   onChange fn(id, rec) after a record was stored or replaced
 --   restore  fn(id, data) when a copy of one of MY records comes back from a
---            guildmate (D50: a lost SavedVariables file, a new PC): the
+--            guildmate (D51: a lost SavedVariables file, a new PC): the
 --            module takes it back into its own data if it is newer, so my
 --            next publish continues it instead of overwriting it
 -- }
@@ -364,7 +364,7 @@ function Replica.CheckStored()
 end
 
 -- Has the guild had time to send back my own records after login? Ledgers
--- wait for it before writing into an empty local copy (D50).
+-- wait for it before writing into an empty local copy (D51).
 local startedAt
 Replica.SETTLE = 90
 function Replica.Settled() return startedAt ~= nil and Util.Now() - startedAt >= Replica.SETTLE end

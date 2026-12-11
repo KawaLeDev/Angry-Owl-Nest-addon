@@ -58,7 +58,7 @@ local function own()
     return g.att
 end
 
--- My pages, back from the guild after a lost SavedVariables (D50).
+-- My pages, back from the guild after a lost SavedVariables (D51).
 Replica.OnRestore("att", function(id, data)
     local pages, n = own(), tonumber(id:match("#(%d+)$"))
     if pages and n and Replica.TakeBack(pages, n, data) then invalidate() end

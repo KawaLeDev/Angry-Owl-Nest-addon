@@ -301,7 +301,15 @@ Kawa (2026-12-11, a member found it big): the minimap button is the standard 31 
 round gold border (`MiniMap-TrackingBorder`, the ring with the hole) and the owl inside, instead of the
 36 px owl alone.
 
-## D50 — Points are never lost
+## D50 — Where items come from, without drop rates
+Kawa (2026-12-11): show where every item comes from (dungeon + boss or trash mob, zone + mob, vendor,
+quest), no drop rates for now. Data: AllTheThings' WoW Forever database (MIT, credited in the data file and
+README), turned into `Data/Sources.lua` by `tools/gen_sources.py` (~12,000 items, ~700 KB, ~14 ms and ~2 MB
+to load). Shown as "Source :" in item tooltips (with the tooltip setting), in Farm > "WHERE TO GET IT" under
+the officer's note, and as "Recipe:" on Crafting recipes. Not copied: AtlasLoot Forever forks (All Rights
+Reserved or GPL v2). Drop rates: later, maybe from Metaforge (docs/analysis/05-recipe-drop-data.md).
+
+## D51 — Points are never lost
 Kawa (2026-12-11). Points are not stored: every client computes them from records (officers' donation,
 attendance and spending ledgers, the rules, first steps), and every client keeps a copy of the guild's
 records in its SavedVariables. Three holes are closed:

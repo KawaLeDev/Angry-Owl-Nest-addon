@@ -2,12 +2,13 @@
 -- Angry Owl Nest - Item tooltips
 -- On an item the guild can craft: "Angry Owl: Ana, Bob +2" (online first,
 -- at most three names). Can be turned off in the settings.
+-- On any item we know: "Source: Deadwind Pass: Deadwind Warlock" (Modules/Sources).
 -- On a player on the guild banlist: "Banlist: Scam, Ninja loot (3)".
 -- The unit menu (right-click on a player) gets "Report to the banlist".
 ----------------------------------------------------------------------
 local _, ns = ...
 local Theme = ns.Theme
-local Tooltips = ns:Module("Tooltips", { deps = { "Crafting", "Banlist", "Farm" } })
+local Tooltips = ns:Module("Tooltips", { deps = { "Crafting", "Banlist", "Farm", "Sources" } })
 ns.Tooltips = Tooltips
 
 -- The line for an item, or nil. Exposed for tests.
@@ -31,15 +32,23 @@ function Tooltips.FarmLine(itemID)
         .. (g.note and ("\n" .. Theme.Hex("goldPale", g.note)) or "")
 end
 
+-- "Source: Stratholme: Balnazzar" when we know where the item comes from, or nil.
+function Tooltips.SourceLine(itemID)
+    local text = ns.Sources.Text(itemID, 2)
+    if not text then return nil end
+    return Theme.Hex("gold", ns.L["Source"] .. " : ") .. Theme.Hex("goldPale", text)
+end
+
 local function onItem(tooltip, data)
     if not ns.Store.Settings().tooltips then return end
     if tooltip ~= GameTooltip and tooltip ~= _G.ItemRefTooltip then return end
     local id = data and data.id
     if type(id) ~= "number" or not ns.Util.Readable(id) then return end
-    local line, farm = Tooltips.Line(id), Tooltips.FarmLine(id)
+    local line, farm, src = Tooltips.Line(id), Tooltips.FarmLine(id), Tooltips.SourceLine(id)
+    if src then tooltip:AddLine(src, 1, 1, 1, true) end
     if line then tooltip:AddLine(line, 1, 1, 1, true) end
     if farm then tooltip:AddLine(farm, 1, 1, 1, true) end
-    if line or farm then tooltip:Show() end
+    if line or farm or src then tooltip:Show() end
 end
 
 -- The banlist line for a player's name, or nil. Exposed for tests.

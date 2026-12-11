@@ -1,6 +1,8 @@
 # Recipe drop data: where it can come from (proposal, 2026-12-11)
 
-Status: **long-term plan, low priority** (Kawa, 2026-12-11). No code yet.
+Status: **short term done (D50)**: drop locations without rates, from AllTheThings' Forever database (MIT),
+in `Data/Sources.lua`. Refresh: re-run `tools/gen_sources.py` (steps in its header). Drop rates stay a
+**long-term plan, low priority** (Kawa, 2026-12-11).
 
 Kawa's direction (2026-12-11): drop the guild loot-counting idea. Long term: an AtlasLoot-like layer inside our
 add-on that adds drop source, location and rate to the tooltip of **any** item link, with data refreshed by a
@@ -38,6 +40,7 @@ values. (Still to test ourselves in game before building.)
 | AtlasLoot Classic Forever | Yes (has world drops) | Partly | Partly | GPL v2 | Same licence problem. Recipe coverage unclear. |
 | warcraft.wiki.gg Forever recipe pages | Yes | Rarely (mostly "Drop" / "Vendor") | No | CC BY-SA 4.0 (credit + share-alike) | Too thin for our goal. |
 | Emulator databases (cmangos, TrinityCore) | **No** (vanilla / TBC data) | Yes | Yes | GPL | Wrong game: Forever added and moved recipes. Reject. |
+| **AllTheThings** (ATTWoWAddon/AllTheThings, `.contrib/.db/forever`) | Yes, Forever folder, updated daily | Yes (dungeon, boss, zone, mob, vendor, quest) | No | **MIT**: reuse allowed with the copyright notice | **Used since D50** for locations. |
 | Wowhead (wowhead.com/forever) | Yes | Yes | Yes | No public API; reusing their database is not offered. Kawa prefers to avoid. | Reject. |
 
 ## 4. Size and loading

@@ -64,7 +64,7 @@ local function mine()
     return g.firsts
 end
 
--- My steps, back from the guild after a lost SavedVariables (D50): merged.
+-- My steps, back from the guild after a lost SavedVariables (D51): merged.
 Replica.OnRestore("first", function(_, data)
     local m = mine()
     if not m then return end

@@ -868,7 +868,7 @@ check("first steps and usage in the export (contract)", okx == 0 or okx == true)
 end
 
 ----------------------------------------------------------------------
-section("points are never lost (D50)")
+section("points are never lost (D51)")
 ----------------------------------------------------------------------
 do
 local Wp = World.new()
@@ -1569,6 +1569,22 @@ do -- taint: never reassign a Blizzard global table (it blocked /ginvite)
     end
     list:close()
     check("no Blizzard global table reassigned" .. (bad and (" (" .. bad .. ")") or ""), not bad)
+end
+
+-- Where items come from (Data/Sources.lua, from AllTheThings' Forever database).
+do
+    local Src = o9.ns.Sources
+    local list = Src.Of(16246) or {}
+    check("source: open-world mob (Superior Strength formula)", (list[1] or ""):find("Deadwind Warlock", 1, true) ~= nil, list[1])
+    check("source: recipe spell -> recipe item", Src.RecipeItem(20010) == 16246, Src.RecipeItem(20010))
+    check("source: unknown item has none", Src.Of(1) == nil and Src.Text(nil) == nil)
+    check("source: tooltip line", (o9.ns.Tooltips.SourceLine(16246) or ""):find("Deadwind Pass", 1, true) ~= nil)
+    local n, bad = 0, nil
+    for id, l in pairs(o9.ns.SourceData.items) do
+        n = n + 1
+        if type(id) ~= "number" or type(l) ~= "table" or #l == 0 or #l > 4 then bad = id end
+    end
+    check("source data well formed", n > 1000 and bad == nil, bad or n)
 end
 
 print(string.format("%d passed, %d failed", pass, fail))

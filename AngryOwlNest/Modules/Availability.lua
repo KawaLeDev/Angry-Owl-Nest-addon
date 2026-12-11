@@ -66,7 +66,7 @@ local function mine()
 end
 Availability.Mine = mine
 
--- My grid, back from the guild after a lost SavedVariables (D50).
+-- My grid, back from the guild after a lost SavedVariables (D51).
 Replica.OnRestore("avail", function(_, data)
     local a = Store.Account()
     mine()

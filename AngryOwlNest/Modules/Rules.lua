@@ -36,7 +36,7 @@ Rules.SCHEMA = S.Obj({
     -- Banker characters (names): their bags and bank count as guild stock (Modules/Bank.lua).
     bankers = S.Opt(S.List(S.Text(48), 40)),
     -- Former officers (character keys) whose ledgers still count: donations,
-    -- attendance, spending, rules (D50). Added by officers' clients by themselves.
+    -- attendance, spending, rules (D51). Added by officers' clients by themselves.
     keep = S.Opt(S.List(S.Str(64), 100)),
     -- Later: shop, tasks per rank... (new optional fields; older versions ignore them)
 })
@@ -54,7 +54,7 @@ local function invalidate()
 end
 
 -- The guild's rules: the newest record from a current officer, or from a
--- former officer the current officers keep (D50), or defaults.
+-- former officer the current officers keep (D51), or defaults.
 function Rules.Get()
     if current == nil then
         current = false
@@ -87,7 +87,7 @@ end
 
 -- Does this author's ledger count (donations, attendance, spending)? A
 -- current officer, or a former one the officers keep: points recorded by an
--- officer who steps down or leaves are not lost (D50).
+-- officer who steps down or leaves are not lost (D51).
 function Rules.Trusted(author)
     if Guild.IsOfficer(author) then return true end
     if current == nil then Rules.Get() end

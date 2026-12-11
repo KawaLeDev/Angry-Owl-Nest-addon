@@ -94,7 +94,7 @@ end
 
 local function bump(t) t.u = math.max(Util.Now(), (t.u or 0) + 1) end
 
--- My goals and ledger pages, back from the guild after a lost SavedVariables (D50).
+-- My goals and ledger pages, back from the guild after a lost SavedVariables (D51).
 Replica.OnRestore("farm", function(_, data)
     local f = own()
     if f and Replica.TakeBack(f, "goals", data) then invalidate() end
