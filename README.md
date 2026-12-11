@@ -28,8 +28,8 @@ The add-on is in English only.
 
 | Section | Pages |
 |---|---|
-| **Guild** (opens on News) | Welcome · News · Calendar · Roster · Bank · Charter · Officers |
-| **User** | Availability · My characters · Passive gold · Profile (tags per character) · My schedule |
+| **Guild** (opens on News) | Welcome · News · Calendar · Roster · Bank · Charter · Officers · Announcements |
+| **User** | Availability · My characters · Passive gold · Profile (tags per character) · Notepad · My schedule |
 | **Crafting** | Guild recipes · Crafters · Orders · Farm · Prices |
 | **Raid** | Raid events · Leader panel · Roster rules · Raiding elsewhere |
 | **PvP** | Kill on sight · PvP events · Sightings |

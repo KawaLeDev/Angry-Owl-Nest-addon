@@ -108,7 +108,7 @@ do
     ns.Window.Show("guild")
     local landing = ns.Window.Current()
     print("guild tabs: " .. order .. ", lands on " .. tostring(landing))
-    if order ~= "welcome,news,calendar,roster,bank,charter,officers" or landing ~= "guild/news" then errors = errors + 1 end
+    if order ~= "welcome,news,calendar,roster,bank,charter,officers,announce" or landing ~= "guild/news" then errors = errors + 1 end
     local enc = {}
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))

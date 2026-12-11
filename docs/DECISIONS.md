@@ -460,3 +460,14 @@ Kawa (2026-12-11):
   account's saved data (`account.notepad`, 20,000 letters max). Never shared, never exported.
 - Left menu: each section button has a small game icon (Interface\Icons, classic names that the modern
   client still ships). Menu stays fully visible (Kawa likes it). UNVERIFIED in game: icons and spacing.
+
+## D61 — Announcements (recruitment and pug messages)
+Kawa (2026-12-11): officers keep the guild's ready-made chat messages in the add-on (recruitment, looking for
+players for an event...) and any officer sends one with one click.
+- Guild › **Announcements** (last tab): up to 8 messages (name 30, text 255 letters, one chat line). Officer
+  record `annc`, newest officer list wins. Members can read them, only officers edit and send.
+- **Send to**: Trade, General, LookingForGroup (the joined channel whose name starts with that word, from
+  GetChannelList), Say, Guild. C_ChatInfo.SendChatMessage (SendChatMessage deprecated in 11.2.0). Sent only on
+  the click: CHANNEL and SAY need a hardware event (warcraft.wiki.gg API:SendChatMessage), Blizzard policy.
+- Not built: filling a message from a calendar event (Kawa can paste the event's text). UNVERIFIED on Forever:
+  the channel names (Trade - City, LookingForGroup) and sending from an add-on in cities.

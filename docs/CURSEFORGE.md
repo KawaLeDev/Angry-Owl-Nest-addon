@@ -52,6 +52,7 @@ English only.
   (transmutes, Mooncloth, Salt Shaker) and the gold they make per month.
 - **Charter and roster rules**: read and accept the guild rules in one click.
 - **Feedback** button: send an idea or a problem to the officers.
+- **Notepad**: your private notes, the same on all your characters.
 
 ## For raid leaders and officers
 
@@ -59,6 +60,8 @@ English only.
   everyone, even players without the add-on. Members with the add-on also send durability and item level.
 - **Pre-pull briefing**: on your ready check, every member with the add-on sees the boss's key lines on screen.
   **Pull in 10** starts the countdown. Nothing goes to chat without a click.
+- **Announcements**: the guild's recruitment message and other ready-made messages; any officer sends one to
+  Trade, General, LookingForGroup, Say or Guild with one click.
 - **Officer tools**: news, charter, point values, event permissions, attendance, donations ledger, reward shop.
 - **JSON export** of everything the guild shares, for a Discord bot or a spreadsheet.
 

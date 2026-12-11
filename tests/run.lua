@@ -1942,5 +1942,28 @@ do
     check("banlist entry on a player", hooks.MENU_UNIT_TARGET and buttons("target", true) > 0)
 end
 
+----------------------------------------------------------------------
+section("announcements (D61)")
+----------------------------------------------------------------------
+do
+    local Wa = World.new()
+    local aO = Wa:client("Ana Costa", { rank = 0 })
+    local aM = Wa:client("Bob Doe", { rank = 4 })
+    Wa:run(120)
+    check("member cannot save", aM.ns.Announce.Save(nil, "Recruit", "Join us") == nil)
+    check("officer saves", aO.ns.Announce.Save(nil, "Recruitment", "Angry Owl recruits!\nWhisper me") == 1)
+    Wa:run(30)
+    local l = aM.ns.Announce.List()
+    check("the guild has it, line break made a space", l[1] and l[1].n == "Recruitment" and l[1].t == "Angry Owl recruits! Whisper me")
+    local sent = {}
+    aO.env.SendChatMessage = function(msg, kind, _, ch) sent[#sent + 1] = { msg, kind, ch } end
+    aO.env.GetChannelList = function() return 1, "General - Orgrimmar", false, 2, "Trade - City", false end
+    check("send to Trade uses the joined Trade channel", aO.ns.Announce.Send(1, "trade") == true
+        and sent[1] and sent[1][2] == "CHANNEL" and sent[1][3] == 2)
+    check("not in LookingForGroup: refused with a reason", aO.ns.Announce.Send(1, "lfg") == nil and #sent == 1)
+    check("member cannot send", aM.ns.Announce.Send(1, "guild") == nil)
+    check("officer deletes", aO.ns.Announce.Remove(1) == true and #aO.ns.Announce.List() == 0)
+end
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)
