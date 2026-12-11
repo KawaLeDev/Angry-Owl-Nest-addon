@@ -289,6 +289,14 @@ W:run(1)
 print(string.format("bank: banker named %s, stock seen %d", tostring(ns.Rules.IsBanker("bob doe")), ns.Bank.Count(2589)))
 if not (ns.Rules.IsBanker("bob doe") and ns.Bank.Count(2589) == 33) then errors = errors + 1 end
 
+-- Roster rules: an officer clicks "Edit the roster rules" and lands in the charter editor.
+ns.Window.Show("raid", "roster")
+clickAll("Edit the roster rules")
+local inEditor = ns.Window.Current() == "guild/charter"
+print("roster rules: edit button opens the charter editor: " .. tostring(inEditor))
+if not inEditor then errors = errors + 1 end
+clickAll("Cancel")
+
 -- Guides: Tia (officer) opens Onyxia, edits, saves.
 ns.Window.Show("encyclopedia", "guides", { page = "onyxias-lair/onyxia" })
 clickAll("Edit")

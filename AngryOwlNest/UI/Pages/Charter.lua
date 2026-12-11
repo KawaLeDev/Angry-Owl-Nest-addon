@@ -6,7 +6,8 @@
 --                              see who has accepted what.
 --   Raid > Raiding elsewhere   tell the officers you use your lockout outside
 --                              the guild (a week ahead); officers see every notice.
--- Officers edit both texts from the Charter page (one editor).
+-- Officers edit both texts from the Charter page (one editor); Roster rules
+-- has an "Edit the roster rules" button that opens it.
 ----------------------------------------------------------------------
 local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
@@ -28,6 +29,15 @@ local function fillGuild()
     g.banner:SetText(accepted and L["The rules every member of the guild has accepted."]
         or L["Read the guild rules and accept them to use the add-on."])
     g.editBtn:SetShown(C.CanEdit())
+end
+
+-- One editor for both texts (guild rules and raid roster rules).
+function g.openEditor()
+    local t = C.Get()
+    g.editG:SetText(t.g)
+    g.editR:SetText(t.r)
+    g.edit = true
+    fillGuild()
 end
 
 local function buildGuild(page)
@@ -62,13 +72,7 @@ local function buildGuild(page)
     g.ok = W.Text(r, "heading", "success", "CENTER")
     g.ok:SetPoint("BOTTOM", 0, 10)
     g.ok:SetText(L["You accepted the guild rules."])
-    g.editBtn = W.Button(r, L["Edit the charter"], "ghost", function()
-        local t = C.Get()
-        g.editG:SetText(t.g)
-        g.editR:SetText(t.r)
-        g.edit = true
-        fillGuild()
-    end)
+    g.editBtn = W.Button(r, L["Edit the charter"], "ghost", function() g.openEditor() end)
     g.editBtn:SetSize(140, 26)
     g.editBtn:SetPoint("BOTTOMRIGHT")
 
@@ -159,9 +163,16 @@ local function buildRoster(page)
     rr.count:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -4)
     rr.count:SetWidth(SIDE_W - 24)
     rr.count:SetWordWrap(true)
+    -- Officers edit the roster rules in the charter editor (second box).
+    local edit = W.Button(rr.side, L["Edit the roster rules"], "ghost", function()
+        ns.Window.Show("guild", "charter")
+        g.openEditor()
+    end)
+    edit:SetSize(SIDE_W - 24, 26)
+    edit:SetPoint("BOTTOM", 0, 12)
     rr.list = W.ScrollText(rr.side, "small")
     rr.list:SetPoint("TOPLEFT", rr.count, "BOTTOMLEFT", 0, -8)
-    rr.list:SetPoint("BOTTOMRIGHT", -30, 12)
+    rr.list:SetPoint("BOTTOMRIGHT", -30, 46)
 
     -- Black, gold and green, centred: the owl, the title, the rules, the button.
     local left = CreateFrame("Frame", nil, page)
