@@ -848,6 +848,23 @@ local all = fA.ns.Feedback.All()
 check("officer reads it", fA.ns.Feedback.CanRead() and #all == 1 and all[1].text == "A loot list please", #all)
 check("member is not an officer", not fB.ns.Feedback.CanRead())
 check("an idea is a first step too", fB.ns.Firsts.IsDone("idea"))
+-- Usage counts (D48): counted locally, shared, in the officer's export.
+fB.ns.Usage.Count()
+fB.ns.Usage.Count("guild/calendar")
+fB.ns.Usage.Count("guild/calendar")
+fB.ns.Usage.Count("bad page name!")
+fB.ns.Usage._Share(true)
+Wf:run(30)
+local use = fA.ns.Usage.All()[fA.ns.Players.OfChar("bob doe").id]
+check("usage shared", use and use.d.w == 1 and use.d.p["guild/calendar"] == 2 and use.d.p["bad page name!"] == nil)
+local fx = io.open("/tmp/aonest-export-firsts.json", "w")
+fx:write((fA.ns.Export.Text({ "first_steps", "usage" })))
+fx:close()
+local okx = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('contracts/export-1.schema.json')); "
+    .. "d=json.load(open('/tmp/aonest-export-firsts.json')); jsonschema.validate(d,s); "
+    .. "b=[p for p in d['sections']['first_steps'] if p['player']=='Bob Doe'][0]; assert b['points']==3, b; "
+    .. "u=[p for p in d['sections']['usage'] if p['player']=='Bob Doe'][0]; assert u['pages']['guild/calendar']==2\"")
+check("first steps and usage in the export (contract)", okx == 0 or okx == true)
 end
 
 ----------------------------------------------------------------------

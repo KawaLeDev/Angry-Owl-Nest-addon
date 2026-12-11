@@ -52,6 +52,7 @@ Modules\Orders.lua
 Modules\Charter.lua
 Modules\Firsts.lua
 Modules\Feedback.lua
+Modules\Usage.lua
 
 UI\Theme.lua
 UI\Widgets.lua

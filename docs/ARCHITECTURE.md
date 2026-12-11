@@ -226,6 +226,9 @@ A page is built the first time it opens, and redrawn (at most twice a second) wh
 - `rsvp`: one record per character, their answers `{ ["author#id"] = {s = yes|maybe|no, r = tank|heal|dps, o, c} }`.
   `c` (optional, 0.9.0-dev44): the character who comes, one of the sender's linked characters (else the
   sender). The answers are account-wide, so per event and player the newest record wins (D45).
+- `first` (D47): first steps done `{ u, f = { [step] = when } }`, one point per known step per player.
+- `idea` (D47): a player's last ideas `{ u, e = { {t, at} } }`, read by officers (Settings > Feedback).
+- `use` (D48): usage counts `{ u, w = window opens, p = { ["section/page"] = opens } }`, shared every 30 min at most.
 - Alerts (setting `eventAlerts`): new event received during the session (not the backlog at login), then a
   reminder 15 min before for those coming.
 - Guild announcement and invitations: only on the organiser's click, one invitation per click.

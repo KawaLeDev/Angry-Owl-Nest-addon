@@ -288,3 +288,10 @@ Kawa (2026-12-11), to get members exploring the add-on:
 - **Window**: opens at about 80 % of the screen when no size was saved; double-click the corner to get it back.
 - **Roster rules** default: raiding elsewhere without telling the officers now means a talk with an officer
   first, the roster only if it keeps happening (Kawa's pick). A text an officer saved in game wins over it.
+
+## D48 — Usage data to balance points later
+Kawa (2026-12-11): keep data on how members use the add-on and earn points, to balance the shop later.
+Two export sections (in "Export everything" and in the file written at logout): `first_steps` (when each
+player earned each first-step point) and `usage` (how many times each player opened the window and each
+page; counts only, record `use`, shared at most every 30 minutes). Attendance and donation points were
+already exported. No analysis screen in game: the export is analysed outside.

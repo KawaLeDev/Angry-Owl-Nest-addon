@@ -18,7 +18,7 @@
 local _, ns = ...
 local Util, Schema, Bus, Store, Replica, Guild = ns.Util, ns.Schema, ns.Bus, ns.Store, ns.Replica, ns.Guild
 local Firsts = ns:Module("Firsts", { deps = { "Replica", "Players", "Charter", "Availability", "Professions",
-    "Events", "Characters" } })
+    "Events", "Characters", "Export" } })
 ns.Firsts = Firsts
 
 Firsts.VALUE = 100          -- hundredths of a point: one point per step
@@ -158,3 +158,28 @@ function Firsts:OnEnable()
     Bus.On("Characters.Updated", soon)
     ns.Ticker(60, soon)          -- tags and the rest, at worst a minute late
 end
+
+-- When each player earned each first step (to balance points later, D48).
+ns.Export.Section("first_steps", function()
+    local Json, list, best = ns.Json, ns.Json.Array(), {}
+    for who, rec in Replica.Each("first") do
+        if Guild.IsMember(who) then
+            local p = ns.Players.OfChar(who)
+            local id = p and p.id or who
+            local b = best[id] or { name = p and p.name or who, steps = {} }
+            best[id] = b
+            for step, at in pairs(rec.d.f) do
+                if KNOWN[step] and (not b.steps[step] or at < b.steps[step]) then b.steps[step] = at end
+            end
+        end
+    end
+    for _, b in pairs(best) do
+        local steps = Json.Array()
+        for _, s in ipairs(Firsts.STEPS) do
+            if b.steps[s.id] then steps[#steps + 1] = { step = s.id, at = Json.Time(b.steps[s.id]) } end
+        end
+        if #steps > 0 then list[#list + 1] = { player = b.name, points = #steps * Firsts.VALUE / 100, steps = steps } end
+    end
+    table.sort(list, function(a, c) return a.player < c.player end)
+    return list
+end)

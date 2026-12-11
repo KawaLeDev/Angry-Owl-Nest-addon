@@ -312,6 +312,7 @@ function Window.Show(sectionKey, pageKey, args)
         run(def, "build", pf)
     end
     pf:Show()
+    if ns.Usage and Window.Current() ~= id then ns.Usage.Count(id) end
     current.section, current.page[sectionKey] = sectionKey, pageKey
     run(def, "show", pf, args)
     frame:Show()
@@ -320,7 +321,10 @@ end
 function Window.Toggle()
     if frame and frame:IsShown() then
         frame:Hide()
-    elseif ns.Charter and ns.Charter.MustSign() then
+        return
+    end
+    if ns.Usage then ns.Usage.Count() end       -- one more opening (D48)
+    if ns.Charter and ns.Charter.MustSign() then
         Window.Show("guild", "charter")      -- the guild rules first, until accepted
     elseif ns.Welcome and ns.Welcome.Due() then
         Window.Show("guild", "welcome")      -- then the tips, once

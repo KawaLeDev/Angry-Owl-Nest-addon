@@ -1072,6 +1072,89 @@
               }
             }
           }
+        },
+        "first_steps": {
+          "type": "array",
+          "description": "When each player earned each first-step point (one point per step, D47). Added in 0.9.0-dev50.",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "player",
+              "points",
+              "steps"
+            ],
+            "properties": {
+              "player": {
+                "type": "string"
+              },
+              "points": {
+                "type": "number"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "required": [
+                    "step",
+                    "at"
+                  ],
+                  "properties": {
+                    "step": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "usage": {
+          "type": "array",
+          "description": "How often each player opens the window and each page (counts only, D48). Added in 0.9.0-dev50.",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "player",
+              "character",
+              "window_opens",
+              "pages"
+            ],
+            "properties": {
+              "player": {
+                "type": "string"
+              },
+              "character": {
+                "type": "string",
+                "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+              },
+              "window_opens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pages": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "updated_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
         }
       },
       "required": [],
