@@ -62,8 +62,8 @@ size). To make it smaller: Settings › Window size.
   **Edit the charter**.
 - **Roster rules** (Raid): the raid roster rules; raiders click **I accept these rules**. Officers see who
   accepted what.
-- **Raiding elsewhere** (Raid): tell the officers (at least a week ahead) that you use your lockout outside
-  the guild. Officers see the list, with **LATE** when it is less than a week.
+- **Raiding elsewhere** (Raid): you're free to raid outside the guild; tell an officer here at least one week
+  before. Officers see the list, with **LATE** when it is less than a week.
 - **Orders** (Crafting): on a recipe, click **Order**. Guild crafters who know it are told; one clicks
   **I'll make it**, then **Done**. You are told, you click **Received**.
 - **Spells** (Encyclopedia): pick a class, see its spells, levels and tooltips. Read from the game: each

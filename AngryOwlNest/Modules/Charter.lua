@@ -8,9 +8,10 @@
 -- Until a member has accepted the current guild rules, the window opens on
 -- the charter (one click: "I accept"). Sync keeps working meanwhile.
 --
--- Raiding outside the guild: a raider who wants to use their lockout
--- elsewhere tells the officers in advance (Kawa's rule: at least one week
--- before); the notice is shared with the officers, the add-on flags late ones.
+-- Raiding outside the guild: a raider is free to, and tells an officer at
+-- least one week before (Kawa's rule); the notice is shared with the
+-- officers, the add-on flags late ones. Doing it often means not being
+-- counted as one of the guild's raiders (Kawa, 2026-12-11).
 --
 --   "charter"  officer record: { u, g = guild text, r = raid text }; newest officer record wins.
 --   "sign"     each player's acceptance: { u, g = version accepted, r = version accepted }.
@@ -52,12 +53,11 @@ Charter.DEFAULT = {
         .. "4. A problem with someone? Talk to an officer, not in public.\n\n"
         .. "(Starting text: officers rewrite it in Guild > Charter.)",
     r = "RAID ROSTER RULES\n\n"
-        .. "Building a roster takes time and energy from the whole guild. So:\n\n"
-        .. "- Your raid lockout belongs to the guild's roster.\n"
-        .. "- You may raid outside the guild, but you TELL the officers at least 1 WEEK before "
+        .. "Building a raid roster takes time and energy, and the officers and raid leaders who organize it "
+        .. "give their free time to do so. Please respect that.\n\n"
+        .. "- You're free to raid outside the guild, but tell an officer at least one week before "
         .. "(Raid > Raiding elsewhere).\n"
-        .. "- You raid outside the guild without telling us? An officer talks with you first, no hard feelings: "
-        .. "anyone can miss a rule once. If it keeps happening, you leave the raid roster for a while.\n"
+        .. "- If it happens often, we won't be able to count you as one of the guild's raiders.\n"
         .. "- Sign up for raids in the Calendar, be on time and ready (consumables, repairs).",
 }
 

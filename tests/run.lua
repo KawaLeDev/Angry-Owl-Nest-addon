@@ -1614,7 +1614,7 @@ local hO = W22:client("Off Icer", { rank = 0 })
 local hM = W22:client("Mem Ber", { rank = 4 })
 W22:run(120)
 local CM = hM.ns.Charter
-check("default rules until officers write theirs", CM.Get().u == 0 and CM.Get().r:find("1 WEEK", 1, true) ~= nil)
+check("default rules until officers write theirs", CM.Get().u == 0 and CM.Get().r:find("at least one week before", 1, true) ~= nil)
 check("a new member must accept first", CM.MustSign() == true)
 check("one click accepts", CM.Accept("g") and not CM.MustSign())
 check("member cannot change the charter", CM.Save("x", "y") == nil)

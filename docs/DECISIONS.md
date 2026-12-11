@@ -196,7 +196,7 @@ Guild rules (everyone) and raid roster rules (raiders), written by officers (rec
 from an officer wins; starting text drafted from Kawa). Each player accepts with one click (`sign`, for their
 whole account); the window opens on the charter until the guild rules are accepted, and again when they
 change. Sync is never blocked. Kawa's rule: you may use your lockout outside the guild if you tell the
-officers at least a week ahead (`away`); otherwise you leave the raid roster. The add-on flags late notices
+officers at least a week ahead (`away`); if it happens often, you are no longer counted as a guild raider. The add-on flags late notices
 to officers.
 
 ## D37 — English-only add-on; charter on three pages
@@ -286,8 +286,10 @@ Kawa (2026-12-11), to get members exploring the add-on:
 - **Feedback** (header button, Settings > Feedback): a member writes an idea; record `idea` (new kind);
   officers read every idea of the last 3 months. No internet in game: it travels in the guild add-on channel.
 - **Window**: opens at about 80 % of the screen when no size was saved; double-click the corner to get it back.
-- **Roster rules** default: raiding elsewhere without telling the officers now means a talk with an officer
-  first, the roster only if it keeps happening (Kawa's pick). A text an officer saved in game wins over it.
+- **Roster rules** default (rewritten 2026-12-11, Kawa): warm tone. Building a roster takes time and energy and
+  organizers give their free time, so respect it; you're free to raid outside the guild but tell an officer at
+  least one week before; if it happens often, you won't be counted as one of the guild's raiders. A text an
+  officer saved in game wins over it.
 
 ## D48 — Usage data to balance points later
 Kawa (2026-12-11): keep data on how members use the add-on and earn points, to balance the shop later.
