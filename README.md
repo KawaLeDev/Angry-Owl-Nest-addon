@@ -88,7 +88,8 @@ size). To make it smaller: Settings › Window size.
   events are filters. Times in AM/PM.
   - Post a dungeon, farm, raid… in two clicks (type, "Now" / "+30 min" / a time). Every online member with
     the add-on is told (message and sound), then reminded 15 min before if they come.
-  - Sign up in one click (Yes / Maybe / No, and Tank / Healer / DPS). The organiser announces in guild chat
+  - Sign up in one click (Yes / Maybe / No, and Tank / Healer / DPS), with any of your characters: click
+    **Sign up as** to switch to another one (it must have been logged in once with the add-on). The organiser announces in guild chat
     and invites with one click per person. `/nest event` opens the form.
   - By default everyone can post; raids are for officers (Guild › Officers, type by type). **Weekly**: an
     event comes back every week. **For: Raiders…**: only players with that tag are told.

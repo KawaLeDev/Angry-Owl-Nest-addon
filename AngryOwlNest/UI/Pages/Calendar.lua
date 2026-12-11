@@ -14,7 +14,7 @@ local INNER = DETAIL_W - 24          -- width inside the panel (12 px each side)
 local KIND_COLOR = { dungeon = "gold", farm = "success", raid = "ember", pvp = "danger", other = "goldPale" }
 local SIZES = { 5, 10, 20, 40 }
 
-local st = { mode = "view", selected = nil, filter = nil, form = {}, absent = {} }
+local st = { mode = "view", selected = nil, filter = nil, form = {}, absent = {}, as = nil }
 
 -- Officers confirm attendance once an event has started (Modules/Attendance.lua).
 local function presenceMode(ev)
@@ -30,6 +30,15 @@ local function extras(ev)
     if ev.weekly then parts[#parts + 1] = L["weekly"] end
     if ev.audience then parts[#parts + 1] = string.format(L["for %s"], ns.Characters.TagLabel(ev.audience) or ev.audience) end
     return #parts > 0 and Theme.Hex("muted", "  " .. table.concat(parts, " - ")) or ""
+end
+
+-- Which of my characters signs up for this event: the one already signed up,
+-- else the one picked last (st.as), else the one I am playing.
+local function signupChar(ev)
+    local mine = E.MyChars()
+    local want = (ev and ev.myChar) or st.as
+    for _, c in ipairs(mine) do if c.key == want then return c, mine end end
+    return mine[1], mine
 end
 
 local function dayLabel(at)
@@ -53,6 +62,11 @@ local function fillDetail()
     d.note:SetText(ev.note or "")
     d.count:SetText(string.format(ev.max and "%d / %d" or "%d", #ev.going, ev.max or 0)
         .. "   " .. Theme.Hex("muted", string.format(L["T %d  H %d  D %d"], ev.roles.tank, ev.roles.heal, ev.roles.dps)))
+    local who, mine = signupChar(ev)
+    d.as.label:SetText(who and (L["Sign up as: "] .. Theme.ClassText(who.class, who.name)
+        .. Theme.Hex("muted", string.format(L["  (level %d)"], who.level or 0))
+        .. (#mine > 1 and Theme.Hex("goldPale", "  " .. L["- change"]) or "")) or "")
+    d.as.tooltip = #mine > 1 and L["Click to sign up another of your characters."] or nil
     for k, b in pairs(d.answers) do b:SetBorderColor(ev.myAnswer == k and "gold" or "line") end
     for k, b in pairs(d.roles) do b:SetBorderColor(ev.myRole == k and "gold" or "line") end
     local people = {}
@@ -296,22 +310,45 @@ local function build(page)
     d.note:SetWordWrap(true)
     d.note:SetJustifyV("TOP")
     d.note:SetHeight(28)
+    -- Which of my characters comes: one click goes to the next one. Already
+    -- signed up: the answer moves to that character at once.
+    d.as = W.Button(c, "", "ghost", function()
+        local ev = E.Get(st.selected)
+        if not ev then return end
+        local who, mine = signupChar(ev)
+        if #mine < 2 then return end
+        local nxt = mine[1]
+        for i, x in ipairs(mine) do if who and x.key == who.key then nxt = mine[i % #mine + 1] end end
+        st.as = nxt.key
+        if ev.myAnswer then E.Answer(ev.key, ev.myAnswer, ev.myRole, nxt.key) end
+        fillDetail()
+    end)
+    d.as:SetHeight(24)
+    d.as:SetPoint("TOPLEFT", d.note, "BOTTOMLEFT", 0, -8)
+    d.as:SetPoint("RIGHT")
+    d.as.label:SetJustifyH("LEFT")
     d.answers, d.roles = {}, {}
     local btns = {}
     for _, k in ipairs(E.STATUS) do
         local b = W.Button(c, L[k], "ghost", function()
             local ev = E.Get(st.selected)
-            if ev then E.Answer(ev.key, k, ev.myRole) end
+            if not ev then return end
+            local who = signupChar(ev)
+            E.Answer(ev.key, k, ev.myRole, who and who.key)
+            fillDetail()            -- the gold mark right away, not at the next redraw
         end)
         d.answers[k] = b
         btns[#btns + 1] = b
     end
-    W.Row(btns, INNER, 28, 6, function(b) b:SetPoint("TOPLEFT", d.note, "BOTTOMLEFT", 0, -8) end)
+    W.Row(btns, INNER, 28, 6, function(b) b:SetPoint("TOPLEFT", d.as, "BOTTOMLEFT", 0, -6) end)
     btns = {}
     for _, k in ipairs(E.ROLES) do
         local b = W.Button(c, L[k], "ghost", function()
             local ev = E.Get(st.selected)
-            if ev then E.Answer(ev.key, ev.myAnswer or "yes", k) end
+            if not ev then return end
+            local who = signupChar(ev)
+            E.Answer(ev.key, ev.myAnswer or "yes", k, who and who.key)
+            fillDetail()
         end)
         d.roles[k] = b
         btns[#btns + 1] = b

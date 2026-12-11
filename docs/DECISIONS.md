@@ -252,3 +252,16 @@ in each character, a profession window refreshes recipes; open the guild bank no
 player, `/nest log` for problems). Members who accepted before this page existed see it at their next
 `/nest`. The setting `welcomeSeen` remembers it; the page stays in Guild > Welcome. Tips live in
 `UI/Pages/Welcome.lua` (`Welcome.TIPS`) and must stay true to the code.
+
+## D45 — Sign up any of my characters; picked buttons stay gold; centred sidebar
+Kawa (2026-12-11): a member must be able to sign up an alt without logging it (logged on a level 25
+warrior, wanted to bring the warlock). The Calendar shows **Sign up as: <name>**; one click goes to the
+next character of the account in this guild (logged in once with the add-on). The answer carries the
+optional `c` field; it counts only for the sender's own linked characters (Players.lua proof), otherwise
+the sender comes. One answer per player and event: the newest record wins, so an old answer sent from
+another character of the same account no longer shows twice. Older builds ignore `c` and show the
+character who sent the answer: no forced update.
+Also: a ghost button marked as chosen (gold outline) keeps it when the mouse leaves, with a bronze fill and
+bright gold text, and the Calendar marks the answer at once (before, the hover reset it until the next
+redraw). The sidebar's main sections are centred in the space between the seal and Banlist/Settings,
+48 px apart.

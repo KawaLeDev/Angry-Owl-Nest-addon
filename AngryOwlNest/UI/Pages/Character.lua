@@ -60,7 +60,6 @@ local function fillChars()
         elseif (i - 1) % 3 == 0 then b:SetPoint("TOPLEFT", charButtons[i - 3], "BOTTOMLEFT", 0, -6)
         else b:SetPoint("LEFT", prev, "RIGHT", 6, 0) end
         b:SetBorderColor(c.key == prof.key and "gold" or "line")
-        b.label:SetTextColor(Theme.Color(c.key == prof.key and "gold" or "ink"))
         b:Show()
         prev = b
     end
@@ -72,7 +71,6 @@ fillProfile = function()
     for _, t in ipairs(ns.Characters.Tags(prof.key)) do mine[t] = true end
     for t, b in pairs(tagButtons) do
         b:SetBorderColor(mine[t] and "gold" or "line")
-        b.label:SetTextColor(Theme.Color(mine[t] and "gold" or "ink"))
     end
 end
 

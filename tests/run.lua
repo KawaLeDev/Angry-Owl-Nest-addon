@@ -755,6 +755,58 @@ check("when: now", EB.When(now11, now11) == "now")
 check("when: today", EB.When(at21, at21 - 60):find("^today 9:00 PM") ~= nil, EB.When(at21, at21 - 60))
 
 ----------------------------------------------------------------------
+section("events: sign up any of my characters")
+----------------------------------------------------------------------
+do
+local Wa = World.new()
+local oA = Wa:client("Ana Costa", { rank = 0 })
+local bMain = Wa:client("Bob Doe", { rank = 4, level = 25, class = "WARRIOR" })
+for _, c in ipairs({ oA, bMain }) do c.env.date, c.env.time = os.date, os.time end
+Wa:run(120)
+local bAlt = Wa:client("Bob Forge", { rank = 4, level = 52, class = "WARLOCK", saved = bMain:logout() })
+bAlt.env.date, bAlt.env.time = os.date, os.time
+Wa:run(120)
+bMain = Wa:client("Bob Doe", { rank = 4, level = 25, class = "WARRIOR", saved = bAlt:logout() })
+bMain.env.date, bMain.env.time = os.date, os.time
+Wa:run(120)
+local mine = bMain.ns.Events.MyChars()
+check("my characters: the one I play first, then my alts", #mine == 2 and mine[1].key == "bob doe"
+    and mine[2].key == "bob forge", #mine)
+local fk = oA.ns.Events.Post({ kind = "farm", title = "Farm", at = oA.ns.Util.Now() + 3600 })
+Wa:run(30)
+check("sign up my alt", bMain.ns.Events.Answer(fk, "yes", "dps", "bob forge") == true)
+Wa:run(30)
+local function bobs(ev)
+    local out = {}
+    for _, b in ipairs({ ev.going, ev.maybe }) do
+        for _, x in ipairs(b) do if x.key:find("^bob") then out[#out + 1] = x end end
+    end
+    return out
+end
+local fev = oA.ns.Events.Get(fk)
+local list = fev and bobs(fev) or {}
+check("guild sees the alt going, not the logged-in character", #list == 1 and list[1].key == "bob forge"
+    and list[1].role == "dps", list[1] and list[1].key)
+local myEv = bMain.ns.Events.Get(fk)
+check("my answer shows the alt", myEv.myAnswer == "yes" and myEv.myChar == "bob forge")
+bMain.ns.Events.Answer(fk, "yes", "dps", "ana costa")
+Wa:run(30)
+list = bobs(oA.ns.Events.Get(fk))
+check("cannot sign up someone else's character", #list == 1 and list[1].key == "bob doe", list[1] and list[1].key)
+-- Later, logged on the alt: its newer answer replaces the main's (one per player).
+bAlt = Wa:client("Bob Forge", { rank = 4, level = 52, class = "WARLOCK", saved = bMain:logout() })
+bAlt.env.date, bAlt.env.time = os.date, os.time
+Wa:run(120)
+check("the alt sees the account's answer", bAlt.ns.Events.Get(fk).myChar == "bob doe")
+bAlt.ns.Events.Answer(fk, "maybe", nil, "bob forge")
+Wa:run(30)
+fev = oA.ns.Events.Get(fk)
+list = bobs(fev)
+check("one answer per player, the newest", #list == 1 and list[1].key == "bob forge" and #fev.maybe == 1
+    and #fev.going == 1, #list)
+end
+
+----------------------------------------------------------------------
 section("attendance and guild points")
 ----------------------------------------------------------------------
 do

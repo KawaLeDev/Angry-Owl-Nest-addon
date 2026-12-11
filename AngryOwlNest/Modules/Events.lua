@@ -7,8 +7,13 @@
 --   "evt"   one record per author: the events they posted (at most 20 open).
 --           Counted only if the author may post that kind (Rules.MayPost:
 --           raids are for officers by default, the rest for everyone).
---   "rsvp"  one record per character: their answers { [eventKey] = {s, r} },
---           s = yes | maybe | no, r = tank | heal | dps.
+--   "rsvp"  one record per character: their answers { [eventKey] = {s, r, c} },
+--           s = yes | maybe | no, r = tank | heal | dps, c = the character
+--           who comes (any of the player's own characters; missing = the
+--           record's character, as in builds before 0.9.0-dev44). The answers live in the
+--           account's database, so every character of the account publishes
+--           the same list: per event, one answer per player, the newest
+--           record wins.
 --
 -- An event key is "<author>#<id>", id = when it was posted. Times are
 -- server time (UTC seconds); the interface shows local time. Events more
@@ -56,7 +61,9 @@ local EVENT = S.Obj({
 })
 Events.SCHEMA = S.Obj({ u = STAMP, e = S.List(EVENT, 32) })     -- we write at most MAX_OPEN
 -- o: the occurrence answered (start time), for weekly events; older versions leave it out.
-local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP) })
+-- c: the character who comes, when the player signs up an alt (0.9.0-dev44 on; older
+-- builds drop it and show the character who sent the record).
+local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), c = S.Opt(S.Str(64)) })
 Events.RSVP_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(80, "^.+#%d+$"), ANSWER, 64) })
 
 Replica.Kind("evt", { schema = Events.SCHEMA, max = 300 })
@@ -144,15 +151,48 @@ function Events.Cancel(key, cancelled)
     return false
 end
 
--- My answer to an event: status yes | maybe | no, role tank | heal | dps.
-function Events.Answer(key, status, role)
+-- The characters I can sign up: the one logged in first, then this account's
+-- other characters in this guild, highest level first.
+-- { { key, name, class, level }, ... }
+function Events.MyChars()
+    local me = ns.Characters.Me()
+    local guild = Guild.Name()
+    local out = {}
+    if me then
+        local info = ns.Players.CharInfo(me.key)
+        out[1] = { key = me.key, name = info.name or me.name, class = info.class, level = info.level }
+    end
+    local others = {}
+    for key, c in pairs(Store.Account().chars) do
+        if c.guild == guild and not (me and key == me.key) and Guild.IsMember(key) then
+            others[#others + 1] = { key = key, name = c.name or key, class = c.class, level = c.level }
+        end
+    end
+    table.sort(others, function(a, b)
+        if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) > (b.level or 0) end
+        return a.name < b.name
+    end)
+    for _, c in ipairs(others) do out[#out + 1] = c end
+    return out
+end
+
+local function isMyChar(key)
+    for _, c in ipairs(Events.MyChars()) do if c.key == key then return true end end
+    return false
+end
+
+-- My answer to an event: status yes | maybe | no, role tank | heal | dps,
+-- char = which of my characters comes (default: the one I am playing).
+function Events.Answer(key, status, role, char)
     if type(key) ~= "string" or not key:find("^.+#%d+$") then return false end
     if not isIn(Events.STATUS, status) then return false end
     if role ~= nil and not isIn(Events.ROLES, role) then role = nil end
     local g = guildData()
     if not g then return false end
+    local me = ns.Characters.Me()
+    if not (char and isMyChar(char)) then char = me and me.key or nil end
     local ev = ensure().byKey[key]
-    g.rsvp.r[key] = { s = status, r = role, o = ev and ev.weekly and ev.at or nil }
+    g.rsvp.r[key] = { s = status, r = role, o = ev and ev.weekly and ev.at or nil, c = char }
     -- Forget answers to events that no longer exist.
     local live = ensure().byKey
     local n = 0
@@ -189,31 +229,53 @@ function Events.Build()
             end
         end
     end
-    -- Answers: each character's own record.
+    -- Answers. A player's characters share one list of answers (the account's
+    -- database), so several records may answer the same event: per event and
+    -- player, the newest record wins. The character who comes (c) counts only
+    -- when it is one of the sender's own linked characters.
+    local function playerOf(key)
+        local p = ns.Players.OfChar(key)
+        return p and p.id or key
+    end
+    local myPlayer = me and playerOf(me) or nil
+    local best = {}                 -- [eventKey] = { [playerId] = { r, who, a } }
     for who, rec in Replica.Each("rsvp") do
         if Guild.IsMember(who) then
+            local pid = playerOf(who)
             for key, a in pairs(rec.d.r) do
                 local ev = byKey[key]
                 -- A weekly event: only answers to this week's occurrence (or from older versions).
                 if ev and ev.weekly and a.o and a.o ~= ev.at then ev = nil end
                 if ev and isIn(Events.STATUS, a.s) then
-                    local role = isIn(Events.ROLES, a.r or "") and a.r or nil
-                    local info = ns.Players.CharInfo(who)
-                    local entry = { key = who, name = info.name, class = info.class, role = role, online = info.online }
-                    local bucket = (a.s == "yes" and ev.going) or (a.s == "maybe" and ev.maybe) or ev.no
-                    bucket[#bucket + 1] = entry
-                    if a.s == "yes" and role then ev.roles[role] = ev.roles[role] + 1 end
-                    if who == me then ev.myAnswer, ev.myRole = a.s, role end
+                    best[key] = best[key] or {}
+                    local b = best[key][pid]
+                    if not b or rec.r > b.r then best[key][pid] = { r = rec.r, who = who, a = a } end
                 end
             end
+        end
+    end
+    for key, players in pairs(best) do
+        local ev = byKey[key]
+        for pid, b in pairs(players) do
+            local a, char = b.a, b.who
+            if a.c and a.c ~= b.who and playerOf(a.c) == pid and Guild.IsMember(a.c) then char = a.c end
+            local role = isIn(Events.ROLES, a.r or "") and a.r or nil
+            local info = ns.Players.CharInfo(char)
+            local entry = { key = char, name = info.name, class = info.class, level = info.level, role = role,
+                online = info.online, player = pid }
+            local bucket = (a.s == "yes" and ev.going) or (a.s == "maybe" and ev.maybe) or ev.no
+            bucket[#bucket + 1] = entry
+            if a.s == "yes" and role then ev.roles[role] = ev.roles[role] + 1 end
+            if pid == myPlayer then ev.myAnswer, ev.myRole, ev.myChar = a.s, role, char end
         end
     end
     for _, ev in ipairs(list) do
         -- A weekly event's organiser comes every week unless they answered otherwise for this one.
         if ev.weekly then
             local answered = false
+            local authorPlayer = playerOf(ev.author)
             for _, bucket in ipairs({ ev.going, ev.maybe, ev.no }) do
-                for _, x in ipairs(bucket) do if x.key == ev.author then answered = true end end
+                for _, x in ipairs(bucket) do if x.player == authorPlayer then answered = true end end
             end
             if not answered then
                 local info = ns.Players.CharInfo(ev.author)
@@ -350,6 +412,8 @@ function Events:OnEnable()
     end)
     Bus.On("Guild.Changed", invalidate)
     Bus.On("Rules.Changed", invalidate)
+    -- Linked characters decide whose answer is whose: rebuild quietly.
+    Bus.On("Players.Changed", function() cache = nil end)
     -- The backlog seen at login is not "new"; after that, announce.
     ns.After(60, function()
         checkNew(true)

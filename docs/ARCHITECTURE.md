@@ -223,7 +223,9 @@ A page is built the first time it opens, and redrawn (at most twice a second) wh
 - `evt`: one record per author, their events `{id, k, t, at, d, n, max, x}` (20 open at most), counted only
   if the author may post that kind (`Rules.MayPost`; `rules.perm`, default raid = officers). Removed one day
   after they start.
-- `rsvp`: one record per character, their answers `{ ["author#id"] = {s = yes|maybe|no, r = tank|heal|dps} }`.
+- `rsvp`: one record per character, their answers `{ ["author#id"] = {s = yes|maybe|no, r = tank|heal|dps, o, c} }`.
+  `c` (optional, 0.9.0-dev44): the character who comes, one of the sender's linked characters (else the
+  sender). The answers are account-wide, so per event and player the newest record wins (D45).
 - Alerts (setting `eventAlerts`): new event received during the session (not the backlog at login), then a
   reminder 15 min before for those coming.
 - Guild announcement and invitations: only on the organiser's click, one invitation per click.

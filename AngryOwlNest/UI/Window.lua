@@ -21,6 +21,7 @@ Window.WIDTH, Window.HEIGHT = 980, 620
 Window.SIDEBAR = 196
 Window.SEAL = 168        -- the full guild seal, top of the sidebar
 Window.HEADER = 56
+Window.NAV_STEP = 48     -- from one sidebar section button to the next (34 high + 14 apart)
 
 Window.SECTIONS = {
     { key = "guild", title = "Guild" },          -- first, and what the window opens on (the roster)
@@ -171,17 +172,36 @@ local function build()
     f.content = content
 
     f.nav, f.sections = {}, {}
-    local y, yb = -(Window.SEAL + 22), 30
+    -- The main sections sit in the middle of the free space between the seal
+    -- and the bottom group (Banlist, Settings), whatever the window height.
+    local mainCount, bottomCount = 0, 0
     for _, section in ipairs(Window.SECTIONS) do
-        local b = W.Button(side, L[section.title], "nav", function() Window.Show(section.key) end)
+        if section.bottom then bottomCount = bottomCount + 1 else mainCount = mainCount + 1 end
+    end
+    local NAV_H, NAV_STEP, BOTTOM_STEP, BOTTOM_Y = 34, Window.NAV_STEP, 42, 30
+    local zone = CreateFrame("Frame", nil, side)
+    zone:SetPoint("TOPLEFT", seal, "BOTTOMLEFT", 0, -6)
+    zone:SetPoint("RIGHT", side, "RIGHT")
+    zone:SetPoint("LEFT", side, "LEFT")
+    zone:SetPoint("BOTTOM", side, "BOTTOM", 0, BOTTOM_Y + (bottomCount - 1) * BOTTOM_STEP + NAV_H + 8)
+    local stack = CreateFrame("Frame", nil, zone)
+    stack:SetPoint("LEFT")
+    stack:SetPoint("RIGHT")
+    stack:SetHeight(math.max(1, NAV_H + (mainCount - 1) * NAV_STEP))
+    f.navStack = stack
+    local y, yb = 0, BOTTOM_Y
+    for _, section in ipairs(Window.SECTIONS) do
+        local b = W.Button(section.bottom and side or stack, L[section.title], "nav",
+            function() Window.Show(section.key) end)
         if section.bottom then
-            b:SetPoint("BOTTOMLEFT", 12, yb)
-            yb = yb + 42
+            b:SetPoint("BOTTOMLEFT", side, "BOTTOMLEFT", 12, yb)
+            b:SetPoint("RIGHT", side, "RIGHT", -12, 0)
+            yb = yb + BOTTOM_STEP
         else
-            b:SetPoint("TOPLEFT", 12, y)
-            y = y - 42
+            b:SetPoint("TOPLEFT", stack, "TOPLEFT", 12, y)
+            b:SetPoint("RIGHT", stack, "RIGHT", -12, 0)
+            y = y - NAV_STEP
         end
-        b:SetPoint("RIGHT", -12, 0)
         if not firstOpen(section.key) then
             b:SetDisabled(true)
             b.tooltip = L["Coming soon"]

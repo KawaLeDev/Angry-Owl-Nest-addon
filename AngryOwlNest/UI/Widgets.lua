@@ -137,9 +137,26 @@ function W.Button(parent, text, kind, onClick)
     label:SetPoint("RIGHT", -8, 0)
     label:SetText(text)
     b.label, b.bg, b.kind = label, bg, kind
+    -- Ghost buttons used as choices: a page marks the chosen one with
+    -- SetBorderColor("gold"). That colour is remembered, so the hover
+    -- outline never wipes it when the mouse leaves, and the chosen one also
+    -- gets a bronze fill and bright gold text: it reads as picked at once.
+    if kind ~= "nav" and kind ~= "primary" then
+        local paint = b.SetBorderColor
+        b.paintBorder, b.rest = paint, "line"
+        function b:SetBorderColor(name)
+            self.rest = name
+            paint(self, name)
+            local on = name == "gold"
+            self.picked = on
+            self.bg:SetVertexColor(Theme.Color(on and "bronze" or "surfaceRaised"))
+            if not self.disabled then self.label:SetTextColor(Theme.Color(on and "goldBright" or "ink")) end
+        end
+    end
     b:SetScript("OnEnter", function(self)
         if self.disabled then return end
         if self.kind == "primary" then self.bg:SetVertexColor(Theme.Color("goldBright"))
+        elseif self.paintBorder then self.paintBorder(self, "gold")
         else self:SetBorderColor("gold") end
         if self.tooltip then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -150,6 +167,7 @@ function W.Button(parent, text, kind, onClick)
     b:SetScript("OnLeave", function(self)
         if self.kind == "primary" then self.bg:SetVertexColor(Theme.Color("gold"))
         elseif self.kind == "nav" then if not self.selected then self:SetBorderColor("bronze") end
+        elseif self.paintBorder then self.paintBorder(self, self.rest or "line")
         else self:SetBorderColor("line") end
         if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
     end)
@@ -171,7 +189,8 @@ function W.Button(parent, text, kind, onClick)
     end
     function b:SetDisabled(off)
         self.disabled = off
-        self.label:SetTextColor(Theme.Color(off and "inkMuted" or (self.kind == "primary" and "onGold" or "ink")))
+        self.label:SetTextColor(Theme.Color(off and "inkMuted" or (self.kind == "primary" and "onGold")
+            or (self.picked and "goldBright") or "ink"))
         self:SetAlpha(off and 0.6 or 1)
     end
     return b
