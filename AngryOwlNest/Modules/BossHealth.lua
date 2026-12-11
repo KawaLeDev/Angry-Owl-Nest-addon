@@ -3,7 +3,7 @@
 --
 -- Kawa (2026-12-11): when a member targets (or mouses over) a boss in a
 -- dungeon or a raid, note what the game shows about it and share it, so
--- Raid > Guides shows real numbers. Passive and silent: nothing to click,
+-- Encyclopedia > Guides shows real numbers. Passive and silent: nothing to click,
 -- only reading what the target frame already shows; no protected action.
 --
 -- Noted: name, max health, max mana, creature type and family, level,

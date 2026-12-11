@@ -30,6 +30,8 @@ Data\Recipes.lua
 Data\Cooldowns.lua
 Data\Guides.lua
 Data\Sources.lua
+Data\Macros.lua
+Data\PetSkills.lua
 
 Modules\Characters.lua
 Modules\Professions.lua
@@ -56,6 +58,7 @@ Modules\Firsts.lua
 Modules\Feedback.lua
 Modules\Usage.lua
 Modules\BossHealth.lua
+Modules\Encyclopedia.lua
 
 UI\Theme.lua
 UI\Widgets.lua
@@ -80,6 +83,7 @@ UI\Pages\Calendar.lua
 UI\Pages\EventViews.lua
 UI\Pages\Raid.lua
 UI\Pages\Guides.lua
+UI\Pages\Encyclopedia.lua
 UI\Pages\Shop.lua
 UI\Pages\Settings.lua
 UI\Pages\Feedback.lua

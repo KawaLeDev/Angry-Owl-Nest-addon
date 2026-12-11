@@ -1647,5 +1647,90 @@ do
     check("source data well formed", n > 1000 and bad == nil, bad or n)
 end
 
+
+----------------------------------------------------------------------
+section("encyclopedia (D54)")
+----------------------------------------------------------------------
+do
+    local We = World.new()
+    local eA = We:client("Ana Costa", { rank = 0, class = "MAGE" })
+    local eB = We:client("Bob Doe", { rank = 4, class = "MAGE" })
+    local eC = We:client("Cid Roy", { rank = 4, class = "PRIEST" })
+    local E = eA.ns.Encyclopedia
+    -- Macro library: every {spell} has an id, every macro fits in 255 characters
+    -- (English names), every class has macros, categories are known.
+    local MD = eA.ns.MacroData
+    local cats = { Core = true, Healing = true, Control = true, Pet = true, Utility = true }
+    local bad
+    for class, list in pairs(MD.macros) do
+        if #list < 3 then bad = class end
+        for _, m in ipairs(list) do
+            local text = m.b:gsub("{([^}]+)}", function(n) if not MD.spells[n] then bad = n end return n end)
+            if #text > 255 or not cats[m.c] or not m.d or #m.t > 40 then bad = m.t end
+        end
+    end
+    check("macro library well formed", bad == nil, bad)
+    check("macros for 9 classes + all", #E.CLASSES == 9 and MD.macros.ALL ~= nil)
+    for _, c in ipairs(E.CLASSES) do check("macros for " .. c, #E.Macros(c) > 3) end
+    -- Names come from the player's game (here the mock names spells "Spell <id>").
+    local fb = { b = "/cast {Fireball}", t = "x", c = "Core", d = "x" }
+    local txt, miss = E.MacroText(fb)
+    check("macro text uses the game's name", txt == "/cast Spell 133" and #miss == 0, txt)
+    local env = eA.env
+    env.C_Spell.GetSpellInfo = function(id) if id ~= 133 then return { name = "Spell " .. id } end end
+    txt, miss = E.MacroText(fb)
+    check("unknown spell flagged", miss[1] == "Fireball", miss[1])
+    local made
+    env.CreateMacro = function(name, icon, body, perChar) made = { name, body, perChar } end
+    env.GetNumMacros = function() return 0, 0 end
+    env.GetMacroIndexByName = function() return 0 end
+    check("cannot make a macro whose spell is missing", E.MakeMacro(fb) == nil)
+    env.C_Spell.GetSpellInfo = function(id) return { name = "Spell " .. id } end
+    check("make a macro", E.MakeMacro(fb) == true and made[1] == "x" and made[2] == "/cast Spell 133" and made[3] == true)
+    eA.combat = true
+    check("no macro made in combat", E.MakeMacro(fb) == nil)
+    eA.combat = false
+    -- Spellbook: read from the game, shared only when it teaches the guild something.
+    local function book(c, ids)
+        c.env.Enum = { SpellBookSpellBank = { Player = 0 }, SpellBookItemType = { Spell = 1, FutureSpell = 3 } }
+        c.env.C_SpellBook = {
+            GetNumSpellBookSkillLines = function() return 2 end,
+            GetSpellBookSkillLineInfo = function(i)
+                if i == 1 then return { itemIndexOffset = 0, numSpellBookItems = 1 } end
+                return { itemIndexOffset = 1, numSpellBookItems = #ids }
+            end,
+            GetSpellBookItemInfo = function(i)
+                if i == 1 then return { spellID = 6603, itemType = 1 } end      -- General: skipped
+                return { spellID = ids[i - 1], itemType = (i == 2) and 1 or 3 }
+            end,
+        }
+        c.env.C_Spell.GetSpellLevelLearned = function(id) return id % 60 end
+    end
+    book(eA, { 133, 116 })
+    book(eB, { 133, 116 })
+    book(eC, { 585 })
+    We:run(200)
+    local recs = 0
+    for _, r in eC.ns.Replica.Each("book") do if r.d.c == "MAGE" then recs = recs + 1 end end
+    check("one mage record is enough for the guild", recs == 1, recs)
+    local mage = eC.ns.Encyclopedia.ClassSpells("MAGE")
+    check("a priest sees mage spells", #mage == 2, #mage)
+    check("level kept", mage[1].lvl == (mage[1].id % 60))
+    check("general line skipped", (function() for _, s in ipairs(mage) do if s.id == 6603 then return false end end return true end)())
+    check("own class known locally", #E.ClassSpells("MAGE") == 2)
+    book(eB, { 133, 116, 10 })
+    check("a new spell is shared", eB.ns.Encyclopedia.Share() == true)
+    We:run(10)
+    check("the guild learns it", #eC.ns.Encyclopedia.ClassSpells("MAGE") == 3)
+    check("nothing new: not shared again", eB.ns.Encyclopedia.Share() == false)
+    -- Hunter pets (AllTheThings MIT data)
+    local pets = E.PetSkills("")
+    check("pet skills loaded", #pets > 20, #pets)
+    check("pet search by beast family", #E.PetSkills("boar") > 0 and #E.PetSkills("zzzz") == 0)
+    local bite
+    for _, sk in ipairs(pets) do if sk.n == "Bite" then bite = sk end end
+    check("bite rank 1 at level 10, taught by beasts", bite and bite.r[1].rank == 1 and bite.r[1].lvl == 10 and #bite.r[1].b > 0)
+end
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

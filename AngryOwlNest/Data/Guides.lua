@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Built-in guide data (Raid > Guides)
+-- Angry Owl Nest - Built-in guide data (Encyclopedia > Guides)
 --
 -- What ships with the add-on: each instance with its facts, its bosses, and
 -- the few strategies we can stand behind. The guild completes and corrects

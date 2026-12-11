@@ -29,6 +29,7 @@ Window.SECTIONS = {
     { key = "crafting", title = "Crafting" },
     { key = "raid", title = "Raid" },
     { key = "pvp", title = "PvP" },
+    { key = "encyclopedia", title = "Encyclopedia" },  -- spells, macros, hunter pets, guides (D54)
     { key = "shop", title = "Shop" },             -- the points chain: shop, contribution, donations (farm is under crafting)
     -- Bottom group, stacked upwards: Settings at the very bottom, Banlist above it.
     { key = "settings", title = "Settings", bottom = true },

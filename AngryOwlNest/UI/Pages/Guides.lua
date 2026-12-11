@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Raid > Guides
+-- Angry Owl Nest - Encyclopedia > Guides (was Raid > Guides until D54)
 -- Left: raids and dungeons (click one to see its bosses), with a search.
 -- Right: the page (facts or strategy, gear, consumables). Members propose a
 -- change; officers edit directly, add a boss or a dungeon, and review the
@@ -392,10 +392,10 @@ local function build(page)
     v.none:SetText(L["No proposal waiting."])
 
     ns.Bus.On("BossHealth.Changed", function()
-        if ns.Window.Current() == "raid/guides" and st.mode ~= "review" then refresh() end
+        if ns.Window.Current() == "encyclopedia/guides" and st.mode ~= "review" then refresh() end
     end)
     ns.Bus.On("Guides.Changed", function()
-        if ns.Window.Current() == "raid/guides" then
+        if ns.Window.Current() == "encyclopedia/guides" then
             if st.mode == "review" then fillReview() end
             refresh()
         end
@@ -407,4 +407,4 @@ local function show(_, args)
     if st.mode ~= "edit" then setMode(st.mode == "review" and "review" or "read") end
 end
 
-ns.Window.AddPage({ section = "raid", key = "guides", title = "Guides", order = 5, build = build, show = show })
+ns.Window.AddPage({ section = "encyclopedia", key = "guides", title = "Guides", order = 40, build = build, show = show })

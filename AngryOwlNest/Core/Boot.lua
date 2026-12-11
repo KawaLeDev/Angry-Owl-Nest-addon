@@ -118,8 +118,16 @@ commands.boss = function()
     if ns.BossHealth then ns.BossHealth.Report() end
 end
 
+-- /nest macros: check the macro library's spells against the game.
+commands.macros = function()
+    if not ns.Encyclopedia then return end
+    local bad = ns.Encyclopedia.CheckMacros()
+    if #bad == 0 then ns.Print(L["Macros: every spell is known to the game."]) return end
+    for _, line in ipairs(bad) do ns.Print("Macros: %s", line) end
+end
+
 commands.help = function()
-    ns.Print("/nest, /nest event, /nest check, /nest boss, /nest ban [%s], /nest kos [%s], /nest status, /nest log, /nest sync, /nest debug", L["name"], L["name"])
+    ns.Print("/nest, /nest event, /nest check, /nest boss, /nest macros, /nest ban [%s], /nest kos [%s], /nest status, /nest log, /nest sync, /nest debug", L["name"], L["name"])
 end
 
 for i, s in ipairs(ns.Brand.slash) do _G["SLASH_ANGRYOWLNEST" .. i] = s end

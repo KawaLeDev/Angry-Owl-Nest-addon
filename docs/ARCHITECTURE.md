@@ -50,9 +50,11 @@ AngryOwlNest/
     Recipes.lua            recipe catalogue per profession (generated, tools/gen_recipes.py)
     Cooldowns.lua          profession cooldowns (spell, duration, products, reagents)
     Guides.lua             built-in raid and dungeon guide texts
+    Macros.lua             our macro library, {Spell} names swapped for the game's (D54)
+    PetSkills.lua          hunter pet skills and teaching beasts (generated, tools/gen_petskills.py)
   Modules/                 one file per feature (Characters, Professions, Economy, Players, Crafting,
                            Farm, Availability, Banlist, Kos, Events, Attendance, Points, Shop, Bank,
-                           Guides, Orders, Charter, Rules, RaidCheck, Export)
+                           Guides, Orders, Charter, Rules, RaidCheck, Export, Encyclopedia)
   UI/
     Theme.lua              black and gold tokens, fonts, sizes
     Widgets.lua            building blocks: panel, button, tab, scrolling list, bar, badge
@@ -292,7 +294,9 @@ A guild will always have members on different versions. Rules:
 - **Limits**: accept more than we write (e.g. banlist: 60 written, 64 accepted), so a future version can
   raise a limit without breaking old ones. The real bound stays the size of a message.
 - **New record kind**: old versions ignore it without error. Note: a `hello` accepts at most 32 kinds
-  (27 today); a version with more kinds would have its hellos dropped by older versions.
+  (32 since D54: the limit is reached). A version with more kinds would have its hellos dropped by older
+  versions: before adding a 33rd kind, raise the hello limit in one release, then add the kind in a later one
+  once the guild has updated.
 - **Protocol**: `Protocol.VERSION` changes only for a break in the envelope; a message from a newer version
   is ignored.
 - **Local database**: `Store.SCHEMA` + migrations; a database newer than the add-on is set aside, never

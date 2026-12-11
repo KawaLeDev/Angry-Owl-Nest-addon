@@ -290,14 +290,14 @@ print(string.format("bank: banker named %s, stock seen %d", tostring(ns.Rules.Is
 if not (ns.Rules.IsBanker("bob doe") and ns.Bank.Count(2589) == 33) then errors = errors + 1 end
 
 -- Guides: Tia (officer) opens Onyxia, edits, saves.
-ns.Window.Show("raid", "guides", { page = "onyxias-lair/onyxia" })
+ns.Window.Show("encyclopedia", "guides", { page = "onyxias-lair/onyxia" })
 clickAll("Edit")
 clickAll("Save")
 W:run(5)
 local onyx = ns.Guides.Get("onyxias-lair/onyxia")
 print("guides: page saved by an officer: " .. tostring(onyx and onyx.at ~= nil))
 if not (onyx and onyx.at) then errors = errors + 1 end
-ns.Window.Show("raid", "guides")
+ns.Window.Show("encyclopedia", "guides")
 clickAll("Proposals (0)")
 
 -- /nest log opens the copy window with the log.

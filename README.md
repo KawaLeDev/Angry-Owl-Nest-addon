@@ -31,8 +31,9 @@ The add-on is in English only.
 | **Guild** (opens here) | Calendar · Roster · Bank · Charter · Officers |
 | **User** | Availability · My characters · Passive gold · Profile (tags per character) · My schedule |
 | **Crafting** | Guild recipes · Crafters · Orders · Farm · Prices |
-| **Raid** | Guides · Raid events · Pre-raid check · Roster rules · Raiding elsewhere |
+| **Raid** | Raid events · Pre-raid check · Roster rules · Raiding elsewhere |
 | **PvP** | Kill on sight · PvP events · Sightings |
+| **Encyclopedia** | Spells · Macros · Hunter pets · Guides |
 | **Shop** | Shop · Contribution · Donations |
 | **Banlist** | Banlist · Alliances *(soon)* |
 | **Settings** | sharing, minimap, tooltips, transparency, window size, diagnostics |
@@ -65,10 +66,15 @@ size). To make it smaller: Settings › Window size.
   the guild. Officers see the list, with **LATE** when it is less than a week.
 - **Orders** (Crafting): on a recipe, click **Order**. Guild crafters who know it are told; one clicks
   **I'll make it**, then **Done**. You are told, you click **Received**.
-- **Guides** (Raid › Guides): Forever's raids and dungeons, readable in game. Click a raid: its overview and
+- **Spells** (Encyclopedia): pick a class, see its spells, levels and tooltips. Read from the game: each
+  member's add-on reads its own spellbook and shares what the guild lacks. Nothing to do.
+- **Macros** (Encyclopedia): pick a class, pick a macro. **Make the macro** puts it in your character's macros
+  (Esc › Macros), ready to drag to a bar. **Copy** shows it for Ctrl+C. Spell names follow your game's language.
+- **Hunter pets** (Encyclopedia): each pet skill, its ranks, and the beasts that teach it (family, level, zone).
+- **Guides** (Encyclopedia › Guides): Forever's raids and dungeons, readable in game. Click a raid: its overview and
   bosses; click a boss: strategy, gear and consumables.
   - A member clicks **Propose a change**: an officer checks it, fixes it if needed, and approves it
-    (Raid › Guides › Proposals). Then the whole guild sees it.
+    (Encyclopedia › Guides › Proposals). Then the whole guild sees it.
   - An officer edits directly, adds a boss or a dungeon.
   - The notes on the new raids (opened on 9 December) are marked **UNVERIFIED** until the guild confirms them.
 - **Kill on sight** (PvP): the list of enemies. To add one: right-click them › "Add to kill on sight", or

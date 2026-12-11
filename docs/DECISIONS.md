@@ -345,3 +345,26 @@ member's record, spells united). Raid > Guides shows it under WHAT THE GAME SHOW
 `boss_health` (new optional fields). Not available to add-ons: armor and resistances (player and pets only)
 and the combat log (closed since the Midnight client). Not verified on Forever yet: Kawa tests with
 `/nest boss`.
+
+## D54 — Encyclopedia: spells, macros, hunter pets, guides
+Kawa (2026-12-11): a new left-menu entry **Encyclopedia** with Spells, Macros, Hunter pets, and the Guides
+(moved out of Raid). Inspired by kami-labs.fr, but nothing is copied from it: the site says "All rights
+reserved" and gives no reuse licence (checked 2026-12-11). Petopia could not be read from here and states no
+open licence either. Sources we may use:
+- **Spells**: the game itself. Each client reads its own spellbook (C_SpellBook; learned and future spells,
+  the "General" line skipped), keeps it account-wide per class, and shares it (record `book`, one per
+  character: class + `id*100+level`) only when it knows a spell the guild's records lack for that class.
+  Names, icons, ranks and tooltips come from the player's game. A class fills in once one guildmate of it
+  logs in (2-3 min after login). Whether Forever lists not-yet-learned spells is unverified: if not, the
+  list grows as members level.
+- **Macros**: our own library (Data/Macros.lua), 6-8 per class + 3 for every class, written to Forever's
+  macro rules (one global-cooldown spell per press, no rank, 255 characters). `{Spell}` is swapped for the
+  game's name of its rank-1 id, so macros work on any client language; a spell the game does not know marks
+  the macro "not in this game". **Make the macro** = CreateMacro/EditMacro for the character, out of combat
+  (the player's click; not a protected action). `/nest macros` checks every id against the game.
+- **Hunter pets**: AllTheThings' WoW Forever database (MIT), `character/hunter/beast training.lua`:
+  skills, ranks, hunter level, up to 8 teaching beasts per rank; ranks added after 1.x skipped.
+  Refresh: `tools/gen_petskills.py`.
+The record kind `book` is the 32nd: the hello limit (32 kinds) is now reached (docs/ARCHITECTURE.md §13).
+Kawa may ask Kami-labs for permission to reuse their macro list (draft in the project files); until a
+written yes, nothing of theirs goes in.

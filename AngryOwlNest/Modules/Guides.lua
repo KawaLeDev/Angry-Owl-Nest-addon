@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Guides (Raid > Guides)
+-- Angry Owl Nest - Guides (Encyclopedia > Guides)
 --
 -- A small encyclopedia of raids and dungeons, read in game: an instance page
 -- (facts, layout) and one page per boss (strategy, gear, consumables).
