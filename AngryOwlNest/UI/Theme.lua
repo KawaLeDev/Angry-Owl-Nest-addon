@@ -16,7 +16,8 @@ Theme.FONT_DISPLAY = "Fonts\\MORPHEUS.TTF"   -- the closest to the design system
 Theme.FONT_HEADING = "Fonts\\FRIZQT__.TTF"
 Theme.FONT_BODY = "Fonts\\ARIALN.TTF"
 
-Theme.SIZE = { display = 22, title = 16, heading = 13, body = 13, small = 11, label = 10 }
+Theme.SIZE = { display = 22, title = 16, heading = 13, body = 13, small = 11, label = 10,
+    reading = 16 }   -- long texts to read (the charter), with more space between lines
 Theme.PAD = { xs = 4, sm = 8, md = 12, lg = 16, xl = 24 }
 
 function Theme.Color(name)

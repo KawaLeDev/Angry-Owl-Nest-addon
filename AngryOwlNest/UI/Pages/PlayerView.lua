@@ -46,6 +46,31 @@ local function itemInfo(item)
     return name, quality, ilvl, icon
 end
 
+-- The enchant's name, read from the item's own tooltip ("Enchanted: ..."),
+-- or nil when the client cannot tell (then the row says "enchanted").
+local enchantNames = {}
+local function enchantName(link)
+    if not link then return nil end
+    if enchantNames[link] ~= nil then return enchantNames[link] or nil end
+    local found = false
+    local get = C_TooltipInfo and C_TooltipInfo.GetHyperlink
+    if get then
+        local ok, data = pcall(get, link)
+        local prefix = type(ENCHANTED_TOOLTIP_LINE) == "string" and ENCHANTED_TOOLTIP_LINE:match("^(.-)%%s") or "Enchanted: "
+        if ok and type(data) == "table" and type(data.lines) == "table" then
+            for _, line in ipairs(data.lines) do
+                local text = type(line) == "table" and line.leftText
+                if type(text) == "string" and ns.Util.Readable(text) and text:sub(1, #prefix) == prefix then
+                    found = text:sub(#prefix + 1)
+                    break
+                end
+            end
+        end
+    end
+    enchantNames[link] = found
+    return found or nil
+end
+
 local SLOT_NAMES = {
     [1] = "HEADSLOT", [2] = "NECKSLOT", [3] = "SHOULDERSLOT", [5] = "CHESTSLOT", [6] = "WAISTSLOT",
     [7] = "LEGSSLOT", [8] = "FEETSLOT", [9] = "WRISTSLOT", [10] = "HANDSSLOT", [11] = "FINGER0SLOT",
@@ -488,14 +513,17 @@ function PlayerView.Create(page, opts)
             row.icon = row:CreateTexture(nil, "ARTWORK")
             row.icon:SetSize(20, 20)
             row.icon:SetPoint("LEFT", 116, 0)
+            -- Right to left: the enchant (right edge), the item level, then the
+            -- name takes what is left, so nothing leaves the window.
+            row.ench = W.Text(row, "small", "inkMuted", "RIGHT")
+            row.ench:SetPoint("RIGHT", -8, 0)
+            row.ench:SetWidth(200)
+            row.il = W.Text(row, "body", "ink", "RIGHT")
+            row.il:SetPoint("RIGHT", row.ench, "LEFT", -12, 0)
+            row.il:SetWidth(40)
             row.name = W.Text(row, "body")
             row.name:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
-            row.name:SetWidth(300)
-            row.il = W.Text(row, "body", "ink", "RIGHT")
-            row.il:SetPoint("LEFT", 460, 0)
-            row.il:SetWidth(40)
-            row.ench = W.Text(row, "small", "inkMuted")
-            row.ench:SetPoint("LEFT", 520, 0)
+            row.name:SetPoint("RIGHT", row.il, "LEFT", -8, 0)
             row:SetScript("OnEnter", function(self)
                 if not (self.item and self.item.link) then return end
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -512,7 +540,8 @@ function PlayerView.Create(page, opts)
             row.name:SetTextColor(r, g, b)
             row.il:SetText(tostring(it.g.il or ilvl or ""))
             if ENCHANTABLE[it.slot] then
-                row.ench:SetText(it.g.e and Theme.Hex("success", L["enchanted"]) or Theme.Hex("danger", L["no enchant"]))
+                row.ench:SetText(it.g.e and Theme.Hex("success", enchantName(it.link) or L["enchanted"])
+                    or Theme.Hex("danger", L["no enchant"]))
             else
                 row.ench:SetText("")
             end

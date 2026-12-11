@@ -265,3 +265,11 @@ Also: a ghost button marked as chosen (gold outline) keeps it when the mouse lea
 bright gold text, and the Calendar marks the answer at once (before, the hover reset it until the next
 redraw). The sidebar's main sections are centred in the space between the seal and Banlist/Settings,
 48 px apart.
+
+## D46 — Gear rows fit the window; enchant names; bigger charter text
+Kawa (2026-12-11): in a player's Gear tab the enchant column sat at a fixed spot and spilled out of the
+window. Rows are now laid out from the right edge (enchant, item level), the name takes the rest. The
+enchant column shows the enchant's name, read from the item's own tooltip (`C_TooltipInfo`, line
+"Enchanted: ..."), else "enchanted". Hovering an item shows the game's full tooltip, enchant included (the
+shared record keeps the enchant id). Charter and Roster rules: text style `reading` (16 px, 6 px between
+lines).

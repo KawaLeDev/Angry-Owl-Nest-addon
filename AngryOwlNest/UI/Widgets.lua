@@ -494,6 +494,7 @@ function W.ScrollText(parent, style, justify)
     local text = W.Text(child, style or "body", "ink", justify)
     text:SetPoint("TOPLEFT")
     text:SetWordWrap(true)
+    if style == "reading" and text.SetSpacing then text:SetSpacing(6) end
     text:SetJustifyV("TOP")
     scroll.text = text
     local function fit()
