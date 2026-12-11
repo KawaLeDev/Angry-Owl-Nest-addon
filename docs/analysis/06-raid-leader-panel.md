@@ -89,3 +89,13 @@ Flow (v2, after the leader panel):
 1. Leader targets the boss (or picks it in the panel).
 2. Leader starts the ready check: every member's add-on shows the boss's 3 lines for ~10 seconds.
 3. Leader clicks **Pull in 10** in the panel: Blizzard countdown for everyone.
+
+## 7. In-fight boss warnings, DBM/BigWigs-like (Kawa's idea, 2026-12-11, short check)
+
+- **BigWigs already supports WoW Forever** (CurseForge lists the Forever flavor, file v430 of 2026-12-09).
+  https://www.curseforge.com/wow/addons/big-wigs
+- On the Midnight client, boss casts and the combat log are restricted for add-ons during combat (secret
+  values); the big mods now lean on Blizzard's own encounter data. Rebuilding that ourselves is a large,
+  fragile job. Not verified in detail for Forever.
+- Recommendation: **do not build in-fight warnings**. Tell raiders to install BigWigs; our add-on keeps the
+  out-of-combat part (pre-pull briefing from our guides, §6).
