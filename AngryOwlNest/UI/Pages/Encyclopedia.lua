@@ -1,6 +1,6 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - Encyclopedia > Spells, Macros, Hunter pets (D54)
--- (Encyclopedia > Guides is UI/Pages/Guides.lua.)
+-- (Encyclopedia > Raids and Dungeons are UI/Pages/Guides.lua.)
 --   Spells       pick a class: every spell the guild's games have shown for it.
 --   Macros       pick a class: our macros, in your game's language; copy or make.
 --   Hunter pets  pet skills, ranks, and the beasts that teach them.

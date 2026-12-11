@@ -403,6 +403,14 @@ Kawa (2026-12-11): officers post a guild news; every member sees it once.
   travel as the paragraph sign (¶) and come back as line breaks; older versions show ¶ instead. Officers
   re-save the charter once to get their layout back.
 
+## D57 — Raids and Dungeons pages; Guild opens on News
+Kawa (2026-12-11):
+- Encyclopedia › Guides is split into **Raids** and **Dungeons** (same code, UI/Pages/Guides.lua makes both
+  pages; each lists only its kind). Officers' proposals list stays shared (the **Proposals** button on both).
+- Guild tabs in this order: Welcome, News, Calendar, Roster, Bank, Charter, Officers. The Guild section opens
+  on **News** when no page was opened there yet this session (Window.lua `LANDING`); the charter and welcome
+  still come first until accepted / seen (D29 rules unchanged).
+
 ## D58 — First-open steps and Friend of the guild
 Kawa (2026-12-11): new members fill their availability before using the add-on; players outside the guild
 can sign up for events (Onyxia pugs) without Discord.

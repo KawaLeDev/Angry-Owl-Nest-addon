@@ -28,7 +28,7 @@ Window.HEADER = 56
 Window.NAV_STEP = 48     -- from one sidebar section button to the next (34 high + 14 apart)
 
 Window.SECTIONS = {
-    { key = "guild", title = "Guild" },          -- first, and what the window opens on (the roster)
+    { key = "guild", title = "Guild" },          -- first, and what the window opens on (the news)
     { key = "character", title = "User" },        -- what is yours: availability, characters, schedule
     { key = "crafting", title = "Crafting" },
     { key = "raid", title = "Raid" },
@@ -315,8 +315,12 @@ function Window.Next()
     elseif ns.Welcome and ns.Welcome.Due() then Window.Show("guild", "welcome") end
 end
 
--- Open a section, at `pageKey` (default: the last one shown there, or the
--- first available), passing `args` to the page.
+-- A section's landing page, when it is not its first tab (Kawa 2026-12-11:
+-- the guild news is what people see first when they open the add-on).
+local LANDING = { guild = "news" }
+
+-- Open a section, at `pageKey` (default: the last one shown there, else its
+-- landing page, else the first available), passing `args` to the page.
 function Window.Show(sectionKey, pageKey, args)
     if Window.GuestOnly() and ns.GuestView then
         ns.GuestView.Show()
@@ -329,7 +333,9 @@ function Window.Show(sectionKey, pageKey, args)
     if not frame then frame = build() end
     local sf = frame.sections[sectionKey]
     if not sf then return end
-    pageKey = pageKey or current.page[sectionKey] or firstOpen(sectionKey)
+    pageKey = pageKey or current.page[sectionKey]
+        or (LANDING[sectionKey] and findPage(sectionKey, LANDING[sectionKey]) and LANDING[sectionKey])
+        or firstOpen(sectionKey)
     local def = pageKey and findPage(sectionKey, pageKey)
     if not def or def.soon then return end
 

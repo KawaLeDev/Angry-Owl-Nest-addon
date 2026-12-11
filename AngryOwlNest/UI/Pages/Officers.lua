@@ -439,7 +439,7 @@ end
 -- to guild events; not PvP honor. Lives in the Guild section.
 ns.Window.AddPage({ section = "shop", key = "contribution", title = "Contribution", order = 20,
     build = buildPoints, show = fillPoints })
-ns.Window.AddPage({ section = "guild", key = "officers", title = "Officers", order = 30,
+ns.Window.AddPage({ section = "guild", key = "officers", title = "Officers", order = 7,
     build = buildOfficers, show = fillOfficers })
 for _, ev in ipairs({ "Points.Changed", "Rules.Changed" }) do
     ns.Bus.On(ev, function()
