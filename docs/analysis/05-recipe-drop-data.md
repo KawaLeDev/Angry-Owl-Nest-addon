@@ -1,6 +1,10 @@
 # Recipe drop data: where it can come from (proposal, 2026-12-11)
 
-Status: **proposal, waiting for Kawa's choice.** No code yet.
+Status: **long-term plan, low priority** (Kawa, 2026-12-11). No code yet.
+
+Kawa's direction (2026-12-11): drop the guild loot-counting idea. Long term: an AtlasLoot-like layer inside our
+add-on that adds drop source, location and rate to the tooltip of **any** item link, with data refreshed by a
+companion app + the Discord bot (they have internet; the add-on does not).
 
 Goal: for every recipe the add-on can link (Farm and Crafting pages), show **which mob drops it, where, and how
 often**, or which vendor sells it, and keep that up to date as WoW Forever changes.
@@ -60,7 +64,37 @@ plus a "world drop" flag when many mobs drop it):
 One-time setting for Kawa: GitHub > repo **Settings > Actions > General > "Allow GitHub Actions to create and
 approve pull requests"**.
 
-## 6. Recommendation (Pareto first)
+## 6. How the others do it (checked 2026-12-11)
+
+- **Dungeon Journal**: built into the game. An add-on can read it (boss, dungeon, item), but it has only boss loot
+  and **no rates**. That is what Kawa's other add-on shows. Free for us to read too, no permission needed.
+- **Wowhead Looter + Wowhead Client**: the Looter add-on records what you loot, the desktop Client uploads it,
+  Wowhead counts it across thousands of players and computes rates. WoW Forever supported since 2026-09-17.
+  The data is Wowhead's; they offer no way to reuse it.
+- **AtlasLoot (Forever forks)**: data is **bundled** in the add-on, written once from a database and updated by
+  new releases. "AtlasLootClassic Continued (All Forever Loot)" updated 2026-12-11 for 1.60.1, "All Rights
+  Reserved", no source named. "AtlasLoot Classic Forever" is GPL v2. Neither can be copied into our MIT add-on.
+- **WorldCodex** (Forever only, GPL v3): records loot in game, players upload an export string to their website,
+  the next release bundles the community data. Same model as Wowhead, at small scale.
+- **Companion apps** (known pattern: WeakAuras Companion, TSM desktop app): the desktop app downloads data and
+  **writes a Lua data file into the AddOns folder**; the game loads it at the next login or /reload. That is how a
+  companion could refresh our drop data without a new add-on release.
+
+## 7. What our add-on would need (long term)
+
+1. **Tooltip lines** on every item link: already possible, `UI/Tooltips.lua` hooks item tooltips
+   (TooltipDataProcessor). Add "Drops: <mob> (<zone>) <rate>" and "Sold by: <vendor>" from a data table.
+2. **A data table** `Data/ItemSources.lua` (or a load-on-demand sub-add-on if we cover every item, not just
+   recipes; recipes only = ~120-250 KB, every item could reach several MB).
+3. **A data source we may legally reuse**. This is the real blocker, not the code. In order:
+   a. Metaforge (Forever drops + rates, free API for community projects, credit required): ask permission.
+   b. Dungeon Journal (in game, free): boss drops and location, no rates. Cheap first step.
+   c. GPL v3 relicence to reuse WorldCodex community data: Kawa's call.
+   Wowhead: no.
+4. **Refresh**: first a weekly GitHub job that rebuilds the table (section 5); later the companion writes the same
+   file on members' PCs, so data updates without a release.
+
+## 8. Earlier options (2026-12-11 morning; guild counts dropped by Kawa) (Pareto first)
 
 **Option A (recommended): Metaforge data + our own guild counts.**
 - 80% of the value, fast: the bundled table from Metaforge, refreshed weekly. Shown in the recipe tooltip and
