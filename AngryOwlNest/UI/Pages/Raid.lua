@@ -1,93 +1,225 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Raid > Check
--- Before the pull: who has the add-on, durability, flask, food, item level.
--- Each member's add-on reports its own state (Modules/RaidCheck.lua). One
--- click posts what is missing in the group or raid chat.
+-- Angry Owl Nest - Raid > Leader panel (D26, D54)
+-- For the raid leader, assistants and officers. Before the pull:
+--   * buffs read on every member (add-on or not), out of combat, refreshed
+--     every few seconds while the page is open;
+--   * durability, item level and version from members who have the add-on;
+--   * the pre-pull briefing (Modules/Briefing.lua): pick a boss (or target
+--     it), Ready check shows its lines on everyone's screen, Pull in 10.
+--     The lines come from the boss's Encyclopedia page (officers edit it there).
+-- Nothing goes to chat without a click.
 ----------------------------------------------------------------------
 local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
-local RC = ns.RaidCheck
+local RC, BR = ns.RaidCheck, ns.Briefing
 
 local ui = {}
+local REFRESH = 5
 
 local function yesNo(v) return v and Theme.Hex("success", L["Yes"]) or Theme.Hex("danger", L["No"]) end
 
+local function groupChannel()
+    if IsInRaid and IsInRaid() then return "RAID" end
+    if GetNumGroupMembers and GetNumGroupMembers() > 0 then return "PARTY" end
+end
+
+local function bossLabel()
+    local boss = BR.Current()
+    if not boss then return L["Briefing: pick a boss (or target it)."], nil end
+    local src = BR.Text(boss.id) and L["from the Encyclopedia"] or L["no text in the Encyclopedia yet"]
+    return string.format(L["Briefing: %s (%s)"], Theme.Hex("gold", boss.name or "?"), src), boss
+end
+
 local function fill()
+    local allowed = RC.IsLeader()
+    ui.locked:SetShown(not allowed)
+    ui.body:SetShown(allowed)
+    if not allowed then return end
     local list, waiting = RC.Results()
     ui.none:SetShown(not list)
     ui.list:SetItems(list or {})
     ui.status:SetText(not list and "" or (waiting and L["Waiting for answers..."] or L["Done."]))
     ui.post:SetShown(list ~= nil)
+    ui.boss:SetText((bossLabel()))
+end
+
+-- Pick the next/previous boss of the guides.
+local function step(dir)
+    local bosses = BR.Bosses()
+    if #bosses == 0 then return end
+    local cur = BR.Current()
+    local idx = 0
+    for i, b in ipairs(bosses) do if cur and b.id == cur.id then idx = i end end
+    idx = ((idx - 1 + dir) % #bosses) + 1
+    BR.Select(bosses[idx].id)
 end
 
 local function build(page)
-    local start = W.Button(page, L["Run the check"], "primary", function()
+    ui.locked = W.Text(page, "body", "inkMuted", "CENTER")
+    ui.locked:SetPoint("CENTER")
+    ui.locked:SetWidth(460)
+    ui.locked:SetWordWrap(true)
+    ui.locked:SetText(L["The leader panel is for the raid leader, assistants and officers. Your add-on answers their checks by itself: nothing to do."])
+
+    local body = CreateFrame("Frame", nil, page)
+    body:SetAllPoints()
+    ui.body = body
+
+    -- Row 1: the check.
+    local start = W.Button(body, L["Run the check"], "primary", function()
         local ok, err = RC.Start()
         if not ok then ui.status:SetText(Theme.Hex("danger", L[err])) end
         fill()
     end)
-    start:SetWidth(190)
+    start:SetWidth(170)
     start:SetPoint("TOPLEFT", 16, -10)
-    ui.post = W.Button(page, L["Post what is missing in group chat"], "ghost", function()
-        local text = RC.Summary()
-        if not (text and SendChatMessage) then return end
-        local channel = (IsInRaid and IsInRaid()) and "RAID" or ((GetNumGroupMembers and GetNumGroupMembers() > 0) and "PARTY")
-        if channel then pcall(SendChatMessage, text, channel) end
+    ui.post = W.Button(body, L["Post what is missing in group chat"], "ghost", function()
+        local text, channel = RC.Summary(), groupChannel()
+        if text and channel and SendChatMessage then pcall(SendChatMessage, text, channel) end
     end)
-    ui.post:SetWidth(270)
+    ui.post:SetWidth(260)
     ui.post:SetPoint("LEFT", start, "RIGHT", 8, 0)
-    ui.status = W.Text(page, "small", "inkMuted")
+    ui.status = W.Text(body, "small", "inkMuted")
     ui.status:SetPoint("LEFT", ui.post, "RIGHT", 12, 0)
 
-    local head = CreateFrame("Frame", nil, page)
-    head:SetPoint("TOPLEFT", 16, -46)
+    -- Row 2: the briefing.
+    local prev = W.Button(body, "<", "ghost", function() step(-1) end)
+    prev:SetWidth(28)
+    prev:SetPoint("TOPLEFT", 16, -44)
+    local nxt = W.Button(body, ">", "ghost", function() step(1) end)
+    nxt:SetWidth(28)
+    nxt:SetPoint("LEFT", prev, "RIGHT", 4, 0)
+    ui.boss = W.Text(body, "body", "ink")
+    ui.boss:SetPoint("LEFT", nxt, "RIGHT", 10, 0)
+    ui.boss:SetWidth(360)
+    local ready = W.Button(body, L["Ready check"], "primary", function()
+        if not BR.ReadyCheck() then ui.status:SetText(Theme.Hex("danger", L["Ready check not available."])) end
+    end)
+    ready:SetWidth(120)
+    ready:SetPoint("TOPLEFT", 16, -74)
+    local pull = W.Button(body, L["Pull in 10"], "ghost", function()
+        if not BR.Pull(BR.PULL) then ui.status:SetText(Theme.Hex("danger", L["Pull timer not available."])) end
+    end)
+    pull:SetWidth(110)
+    pull:SetPoint("LEFT", ready, "RIGHT", 8, 0)
+    local postBrief = W.Button(body, L["Post briefing in group chat"], "ghost", function()
+        local boss, channel = BR.Current(), groupChannel()
+        local lines = boss and BR.Text(boss.id)
+        if not (lines and channel and SendChatMessage) then return end
+        pcall(SendChatMessage, "[Angry Owl] " .. (boss.name or ""), channel)
+        for _, line in ipairs(lines) do pcall(SendChatMessage, line, channel) end
+    end)
+    postBrief:SetWidth(220)
+    postBrief:SetPoint("LEFT", pull, "RIGHT", 8, 0)
+
+    -- The table.
+    local head = CreateFrame("Frame", nil, body)
+    head:SetPoint("TOPLEFT", 16, -110)
     head:SetPoint("RIGHT", -16, 0)
     head:SetHeight(18)
-    local cols = { { L["PLAYER"], 0 }, { L["ADD-ON"], 230 }, { L["DURABILITY"], 330 }, { L["FLASK"], 430 },
-        { L["FOOD"], 500 }, { L["ITEM LEVEL"], 570 } }
+    local cols = { { L["PLAYER"], 0 }, { L["ADD-ON"], 190 }, { L["DURABILITY"], 270 }, { L["FLASK"], 360 },
+        { L["FOOD"], 420 }, { L["ITEM LEVEL"], 480 }, { L["MISSING BUFFS"], 570 } }
     for _, c in ipairs(cols) do
         local t = W.Text(head, "label", "inkMuted")
         t:SetPoint("LEFT", c[2], 0)
         t:SetText(c[1])
     end
-    ui.list = W.List(page, 26, function(row)
+    ui.list = W.List(body, 26, function(row)
         row.name = W.Text(row, "body")
         row.name:SetPoint("LEFT", 0, 0)
-        row.name:SetWidth(220)
+        row.name:SetWidth(180)
         row.addon = W.Text(row, "small")
-        row.addon:SetPoint("LEFT", 230, 0)
+        row.addon:SetPoint("LEFT", 190, 0)
         row.dur = W.Text(row, "body")
-        row.dur:SetPoint("LEFT", 330, 0)
+        row.dur:SetPoint("LEFT", 270, 0)
         row.flask = W.Text(row, "small")
-        row.flask:SetPoint("LEFT", 430, 0)
+        row.flask:SetPoint("LEFT", 360, 0)
         row.fed = W.Text(row, "small")
-        row.fed:SetPoint("LEFT", 500, 0)
+        row.fed:SetPoint("LEFT", 420, 0)
         row.il = W.Text(row, "body", "inkMuted")
-        row.il:SetPoint("LEFT", 570, 0)
+        row.il:SetPoint("LEFT", 480, 0)
+        row.buffs = W.Text(row, "small")
+        row.buffs:SetPoint("LEFT", 570, 0)
+        row.buffs:SetPoint("RIGHT", 0, 0)
     end, function(row, r)
         row.name:SetText(Theme.ClassText(r.class, r.name))
-        if not r.answered then
+        local dash = Theme.Hex("muted", "-")
+        if r.answered then
+            row.addon:SetText(Theme.Hex("success", r.version or "?"))
+            local low = (r.durability or 100) < RC.LOW_DURABILITY
+            row.dur:SetText(Theme.Hex(low and "danger" or "ink", (r.durability or "?") .. " %"))
+            row.il:SetText(r.il and tostring(r.il) or "-")
+        else
             row.addon:SetText(Theme.Hex("muted", r.member and L["no answer"] or L["not in the guild"]))
-            for _, f in ipairs({ row.dur, row.flask, row.fed, row.il }) do f:SetText(Theme.Hex("muted", "-")) end
-            return
+            row.dur:SetText(dash)
+            row.il:SetText(dash)
         end
-        row.addon:SetText(Theme.Hex("success", r.version or "?"))
-        local low = (r.durability or 100) < RC.LOW_DURABILITY
-        row.dur:SetText(Theme.Hex(low and "danger" or "ink", (r.durability or "?") .. " %"))
-        row.flask:SetText(yesNo(r.flask))
-        row.fed:SetText(yesNo(r.fed))
-        row.il:SetText(r.il and tostring(r.il) or "-")
+        local known = r.answered or r.scanned
+        row.flask:SetText(known and yesNo(r.flask) or dash)
+        row.fed:SetText(known and yesNo(r.fed) or dash)
+        if not r.scanned then row.buffs:SetText(dash)
+        elseif #(r.missing or {}) == 0 then row.buffs:SetText(Theme.Hex("success", L["All"]))
+        else row.buffs:SetText(Theme.Hex("danger", table.concat(r.missing, ", "))) end
     end)
     ui.list:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -4)
     ui.list:SetPoint("BOTTOMRIGHT", -16, 12)
-    ui.none = W.Text(page, "body", "inkMuted", "CENTER")
-    ui.none:SetPoint("CENTER")
+    ui.none = W.Text(body, "body", "inkMuted", "CENTER")
+    ui.none:SetPoint("TOP", head, "BOTTOM", 0, -40)
     ui.none:SetWidth(460)
     ui.none:SetWordWrap(true)
-    ui.none:SetText(L["Before the pull, out of combat: run the check. Every member with the add-on answers with their durability, flask, food and item level."])
+    ui.none:SetText(L["Out of combat: run the check. Buffs, flask and food are read on everyone; members with the add-on also send durability and item level."])
 end
 
-ns.Window.AddPage({ section = "raid", key = "check", title = "Pre-raid check", order = 10, build = build, show = fill })
-ns.Bus.On("RaidCheck.Changed", function()
-    if ns.Window.Current and ns.Window.Current() == "raid/check" then ns.Window.Redraw() end
+local function isOpen() return ns.Window.Current and ns.Window.Current() == "raid/check" end
+
+-- While the page is open: read buffs again every few seconds (out of combat).
+local ticking = false
+local function tick()
+    if not isOpen() then ticking = false; return end
+    RC.Rescan()
+    ns.After(REFRESH, tick)
+end
+
+ns.Window.AddPage({ section = "raid", key = "check", title = "Leader panel", order = 10, build = build,
+    show = function()
+        fill()
+        if not ticking then ticking = true; ns.After(REFRESH, tick) end
+    end })
+ns.Bus.On("RaidCheck.Changed", function() if isOpen() then ns.Window.Redraw() end end)
+ns.Bus.On("Briefing.Changed", function() if isOpen() then ns.Window.Redraw() end end)
+
+----------------------------------------------------------------------
+-- The briefing card, on every member's screen (Briefing.Show)
+----------------------------------------------------------------------
+local card
+local CARD_SHOW = 15
+
+local function buildCard()
+    local f = CreateFrame("Button", nil, UIParent)
+    f:SetSize(460, 120)
+    f:SetPoint("TOP", 0, -120)
+    f:SetFrameStrata("DIALOG")
+    W.Box(f, "surface", "gold", "md")
+    f.title = W.Text(f, "title", "gold")
+    f.title:SetPoint("TOPLEFT", 16, -12)
+    f.title:SetPoint("RIGHT", -16, 0)
+    f.text = W.Text(f, "body", "ink")
+    f.text:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -8)
+    f.text:SetPoint("RIGHT", -16, 0)
+    f.text:SetWordWrap(true)
+    f.text:SetJustifyV("TOP")
+    f:SetScript("OnClick", function(self) self:Hide() end)
+    f:Hide()
+    return f
+end
+
+ns.Bus.On("Briefing.Show", function(_, name, lines)
+    card = card or buildCard()
+    card.title:SetText(string.format(L["Before the pull: %s"], name or "?"))
+    card.text:SetText(table.concat(lines or {}, "\n"))
+    card:SetHeight(56 + 18 * #(lines or {}))
+    card:Show()
+    card.shownAt = (GetTime and GetTime()) or 0
+    local at = card.shownAt
+    ns.After(CARD_SHOW, function() if card and card.shownAt == at then card:Hide() end end)
 end)

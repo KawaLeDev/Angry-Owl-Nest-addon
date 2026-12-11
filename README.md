@@ -31,7 +31,7 @@ The add-on is in English only.
 | **Guild** (opens here) | Calendar · Roster · Bank · Charter · Officers |
 | **User** | Availability · My characters · Passive gold · Profile (tags per character) · My schedule |
 | **Crafting** | Guild recipes · Crafters · Orders · Farm · Prices |
-| **Raid** | Raid events · Pre-raid check · Roster rules · Raiding elsewhere |
+| **Raid** | Raid events · Leader panel · Roster rules · Raiding elsewhere |
 | **PvP** | Kill on sight · PvP events · Sightings |
 | **Encyclopedia** | Spells · Macros · Hunter pets · Guides |
 | **Shop** | Shop · Contribution · Donations |
@@ -116,9 +116,11 @@ size). To make it smaller: Settings › Window size.
 - **Availability**: everyone paints their usual week, hour by hour (Available, If needed, Unavailable),
   once for all their characters. "Whole guild" shows how many players are there each hour.
   **Export (JSON)**: see [docs/AVAILABILITY.md](docs/AVAILABILITY.md).
-- **Pre-raid check** (Raid, `/nest check`): out of combat, every member with the add-on answers with their
-  lowest durability, flask, food and item level; those without the add-on are flagged. One click posts what
-  is missing to the group or raid.
+- **Leader panel** (Raid, `/nest check`; raid leader, assistants and officers only): out of combat, click
+  **Run the check**. Buffs, flask and food are read on everyone, even without the add-on (missing
+  Fortitude, Mark, Intellect, Blessing). Members with the add-on also send durability and item level.
+  **Briefing**: target the boss (or pick it with < >), click **Ready check**: everyone with the add-on sees
+  the boss's first lines from the Encyclopedia. **Pull in 10** starts the countdown. Chat only on a click.
 - **Tags** (User › Profile): Raider, PvP, PvE, RP, Crafter, Farmer, Leveling, Casual. The roster shows them
   and filters by tag.
 - **My characters / Roster**: characters grouped by account, summary, professions, gear.

@@ -3,7 +3,7 @@
 Noted for later, not decided yet. Rough order of priority.
 
 1. ~~Event attendance → points~~: done (v0.8).
-2. ~~Pre-raid check~~: done (v0.8). To complete: the list of Forever-specific flasks, elixirs.
+2. ~~Pre-raid check~~: done (v0.8), now the Leader panel (D55). To complete: Forever natural flask and elixir ids, check class buff ids in game.
 3. ~~Player tags~~: done (v0.8), chosen by the player. Still open: tags set by officers. (Alerts targeted by
    tag: done in v0.9.)
 4. **Guild bank**: stock of the bank or of banker characters ("gbank" in the officer note).

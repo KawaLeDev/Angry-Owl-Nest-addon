@@ -59,6 +59,7 @@ Modules\Feedback.lua
 Modules\Usage.lua
 Modules\BossHealth.lua
 Modules\Encyclopedia.lua
+Modules\Briefing.lua
 
 UI\Theme.lua
 UI\Widgets.lua

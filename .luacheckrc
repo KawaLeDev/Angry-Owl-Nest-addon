@@ -15,7 +15,7 @@ read_globals = {
   "GuildControlGetNumRanks", "GuildRoster", "InCombatLockdown", "IsInGuild", "IsPlayerSpell", "IsTrialAccount",
   "IsVeteranTrialAccount", "Minimap", "SetGuildRosterShowOffline", "UIParent", "UnitClass", "UnitFullName",
   "UnitLevel", "UnitRace", "debugstack", "time", "unpack",
-  "issecretvalue", "UnitIsPlayer", "UnitName", "UnitExists", "GetNumGroupMembers", "IsInRaid", "PlaySound", "SOUNDKIT", "date", "IsMouseButtonDown", "Enum",
+  "issecretvalue", "UnitIsPlayer", "UnitName", "UnitExists", "UnitIsGroupLeader", "UnitIsGroupAssistant", "DoReadyCheck", "GetNumGroupMembers", "IsInRaid", "PlaySound", "SOUNDKIT", "date", "IsMouseButtonDown", "Enum",
   "TradeFrame", "GetTradeTargetItemLink", "GetTradeTargetItemInfo", "GetTargetTradeMoney", "GetPlayerTradeMoney",
   "GetTradePlayerItemLink", "ERR_TRADE_COMPLETE", "GetLocale", "ChatEdit_InsertLink", "GetCursorInfo", "ClearCursor",
   "hooksecurefunc", "C_Item", "RaidNotice_AddMessage", "RaidWarningFrame", "ChatTypeInfo", "SendChatMessage", "C_PartyInfo", "GetInventoryItemDurability", "C_UnitAuras", "C_Spell", "GetSpellInfo", "InCombatLockdown", "GetTime", "IsShiftKeyDown", "GetItemInfo", "ChatFrame_OpenChat",

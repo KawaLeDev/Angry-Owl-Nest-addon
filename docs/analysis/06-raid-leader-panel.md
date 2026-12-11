@@ -51,7 +51,7 @@ tools.
 Proposal: shown to the **raid leader and assistants** (read live from the group), plus **officers** at any
 time. Members keep seeing their own line only. Nothing to configure (D29).
 
-## 5. Proposal (v1, small)
+## 5. Proposal (v1, small) — built as D55
 
 1. Rename the page **Raid › Leader panel**, visible to leader/assist/officers.
 2. Add a **Buffs** column read directly from each raid member (works even without our add-on): missing

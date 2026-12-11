@@ -1150,6 +1150,53 @@ W14:run(2)
 local rcAgain = 0
 for i = sentBefore + 1, #W14.sent do if W14.sent[i].from == "Bob Doe" and W14.sent[i].channel == "WHISPER" then rcAgain = rcAgain + 1 end end
 check("answers rate-limited per asker", rcAgain == 0, rcAgain)
+
+-- Leader panel (D55): buffs read on every member, add-on or not.
+rA.env.UnitExists = function() return true end
+rA.env.UnitClass = function(u)
+    local c = ({ player = "PRIEST", party1 = "WARRIOR", party2 = "MAGE", party3 = "ROGUE" })[u]
+    return c, c
+end
+local unitAuras = {
+    player = { { spellId = 1243, name = "Power Word: Fortitude" }, { spellId = 1459, name = "Arcane Intellect" } },
+    party3 = { { spellId = 99999, name = "Flask of Accuracy" }, { spellId = 1243, name = "Power Word: Fortitude" } },
+}
+rA.env.C_UnitAuras = { GetAuraDataByIndex = function(u, i) return (unitAuras[u] or {})[i] end }
+rA.ns.RaidCheck._ResetNames()
+rA.ns.RaidCheck.Rescan()
+res = {}
+for _, r in ipairs(rA.ns.RaidCheck.Results()) do res[r.key] = r end
+local function missing(k) return table.concat(res[k].missing or {}, ",") end
+check("buffs read on a member without the add-on", res["zog gredin"].scanned and res["zog gredin"].flask == true
+    and missing("zog gredin") == "", missing("zog gredin"))
+check("warrior lacks Fortitude, not Intellect", missing("bob doe") == "Fortitude", missing("bob doe"))
+check("mage lacks Fortitude and Intellect", missing("cid roux") == "Fortitude,Intellect", missing("cid roux"))
+check("leader's own buffs read", missing("ana costa") == "", missing("ana costa"))
+check("summary lists missing buffs", rA.ns.RaidCheck.Summary():find("Missing buffs: ", 1, true) ~= nil)
+rA.env.InCombatLockdown = function() return true end
+check("no buff scan in combat", rA.ns.RaidCheck.Rescan() == false)
+rA.env.InCombatLockdown = nil
+
+-- Pre-pull briefing: the leader's lines reach group members who have the add-on.
+local boss = rA.ns.Briefing.Bosses()[1]
+check("guides give bosses for the briefing", boss ~= nil)
+check("briefing lines from the Encyclopedia", boss and #(rA.ns.Briefing.Text(boss.id) or {}) > 0)
+rA.ns.Briefing.Select(boss.id)
+local shown
+rB.ns.Bus.On("Briefing.Show", function(_, name, lines) shown = { name = name, lines = lines } end)
+local bGroup = { { "Ana", "Costa" } }
+rB.env.GetNumGroupMembers = function() return #bGroup end
+rB.env.IsInRaid = function() return false end
+rB.env.UnitName = function(u) if u == "player" then return "Bob", "Doe" end local g = bGroup[tonumber(u:match("%d+") or 0)]; if g then return g[1], g[2] end end
+rB.env.UnitIsGroupLeader = function() return false end
+rB.env.UnitIsGroupAssistant = function() return false end
+check("briefing sent by the leader", rA.ns.Briefing.Send() == true)
+W14:run(3)
+check("not shown when the sender does not lead my group", shown == nil)
+rB.env.UnitIsGroupLeader = function(u) return u == "party1" end
+rA.ns.Briefing.Send()
+W14:run(3)
+check("shown on a member's screen when the leader sends it", shown and shown.name == boss.name and #shown.lines > 0)
 end
 
 ----------------------------------------------------------------------

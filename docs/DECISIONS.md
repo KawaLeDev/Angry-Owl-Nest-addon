@@ -218,7 +218,7 @@ go to Crafting. Tabs tighten on their own when there are too many for the width.
 
 ## D40 — Menu in six sections, one calendar, AM/PM times
 Guild (Calendar, Roster, Bank, Charter, Officers) · User (Availability, My characters, Passive gold, Profile,
-My schedule) · Crafting · Raid (Guides, Raid events, Pre-raid check, Roster rules, Raiding elsewhere) · PvP
+My schedule) · Crafting · Raid (Guides, Raid events, Leader panel, Roster rules, Raiding elsewhere) · PvP
 (Kill on sight, PvP events, Sightings) · Shop (Shop, Contribution, Farm, Donations); Banlist and Settings at
 the bottom. One calendar (Guild › Calendar): My schedule, Raid events and PvP events are only filters of it,
 so information is not scattered. Times in 12 h (AM/PM) and dates in English ("Dec 10"); input accepts
@@ -368,3 +368,20 @@ open licence either. Sources we may use:
 The record kind `book` is the 32nd: the hello limit (32 kinds) is now reached (docs/ARCHITECTURE.md §13).
 Kawa may ask Kami-labs for permission to reuse their macro list (draft in the project files); until a
 written yes, nothing of theirs goes in.
+
+## D55 — Leader panel and pre-pull briefing
+Kawa (2026-12-11): a panel for the raid leader (research: docs/analysis/06-raid-leader-panel.md).
+- Raid › **Leader panel** (was Pre-raid check, same `/nest check`): shown to the group leader, assistants
+  and officers; others see a one-line note (their add-on still answers by itself).
+- Buffs are read directly on every group member with C_UnitAuras, add-on or not, out of combat only
+  (secret in combat, boss encounters, PvP). Class buffs are checked only when their class is in the group;
+  Intellect not for warriors and rogues. Flask = classic ids or any buff named "Flask of ...". Refreshed
+  every 5 s while the page is open. Spell ids are the classic ones: UNVERIFIED on Forever.
+- **Briefing**: the boss = the leader's target if it is an Encyclopedia boss, else the one picked with < >.
+  Lines = first 4 lines (120 letters) of the boss's Encyclopedia text; officers edit them there. No record
+  kind of its own (hello limit, 32 kinds, reached by D54). On READY_CHECK started by me, my add-on sends
+  the lines (message `brf`, GUILD with the group's keys); a member shows them only if the sender leads or
+  assists their group. Card on screen 15 s, click to close.
+- **Pull in 10** = C_PartyInfo.DoCountdown, on click. Posting to group chat only on click.
+- No in-fight boss warnings: BigWigs supports Forever.
+
