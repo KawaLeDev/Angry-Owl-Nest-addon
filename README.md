@@ -148,3 +148,5 @@ GitHub CI (`.github/workflows/ci.yml`) runs all three on every push, then refres
 ## License
 
 MIT (`LICENSE`). The recipe catalogue comes from [GuildOS](https://github.com/danielcosta42/guildos) (MIT).
+Where items come from (dungeon, boss, zone, mob, vendor, quest) comes from the WoW Forever database of
+[AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT, Copyright (c) 2026 AllTheThings WoW Addon).

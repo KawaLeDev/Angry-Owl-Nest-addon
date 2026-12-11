@@ -1,6 +1,6 @@
 std = "lua51"
 max_line_length = 200
-exclude_files = { "AngryOwlNest/Data/Recipes.lua", "tests/**" }
+exclude_files = { "AngryOwlNest/Data/Recipes.lua", "AngryOwlNest/Data/Sources.lua", "tests/**" }
 globals = { "AngryOwlNestDB", "AngryOwlNest", "SlashCmdList", "UISpecialFrames", "StaticPopupDialogs" }
 read_globals = {
     "GetZoneText", "StaticPopup_Show",

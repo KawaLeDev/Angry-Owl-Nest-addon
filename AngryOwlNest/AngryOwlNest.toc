@@ -29,12 +29,14 @@ Net\Replica.lua
 Data\Recipes.lua
 Data\Cooldowns.lua
 Data\Guides.lua
+Data\Sources.lua
 
 Modules\Characters.lua
 Modules\Professions.lua
 Modules\Economy.lua
 Modules\Players.lua
 Modules\Export.lua
+Modules\Sources.lua
 Modules\Crafting.lua
 Modules\Banlist.lua
 Modules\Availability.lua
