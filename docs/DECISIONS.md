@@ -452,3 +452,4 @@ Kawa (2026-12-11, no screenshots, lean pass):
   crest for the others (the game draws portraits only for units it can see).
 - Window resize: pages fill the window up to 1280 px wide (Window.PAGE_MAX), then stay centred. The window
   can't be smaller than its designed size, so the top-left is always visible.
+- Every page keeps a margin from the header (14 px) and the sides (10 px): Window.PAGE_INSET.
