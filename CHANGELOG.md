@@ -27,6 +27,7 @@ Big update since 0.7.0. Everything is in English.
 ## Changed
 - Menu in sections: Guild, User, Crafting, Raid, PvP, Shop, Encyclopedia.
 - Guild tabs: Welcome, News, Calendar, Roster, Bank, Charter, Officers. The add-on opens on News.
+- PvP tabs: **PvP roster** (new: the guild's characters tagged PvP), PvP events, Kill on sight (sightings now on the same page).
 - Bigger window, standard minimap button, 12-hour times.
 - New look: gold-glass side panels with fine gold borders; your characters shown as cards with portraits.
 - A big window keeps pages centred.

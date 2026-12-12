@@ -117,6 +117,11 @@ do
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
     if table.concat(enc, ",") ~= "spells,macros,pets,raids,dungeons" then errors = errors + 1 end
+    -- PvP tabs in Kawa's order (D65): roster, events, kill on sight (with the sightings).
+    local pvp = {}
+    for i, def in ipairs(ns.Window.Pages("pvp")) do pvp[i] = def.key end
+    print("pvp tabs: " .. table.concat(pvp, ","))
+    if table.concat(pvp, ",") ~= "roster,events,kos" then errors = errors + 1 end
 end
 -- First open (D64): at login the window opens by itself on the rules; even a
 -- click on the Guild section stays on them.

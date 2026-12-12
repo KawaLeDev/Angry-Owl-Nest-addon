@@ -1084,6 +1084,10 @@ check("guild sees tags per character", pb2 and table.concat(pb2.charTags["bob do
     and table.concat(pb2.charTags["bob forge"] or {}, ",") == "pvp,crafter",
     pb2 and table.concat(pb2.charTags["bob forge"] or {}, ","))
 check("player's tags: all of them", pb2 and #pb2.tags == 3)
+-- PvP > PvP roster (D65): the tagged character only, not the whole player.
+local pvpChars = tA.ns.Players.TaggedChars("pvp")
+check("PvP roster lists only the tagged character", #pvpChars == 1 and pvpChars[1].key == "bob forge"
+    and pvpChars[1].alt == pb2.name, #pvpChars .. " " .. tostring(pvpChars[1] and pvpChars[1].key))
 check("filter matches any character", #tA.ns.Players.List("", "crafter") == 1)
 check("events for crafters reach Bob", tMain.ns.Events.ForMe({ audience = "crafter" })
     and not tMain.ns.Events.ForMe({ audience = "rp" }))

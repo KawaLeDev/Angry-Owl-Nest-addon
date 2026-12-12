@@ -526,3 +526,16 @@ Save-type button and saves nothing before it; everything else saves on the click
   Notepad keeps saving as you type (said on the page).
 - Fixed text: the My economy note pointed to "Settings > Prices"; the page is Crafting › Prices.
 UNVERIFIED in game: auto-open timing at login on Forever, button labels fit.
+
+## D65 — PvP tabs: PvP roster, PvP events, Kill on sight (with sightings)
+Kawa, 2026-12-12. PvP tabs in this order:
+- **PvP roster** (new, first): the guild's characters tagged PvP by their owner (User › My characters › Tags).
+  Only the tagged characters, not every alt of a tagged player (`Players.TaggedChars`). Online first, then
+  level. Shows level, class, item level, "alt of" the main, zone when online. A click opens the character in
+  Guild › Roster; **Tag my characters** opens User › My characters. No new data: tags are already shared.
+- **PvP events**: unchanged (calendar filter, type PvP).
+- **Kill on sight**: the Sightings page is merged into it, as a block "Sightings since you logged in" at the
+  bottom of the left column. A click on a sighting selects that enemy. Right-click › Add to kill on sight
+  still opens this page with the name filled in (page key `kos` unchanged). The `sightings` page is gone.
+New file UI/Pages/PvpRoster.lua: restart the game (not only /reload) after installing.
+UNVERIFIED in game: layout fits at the default window size.

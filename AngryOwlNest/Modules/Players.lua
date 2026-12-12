@@ -230,6 +230,32 @@ function Players.List(filter, tag)
     return out
 end
 
+-- Characters (not players) carrying a tag, e.g. PvP > PvP roster: only the
+-- characters their owner tagged, not every alt of a tagged player.
+-- Sorted online first, then highest level, then name.
+-- Item = { key, name, class, level, il, online, zone, mine, player, alt }
+function Players.TaggedChars(tag)
+    local out = {}
+    for _, p in pairs(ensure().players) do
+        for _, key in ipairs(p.chars) do
+            local has = false
+            for _, t in ipairs((p.charTags or {})[key] or {}) do if t == tag then has = true break end end
+            if has then   -- Build() already keeps only characters in this guild
+                local info = Players.CharInfo(key)
+                out[#out + 1] = { key = key, name = info.name, class = info.class, level = info.level,
+                    il = info.il, online = info.online, zone = info.zone, mine = info.mine,
+                    player = p, alt = key ~= p.main and p.name or nil }
+            end
+        end
+    end
+    table.sort(out, function(a, b)
+        if (a.online or false) ~= (b.online or false) then return a.online == true end
+        if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) > (b.level or 0) end
+        return (a.name or a.key) < (b.name or b.key)
+    end)
+    return out
+end
+
 ----------------------------------------------------------------------
 -- A newer add-on version in the guild? (people who installed it by hand
 -- get no update from CurseForge: tell them once per session)

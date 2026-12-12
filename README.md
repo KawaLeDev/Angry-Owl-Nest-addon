@@ -32,7 +32,7 @@ The add-on is in English only.
 | **User** | My availability · My characters (with Tags) · My economy · Notepad · My schedule |
 | **Crafting** | Guild recipes (with crafters) · Orders · Farm · Prices |
 | **Raid** | Raid events · Leader panel · Roster rules · Raiding elsewhere |
-| **PvP** | Kill on sight · PvP events · Sightings |
+| **PvP** | PvP roster · PvP events · Kill on sight (with sightings) |
 | **Encyclopedia** | Spells · Macros · Hunter pets · Raids · Dungeons |
 | **Shop** | Shop · Contribution · Donations |
 | **Banlist** | Banlist · Alliances *(soon)* |

@@ -1,14 +1,17 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - PvP > Kill on sight
--- Left: every enemy on the list, last sightings first. Right: add one (name
--- or my target, optional note), then the selected name: who added it, when
--- it was last seen; withdraw mine, or clear it (officer).
+-- Left, top: every enemy on the list, last sightings first. Left, bottom:
+-- the sightings since I logged in (was its own page until D65). Right: add
+-- one (name or my target, optional note), then the selected name: who added
+-- it, when it was last seen; withdraw mine, or clear it (officer).
+-- Clicking a sighting selects that enemy.
 ----------------------------------------------------------------------
 local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local K = ns.Kos
 
 local DETAIL_W = 330
+local SIGHT_H = 196      -- the sightings block at the bottom of the left column
 local INNER = DETAIL_W - 24
 local st = { selected = nil, text = "" }
 local ui = {}
@@ -40,6 +43,9 @@ local function fill()
     local list = K.List(st.text)
     ui.list:SetItems(list)
     ui.none:SetShown(#list == 0)
+    local seen = K.Sightings()
+    ui.sight:SetItems(seen)
+    ui.sightNone:SetShown(#seen == 0)
     fillDetail()
 end
 
@@ -92,12 +98,53 @@ local function build(page)
         row.bg:SetAlpha(k.key == st.selected and 1 or 0)
     end)
     ui.list:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -8)
-    ui.list:SetPoint("BOTTOMRIGHT")
+    ui.list:SetPoint("BOTTOMRIGHT", 0, SIGHT_H + 8)
     ui.none = W.Text(left, "body", "inkMuted", "CENTER")
     ui.none:SetPoint("CENTER", ui.list, "CENTER")
     ui.none:SetWidth(400)
     ui.none:SetWordWrap(true)
     ui.none:SetText(L["No one yet. Add an enemy: when anyone in the guild sees them, they get an alert, a sound, and the guild is told where."])
+
+    -- Sightings since I logged in (bottom of the left column).
+    local sight = W.Panel(left, "surfaceSunken")
+    sight:SetPoint("BOTTOMLEFT")
+    sight:SetPoint("BOTTOMRIGHT")
+    sight:SetHeight(SIGHT_H)
+    local sh = W.Text(sight, "heading", "gold")
+    sh:SetPoint("TOPLEFT", 12, -10)
+    sh:SetText(L["Sightings since you logged in"])
+    ui.sight = W.List(sight, 36, function(row)
+        row.bg = W.Surface(row, "surfaceRaised", "md")
+        row.bg:SetAlpha(0)
+        row.name = W.Text(row, "heading", "danger")
+        row.name:SetPoint("TOPLEFT", 8, -4)
+        row.name:SetPoint("RIGHT", -110, 0)
+        row.where = W.Text(row, "small", "goldPale")
+        row.where:SetPoint("BOTTOMLEFT", 8, 4)
+        row.where:SetPoint("RIGHT", -110, 0)
+        row.ago = W.Text(row, "small", "inkMuted", "RIGHT")
+        row.ago:SetPoint("RIGHT", -8, 0)
+        row.ago:SetWidth(100)
+        row:SetScript("OnEnter", function(self) self.bg:SetAlpha(0.5) end)
+        row:SetScript("OnLeave", function(self) self.bg:SetAlpha(0) end)
+        row:SetScript("OnClick", function(self)
+            if not (self.item and self.item.listed) then return end
+            st.selected = self.item.key
+            ui.list:Refresh()
+            fillDetail()
+        end)
+    end, function(row, s)
+        row.name:SetText(s.name)
+        row.where:SetText((s.zone or L["somewhere"]) .. "  -  " .. string.format(L["seen by %s"], s.byName or "?"))
+        row.ago:SetText(W.Ago(s.at))
+    end)
+    ui.sight:SetPoint("TOPLEFT", sh, "BOTTOMLEFT", -4, -6)
+    ui.sight:SetPoint("BOTTOMRIGHT", -8, 8)
+    ui.sightNone = W.Text(sight, "small", "inkMuted", "CENTER")
+    ui.sightNone:SetPoint("CENTER", ui.sight, "CENTER")
+    ui.sightNone:SetWidth(380)
+    ui.sightNone:SetWordWrap(true)
+    ui.sightNone:SetText(L["No sighting yet. When anyone in the guild comes across an enemy on the list, it shows up here."])
 
     local panel = W.Panel(page, "surfaceRaised")
     panel:SetPoint("TOPRIGHT", -8, -4)
@@ -158,4 +205,4 @@ local function show(_, args)
     fill()
 end
 
-ns.Window.AddPage({ section = "pvp", key = "kos", title = "Kill on sight", order = 10, build = build, show = show })
+ns.Window.AddPage({ section = "pvp", key = "kos", title = "Kill on sight", order = 30, build = build, show = show })

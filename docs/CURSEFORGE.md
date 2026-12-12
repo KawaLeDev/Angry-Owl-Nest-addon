@@ -42,6 +42,7 @@ English only.
   tooltip and when they join your group, invite you or whisper you.
 - **Kill on sight**: put an enemy on the list (right-click, or `/nest kos` on your target). When anyone in the
   guild sees them: an on-screen alert, a sound, and the guild is told where.
+- **PvP roster**: the guild's characters tagged PvP, online first, in one list.
 - **Guild farm and bank**: officers post what to farm; everyone sees progress and who gave. The guild bank
   stock is read when someone opens it.
 - **Guild points and shop**: points for giving to the guild and attending events, plus **+1 point the first
