@@ -70,78 +70,27 @@ local LINE_ICONS = {
     [333] = "Trade_Engraving",              -- Enchanting
 }
 local ALL_ICON = "INV_Misc_Book_11"
-local PROF_STEP, PROF_H = 46, 34     -- from one button to the next; button height
 
+-- The profession column: All professions, then each crafting line (W.IconColumn).
 local function professionList(parent, onPick)
-    local box = W.Panel(parent, "surfaceSunken")
-    box:SetPoint("TOPLEFT", 0, 0)
-    box:SetPoint("BOTTOMLEFT", 0, 0)
-    box:SetWidth(PROF_W)
-    box.buttons = {}
-
-    local function button(i)
-        local b = box.buttons[i]
-        if b then return b end
-        b = W.Button(box, "", "nav", function(self) onPick(self.line) end)
-        b.icon = b:CreateTexture(nil, "ARTWORK")
-        b.icon:SetSize(22, 22)
-        b.icon:SetPoint("LEFT", 8, 0)
-        b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        b.label:ClearAllPoints()
-        b.label:SetPoint("LEFT", b.icon, "RIGHT", 8, 0)
-        b.label:SetPoint("RIGHT", -24, 0)
-        b.label:SetJustifyH("LEFT")
-        b.count = W.Text(b, "small", "inkMuted", "RIGHT")
-        b.count:SetPoint("RIGHT", -8, 0)
-        box.buttons[i] = b
-        return b
-    end
-
-    -- Spread the buttons over the column; tighter when the window is short.
-    local function layout()
-        local n = #box.items
-        if n == 0 then return end
-        local h = box:GetHeight() or 0
-        local step = PROF_STEP
-        if h > 0 then step = math.max(28, math.min(PROF_STEP, math.floor((h - 20) / n))) end
-        local bh = math.min(PROF_H, step - 6)
-        for i, b in ipairs(box.buttons) do
-            b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", 10, -10 - (i - 1) * step)
-            b:SetPoint("RIGHT", -10, 0)
-            b:SetHeight(bh)
-        end
-    end
-    box:SetScript("OnSizeChanged", layout)
-
-    function box:Fill(selected)
-        local items = { { line = false, name = L["All professions"], icon = ALL_ICON } }
+    local col = W.IconColumn(parent, onPick, PROF_W)
+    col:SetPoint("TOPLEFT", 0, 0)
+    col:SetPoint("BOTTOMLEFT", 0, 0)
+    local fill = col.Fill
+    function col:Fill(selected)
+        local items = { { key = false, name = L["All professions"], icon = "Interface\\Icons\\" .. ALL_ICON } }
         for _, l in ipairs(ns.Crafting.Lines()) do
             items[#items + 1] = {
-                line = l.line, name = l.name, icon = LINE_ICONS[l.line] or "INV_Misc_QuestionMark",
-                crafters = l.crafters,
+                key = l.line, name = l.name, dim = l.crafters == 0, count = l.crafters,
+                icon = "Interface\\Icons\\" .. (LINE_ICONS[l.line] or "INV_Misc_QuestionMark"),
                 tip = l.crafters == 0 and L["nobody yet"]
                     or string.format(l.crafters > 1 and L["%d crafters - %d/%d recipes"] or L["%d crafter - %d/%d recipes"],
                         l.crafters, l.known, l.total),
             }
         end
-        self.items = items
-        for _, b in ipairs(self.buttons) do b:Hide() end
-        for i, it in ipairs(items) do
-            local b = button(i)
-            b.line = it.line
-            b.label:SetText(it.name)
-            b.icon:SetTexture("Interface\\Icons\\" .. it.icon)
-            b.icon:SetDesaturated(it.crafters == 0)
-            b.count:SetText(it.crafters and it.crafters > 0 and tostring(it.crafters) or "")
-            b.tooltip = it.tip and (it.name .. "\n" .. it.tip) or nil
-            b:SetSelected(it.line == selected)
-            if it.crafters == 0 and it.line ~= selected then b.label:SetTextColor(Theme.Color("inkMuted")) end
-            b:Show()
-        end
-        layout()
+        fill(self, items, selected)
     end
-    return box
+    return col
 end
 
 ----------------------------------------------------------------------

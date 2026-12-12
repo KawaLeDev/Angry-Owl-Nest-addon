@@ -584,3 +584,9 @@ so a player living elsewhere sees the difference.
 - A grid saved in local hours moves once to server hours (same real times); then summer time only updates
   the offset. Older builds still line everything up through `tz`. Hour labels: 12 AM … 10 PM (same day).
 UNVERIFIED in game: the server offset Forever reports (EU expected +60 in winter).
+
+## D69 — Class column on Spells and Macros
+Kawa (2026-12-12): Encyclopedia › Spells and Macros pick the class like Guild recipes picks the profession:
+a left column of icon buttons, one per class, with the game's class icons (UI-Classes-Circles +
+CLASS_ICON_TCOORDS, as W.ClassIcon). Shared widget `W.IconColumn` (UI/Widgets.lua), also used by Guild recipes.
+UNVERIFIED in game: look and spacing.

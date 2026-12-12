@@ -352,6 +352,76 @@ function W.Badge(parent, text, color)
     return f
 end
 
+-- A column of icon buttons on the left of a page (like the left menu), one
+-- per choice: Crafting > Guild recipes (professions), Encyclopedia > Spells
+-- and Macros (classes). onPick(key).
+--   col:Fill(items, selectedKey)
+--   item = { key, name, icon (texture path or file id), coords = { l, r, t, b }
+--            (default: trims the icon border), count (small number on the right),
+--            tip (hover text under the name), dim (greyed: nothing in it yet) }
+W.ICON_COLUMN_W = 172
+function W.IconColumn(parent, onPick, width)
+    local STEP, H = 46, 34      -- from one button to the next; button height
+    local box = W.Panel(parent, "surfaceSunken")
+    box:SetWidth(width or W.ICON_COLUMN_W)
+    box.buttons, box.items = {}, {}
+
+    local function button(i)
+        local b = box.buttons[i]
+        if b then return b end
+        b = W.Button(box, "", "nav", function(self) onPick(self.key) end)
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetSize(22, 22)
+        b.icon:SetPoint("LEFT", 8, 0)
+        b.label:ClearAllPoints()
+        b.label:SetPoint("LEFT", b.icon, "RIGHT", 8, 0)
+        b.label:SetPoint("RIGHT", -24, 0)
+        b.label:SetJustifyH("LEFT")
+        b.count = W.Text(b, "small", "inkMuted", "RIGHT")
+        b.count:SetPoint("RIGHT", -8, 0)
+        box.buttons[i] = b
+        return b
+    end
+
+    -- Spread the buttons down the column; tighter when the window is short.
+    local function layout()
+        local n = #box.items
+        if n == 0 then return end
+        local h = box:GetHeight() or 0
+        local step = STEP
+        if h > 0 then step = math.max(28, math.min(STEP, math.floor((h - 20) / n))) end
+        local bh = math.min(H, step - 6)
+        for i, b in ipairs(box.buttons) do
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", 10, -10 - (i - 1) * step)
+            b:SetPoint("RIGHT", -10, 0)
+            b:SetHeight(bh)
+        end
+    end
+    box:SetScript("OnSizeChanged", layout)
+
+    function box:Fill(items, selected)
+        self.items = items
+        for _, b in ipairs(self.buttons) do b:Hide() end
+        for i, it in ipairs(items) do
+            local b = button(i)
+            b.key = it.key
+            b.label:SetText(it.name)
+            b.icon:SetTexture(it.icon)
+            local c = it.coords or { 0.08, 0.92, 0.08, 0.92 }
+            b.icon:SetTexCoord(c[1], c[2], c[3], c[4])
+            if b.icon.SetDesaturated then b.icon:SetDesaturated(it.dim == true) end
+            b.count:SetText(it.count and it.count > 0 and tostring(it.count) or "")
+            b.tooltip = it.tip and (it.name .. "\n" .. it.tip) or nil
+            b:SetSelected(it.key == selected)
+            if it.dim and it.key ~= selected then b.label:SetTextColor(Theme.Color("inkMuted")) end
+            b:Show()
+        end
+        layout()
+    end
+    return box
+end
+
 -- A class icon (round).
 function W.ClassIcon(parent, size)
     local t = parent:CreateTexture(nil, "ARTWORK")

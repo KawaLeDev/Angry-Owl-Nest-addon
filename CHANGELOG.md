@@ -5,6 +5,7 @@
 - **Friends of the guild**: they accept their own rules (third box of the charter), then see the event sign-up list.
 - **My availability**: server time is the reference, with a Server time and a Your time clock; hours read 12 AM ... 10 PM.
 - **Guild recipes**: profession icon buttons, crafters on the right, "I know it" and Skill filters.
+- **Spells** and **Macros**: pick the class in a left column of buttons with the game's class icons.
 
 ## Changed
 - User pages renamed: My availability, My economy; tags are now in My characters. The Crafters page is gone (crafters show in Guild recipes).

@@ -73,9 +73,9 @@ size). To make it smaller: Settings › Window size.
   before. Officers see the list, with **LATE** when it is less than a week.
 - **Orders** (Crafting): on a recipe, click **Order**. Guild crafters who know it are told; one clicks
   **I'll make it**, then **Done**. You are told, you click **Received**.
-- **Spells** (Encyclopedia): pick a class, see its spells, levels and tooltips. Read from the game: each
+- **Spells** (Encyclopedia): pick a class in the left column, see its spells, levels and tooltips. Read from the game: each
   member's add-on reads its own spellbook and shares what the guild lacks. Nothing to do.
-- **Macros** (Encyclopedia): pick a class, pick a macro. **Make the macro** puts it in your character's macros
+- **Macros** (Encyclopedia): pick a class in the left column, pick a macro. **Make the macro** puts it in your character's macros
   (Esc › Macros), ready to drag to a bar. **Copy** shows it for Ctrl+C. Spell names follow your game's language.
 - **Hunter pets** (Encyclopedia): each pet skill, its ranks, and the beasts that teach it (family, level, zone).
 - **Raids** and **Dungeons** (Encyclopedia): Forever's raid and dungeon guides, readable in game. Click a raid: its overview and

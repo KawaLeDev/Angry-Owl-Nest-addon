@@ -1,5 +1,6 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - Encyclopedia > Spells, Macros, Hunter pets (D54)
+-- Spells and Macros: a class column on the left, as in Guild recipes (D63).
 -- (Encyclopedia > Raids and Dungeons are UI/Pages/Guides.lua.)
 --   Spells       pick a class: every spell the guild's games have shown for it.
 --   Macros       pick a class: our macros, in your game's language; copy or make.
@@ -22,32 +23,21 @@ local function className(class)
     return n or (class:sub(1, 1) .. class:sub(2):lower())
 end
 
--- A row of nine class icons; onPick(class). :Select(class)
+-- The class column on the left: one icon button per class, the game's own
+-- class icons (W.IconColumn, the same as Crafting > Guild recipes). :Select(class)
 local function classPicker(parent, onPick)
-    local bar = CreateFrame("Frame", nil, parent)
-    bar:SetSize(9 * 32, 30)
-    bar.buttons = {}
-    for i, class in ipairs(Enc.CLASSES) do
-        local b = CreateFrame("Button", nil, bar)
-        b:SetSize(30, 30)
-        b:SetPoint("LEFT", (i - 1) * 32, 0)
-        W.Box(b, "surfaceSunken", "line", "md")
-        local icon = W.ClassIcon(b, 22)
-        icon:SetPoint("CENTER")
-        icon:SetClass(class)
-        b:SetScript("OnClick", W.Safe(function() onPick(class) end))
-        b:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-            GameTooltip:SetText(className(class))
-            GameTooltip:Show()
-        end)
-        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        bar.buttons[class] = b
+    local col = W.IconColumn(parent, onPick)
+    col:SetPoint("TOPLEFT", 0, 0)
+    col:SetPoint("BOTTOMLEFT", 0, 0)
+    function col:Select(class)
+        local items = {}
+        for _, c in ipairs(Enc.CLASSES) do
+            local l, r, t, b = Theme.ClassCoords(c)
+            items[#items + 1] = { key = c, name = className(c), icon = Theme.CLASS_ICONS, coords = { l, r, t, b } }
+        end
+        self:Fill(items, class)
     end
-    function bar:Select(class)
-        for c, b in pairs(self.buttons) do b:SetBorderColor(c == class and "gold" or "line") end
-    end
-    return bar
+    return col
 end
 
 local function spellTooltip(self)
@@ -77,12 +67,11 @@ end
 
 local function buildSpells(page)
     sp.picker = classPicker(page, function(c) sp.class = c; fillSpells() end)
-    sp.picker:SetPoint("TOPLEFT", 16, -12)
     sp.search = W.Input(page, L["Search a spell"], 220)
-    sp.search:SetPoint("LEFT", sp.picker, "RIGHT", 16, 0)
+    sp.search:SetPoint("TOPLEFT", sp.picker, "TOPRIGHT", 16, -4)
     sp.search:SetScript("OnTextChanged", function(self) sp.text = self:GetText() or ""; fillSpells() end)
     sp.title = W.Text(page, "heading", "gold")
-    sp.title:SetPoint("TOPLEFT", sp.picker, "BOTTOMLEFT", 0, -12)
+    sp.title:SetPoint("TOPLEFT", sp.search, "BOTTOMLEFT", 0, -12)
     local note = W.Text(page, "small", "inkMuted")
     note:SetPoint("TOPLEFT", sp.title, "BOTTOMLEFT", 0, -4)
     note:SetPoint("RIGHT", -16, 0)
@@ -162,12 +151,11 @@ local function fillMacros()
 end
 
 local function buildMacros(page)
+    mc.picker = classPicker(page, function(c) mc.class = c; mc.selected = nil; fillMacros() end)
     local left = CreateFrame("Frame", nil, page)
-    left:SetPoint("TOPLEFT", 16, -12)
-    left:SetPoint("BOTTOMLEFT", 16, 12)
-    left:SetWidth(LIST_W)
-    mc.picker = classPicker(left, function(c) mc.class = c; mc.selected = nil; fillMacros() end)
-    mc.picker:SetPoint("TOPLEFT")
+    left:SetPoint("TOPLEFT", mc.picker, "TOPRIGHT", 12, -4)
+    left:SetPoint("BOTTOMLEFT", mc.picker, "BOTTOMRIGHT", 12, 12)
+    left:SetWidth(LIST_W - 40)
     mc.list = W.List(left, 26, function(row)
         row.bg = W.Surface(row, "surfaceRaised", "md")
         row.bg:SetAlpha(0)
@@ -188,7 +176,7 @@ local function buildMacros(page)
         row.label:SetTextColor(Theme.Color(#missing > 0 and "inkMuted" or "ink"))
         row.bg:SetAlpha(it == mc.selected and 1 or 0)
     end)
-    mc.list:SetPoint("TOPLEFT", mc.picker, "BOTTOMLEFT", 0, -10)
+    mc.list:SetPoint("TOPLEFT")
     mc.list:SetPoint("BOTTOMRIGHT")
 
     local panel = W.Panel(page, "surfaceRaised")

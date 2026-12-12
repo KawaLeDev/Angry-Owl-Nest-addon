@@ -254,6 +254,17 @@ click(button("I know it"))
 print(string.format("guild recipes: crafter row %s, crafter filter %s, skill cycles %s",
     tostring(crewRow ~= nil), tostring(chip), tostring(skillNext)))
 if not (crewRow and chip and skillNext) then errors = errors + 1 end
+-- Encyclopedia > Spells and Macros: a class column of icon buttons (D63).
+local classOk = true
+for _, pageKey in ipairs({ "spells", "macros" }) do
+    ns.Window.Show("encyclopedia", pageKey)
+    W:run(1)
+    local mage = button("Mage")
+    click(mage)
+    if not (mage and mage.selected) then classOk = false end
+end
+print("encyclopedia: class column picks Mage on Spells and Macros: " .. tostring(classOk))
+if not classOk then errors = errors + 1 end
 -- Availability: paint three hours, save, look at the guild, export.
 ns.Window.Show("character", "availability")
 local painted = 0
