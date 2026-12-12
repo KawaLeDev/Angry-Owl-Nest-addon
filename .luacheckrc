@@ -12,7 +12,7 @@ read_globals = {
   "C_AddOns", "C_ChatInfo", "C_Container", "ChatFrame_OpenChat", "ChatFrameUtil", "C_ClassColor", "C_GuildInfo", "C_Item", "C_Spell", "C_Timer", "C_TradeSkillUI",
   "CreateFrame", "DEFAULT_CHAT_FRAME", "GameTooltip", "GetAddOnMetadata", "GetAverageItemLevel", "GetCursorPosition",
   "GetGuildInfo", "GetGuildRosterInfo", "GetInventoryItemLink", "GetItemInfo", "GetLocale", "GetMoney",
-  "GetNumGuildMembers", "GetProfessionInfo", "GetProfessions", "GetRealmName", "GetServerTime", "GetTime",
+  "GetNumGuildMembers", "GetProfessionInfo", "GetProfessions", "GetRealmName", "GetServerTime", "GetGameTime", "C_DateAndTime", "GetTime",
   "GuildControlGetNumRanks", "GuildRoster", "InCombatLockdown", "IsInGuild", "IsPlayerSpell", "IsTrialAccount",
   "IsVeteranTrialAccount", "Minimap", "SetGuildRosterShowOffline", "UIParent", "UnitClass", "UnitFullName",
   "UnitLevel", "UnitRace", "debugstack", "time", "unpack",

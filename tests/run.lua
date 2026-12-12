@@ -455,6 +455,32 @@ check("wednesday 22h: one if needed", #heat[Av.Cell(3, 22)].maybe == 1)
 check("shift by time zone", Av.Shifted(setCell(string.rep("0", 168), 1, 20, "2"), 0, 60):sub(Av.Cell(1, 21), Av.Cell(1, 21)) == "2")
 check("shift wraps the week", Av.Shifted(setCell(string.rep("0", 168), 7, 23, "2"), 0, 60):sub(1, 1) == "2")
 
+-- Server time is the reference (D68): offset from GetServerTimeLocal - GetServerTime, to the quarter hour.
+do
+    local e = a8.env
+    local oldD, oldS = e.C_DateAndTime, e.GetServerTime
+    e.GetServerTime = function() return 1800000000 end
+    e.C_DateAndTime = { GetServerTimeLocal = function() return 1800000000 + 3600 + 20 end }
+    check("server offset from the server clock", Av.ServerOffset() == 60, Av.ServerOffset())
+    e.C_DateAndTime = { GetServerTimeLocal = function() return 1800000000 - 5 * 3600 end }
+    check("negative server offset", Av.ServerOffset() == -300, Av.ServerOffset())
+    -- A grid saved in local hours (offset +120) moves once to server hours (+60): same real times.
+    e.C_DateAndTime = { GetServerTimeLocal = function() return 1800000000 + 3600 end }
+    local acc = a8.ns.Store.Account()
+    acc.availServer = nil
+    acc.avail = { u = 5, tz = 120, g = setCell(string.rep("0", 168), 2, 21, "2") }
+    Av:OnEnable()
+    local m = Av.Mine()
+    check("old local grid moved to server hours", m.tz == 60 and m.g:sub(Av.Cell(2, 20), Av.Cell(2, 20)) == "2"
+        and acc.availServer == true)
+    -- Then summer time: hours stay, only the offset follows.
+    e.C_DateAndTime = { GetServerTimeLocal = function() return 1800000000 + 7200 end }
+    Av:OnEnable()
+    check("summer time keeps the server hours", Av.Mine().tz == 120 and Av.Mine().g:sub(Av.Cell(2, 20), Av.Cell(2, 20)) == "2")
+    e.C_DateAndTime, e.GetServerTime = oldD, oldS
+    Av.Save(grid, "not on even weeks")
+end
+
 -- Hostile record: wrong grid length or characters.
 b8.ns.Protocol.Send("rec", { k = "avail", id = "bob doe", r = W8.now + 7,
     x = { u = W8.now + 7, tz = 60, g = string.rep("9", 168) } }, {})

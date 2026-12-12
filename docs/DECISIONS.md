@@ -572,3 +572,15 @@ members. Officers write them in the same place as the guild charter; Kawa writes
   guild channel only.
 - Default text (until officers write theirs): short placeholder ("FRIENDS OF THE GUILD RULES ...").
 UNVERIFIED in game (whisper size with the rules, layout of the three editor boxes).
+
+## D68 — Availability in server time, with two clocks
+Kawa (2026-12-12): "we use server time as reference". User › My availability shows the line **We use server
+time as reference:** with two boxes, **Server time** and **Your time** (h:mm AM/PM, refreshed every second),
+so a player living elsewhere sees the difference.
+- The grid (painting, guild heat map, tooltips) is now in server hours. Before, it was the player's local
+  hours, which the page did not say. Server offset = C_DateAndTime.GetServerTimeLocal() − GetServerTime()
+  (both on Forever 1.60.1 per warcraft.wiki.gg), rounded to 15 min; fallback GetGameTime() vs UTC, then the
+  computer's offset. The Server time box uses the same offset, so clock and grid always agree.
+- A grid saved in local hours moves once to server hours (same real times); then summer time only updates
+  the offset. Older builds still line everything up through `tz`. Hour labels: 12 AM … 10 PM (same day).
+UNVERIFIED in game: the server offset Forever reports (EU expected +60 in winter).

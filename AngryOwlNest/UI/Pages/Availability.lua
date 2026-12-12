@@ -132,9 +132,36 @@ local function build(page)
     ui.info = W.Text(top, "small", "inkMuted", "RIGHT")
     ui.info:SetPoint("RIGHT", export, "LEFT", -12, 0)
 
+    -- The reference clock (Kawa 2026-12-12, D68): server time, next to the
+    -- player's own time, so anyone living elsewhere sees the difference.
+    local ref = W.Text(page, "heading", "ink")
+    ref:SetPoint("TOPLEFT", 16, -46)
+    ref:SetText(L["We use server time as reference:"])
+    local function clockBox(label, anchor)
+        local b = CreateFrame("Frame", nil, page)
+        b:SetSize(170, 26)
+        b:SetPoint("LEFT", anchor, "RIGHT", 12, 0)
+        W.Box(b, "surfaceRaised", "goldDeep", "md")
+        local l = W.Text(b, "small", "inkMuted")
+        l:SetPoint("LEFT", 10, 0)
+        l:SetText(label)
+        b.time = W.Text(b, "heading", "goldBright", "RIGHT")
+        b.time:SetPoint("RIGHT", -10, 0)
+        return b
+    end
+    ui.serverClock = clockBox(L["Server time"], ref)
+    ui.myClock = clockBox(L["Your time"], ui.serverClock)
+    local tick = 0
+    page:HookScript("OnUpdate", function(_, elapsed)
+        tick = tick - (elapsed or 0)
+        if tick > 0 then return end
+        tick = 1
+        ui.updateClocks()
+    end)
+
     -- Grid
     local grid = CreateFrame("Frame", nil, page)
-    grid:SetPoint("TOPLEFT", 16, -48)
+    grid:SetPoint("TOPLEFT", 16, -82)
     grid:SetSize(LABEL_W + 24 * CELL_W, 18 + 7 * CELL_H)
     for h = 0, 23, 2 do
         -- "12 AM", "2 AM" ... "10 PM", in the day labels' style (Kawa 2026-12-12),
@@ -226,11 +253,27 @@ local function build(page)
     legend:SetPoint("TOPLEFT", grid, "BOTTOMLEFT", 0, -16)
     legend:SetPoint("RIGHT", -16, 0)
     legend:SetWordWrap(true)
-    legend:SetText(L["Number = players available at that hour, in your time zone. Brighter = more players (\"if needed\" counts half). Hover a cell to see who."])
+    legend:SetText(L["Number = players available at that hour, server time. Brighter = more players (\"if needed\" counts half). Hover a cell to see who."])
     ui.legend = legend
 end
 
+local function clock(h, m)
+    if type(h) ~= "number" or type(m) ~= "number" then return "-" end
+    local h12 = h % 12 == 0 and 12 or h % 12
+    return string.format("%d:%02d %s", h12, m, h < 12 and "AM" or "PM")
+end
+
+function ui.updateClocks()
+    if not ui.serverClock then return end
+    -- The same server clock the grid uses (Availability.ServerOffset).
+    local s = date and date("!*t", ns.Util.Now() + A.ServerOffset() * 60)
+    ui.serverClock.time:SetText(s and clock(s.hour, s.min) or "-")
+    local t = date and date("*t")
+    ui.myClock.time:SetText(t and clock(t.hour, t.min) or "-")
+end
+
 local function show()
+    ui.updateClocks()
     if not st.dirty then resetDraft() end
     redraw()
 end

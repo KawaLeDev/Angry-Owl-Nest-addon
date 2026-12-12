@@ -26,9 +26,10 @@ After a `/reload` or a logout, everything your add-on received is written to:
 
 The full format is in `contracts/export-1.schema.json`. **Settings › Export everything (JSON)** gives every section at once.
 
-- Each day = 24 characters, from 0:00 to 23:00, **in the player's local time**.
+- Each day = 24 characters, from 0:00 to 23:00, **in server time** (grids saved before 0.9.0-dev97 or
+  by older builds: the player's local time). `utc_offset_minutes` says which clock: always use it.
 - `2` available, `1` if needed, `0` unavailable.
-- `utc_offset_minutes` lines up players in different time zones (60 = Paris in winter).
+- `utc_offset_minutes` = the offset of that clock (the server's since D68; 60 = Paris in winter).
 - One player = one grid, even with several characters.
 
 ## Asking Claude for a schedule

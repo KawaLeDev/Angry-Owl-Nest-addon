@@ -195,10 +195,13 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
 ## 9. Availability
 
 - My grid is in `AngryOwlNestDB.account.avail`: `{ u, tz, g, n }`. `g` = 168 characters `0/1/2` (Monday
-  0:00 … Sunday 23:00, local time), `tz` = UTC offset in minutes, `n` = note (80).
+  0:00 … Sunday 23:00, **server time** since D68), `tz` = UTC offset of that clock in minutes
+  (`Availability.ServerOffset`: C_DateAndTime.GetServerTimeLocal − GetServerTime, to the quarter hour),
+  `n` = note (80).
 - Published as an `avail` record; one player = their newest grid, all characters together.
-- **Time zones**: the guild map shifts each grid by (my offset − theirs). The offset is refreshed at each
-  login (daylight saving time), without touching the hours.
+- **Time zones**: the guild map shifts each grid by (server offset − theirs), so old local-time grids still
+  line up. The offset is refreshed at each login (daylight saving time), without touching the hours; a grid
+  saved in local time moves once to server hours (`account.availServer`).
 - **Export**: `Availability.Export()` → JSON (`docs/AVAILABILITY.md`). The module only collects; the
   schedule is computed outside the game.
 

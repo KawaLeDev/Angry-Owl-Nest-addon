@@ -135,7 +135,8 @@ size). To make it smaller: Settings › Window size.
 - **Export everything (JSON)** (Settings): all shared data as JSON, in the format the Discord bot will read
   (`contracts/export-1.schema.json`). Also written to the saved variables at logout.
 - **Availability**: everyone paints their usual week, hour by hour (Available, If needed, Unavailable),
-  once for all their characters. "Whole guild" shows how many players are there each hour.
+  once for all their characters, in **server time** (two clocks on the page: Server time and Your time,
+  to see the difference). "Whole guild" shows how many players are there each hour.
   **Export (JSON)**: see [docs/AVAILABILITY.md](docs/AVAILABILITY.md).
 - **Leader panel** (Raid, `/nest check`; raid leader, assistants and officers only): out of combat, click
   **Run the check**. Buffs, flask and food are read on everyone, even without the add-on (missing

@@ -6,9 +6,11 @@
 -- grid for all my characters) and shared with the guild as an "avail"
 -- record, the author's own word.
 --
--- Hours are the player's local hours, stored with their UTC offset at the
--- time they saved, so a viewer (or a script) can line up players living in
--- other time zones. Days start on Monday.
+-- Hours are SERVER hours (Kawa 2026-12-12, D68: "we use server time as
+-- reference"), stored with the server's UTC offset, so every player paints
+-- and reads the same clock. Records from older builds (the player's local
+-- hours with their own offset) still line up through the offset. Days start
+-- on Monday.
 --
 -- This module only collects. Export() gives the whole guild's grids as JSON
 -- for processing outside the game (Claude Code, a spreadsheet, the bot).
@@ -51,6 +53,30 @@ function Availability.LocalOffset(t)
     return math.max(-14 * 60, math.min(14 * 60, off))
 end
 
+-- The server's UTC offset in minutes (to the quarter hour): the clock the
+-- grid uses. C_DateAndTime.GetServerTimeLocal (Forever 1.60.1 has it) minus
+-- GetServerTime; else GetGameTime against UTC; else my own offset.
+function Availability.ServerOffset()
+    local off
+    local D = C_DateAndTime
+    if D and D.GetServerTimeLocal and GetServerTime then
+        local ok, sl = pcall(D.GetServerTimeLocal)
+        local utc = GetServerTime()
+        if ok and type(sl) == "number" and type(utc) == "number" then off = (sl - utc) / 60 end
+    end
+    if not off and GetGameTime and date then
+        local h, m = GetGameTime()
+        local u = date("!*t")
+        if type(h) == "number" and type(m) == "number" then
+            off = (h * 60 + m) - (u.hour * 60 + u.min)
+            if off > 14 * 60 then off = off - 1440 elseif off < -12 * 60 then off = off + 1440 end
+        end
+    end
+    if not off then return Availability.LocalOffset() end
+    off = math.floor(off / 15 + 0.5) * 15
+    return math.max(-14 * 60, math.min(14 * 60, off))
+end
+
 -- Cell index (1..168) of day d (1 = Monday) and hour h (0..23).
 function Availability.Cell(d, h) return (d - 1) * 24 + h + 1 end
 
@@ -60,7 +86,7 @@ function Availability.Cell(d, h) return (d - 1) * 24 + h + 1 end
 local function mine()
     local a = Store.Account()
     local clean = type(a.avail) == "table" and Schema.Validate(Availability.SCHEMA, a.avail)
-    if not valid(clean) then clean = { u = 0, tz = Availability.LocalOffset(), g = EMPTY } end
+    if not valid(clean) then clean = { u = 0, tz = Availability.ServerOffset(), g = EMPTY } end
     a.avail = clean
     return clean
 end
@@ -86,7 +112,7 @@ function Availability.Save(grid, note)
     local m = mine()
     note = Util.CleanText(note or "", Availability.NOTE_MAX)
     m.g, m.n = grid, (note ~= "" and note or nil)
-    m.tz = Availability.LocalOffset()
+    m.tz = Availability.ServerOffset()
     m.u = math.max(Util.Now(), m.u + 1)
     Bus.Emit("Availability.Changed")
     if Guild.InGuild() then Replica.Publish("avail", m) end
@@ -133,9 +159,9 @@ function Availability.Shifted(grid, theirTz, myTz)
     return grid:sub(n - shift + 1) .. grid:sub(1, n - shift)
 end
 
--- Per cell, in my time zone: { yes = {names}, maybe = {names} }.
+-- Per cell, in server time: { yes = {names}, maybe = {names} }.
 function Availability.Heat()
-    local myTz = Availability.LocalOffset()
+    local myTz = Availability.ServerOffset()
     local cells = {}
     for i = 1, Availability.CELLS do cells[i] = { yes = {}, maybe = {} } end
     local players = Availability.All()
@@ -153,7 +179,8 @@ end
 ----------------------------------------------------------------------
 -- Export section "availability" (Modules/Export.lua, contracts/)
 ----------------------------------------------------------------------
--- Grids stay in each player's local hours; utc_offset_minutes lines them up.
+-- Grids stay as saved (server hours since D68, the player's local hours
+-- before); utc_offset_minutes lines them up.
 ns.Export.Section("availability", function()
     local Json, list = ns.Json, ns.Json.Array()
     for _, pl in ipairs(Availability.All()) do
@@ -175,11 +202,19 @@ end
 
 function Availability:OnEnable()
     Bus.On("Replica.Changed", function(_, kind) if kind == "avail" then Bus.Emit("Availability.Changed") end end)
-    -- Summer time: my hours stay my local hours, only the offset changes.
-    -- Refresh it at login so players in the same place keep lining up.
-    local m = mine()
-    if m.u > 0 and m.tz ~= Availability.LocalOffset() then
-        m.tz = Availability.LocalOffset()
+    -- Once (D68): a grid saved in my local hours moves to server hours, the
+    -- same real times. Then summer time: the hours stay server hours, only
+    -- the offset changes, refreshed at login.
+    local a, m, ref = Store.Account(), mine(), Availability.ServerOffset()
+    if not a.availServer then
+        a.availServer = true
+        if m.u > 0 and m.tz ~= ref then
+            m.g = Availability.Shifted(m.g, m.tz, ref)
+            m.tz = ref
+            m.u = math.max(Util.Now(), m.u + 1)
+        end
+    elseif m.u > 0 and m.tz ~= ref then
+        m.tz = ref
         m.u = math.max(Util.Now(), m.u + 1)
     end
     -- Re-share my grid once per session, for members who missed it.
