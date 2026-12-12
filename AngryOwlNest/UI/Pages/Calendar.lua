@@ -122,7 +122,6 @@ local function syncForm()
     local f, s = ui.form, st.form
     for k, b in pairs(f.kinds) do b:SetBorderColor(s.kind == k and "gold" or "line") end
     for n, b in pairs(f.sizes) do b:SetBorderColor(s.max == n and "gold" or "line") end
-    for k, b in pairs(f.roles) do b:SetBorderColor(s.role == k and "gold" or "line") end
     f.weekly:SetBorderColor(s.weekly and "gold" or "line")
     f.weekly.label:SetText((s.weekly and "[x] " or "[  ] ") .. L["Every week"])
     f.guests:SetBorderColor(s.guests and "gold" or "line")
@@ -137,7 +136,7 @@ local function setMode(mode)
     ui.detail:SetShown(mode == "view")
     ui.form:SetShown(mode == "add")
     if mode == "add" then
-        st.form = { kind = nil, day = 0, max = nil, role = nil, weekly = false, audience = nil, guests = false }
+        st.form = { kind = nil, day = 0, max = nil, weekly = false, audience = nil, guests = false }
         ui.form.title:SetText("")
         ui.form.time:SetText("9:00 PM")
         ui.form.note:SetText("")
@@ -164,7 +163,7 @@ end
 local function submit()
     local f, s = ui.form, st.form
     local at = s.exact or E.TimeAt(s.day, f.time:GetText())
-    local key, err = E.Post({ kind = s.kind, title = f.title:GetText(), at = at, max = s.max, role = s.role,
+    local key, err = E.Post({ kind = s.kind, title = f.title:GetText(), at = at, max = s.max,
         note = f.note:GetText(), weekly = s.weekly, audience = s.audience, guests = s.guests })
     if not key then f.err:SetText(L[err or "Pick a time."]); return end
     st.selected = key
@@ -497,20 +496,10 @@ local function build(page)
         btns[#btns + 1] = b
     end
     W.Row(btns, INNER, 24, 4, function(b) b:SetPoint("TOPLEFT", ls, "BOTTOMLEFT", 0, -4) end)
-    local lr = label(L["MY ROLE"], f.sizes[SIZES[1]])
-    f.roles = {}
-    btns = {}
-    for _, k in ipairs(E.ROLES) do
-        local b = W.Button(f, L[k], "ghost", function()
-            st.form.role = (st.form.role ~= k) and k or nil
-            syncForm()
-        end)
-        f.roles[k] = b
-        btns[#btns + 1] = b
-    end
-    W.Row(btns, INNER, 24, 4, function(b) b:SetPoint("TOPLEFT", lr, "BOTTOMLEFT", 0, -4) end)
+    -- No "my role" here: posting an event does not sign the organiser up
+    -- (Kawa, 2026-12-12); they answer from the event like everyone else.
     f.note = W.Input(f, L["A note (meeting point, level...)"])
-    f.note:SetPoint("TOPLEFT", f.roles[E.ROLES[1]], "BOTTOMLEFT", 0, -10)
+    f.note:SetPoint("TOPLEFT", f.sizes[SIZES[1]], "BOTTOMLEFT", 0, -10)
     f.note:SetPoint("RIGHT")
     if f.note.SetMaxLetters then f.note:SetMaxLetters(E.NOTE_MAX) end
     f.err = W.Text(f, "small", "danger")

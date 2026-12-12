@@ -247,8 +247,8 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
 - Guild announcement and invitations: only on the organiser's click, one invitation per click.
 - **Weekly** (`w`): `at` is the first date; the shown occurrence is computed (`Events.Occurrence`), the
   calendar recomputes at least every minute. Answers carry the occurrence (`o`, optional: old versions omit
-  it and their answer counts for the current week). Attendance is kept per occurrence (`ev` + `at`). The
-  organiser comes every week unless they answer otherwise.
+  it and their answer counts for the current week). Attendance is kept per occurrence (`ev` + `at`).
+- Posting never signs the organiser up (D65): they answer from the event like everyone else.
 - **Audience** (`aud`, a tag): only players with it are alerted; everyone sees the event.
 
 ## 11b. Attendance

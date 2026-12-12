@@ -526,3 +526,16 @@ Save-type button and saves nothing before it; everything else saves on the click
   Notepad keeps saving as you type (said on the page).
 - Fixed text: the My economy note pointed to "Settings > Prices"; the page is Crafting › Prices.
 UNVERIFIED in game: auto-open timing at login on Forever, button labels fit.
+
+## D65 — Friends see the sign-up list; posting does not sign you up
+Kawa (2026-12-12): friends of the guild see the same list of who signed up as members (Guild › Calendar):
+name in class colour, role, "maybe", "(friend)". `gev` events carry an optional `p` list (n name, c class,
+r role, m maybe, f friend), going first then maybe, at most 60 per event; nothing else (no level, online
+state, absences, "no" answers). The whole answer stays under 6.5 KB encoded (a whisper message holds
+~7.8 KB): the latest events lose their list first. Guests now send their class (`gq.c`), kept in the
+member's `gst` record (`c`), so members see friends in class colour too. Older builds: members send counts
+only (the friend panel says the list shows once a member updates); old guests ignore `p`.
+Posting an event no longer signs the organiser up (the form's MY ROLE row is gone), and a weekly event's
+organiser is no longer counted as going every week: officers post events they don't go to. They answer
+from the event like everyone else.
+UNVERIFIED in game: friend panel layout (680×560), list size over whisper with a full 40-player raid.

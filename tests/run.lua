@@ -733,7 +733,11 @@ check("member posts a dungeon", key ~= nil, key)
 W11:run(30)
 local ev = EC.Get(key)
 check("guild sees it", ev and ev.title == "BRD full" and ev.max == 5)
-check("organiser is going as tank", ev and #ev.going == 1 and ev.roles.tank == 1)
+check("posting does not sign the organiser up", ev and #ev.going == 0 and ev.roles.tank == 0 and ev.myAnswer == nil)
+EB.Answer(key, "yes", "tank")
+W11:run(30)
+ev = EC.Get(key)
+check("organiser signs up from the event", ev and #ev.going == 1 and ev.roles.tank == 1)
 check("new event announced to online members", notes >= 1, notes)
 check("answer with a role", EC.Answer(key, "yes", "heal") == true)
 eA.ns.Events.Answer(key, "maybe")
@@ -813,7 +817,7 @@ Wa:run(30)
 fev = oA.ns.Events.Get(fk)
 list = bobs(fev)
 check("one answer per player, the newest", #list == 1 and list[1].key == "bob forge" and #fev.maybe == 1
-    and #fev.going == 1, #list)
+    and #fev.going == 0, #list)                    -- the organiser is not auto-counted
 end
 
 ----------------------------------------------------------------------
@@ -1241,7 +1245,7 @@ W15:run(30)
 W15:run(7 * 24 * 3600)
 local ev2 = wC.ns.Events.Get(rk)
 check("next occurrence shown", ev2 and ev2.at == t0 + 7 * 24 * 3600, ev2 and (ev2.at - t0))
-check("last week's answers not carried over", ev2 and #ev2.going == 1, ev2 and #ev2.going)   -- the organiser only
+check("last week's answers not carried over", ev2 and #ev2.going == 0, ev2 and #ev2.going)   -- organiser not auto-counted
 check("old-version answer (no occurrence) still counts", (function()
     local g = wC.ns.Store.Guild("Angry Owl")
     g.rsvp = { u = wC.ns.Util.Now(), r = { [rk] = { s = "maybe" } } }
@@ -1869,12 +1873,50 @@ do
     for _, x in ipairs(ev.going) do if x.guest then guest = x end end
     check("members see the friend in the list", guest and guest.name == "Gus Pug" and guest.role == "heal" and guest.whisper == "Gus-Pug")
     check("friend counted in the roles", ev.roles.heal == 1)
-    check("guest sees the new count", G.State().events[1].y == 2, G.State().events[1].y)
+    check("guest sees the new count", G.State().events[1].y == 1, G.State().events[1].y)
+    -- The guest sees who signed up, like members: name, class, role, maybe, friend.
+    gM.ns.Events.Answer(ony, "maybe", "tank")
+    Wg:run(20)
+    G.Refresh()
+    Wg:run(20)
+    local p = G.State().events[1].p or {}
+    local me, bob
+    for _, x in ipairs(p) do
+        if x.n == "Gus Pug" then me = x end
+        if x.n == "Bob Doe" then bob = x end
+    end
+    check("guest sees the list", #p == 2, #p)
+    check("guest sees self as friend healer", me and me.f == true and me.r == "heal" and not me.m)
+    check("guest sees a member as maybe tank with class", bob and bob.m == true and bob.r == "tank" and bob.c ~= nil,
+        bob and tostring(bob.c))
+    local gev = gM.ns.Events.Get(ony)
+    local gx
+    for _, x in ipairs(gev.going) do if x.guest then gx = x end end
+    check("members see the friend's class", gx and gx.class ~= nil, gx and tostring(gx.class))
+    -- A big list stays under one whisper message: the latest events lose their list first.
+    local fat = {}
+    for i = 1, 60 do fat[i] = { name = "Player Number" .. i, class = "WARRIOR", role = "dps" } end
+    local OE = gO.ns.Guests.OpenEvents
+    gO.ns.Guests.OpenEvents = function()
+        local out = {}
+        for i = 1, 12 do
+            out[i] = { k = "ana costa#" .. i, kd = "raid", t = "Raid " .. i, at = now + i, y = 60, m = 0,
+                p = gO.ns.Guests._Roster({ going = fat, maybe = {} }) }
+        end
+        return out
+    end
+    local reply = gO.ns.Guests.Reply()
+    gO.ns.Guests.OpenEvents = OE
+    local text = gO.ns.Codec.Encode({ v = 1, k = "gev", i = "xxxxxxxx", t = now, d = reply })
+    check("big reply fits one message", #reply.e == 12 and #text <= gO.ns.Guests.SEND_BUDGET
+        and reply.e[1].p ~= nil and reply.e[12].p == nil, #text)
+    gM.ns.Events.Answer(ony, "no")
+    Wg:run(20)
     -- A guest cannot answer an event that is not open to friends.
     st.answers[brd] = { s = "yes", t = gG.ns.Util.Now() }
     G.Refresh()
     Wg:run(20)
-    check("closed event refused", #gM.ns.Events.Get(brd).going == 1)
+    check("closed event refused", #gM.ns.Events.Get(brd).going == 0)
     -- A member's whisper with a guest message is ignored (members use the calendar).
     local before = gO.ns.Guests.Keep
     local kept = 0

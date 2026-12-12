@@ -16,7 +16,8 @@
 --           record wins.
 --   "gst"   one record per member: the answers of friends of the guild
 --           (players outside it, Modules/Guests.lua) who signed up through
---           that member's add-on. { [guestKey] = { n = name, a = answers } }.
+--           that member's add-on. { [guestKey] = { n = name, c = class, a = answers } }
+--           (c from 0.9.0-dev95 on; older builds drop it and show no class colour).
 --           Only events open to friends (field g) count.
 --
 -- An event key is "<author>#<id>", id = when it was posted. Times are
@@ -77,6 +78,7 @@ Events.GUEST_ANSWERS = 8           -- events answered per guest
 local GUEST_ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), t = STAMP })
 Events.GUEST_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(64), S.Obj({
     n = S.Text(48),                                          -- the guest's name, as the game writes it
+    c = S.Opt(S.Str(16, "^%u+$")),                           -- the guest's class (WARRIOR...), 0.9.0-dev95 on
     a = S.Map(S.Str(80, "^.+#%d+$"), GUEST_ANSWER, Events.GUEST_ANSWERS),
 }), Events.GUESTS_MAX) })
 
@@ -122,6 +124,8 @@ end
 -- Posting
 ----------------------------------------------------------------------
 -- Post an event. o = { kind, title, at, duration, note, max }.
+-- The organiser is NOT signed up (Kawa, 2026-12-12: officers post events
+-- they don't go to); they answer from the event like everyone else.
 -- Returns the event key, or nil and an error key.
 function Events.Post(o)
     local me = ns.Transport.MyKey()
@@ -148,7 +152,6 @@ function Events.Post(o)
         w = o.weekly and true or nil, aud = aud, g = o.guests and true or nil }
     publishMine(g)
     local key = me .. "#" .. id
-    Events.Answer(key, "yes", o.role)            -- the organiser comes
     if ns.Firsts then ns.Firsts.Done("event") end
     return key
 end
@@ -299,7 +302,7 @@ function Events.Build()
                         if ev and ev.guests and isIn(Events.STATUS, a.s) then
                             guestBest[key] = guestBest[key] or {}
                             local b = guestBest[key][gk]
-                            if not b or a.t > b.a.t then guestBest[key][gk] = { n = gr.n, a = a } end
+                            if not b or a.t > b.a.t then guestBest[key][gk] = { n = gr.n, c = gr.c, a = a } end
                         end
                     end
                 end
@@ -310,7 +313,7 @@ function Events.Build()
         local ev = byKey[key]
         for gk, b in pairs(guests) do
             local role = isIn(Events.ROLES, b.a.r or "") and b.a.r or nil
-            local entry = { key = gk, name = Util.DisplayName(b.n) or gk, role = role, guest = true,
+            local entry = { key = gk, name = Util.DisplayName(b.n) or gk, class = b.c, role = role, guest = true,
                 whisper = (b.n:gsub(" ", "-")), player = "guest:" .. gk }
             local bucket = (b.a.s == "yes" and ev.going) or (b.a.s == "maybe" and ev.maybe) or ev.no
             bucket[#bucket + 1] = entry
@@ -318,19 +321,7 @@ function Events.Build()
         end
     end
     for _, ev in ipairs(list) do
-        -- A weekly event's organiser comes every week unless they answered otherwise for this one.
-        if ev.weekly then
-            local answered = false
-            local authorPlayer = playerOf(ev.author)
-            for _, bucket in ipairs({ ev.going, ev.maybe, ev.no }) do
-                for _, x in ipairs(bucket) do if x.player == authorPlayer then answered = true end end
-            end
-            if not answered then
-                local info = ns.Players.CharInfo(ev.author)
-                ev.going[#ev.going + 1] = { key = ev.author, name = info.name, class = info.class, online = info.online }
-                if ev.author == me then ev.myAnswer = "yes" end
-            end
-        end
+        -- The organiser is not counted unless they signed up (no auto sign-up, weekly or not).
         table.sort(ev.going, function(a, b) return a.name < b.name end)
         ev.full = ev.max and #ev.going >= ev.max or false
     end
