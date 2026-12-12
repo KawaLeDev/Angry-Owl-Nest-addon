@@ -211,28 +211,34 @@ ns.GuideData = {
             .. "range (their Fire Nova hits hard in Forever)."),
         bosses = {
             boss("onyxia", "Onyxia", {
-                o = T("Forever keeps the Classic fight with a few changes; the 65% / 40% thresholds come from Classic. "
-                    .. "She is no longer immune to fire (Forever raid bosses have no damage immunities).\n\n"
-                    .. "FOREVER FACTS (12 Dec 2026): about 1.1 million health (Wowhead Forever data), Blizzard says "
-                    .. "\"much tougher\" than Classic. She has a BERSERK enrage (timer unknown): do not drag the fight. "
-                    .. "New spells listed: ENGULFING FLAMES (her Fireball splashes and burns) and HEATED GROUND. The "
-                    .. "Fireball WIPES its target's threat: the tank must rebuild threat for phase 3. Since the 1 Dec "
-                    .. "hotfix, potions, food and bandages heal 25% more. A kill gives 1 Legacy Point.\n\n"
-                    .. "PHASE 1 (100 to 65%): the main tank goes in alone and turns her to face the back wall; the "
-                    .. "others wait, then stand on her flanks. Front: Flame Breath, Cleave. Behind: Tail Sweep. Tank "
-                    .. "back to the wall (Wing Buffet, Knock Away). Knock Away lowers his threat: DPS stay below him.\n\n"
-                    .. "PHASE 2 (65 to 40%, flying): whelps come out of the side caves, off-tanks hold them at the "
-                    .. "cave mouths, AoE. FIREBALL on random players splashes: stay spread. DEEP BREATH: she crosses "
-                    .. "the room breathing fire, get out of her line when she turns.\n\n"
-                    .. "PHASE 3 (40% to death): she lands, the tank picks her up fast (threat is often lost here). "
-                    .. "BELLOWING ROAR fears everyone: Fear Ward on the tank before each roar (3 min cooldown in "
-                    .. "Forever, rotate priests), Tremor Totem (own group only: a shaman in the tank's group), "
-                    .. "Berserker Rage. Running over the cracks makes lava erupt: stand between them, top everyone "
-                    .. "up between roars."),
+                o = T("FIGHT DATA (Forever, 12 Dec 2026)\n"
+                    .. "- Onyxia: about 1.1 million health (40 players, Wowhead Forever data). Blizzard: \"much tougher\" "
+                    .. "than Classic. No fire immunity (Forever raid bosses have none). BERSERK enrage, timer unknown.\n"
+                    .. "- Phase 1: 100% to 65%, on the ground. Flame Breath and Cleave in front, Tail Sweep behind, Wing "
+                    .. "Buffet, Knock Away (tank loses 25% threat).\n"
+                    .. "- Phase 2: 65% to 40%, flying. Eggs in the side caves hatch whelps all phase (whelp health "
+                    .. "unknown). FIREBALL on random players, splashes and leaves ENGULFING FLAMES; it wipes its "
+                    .. "target's threat. DEEP BREATH: she crosses the room, the fire line is near-certain death.\n"
+                    .. "- Phase 3: 40% to death, on the ground. BELLOWING ROAR fears the raid; at the same time lava "
+                    .. "erupts from the floor cracks (HEATED GROUND).\n"
+                    .. "- Phase thresholds are the Classic ones; not yet confirmed by a Forever source.\n"
+                    .. "- A kill gives 1 Legacy Point.\n\n"
+                    .. "TACTICS\n"
+                    .. "Preparation: every raider has the Drakefire Amulet in their bags. Tanks stack fire resistance "
+                    .. "(Amulet worn +15). 2 Greater Fire Protection Potions each (2 min in Forever): one at phase 2, "
+                    .. "one at phase 3. Usual flasks and food (heal 25% more since the 1 Dec hotfix). Group: 2-3 "
+                    .. "tanks, 8-12 healers, mostly ranged DPS with AoE. A shaman in the main tank's group (Tremor "
+                    .. "Totem), priests rotate Fear Ward (3 min cooldown in Forever).\n\n"
+                    .. "Phase 1: the main tank goes in alone, turns her to face the back wall, back to the wall. The "
+                    .. "raid waits, then stands on her flanks. DPS stay below the tank's threat (Knock Away).\n"
+                    .. "Phase 2: off-tanks hold whelps at the cave mouths, AoE them. Everyone spread (Fireball). "
+                    .. "Ranged on Onyxia. Watch where she turns; one player calls Deep Breath, get out of the line.\n"
+                    .. "Phase 3: the tank picks her up with cooldowns, DPS wait a few seconds (Fireball wiped threat). "
+                    .. "Fear Ward before each roar, stand between the cracks, top everyone up between roars. Push "
+                    .. "damage to beat the Berserk."),
                 g = T("Tanks: fire resistance. The Drakefire Amulet, worn, gives +15 fire resistance. Others: do not "
                     .. "give up much damage or healing for resistance."),
-                c = T("Greater Fire Protection Potion: only 2 minutes in Forever, drink one as phase 2 starts and one "
-                    .. "in phase 3. Usual flasks and food."),
+                c = T("Greater Fire Protection Potion x2 (2 min in Forever). Usual flasks and food."),
             }),
         },
     },
