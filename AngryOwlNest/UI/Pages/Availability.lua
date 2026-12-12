@@ -137,12 +137,12 @@ local function build(page)
     grid:SetPoint("TOPLEFT", 16, -48)
     grid:SetSize(LABEL_W + 24 * CELL_W, 18 + 7 * CELL_H)
     for h = 0, 23, 2 do
-        local t = W.Text(grid, "label", "inkMuted", "CENTER")
-        t:SetPoint("TOPLEFT", LABEL_W + h * CELL_W, 0)
-        t:SetWidth(CELL_W)
-        -- Compact 12-hour labels: "12a", "2a" ... "12p", "10p".
-        local h12 = h % 12 == 0 and 12 or h % 12
-        t:SetText(h12 .. (h < 12 and "a" or "p"))
+        -- "12 AM", "2 AM" ... "10 PM", in the day labels' style (Kawa 2026-12-12),
+        -- centred over the hour's column, two columns wide.
+        local t = W.Text(grid, "heading", "ink", "CENTER")
+        t:SetPoint("TOPLEFT", LABEL_W + h * CELL_W - CELL_W / 2, 0)
+        t:SetWidth(2 * CELL_W)
+        t:SetText(ns.Util.Hour12(h))
     end
     ui.cells = {}
     for d = 1, 7 do
