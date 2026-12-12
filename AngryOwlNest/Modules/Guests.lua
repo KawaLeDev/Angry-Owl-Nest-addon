@@ -116,7 +116,7 @@ Guests._Roster = roster
 function Guests.OpenEvents()
     local out = {}
     for _, ev in ipairs(ns.Events.List()) do
-        if ev.guests and #out < Guests.EVENTS_MAX then
+        if ev.guests and not ev.cancelled and #out < Guests.EVENTS_MAX then
             out[#out + 1] = { k = ev.key, kd = ev.kind, t = ev.title, at = ev.at, d = ev.duration, n = ev.note,
                 max = ev.max, w = ev.weekly or nil, x = ev.cancelled or nil,
                 by = (ns.Players.CharInfo(ev.author) or {}).name, y = math.min(99, #ev.going), m = math.min(99, #ev.maybe),

@@ -392,7 +392,7 @@ local function buildFarm(page)
     ok:SetPoint("BOTTOMRIGHT")
 end
 
-ns.Window.AddPage({ section = "crafting", key = "farm", title = "Farm", order = 35,
+ns.Window.AddPage({ section = "crafting", key = "farm", title = "Guild farm", order = 5,
     build = buildFarm, show = function() if fs.mode ~= "add" then farmMode("view") end; fillFarm() end })
 
 ----------------------------------------------------------------------

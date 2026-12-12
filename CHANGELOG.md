@@ -8,6 +8,9 @@
 - **Spells** and **Macros**: pick the class in a left column of buttons with the game's class icons.
 
 ## Changed
+- User tabs: My availability, My schedule, My characters, My economy, My notepad. My economy shows all your characters, or the one you click; My characters no longer has an Economy tab.
+- Crafting: **Guild farm** (was Farm) is now the first tab.
+- Cancelled events are hidden from members (officers and the organiser still see them).
 - User pages renamed: My availability, My economy; tags are now in My characters. The Crafters page is gone (crafters show in Guild recipes).
 - Login opens the guild rules, then My availability, until done.
 - Right-click an enemy player: Add to kill on sight (no more banlist entry there).

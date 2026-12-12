@@ -285,6 +285,13 @@ end
 print(string.format("window: kept inside the screen %s, full screen and back %s, /nest reset %s",
     tostring(fitOk), tostring(fullOk), tostring(resetOk)))
 if not (fitOk and fullOk and resetOk) then errors = errors + 1 end
+-- User > My economy: the total of every character, or the picked card only (D71).
+ns.Window.Show("character", "passive")
+W:run(1)
+local allB = button("All characters")
+if allB then click(allB) end
+print(string.format("my economy: All characters button %s", tostring(allB ~= nil)))
+if not allB then errors = errors + 1 end
 -- Availability: paint three hours, save, look at the guild, export.
 ns.Window.Show("character", "availability")
 local painted = 0

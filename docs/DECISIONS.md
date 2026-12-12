@@ -599,3 +599,13 @@ Kawa (2026-12-12): the window opened bigger than the screen and the resize corne
   Likely cause: a saved size from before a bigger Window size (scale) setting.
 - Full screen button (left of X, top right): full screen, click again = back to the previous size and place.
 - `/nest reset`: scale 100 %, default size, centred.
+
+## D71 — User tab order, per-character economy, cancelled events hidden
+Kawa (2026-12-12):
+- User tabs: My availability, My schedule, My characters, My economy, My notepad (was Notepad).
+- My characters has no Economy sheet (it showed the whole account whatever card was picked); Summary keeps the
+  picked character's gold. My economy (and the Roster's Economy sheet) opens on all characters; clicking a card
+  shows that character only; **All characters** goes back.
+- Crafting: Farm renamed **Guild farm**, first tab (page key `farm` unchanged).
+- Cancelled events: hidden from members in Calendar, My schedule, Raid/PvP events and the friends' list
+  (Events.Shown). Officers and the event's author still see them, marked cancelled.

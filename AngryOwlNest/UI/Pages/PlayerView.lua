@@ -94,7 +94,7 @@ local CARD_W, CARD_H = 180, 52
 function PlayerView.Create(page, opts)
     opts = opts or {}
     local state = { player = nil, char = nil, tab = (opts.tabs and opts.tabs[1]) or "summary", filter = "",
-        profLine = nil, recipeFilter = "" }
+        profLine = nil, recipeFilter = "", econAll = true }   -- econAll: Economy sheet = every character
     local ui = {}
     local view = { ui = ui, state = state }
     local LEFT = opts.list and (LIST_W + 16) or 16
@@ -180,6 +180,7 @@ function PlayerView.Create(page, opts)
     -- Right: the player
     ----------------------------------------------------------------------
     local tabs = {}
+    local fillChips          -- the character cards (below), also redrawn on tab change
 
     local function sheetArea(host)
         local right = CreateFrame("Frame", nil, host)
@@ -208,6 +209,7 @@ function PlayerView.Create(page, opts)
         end
         local bar, select = W.TabBar(right, items, function(key)
             state.tab = key
+            if state.player then fillChips(state.player) end
             for k, t in pairs(tabs) do t.frame:SetShown(k == key) end
             if tabs[key] then tabs[key].fill() end
         end)
@@ -278,7 +280,7 @@ function PlayerView.Create(page, opts)
         b.portrait:Show()
     end
 
-    local function fillChips(p)
+    fillChips = function(p)
         local chips = ui.chips
         for _, b in ipairs(chips.buttons) do b:Hide() end
         local width = chips:GetWidth()
@@ -302,10 +304,11 @@ function PlayerView.Create(page, opts)
             b:SetPoint("TOPLEFT", col * (CARD_W + 6), -row * (CARD_H + 6))
             b:SetScript("OnClick", function(self)
                 state.char = self.key
+                state.econAll = false       -- the Economy sheet follows the picked card
                 fillChips(p)
                 if tabs[state.tab] then tabs[state.tab].fill() end
             end)
-            b.picked = key == state.char
+            b.picked = key == state.char and not (state.tab == "economy" and state.econAll and #p.chars > 1)
             b:SetBorderColor(b.picked and "gold" or "line")
             b.bg:SetVertexColor(Theme.Color(b.picked and "bronze" or "panel"))
             b:Show()
@@ -462,7 +465,15 @@ function PlayerView.Create(page, opts)
     local function buildEconomy(f)
         f.kicker = W.Text(f, "label", "inkMuted")
         f.kicker:SetPoint("TOPLEFT", 0, 0)
-        f.kicker:SetText(L["ESTIMATED PASSIVE GOLD"])
+        -- Every character (the total), or the picked card only (D71).
+        f.all = W.Button(f, L["All characters"], "ghost", function()
+            state.econAll = true
+            if state.player then fillChips(state.player) end
+            tabs.economy.fill()
+        end)
+        f.all:SetSize(130, 24)
+        f.all:SetPoint("TOPRIGHT", 0, 2)
+        f.all.tooltip = L["The total of all your characters. Click a character card to see only that one."]
         f.total = W.Text(f, "display", "gold")
         f.total:SetPoint("TOPLEFT", f.kicker, "BOTTOMLEFT", 0, -6)
         f.week = W.Text(f, "small", "inkMuted")
@@ -536,8 +547,13 @@ function PlayerView.Create(page, opts)
         f.note:SetPoint("RIGHT")
     end
 
-    local function fillEconomy(f, _, player)
-        local e = ns.Economy.OfPlayer(player.chars)
+    local function fillEconomy(f, key, player)
+        local all = state.econAll or #player.chars < 2
+        local e = ns.Economy.OfPlayer(all and player.chars or { key })
+        f.kicker:SetText(all and L["ESTIMATED PASSIVE GOLD - ALL CHARACTERS"]
+            or string.format(L["ESTIMATED PASSIVE GOLD - %s"], (ns.Players.CharInfo(key).name or key):upper()))
+        f.all:SetShown(#player.chars > 1)
+        f.all:SetBorderColor(all and "gold" or "line")
         f.total:SetText(string.format(L["~ %s per month"], ns.Economy.Money(e.total, true)))
         f.week:SetText(string.format(L["about %s a week, if every cooldown is used as soon as it is ready"],
             ns.Economy.Money(e.total * 7 / 30, true)))

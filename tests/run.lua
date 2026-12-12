@@ -787,6 +787,9 @@ check("then members' raids show", fakes == 1)
 check("cancel my event", EB.Cancel(key) == true)
 W11:run(30)
 check("cancel seen", EC.Get(key) and EC.Get(key).cancelled == true)
+local function shows(c) for _, x in ipairs(c.ns.Events.Shown()) do if x.key == key then return true end end return false end
+check("cancelled event hidden from members", not shows(eC))
+check("cancelled event still shown to officers and its author", shows(eA) and shows(eB))
 -- Times: "today 21:00" from a local time.
 local at21 = EB.TimeAt(0, "21:00")
 check("local time to server time", at21 and os.date("%H:%M", at21) == "21:00")

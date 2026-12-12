@@ -176,7 +176,7 @@ end
 ----------------------------------------------------------------------
 local function fillList()
     local items, lastDay = {}, nil
-    for _, ev in ipairs(E.List()) do
+    for _, ev in ipairs(E.Shown()) do
         if not st.filter or ev.kind == st.filter then
             local day = dayLabel(ev.at)
             if day ~= lastDay then

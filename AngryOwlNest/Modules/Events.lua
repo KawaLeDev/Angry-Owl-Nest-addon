@@ -342,6 +342,18 @@ end
 function Events.List() return ensure().list end
 function Events.Get(key) return ensure().byKey[key] end
 
+-- The events a list shows me (Kawa 2026-12-12, D71): members don't see
+-- cancelled events; officers and the event's author still do (greyed, "cancelled").
+function Events.Shown()
+    local me = ns.Transport.MyKey()
+    if me and Guild.IsOfficer(me) then return Events.List() end
+    local out = {}
+    for _, ev in ipairs(Events.List()) do
+        if not ev.cancelled or ev.mine then out[#out + 1] = ev end
+    end
+    return out
+end
+
 -- How many events are open now or later (for the minimap tooltip).
 function Events.Upcoming()
     local n = 0

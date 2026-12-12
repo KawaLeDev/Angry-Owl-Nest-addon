@@ -29,8 +29,8 @@ The add-on is in English only.
 | Section | Pages |
 |---|---|
 | **Guild** (opens on News) | Welcome · News · Calendar · Roster · Bank · Charter · Officers · Announcements |
-| **User** | My availability · My characters (with Tags) · My economy · Notepad · My schedule |
-| **Crafting** | Guild recipes (with crafters) · Orders · Farm · Prices |
+| **User** | My availability · My schedule · My characters (with Tags) · My economy · My notepad |
+| **Crafting** | Guild farm · Guild recipes (with crafters) · Orders · Prices |
 | **Raid** | Raid events · Leader panel · Roster rules · Raiding elsewhere |
 | **PvP** | PvP roster · PvP events · Kill on sight (with sightings) |
 | **Encyclopedia** | Spells · Macros · Hunter pets · Raids · Dungeons |
@@ -67,7 +67,7 @@ Type `/nest reset`.
   add-on stays locked until steps 1 and 2 are done.
 - **Saving**: where a page has a **Save** button, nothing is saved until you click it (the button then reads
   **Saved** for 2 seconds). Everywhere else, a click saves at once (toggles, tags, sign-ups, delete **x**).
-  The Notepad saves as you type.
+  My notepad saves as you type.
 - **Roster rules** (Raid): the raid roster rules; raiders click **I accept these rules**. Officers click
   **Edit the roster rules** to change the text (second box of the editor). Who accepted: Guild › Officers
   (officers only).
@@ -149,6 +149,7 @@ Type `/nest reset`.
   and filters by tag.
 - **My characters / Roster**: characters grouped by account, summary, professions, gear.
 - **My economy**: profession cooldowns (Mooncloth, transmutes, Salt Shaker), countdowns, gain per month.
+  It opens on the total of all your characters; click a character card to see only that one, **All characters** to go back.
 - Recipes are read **without opening the profession window**.
 - `/nest` opens the window; also `/nest event`, `/nest check`, `/nest ban`, `/nest kos`, `/nest status`,
   `/nest log`, `/nest sync`, `/nest reset` (window back to normal size, in the middle of the screen).

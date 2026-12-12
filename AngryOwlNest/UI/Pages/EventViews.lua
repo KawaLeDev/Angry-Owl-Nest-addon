@@ -53,7 +53,7 @@ local function eventPage(section, key, title, order, headline, empty, keep)
     local ui = {}
     local function fill()
         local out = {}
-        for _, ev in ipairs(E.List()) do if keep(ev) then out[#out + 1] = ev end end
+        for _, ev in ipairs(E.Shown()) do if keep(ev) then out[#out + 1] = ev end end
         ui.list:SetItems(out)
         ui.none:SetShown(#out == 0)
     end
@@ -81,7 +81,7 @@ local function eventPage(section, key, title, order, headline, empty, keep)
     ns.Window.AddPage({ section = section, key = key, title = title, order = order, build = build, show = fill })
 end
 
-eventPage("character", "schedule", "My schedule", 25,
+eventPage("character", "schedule", "My schedule", 7,
     "The events you are going to (or maybe). Click one to open it in the calendar.",
     "Nothing planned. Answer an event in Guild > Calendar and it shows up here.",
     function(ev) return (ev.myAnswer == "yes" or ev.myAnswer == "maybe") and not ev.cancelled end)
