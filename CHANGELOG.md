@@ -1,4 +1,23 @@
-# Angry Owl Nest 0.9.0 (beta)
+# Angry Owl Nest 0.9.0-beta4
+
+## New
+- **PvP**: a PvP roster (characters tagged PvP), PvP events, and Kill on sight with the sightings on the same page.
+- **Friends of the guild**: they accept their own rules (third box of the charter), then see the event sign-up list.
+- **My availability**: server time is the reference, with a Server time and a Your time clock; hours read 12 AM ... 10 PM.
+- **Guild recipes**: profession icon buttons, crafters on the right, "I know it" and Skill filters.
+
+## Changed
+- User pages renamed: My availability, My economy; tags are now in My characters. The Crafters page is gone (crafters show in Guild recipes).
+- Login opens the guild rules, then My availability, until done.
+- Right-click an enemy player: Add to kill on sight (no more banlist entry there).
+- Posting an event no longer signs the organiser up.
+
+## Fixed
+- The character you play now shows its portrait on its card.
+
+---
+
+# Angry Owl Nest 0.9.0-beta3 and before
 
 Big update since 0.7.0. Everything is in English.
 
