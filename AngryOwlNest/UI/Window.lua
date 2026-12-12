@@ -13,7 +13,8 @@
 -- Window.Show(section, page, args) opens a page; args go to its show().
 --
 -- First open (Kawa, 2026-12-11): the guild rules, then the availability
--- week, and only then the rest (Window.Gate). Players outside any guild get
+-- week, and only then the rest (Window.Gate). The window opens by itself on
+-- that step at login (Window.AutoOpen, D64). Players outside any guild get
 -- the Friend of the guild panel instead (UI/GuestView.lua).
 ----------------------------------------------------------------------
 local _, ns = ...
@@ -294,7 +295,8 @@ local function build()
     f:Hide()
     f:SetScript("OnShow", function()
         Window.RefreshHeader()
-        if ns.NewsView then ns.NewsView.Check(f) end     -- unread guild news covers the panel (D56)
+        -- Unread guild news covers the panel (D56), but never the first-open steps (D64).
+        if ns.NewsView and not Window.Gate() then ns.NewsView.Check(f) end
     end)
     return f
 end
@@ -357,8 +359,10 @@ function Window.Show(sectionKey, pageKey, args)
         ns.GuestView.Show()
         return
     end
+    -- Every other page waits for the step, the step's own section included
+    -- (a click on Guild must not land on the news while the rules wait).
     local gs, gp = Window.Gate()
-    if gs and not (sectionKey == gs and (pageKey or gp) == gp) then
+    if gs and (sectionKey ~= gs or pageKey ~= gp) then
         sectionKey, pageKey, args = gs, gp, nil
     end
     if not frame then frame = build() end
@@ -413,6 +417,30 @@ function Window.Toggle()
     end
 end
 
+-- At login (D64, Kawa 2026-12-12): a member who has not accepted the guild
+-- rules, or not saved the week, finds the window open on that step. Once per
+-- step and session (closing it is allowed; every page stays locked anyway),
+-- never in combat, never for players outside a guild.
+Window.LOGIN_DELAY = 6          -- seconds after login: the guild roster has arrived
+local autoOpened = {}
+function Window.AutoOpen()
+    if Window.GuestOnly() then return false end
+    local gs, gp = Window.Gate()
+    if not gs then return false end
+    local step = gs .. "/" .. gp
+    if autoOpened[step] then return false end
+    if Window.Current() == step then autoOpened[step] = true; return false end
+    autoOpened[step] = true
+    ns.OutOfCombat(function()
+        if Window.Gate() then Window.Show(Window.Gate()) end
+    end)
+    return true
+end
+
+function Window._ResetAutoOpen() autoOpened = {} end   -- tests
+
+local function autoOpenSoon() ns.Coalesce("window.autoopen", 1, Window.AutoOpen) end
+
 -- "section/page" of what is on screen, or nil.
 function Window.Current()
     if not (frame and frame:IsShown() and current.section) then return nil end
@@ -453,4 +481,11 @@ function Window:OnEnable()
     ns.Bus.On("Replica.Changed", Window.Redraw)
     ns.Bus.On("Economy.PricesChanged", Window.Redraw)
     ns.Bus.On("Professions.Updated", Window.Redraw)
+    -- First-open steps (D64): open on them after login, and when they come
+    -- back (the officers changed the rules, the guild became known later).
+    ns.After(Window.LOGIN_DELAY, function()
+        Window.AutoOpen()
+        ns.Bus.On("Guild.Changed", autoOpenSoon)
+        ns.Bus.On("Charter.Changed", autoOpenSoon)
+    end)
 end

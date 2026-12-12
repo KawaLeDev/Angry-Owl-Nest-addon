@@ -41,7 +41,7 @@ local function buildPrices(page)
     p:SetPoint("TOPLEFT", h4, "BOTTOMLEFT", 0, -6)
     p:SetPoint("RIGHT")
     p:SetWordWrap(true)
-    p:SetText(L["Auctionator or TSM prices are used when installed. A price typed here (in gold) takes over; empty it to go back."])
+    p:SetText(L["Auctionator or TSM prices are used when installed. A price typed here (in gold) and saved takes over; save an empty box to go back."])
     local list = W.List(right, 30, function(row)
         row.icon = row:CreateTexture(nil, "ARTWORK")
         row.icon:SetSize(20, 20)
@@ -52,19 +52,28 @@ local function buildPrices(page)
         row.price = W.Text(row, "small", "inkMuted")
         row.price:SetPoint("LEFT", 210, 0)
         row.price:SetWidth(130)
+        -- A typed price is saved by its Save button (Enter does the same), D64.
         row.input = W.Input(row, L["gold"], 80)
-        row.input:SetPoint("RIGHT", -4, 0)
-        row.input:SetScript("OnEnterPressed", function(self)
-            local text = self:GetText()
-            if text == "" then ns.Economy.SetPrice(row.item, nil)
+        local function save()
+            local box = row.input
+            local text = box:GetText() or ""
+            local ok
+            if text == "" then ok = ns.Economy.SetPrice(row.item, nil)
             else
                 local copper = parseGold(text)
-                if copper then ns.Economy.SetPrice(row.item, copper) end
+                ok = copper and ns.Economy.SetPrice(row.item, copper)
             end
-            self:SetText("")
-            self:ClearFocus()
+            box:ClearFocus()
+            if not ok then row.save:Confirm(L["Invalid"]); return end
+            box:SetText("")
+            row.save:Confirm()
             ui.prices:Refresh()
-        end)
+        end
+        row.save = W.Button(row, L["Save"], "ghost", save)
+        row.save:SetSize(64, 22)
+        row.save:SetPoint("RIGHT", -4, 0)
+        row.input:SetPoint("RIGHT", row.save, "LEFT", -6, 0)
+        row.input:SetScript("OnEnterPressed", save)
     end, function(row, id)
         local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
         local name, quality, icon

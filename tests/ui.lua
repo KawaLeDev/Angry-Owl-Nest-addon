@@ -111,18 +111,23 @@ do
     local keys = {}
     for i, def in ipairs(ns.Window.Pages("guild")) do keys[i] = def.key end
     local order = table.concat(keys, ",")
-    ns.Window.Show("guild")
-    local landing = ns.Window.Current()
-    print("guild tabs: " .. order .. ", lands on " .. tostring(landing))
-    if order ~= "welcome,news,calendar,roster,bank,charter,officers,announce" or landing ~= "guild/news" then errors = errors + 1 end
+    print("guild tabs: " .. order)
+    if order ~= "welcome,news,calendar,roster,bank,charter,officers,announce" then errors = errors + 1 end
     local enc = {}
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
     if table.concat(enc, ",") ~= "spells,macros,pets,raids,dungeons" then errors = errors + 1 end
 end
--- First open: the rules, "I accept", then the welcome tips, once.
+-- First open (D64): at login the window opens by itself on the rules; even a
+-- click on the Guild section stays on them.
 ns.Store.Settings().welcomeSeen = false
-ns.Window.Show("guild", "charter")
+ns.Window._ResetAutoOpen()
+local auto = ns.Window.AutoOpen()
+local onRules = ns.Window.Current() == "guild/charter"
+ns.Window.Show("guild")
+local stillRules = ns.Window.Current() == "guild/charter"
+print(string.format("login opens the rules: %s, Guild click stays on them: %s", tostring(auto and onRules), tostring(stillRules)))
+if not (auto and onRules and stillRules) then errors = errors + 1 end
 W:run(1)
 print("charter to accept first: " .. tostring(ns.Charter.MustSign()))
 if ns.Charter.MustSign() then
@@ -132,12 +137,27 @@ if ns.Charter.MustSign() then
 else
     ns.Window.Show("guild", "welcome")
 end
+-- "I accept" opens the availability week at once (Kawa 2026-12-12).
+local nextIsWeek = ns.Window.Current() == "character/availability"
+print("I accept opens My availability: " .. tostring(nextIsWeek))
+if not nextIsWeek then errors = errors + 1 end
 W:run(1)
--- Then the availability week (Kawa 2026-12-11): every other page waits for it.
+-- Every other page waits for the week.
 ns.Window.Show("shop", "shop")
 local gated = ns.Window.Current() == "character/availability"
 print("availability asked after the rules: " .. tostring(gated))
 if not gated then errors = errors + 1 end
+-- Save with nothing painted: still locked.
+local function clickSave()
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Save" and f._shown then click(f) end
+    end
+end
+clickSave()
+W:run(1)
+local emptyRefused = ns.Window.Gate() == "character" and not ns.Availability.Filled()
+print("empty week refused: " .. tostring(emptyRefused))
+if not emptyRefused then errors = errors + 1 end
 env.IsMouseButtonDown = function() return true end
 for _, f in ipairs(tia.frames) do
     if f.index and f.day == 2 and f.hour == 20 then rawget(f, "_scripts").OnMouseDown(f) end
@@ -149,6 +169,9 @@ W:run(1)
 local welcomeOk = ns.Window.Current() == "guild/welcome" and ns.Welcome.Seen() and not ns.Welcome.Due()
 print("welcome page after the rules: " .. tostring(welcomeOk))
 if not welcomeOk then errors = errors + 1 end
+ns.Window.Show("guild", "news")
+print("unlocked after the week: " .. tostring(ns.Window.Current() == "guild/news" and ns.Window.Gate() == nil))
+if ns.Window.Current() ~= "guild/news" then errors = errors + 1 end
 local opened = 0
 for _, section in ipairs(ns.Window.SECTIONS) do
     for _, def in ipairs(ns.Window.Pages(section.key)) do

@@ -167,6 +167,17 @@ clickable: everyone sees what is coming. Adding a feature = adding a page, witho
 
 A page is built the first time it opens, and redrawn (at most twice a second) when data changes.
 
+**First-open gate** (D58, D64): `Window.Gate()` returns the step a member must finish (guild rules, then
+the availability week). `Window.Show` sends every other page to it, the step's own section included, and
+`Window.AutoOpen` opens the window on it once per step and session (6 s after login, out of combat, and again
+when the rules change).
+
+**Saving** (D64): a control that the player types into (or paints) belongs to a form with one Save-type
+button (Save, Post, Add, Report...); nothing in the form saves before that click, and the button confirms
+with `button:Confirm()` ("Saved" for 2 s) unless the result shows on screen. Every other control (toggle,
+cycle, tag, sign-up, +/-, delete **x**) saves on the click. Never both on one control. A redraw (data
+arriving) must not overwrite typed, unsaved text. Only exception: the Notepad saves as you type.
+
 ## 8. Banlist
 
 - **My reports** are in `AngryOwlNestDB.account.bans` (`{ u, e = { {n, k, t, at} } }`), so shared by all

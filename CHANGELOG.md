@@ -3,7 +3,10 @@
 Big update since 0.7.0. Everything is in English.
 
 ## New
-- **First open**: accept the guild rules, then fill your availability, then the add-on opens.
+- **First open**: the add-on opens by itself at login on the guild rules; accept them, then fill your
+  availability and click **Save**. The rest stays locked until then.
+- **Saving is the same everywhere**: a page with a **Save** button saves only when you click it (it then
+  reads **Saved**); without one, a click saves at once.
 - **Friend of the guild**: players outside the guild can install the add-on and sign up for events the
   organiser opened to friends (tick **Friends** when you post). Invite them with a right-click on their name
   › **Invite as friend of the guild**. Works for players in other guilds too. No Discord needed.

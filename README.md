@@ -60,8 +60,12 @@ size). To make it smaller: Settings › Window size.
 - **Charter** (Guild › Charter): the guild rules. On first open (and when officers change the text) the
   add-on opens on it: one click on **I have read and accept the guild rules**. Officers edit it with
   **Edit the charter**.
-- **First open**: 1. accept the guild rules, 2. paint your week in User › My availability and click **Save**,
-  3. read the Welcome tips. The rest of the add-on opens after steps 1 and 2.
+- **First open**: the add-on opens by itself when you log in. 1. accept the guild rules, 2. paint your week in
+  User › My availability (at least one hour) and click **Save**, 3. read the Welcome tips. The rest of the
+  add-on stays locked until steps 1 and 2 are done.
+- **Saving**: where a page has a **Save** button, nothing is saved until you click it (the button then reads
+  **Saved** for 2 seconds). Everywhere else, a click saves at once (toggles, tags, sign-ups, delete **x**).
+  The Notepad saves as you type.
 - **Roster rules** (Raid): the raid roster rules; raiders click **I accept these rules**. Officers click
   **Edit the roster rules** to change the text (second box of the editor). Who accepted: Guild › Officers
   (officers only).

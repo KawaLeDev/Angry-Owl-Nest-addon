@@ -88,7 +88,7 @@ ns.Bus.On("News.Remind", function()
     ns.Toast.Show(L["Guild news"], L["The officers posted news. Click here or type /nest to read it."], function()
         local win = ns.Window.CurrentFrame and ns.Window.CurrentFrame()
         if win and win:IsShown() then
-            NewsView.Check(win)
+            if not ns.Window.Gate() then NewsView.Check(win) end    -- never over the first-open steps (D64)
         else
             ns.Window.Toggle()
         end

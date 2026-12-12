@@ -23,7 +23,7 @@ local function fillGuild()
     local accepted = C.Accepted("g")
     g.read:SetShown(not g.edit)
     g.editor:SetShown(g.edit)
-    g.text:SetText(t.g)
+    if g.shown ~= t.g then g.shown = t.g; g.text:SetText(t.g) end     -- a redraw keeps the reader's scroll
     g.accept:SetShown(not accepted)
     g.ok:SetShown(accepted)
     g.banner:SetText(accepted and L["The rules every member of the guild has accepted."]
@@ -131,7 +131,7 @@ local rr = {}
 local function fillRoster()
     local t = C.Get()
     local accepted = C.Accepted("r")
-    rr.text:SetText(t.r)
+    if rr.shown ~= t.r then rr.shown = t.r; rr.text:SetText(t.r) end
     rr.accept:SetShown(not accepted)
     rr.ok:SetShown(accepted)
     rr.edit:SetShown(C.CanEdit())

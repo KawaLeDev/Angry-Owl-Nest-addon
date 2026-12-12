@@ -495,3 +495,34 @@ non-enemies. "Enemy" = the game opened its enemy menu, or the unit answers UnitI
 is of the other faction (secret answers count as no). Before, the entry only came on the enemy menu, which the
 game did not always open for enemies. No marking (D42 still holds). Same day: the "me" badge on your own
 characters in the User roster is removed (Kawa: useless).
+
+## D64 — Login opens the rules; one save pattern everywhere
+Kawa (2026-12-12): whoever logs in with the add-on finds it open on the guild rules (main charter) until
+accepted; **I have read and accept the guild rules** opens User › My availability; nothing else opens until
+the week is saved with at least one hour. Audit of the D58 gate, gaps fixed:
+- The window did not open by itself at login. Now `Window.AutoOpen`: 6 s after login (guild roster known),
+  out of combat, once per step and session, and again when officers change the rules. Not for guildless
+  players (their Friend panel stays on /nest).
+- A click on the Guild section while the rules waited landed on the News page (the gate let any page of
+  its own section through). Now only the step's page opens.
+- Unread guild news covered the rules on the first open. The news cover now waits for the steps.
+- Save with an empty week let nothing happen without a word. Now it says "Paint at least one hour first".
+- The rules text scrolled back to the top on every redraw while reading. Now it only resets when the text
+  changes.
+
+Save audit (Kawa: "click saves, or click Save, but not both"). Rule: a form you type into (or paint) has one
+Save-type button and saves nothing before it; everything else saves on the click. Changes:
+- Crafting › Prices: a typed price was saved by Enter only, with no button and no sign. Now each row has a
+  **Save** button (Enter still works) that reads **Saved** (or **Invalid**).
+- Guild › Officers: **Save the values** and **Save the attendance points** gave no sign on success; they now
+  read **Saved**. Typed values were wiped by any redraw (guild data arriving) before saving; now kept.
+- Guild › Announcements: typed text was wiped by redraws, and the Send buttons sent the old saved text while
+  new text sat unsaved. Now typed text is kept, and Send waits (disabled, "Not saved yet: click Save before
+  sending.") until **Save**.
+- Settings: one line "Saved as soon as you click." (toggles and cycles save at once, as before).
+- Already consistent, unchanged: My availability (paint, **Save**, "Not saved yet"), charter editor, Raiding
+  elsewhere, Calendar/Farm/Shop/Banlist/Kill on sight forms, Guides editor, Feedback (all one button);
+  tags, Make this my main character, sign-ups, +/- on orders, permission toggles, delete **x** (one click).
+  Notepad keeps saving as you type (said on the page).
+- Fixed text: the My economy note pointed to "Settings > Prices"; the page is Crafting › Prices.
+UNVERIFIED in game: auto-open timing at login on Forever, button labels fit.

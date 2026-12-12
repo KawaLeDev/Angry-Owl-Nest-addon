@@ -195,6 +195,19 @@ function W.Button(parent, text, kind, onClick)
             or (self.picked and "goldBright") or "ink"))
         self:SetAlpha(off and 0.6 or 1)
     end
+    -- Save buttons confirm (D64): the label reads "Saved" for 2 seconds.
+    function b:Confirm(msg)
+        if not self.restLabel then self.restLabel = self.label:GetText() end
+        self.label:SetText(msg or (ns.L and ns.L["Saved"]) or "Saved")
+        self.confirmN = (self.confirmN or 0) + 1
+        local n = self.confirmN
+        ns.After(2, function()
+            if self.confirmN == n and self.restLabel then
+                self.label:SetText(self.restLabel)
+                self.restLabel = nil
+            end
+        end)
+    end
     return b
 end
 

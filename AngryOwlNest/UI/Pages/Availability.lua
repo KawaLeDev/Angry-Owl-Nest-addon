@@ -205,6 +205,10 @@ local function build(page)
     ui.note:HookScript("OnTextChanged", function(self, user) if user then st.dirty = true end end)
     local save = W.Button(bar, L["Save"], "primary", function()
         local wasGated = ns.Window.Gate() ~= nil
+        if wasGated and not st.draft:find("[12]") then        -- the gate needs at least one hour
+            ui.info:SetText(Theme.Hex("danger", L["Paint at least one hour first, then click Save."]))
+            return
+        end
         if A.Save(st.draft, ui.note:GetText()) then
             st.dirty = false
             redraw()

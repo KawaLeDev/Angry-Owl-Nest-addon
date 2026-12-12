@@ -44,6 +44,10 @@ local function build(page)
     local h1 = W.Text(left, "heading", "gold")
     h1:SetPoint("TOPLEFT")
     h1:SetText(L["Sharing"])
+    -- No Save button on this page: every click is saved at once (D64).
+    local hint = W.Text(left, "small", "inkMuted")
+    hint:SetPoint("LEFT", h1, "RIGHT", 12, 0)
+    hint:SetText(L["Saved as soon as you click."])
     local t1 = toggle(left, L["Share my gold with the guild"],
         function() return s.share.gold end, function(v) s.share.gold = v; ns.Characters.Update() end)
     t1:SetPoint("TOPLEFT", h1, "BOTTOMLEFT", 0, -10)
