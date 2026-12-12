@@ -22,6 +22,11 @@
 -- only about themselves (the game names the sender), only for events open
 -- to friends, and at most Events.GUEST_ANSWERS answers each.
 --
+-- Friends of the guild rules (D67): "gev" carries the officers' text for
+-- friends (Charter.Friend) when the guest does not hold that version yet
+-- ("gq" field fv). The guest accepts it once (again when it changes) before
+-- the Friend panel shows the events or takes an answer.
+--
 -- Members do nothing: their add-on answers by itself. The guest clicks the
 -- invitation card once (or types the inviter's name in the panel).
 ----------------------------------------------------------------------
@@ -49,10 +54,12 @@ Guests.INVITE_SCHEMA = S.Obj({ g = S.Text(48) })
 Guests.QUERY_SCHEMA = S.Obj({
     a = S.Opt(S.Map(EVENT_KEY, ANSWER, 8)),
     c = S.Opt(CLASS),                                 -- the guest's class (0.9.0-dev95 on)
+    fv = S.Opt(STAMP),                                -- version of the friends' rules I hold (D67)
 })
 Guests.EVENTS_SCHEMA = S.Obj({
     g = S.Text(48),                                   -- the guild's name
     h = S.List(S.Str(64), Guests.CONTACTS_MAX),       -- members to ask next time
+    fc = S.Opt(S.Obj({ u = STAMP, t = S.Opt(S.Text(1800)) })),   -- the friends' rules, when the guest lacks them (D67)
     e = S.List(S.Obj({
         k = EVENT_KEY, kd = S.Tag(), t = S.Text(48), at = STAMP,
         d = S.Opt(S.Int(0, 24 * 60)), n = S.Opt(S.Text(120)), max = S.Opt(S.Int(1, 40)),
@@ -121,8 +128,10 @@ end
 
 -- The answer to a guest, kept under the size of one whisper message: the
 -- lists of the latest events go first (the soonest events keep theirs).
-function Guests.Reply()
+function Guests.Reply(heldVersion)
     local data = { g = Guild.Name(), h = contacts(), e = Guests.OpenEvents() }
+    local fc = ns.Charter and ns.Charter.Friend()
+    if fc and heldVersion ~= fc.u then data.fc = { u = fc.u, t = ns.Charter.Wrap(fc.t) } end
     local function size()
         local text = ns.Codec.Encode({ v = 1, k = "gev", i = "xxxxxxxx", t = Util.Now(), d = data })
         return text and #text or math.huge
@@ -209,7 +218,7 @@ local function onQuery(msg)
     lastAnswer[msg.senderKey] = now
     minute.n = minute.n + 1
     if msg.data and msg.data.a then Guests.Keep(msg.senderKey, msg.sender, msg.data.a, msg.data.c) end
-    ns.Protocol.Send("gev", Guests.Reply(), { channel = "WHISPER", target = msg.replyTo })
+    ns.Protocol.Send("gev", Guests.Reply(msg.data and msg.data.fv), { channel = "WHISPER", target = msg.replyTo })
 end
 
 ----------------------------------------------------------------------
@@ -223,6 +232,7 @@ function Guests.State()
     st.contacts = type(st.contacts) == "table" and st.contacts or {}
     st.answers = type(st.answers) == "table" and st.answers or {}
     st.events = type(st.events) == "table" and st.events or {}
+    st.fsign = type(st.fsign) == "table" and st.fsign or {}       -- [guild] = version of the friends' rules accepted
     a.guest = st
     return st
 end
@@ -241,7 +251,9 @@ local function ask(name)
     local class
     if UnitClass then class = select(2, UnitClass("player")) end
     if not (type(class) == "string" and Util.Readable(class) and class:match("^%u+$")) then class = nil end
-    ns.Protocol.Send("gq", { a = next(answers) and answers or nil, c = class }, { channel = "WHISPER", target = name })
+    local fc = Guests.State().fc
+    ns.Protocol.Send("gq", { a = next(answers) and answers or nil, c = class, fv = fc and fc.u or nil },
+        { channel = "WHISPER", target = name })
 end
 
 askNext = function(token)
@@ -286,7 +298,9 @@ local function onEvents(msg)
     if not asked or Util.CharKey(asked) ~= msg.senderKey then return end
     pending = nil
     local st = Guests.State()
+    if st.guild ~= msg.data.g then st.fc = nil end            -- another guild: its own rules
     st.guild, st.events, st.at = msg.data.g, msg.data.e, Util.Now()
+    if msg.data.fc then st.fc = { u = msg.data.fc.u, t = ns.Charter.Unwrap(msg.data.fc.t or "") } end
     -- The member who answered first, then the ones they named.
     local list = { asked }
     for _, c in ipairs(msg.data.h) do
@@ -342,8 +356,28 @@ local function onInvite(msg)
     end
 end
 
+-- Must I accept the guild's friends rules first? (only once a member sent them)
+function Guests.MustSign()
+    local st = Guests.State()
+    return st.fc ~= nil and st.guild ~= nil and (st.fsign[st.guild] or -1) < st.fc.u
+end
+
+function Guests.Charter()
+    local st = Guests.State()
+    return st.fc and st.fc.t, st.guild
+end
+
+function Guests.AcceptCharter()
+    local st = Guests.State()
+    if not (st.fc and st.guild) then return false end
+    st.fsign[st.guild] = st.fc.u
+    Bus.Emit("Guests.Changed")
+    return true
+end
+
 -- My answer to an open event: status yes | maybe | no, role tank | heal | dps.
 function Guests.Answer(key, status, role)
+    if Guests.MustSign() then return false end
     local st = Guests.State()
     local ev
     for _, e in ipairs(st.events) do if e.k == key then ev = e end end

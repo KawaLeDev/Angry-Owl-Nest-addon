@@ -552,3 +552,23 @@ Kawa, 2026-12-12. PvP tabs in this order:
   still opens this page with the name filled in (page key `kos` unchanged). The `sightings` page is gone.
 New file UI/Pages/PvpRoster.lua: restart the game (not only /reload) after installing.
 UNVERIFIED in game: layout fits at the default window size.
+
+## D67 — Friends of the guild rules
+Kawa (2026-12-12): friends of the guild accept their own rules before using the add-on, same mechanism as
+members. Officers write them in the same place as the guild charter; Kawa writes the text.
+- Guild › Charter › **Edit the charter** has a third box, **FRIENDS OF THE GUILD RULES** (1500 letters max:
+  it rides in the whisper answer to friends). New officer record `fchart` { u, t }, newest officer record
+  wins (a new kind, so officers on older builds can't wipe it when they save the charter).
+- Saving the editor now publishes only the texts that changed: members accept again only when their rules
+  changed, friends only when theirs did (before, any save made every member accept again). Button renamed
+  **Save (changed rules are accepted again)**.
+- Wire: the friend's `gq` carries `fv` (version held); the member's `gev` carries `fc` { u, t } when the
+  friend lacks that version. Members on older builds send no rules: their friends are not asked (they can't
+  accept what they never got).
+- Friend panel: the rules cover it (text + **I have read and accept these rules**) until accepted, per guild,
+  again when the text changes; answers are refused meanwhile. The panel opens by itself on new rules once a
+  session (guildless players only; players in another guild use `/nest friend`).
+- Friends are NOT asked for their availability: they are not guild members and the week is shared on the
+  guild channel only.
+- Default text (until officers write theirs): short placeholder ("FRIENDS OF THE GUILD RULES ...").
+UNVERIFIED in game (whisper size with the rules, layout of the three editor boxes).

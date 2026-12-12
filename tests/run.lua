@@ -1870,6 +1870,22 @@ do
     check("guest got the guild's name", st.guild == Wg.guild, st.guild)
     check("only events open to friends", #st.events == 1 and st.events[1].k == ony, #st.events)
     check("contact list starts with who answered", st.contacts[1] == "Ana-Costa", st.contacts[1])
+    -- Friends of the guild rules (D67): sent with the first answer, accepted before anything else.
+    check("guest got the friends' rules", G.MustSign() == true and (G.Charter() or ""):find("FRIENDS OF THE GUILD", 1, true) ~= nil)
+    check("no answer before accepting", G.Answer(ony, "yes", "heal") == false)
+    check("guest accepts the rules", G.AcceptCharter() == true and G.MustSign() == false)
+    -- An officer changes the friends' rules (members' rules untouched): the guest accepts again.
+    local gu = gO.ns.Charter.Get().u
+    check("officer saves friends' rules", gO.ns.Charter.Save(gO.ns.Charter.Get().g, gO.ns.Charter.Get().r, "Be nice.\nBe on time.") == true)
+    Wg:run(20)
+    check("members' rules unchanged", gM.ns.Charter.Get().u == gu and gM.ns.Charter.Friend().t == "Be nice.\nBe on time.")
+    G.Refresh()
+    Wg:run(20)
+    check("guest must accept the new friends' rules", G.MustSign() == true and G.Charter() == "Be nice.\nBe on time.", G.Charter())
+    G.AcceptCharter()
+    G.Refresh()
+    Wg:run(20)
+    check("same version is not sent again", G.MustSign() == false)
     check("guest signs up as healer", G.Answer(ony, "yes", "heal") == true)
     Wg:run(20)
     local ev = gM.ns.Events.Get(ony)

@@ -11,6 +11,7 @@ Big update since 0.7.0. Everything is in English.
   organiser opened to friends (tick **Friends** when you post). Invite them with a right-click on their name
   › **Invite as friend of the guild**. Works for players in other guilds too. No Discord needed.
   Friends see the same sign-up list as the guild (name, class, role).
+  Friends first accept the guild's **friends of the guild rules**, written by officers in Guild › Charter.
 - **Calendar**: posting an event no longer signs you up; answer from the event if you go.
 - **Guild news**: officers post news; you see it once at login, with today's events.
 - **Encyclopedia** (left menu): Spells, Macros (one click makes the macro), Hunter pets, Raids, Dungeons (boss guides).

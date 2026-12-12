@@ -31,11 +31,12 @@ local function fillGuild()
     g.editBtn:SetShown(C.CanEdit())
 end
 
--- One editor for both texts (guild rules and raid roster rules).
+-- One editor for the three texts (guild, raid roster, friends of the guild).
 function g.openEditor()
     local t = C.Get()
     g.editG:SetText(t.g)
     g.editR:SetText(t.r)
+    g.editF:SetText(C.Friend().t)
     g.edit = true
     fillGuild()
 end
@@ -87,7 +88,7 @@ local function buildGuild(page)
     g.text:SetPoint("TOPLEFT", 28, -20)
     g.text:SetPoint("BOTTOMRIGHT", -40, 20)
 
-    -- Officers: both texts in one editor.
+    -- Officers: the three texts in one editor (guild, raid roster, friends).
     local e = CreateFrame("Frame", nil, page)
     e:SetAllPoints(r)
     e:Hide()
@@ -98,13 +99,13 @@ local function buildGuild(page)
     g.editG = W.TextArea(e, C.TEXT_MAX)
     g.editG:SetPoint("TOPLEFT", lg, "BOTTOMLEFT", 0, -4)
     g.editG:SetPoint("RIGHT")
-    g.editG:SetPoint("BOTTOM", e, "CENTER", 0, 10)
+    g.editG:SetPoint("BOTTOM", e, "TOP", 0, -128)
     local lr = W.Text(e, "label", "inkMuted")
     lr:SetPoint("TOPLEFT", g.editG, "BOTTOMLEFT", 0, -10)
     lr:SetText(L["RAID ROSTER RULES (raiders)"])
     local cancel = W.Button(e, L["Cancel"], "ghost", function() g.edit = false; fillGuild() end)
-    local save = W.Button(e, L["Save: everyone accepts again"], "primary", function()
-        local ok, err = C.Save(g.editG:GetText(), g.editR:GetText())
+    local save = W.Button(e, L["Save (changed rules are accepted again)"], "primary", function()
+        local ok, err = C.Save(g.editG:GetText(), g.editR:GetText(), g.editF:GetText())
         if not ok then ns.Print(L[err]); return end
         g.edit = false
         fillGuild()
@@ -113,7 +114,21 @@ local function buildGuild(page)
     g.editR = W.TextArea(e, C.TEXT_MAX)
     g.editR:SetPoint("TOPLEFT", lr, "BOTTOMLEFT", 0, -4)
     g.editR:SetPoint("RIGHT")
-    g.editR:SetPoint("BOTTOM", cancel, "TOP", 0, 10)
+    -- Third box (D67): the rules friends of the guild accept before the Friend panel opens.
+    local lf = W.Text(e, "label", "inkMuted")
+    lf:SetPoint("TOPLEFT", g.editR, "BOTTOMLEFT", 0, -10)
+    lf:SetText(L["FRIENDS OF THE GUILD RULES (players outside the guild, 1500 letters max)"])
+    g.editF = W.TextArea(e, C.FRIEND_MAX)
+    g.editF:SetPoint("TOPLEFT", lf, "BOTTOMLEFT", 0, -4)
+    g.editF:SetPoint("RIGHT")
+    g.editF:SetPoint("BOTTOM", cancel, "TOP", 0, 10)
+    -- Three boxes sharing the height.
+    e:SetScript("OnSizeChanged", function(self, _, h)
+        local h3 = math.max(60, math.floor(((h or self:GetHeight() or 420) - 30 - 10 - 3 * 28) / 3))
+        g.editG:SetPoint("BOTTOM", e, "TOP", 0, -(18 + h3))
+        g.editR:SetHeight(h3)
+    end)
+    g.editR:SetHeight(110)
 
     ns.Bus.On("Charter.Changed", function()
         if ns.Window.Current() == "guild/charter" and not g.edit then fillGuild() end

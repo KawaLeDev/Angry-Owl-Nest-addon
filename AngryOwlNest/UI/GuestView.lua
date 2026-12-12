@@ -5,6 +5,8 @@
 -- events the guild opened to friends, Yes / Maybe / No with a role, and
 -- who signed up (name in class colour, role, maybe, friend), as members see it.
 -- Players in another guild open it with /nest friend.
+-- Before anything else, the guild's friends of the guild rules (D67): they
+-- cover the panel until "I have read and accept these rules".
 -- Data and messages: Modules/Guests.lua.
 ----------------------------------------------------------------------
 local _, ns = ...
@@ -34,6 +36,13 @@ end
 local function fill()
     if not frame then return end
     local gs = ns.Guests.State()
+    local must = ns.Guests.MustSign()
+    frame.rules:SetShown(must)
+    if must then
+        local text, guild = ns.Guests.Charter()
+        frame.rulesHead:SetText(string.format(L["Rules for friends of %s"], guild or "?"))
+        if frame.rulesShown ~= text then frame.rulesShown = text; frame.rulesText:SetText(text or "") end
+    end
     frame.sub:SetText(gs.guild and string.format(L["Events of %s open to friends"], gs.guild)
         or L["Sign up for a guild's events without joining it."])
     frame.status:SetText(statusText())
@@ -201,6 +210,38 @@ local function build()
     f.noPeople:SetPoint("RIGHT")
     f.noPeople:SetWordWrap(true)
 
+    -- The friends' rules, over everything under the title, until accepted.
+    local rules = CreateFrame("Frame", nil, f)
+    rules:SetPoint("TOPLEFT", 12, -58)
+    rules:SetPoint("BOTTOMRIGHT", -12, 12)
+    rules:SetFrameLevel((f:GetFrameLevel() or 1) + 20)
+    rules:EnableMouse(true)
+    W.Surface(rules, "surface", "md")
+    f.rules = rules
+    f.rulesHead = W.Text(rules, "heading", "gold", "CENTER")
+    f.rulesHead:SetPoint("TOP", 0, -8)
+    f.rulesHead:SetPoint("LEFT", 8, 0)
+    f.rulesHead:SetPoint("RIGHT", -8, 0)
+    local sub = W.Text(rules, "small", "goldPale", "CENTER")
+    sub:SetPoint("TOP", f.rulesHead, "BOTTOM", 0, -4)
+    sub:SetText(L["Read the rules and accept them to see the events."])
+    local accept = W.Button(rules, L["I have read and accept these rules"], "primary", function()
+        ns.Guests.AcceptCharter()
+        fill()
+    end)
+    accept:SetSize(320, 32)
+    accept:SetPoint("BOTTOM", 0, 8)
+    local box = CreateFrame("Frame", nil, rules)
+    W.Box(box, "surface", "goldDeep", "md")
+    box:SetPoint("TOP", sub, "BOTTOM", 0, -10)
+    box:SetPoint("LEFT", 20, 0)
+    box:SetPoint("RIGHT", -20, 0)
+    box:SetPoint("BOTTOM", accept, "TOP", 0, 12)
+    f.rulesText = W.ScrollText(box, "reading", "CENTER", true)
+    f.rulesText:SetPoint("TOPLEFT", 20, -14)
+    f.rulesText:SetPoint("BOTTOMRIGHT", -36, 14)
+    rules:Hide()
+
     f:SetScript("OnShow", fill)
     f:Hide()
     return f
@@ -218,4 +259,12 @@ function GuestView.Toggle()
     if frame and frame:IsShown() then frame:Hide() else GuestView.Show() end
 end
 
-ns.Bus.On("Guests.Changed", function() if frame and frame:IsShown() then fill() end end)
+-- New friends' rules to accept: the panel opens on them by itself, once a session (D67).
+local rulesShown
+ns.Bus.On("Guests.Changed", function()
+    if frame and frame:IsShown() then fill() return end
+    if ns.Guests.MustSign() and not rulesShown and ns.Window and ns.Window.GuestOnly() then
+        rulesShown = true
+        ns.OutOfCombat(GuestView.Show)
+    end
+end)

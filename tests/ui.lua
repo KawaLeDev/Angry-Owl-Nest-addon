@@ -396,6 +396,19 @@ clickAll("Edit the roster rules")
 local inEditor = ns.Window.Current() == "guild/charter"
 print("roster rules: edit button opens the charter editor: " .. tostring(inEditor))
 if not inEditor then errors = errors + 1 end
+-- The friends of the guild rules are the third box of the same editor (D67).
+local friendBox
+for _, f in ipairs(tia.frames) do
+    if f._kind == "EditBox" and f._text == ns.Charter.Friend().t then friendBox = f end
+end
+if friendBox then friendBox._text = "Friends: be on time." end
+clickAll("Save (changed rules are accepted again)")
+W:run(1)
+local fOk = friendBox ~= nil and ns.Charter.Friend().t == "Friends: be on time." and not ns.Charter.MustSign()
+print("charter editor: friends' rules saved, members not asked again: " .. tostring(fOk))
+if not fOk then errors = errors + 1 end
+ns.Window.Show("raid", "roster")
+clickAll("Edit the roster rules")
 clickAll("Cancel")
 -- Who accepted the charter: on Guild > Officers, for officers.
 ns.Window.Show("guild", "officers")
@@ -480,8 +493,16 @@ gs.guild, gs.at = "Other Guild", ns.Util.Now()
 gs.events = { { k = "ana costa#1", kd = "raid", t = "Onyxia", at = ns.Util.Now() + 3600, max = 40, y = 3, m = 1,
     p = { { n = "Ana Costa", c = "WARRIOR", r = "tank" }, { n = "Gus Pug", r = "heal", f = true },
         { n = "Bob Doe", c = "MAGE", m = true } } } }
+-- Friends' rules (D67) cover the panel until accepted.
+gs.fc = { u = 5, t = "Be nice." }
+gs.fsign = {}
 env.SlashCmdList.ANGRYOWLNEST("friend")
 W:run(1)
+local blocked = ns.Guests.Answer("ana costa#1", "yes") == false
+clickAll("I have read and accept these rules")
+local rulesOk = blocked and not ns.Guests.MustSign()
+print("friend panel: rules first, accepted by the button: " .. tostring(rulesOk))
+if not rulesOk then errors = errors + 1 end
 for _, f in ipairs(tia.frames) do
     if type(f.item) == "table" and f.item.k == "ana costa#1" then click(f) end
 end
