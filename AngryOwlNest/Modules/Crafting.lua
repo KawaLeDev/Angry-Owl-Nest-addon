@@ -182,27 +182,39 @@ end
 --   online   only recipes someone online can make
 --   nobody   only recipes nobody in the guild knows
 --   crafter  only this character's recipes
+--   mine     only recipes one of my characters knows
+--   minSkill, maxSkill  only recipes learnt at this skill range (inclusive)
 -- Returns { { id, line, item, count, skill, name, crafters, online } } by name.
 function Crafting.Search(f)
     f = f or {}
     local q = f.text and f.text ~= "" and Util.Lower(f.text) or nil
     local out = {}
     local byRecipe = idx().byRecipe
+    local mineSet
+    if f.mine then
+        mineSet = {}
+        for key in pairs(Store.Account().chars or {}) do mineSet[key] = true end
+        local me = ns.Characters and ns.Characters.Me()
+        if me then mineSet[me.key] = true end
+    end
     for id, r in pairs(recipes()) do
-        if (not f.line or r[1] == f.line) and not Crafting.GATHERING[r[1]] then
+        local skill = r[4] or 0
+        if (not f.line or r[1] == f.line) and not Crafting.GATHERING[r[1]]
+            and (not f.minSkill or skill >= f.minSkill) and (not f.maxSkill or skill <= f.maxSkill) then
             local who = byRecipe[id]
             local n = who and #who or 0
             local keep = true
-            if f.nobody then keep = (n == 0) elseif f.online or f.crafter then keep = n > 0 end
+            if f.nobody then keep = (n == 0) elseif f.online or f.crafter or f.mine then keep = n > 0 end
             local on = 0
             if keep and n > 0 then
-                local hasCrafter = not f.crafter
+                local hasCrafter, isMine = not f.crafter, not f.mine
                 for _, key in ipairs(who) do
                     if online(key) then on = on + 1 end
                     if key == f.crafter then hasCrafter = true end
+                    if mineSet and mineSet[key] then isMine = true end
                 end
                 if f.online and on == 0 then keep = false end
-                if not hasCrafter then keep = false end
+                if not hasCrafter or not isMine then keep = false end
             end
             if keep then
                 local name = Crafting.RecipeName(id)

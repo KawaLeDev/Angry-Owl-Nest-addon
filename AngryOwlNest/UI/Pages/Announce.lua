@@ -15,19 +15,27 @@ local function status(text, ok)
     ui.status:SetText(Theme.Hex(ok and "success" or "danger", text))
 end
 
-local function fillEditor()
+-- Typed and not saved yet (D64): a redraw keeps the typed text, and the
+-- Send buttons wait for Save (they send the saved message).
+local dirty = false
+
+local function fillEditor(force)
     local m = picked and A.List()[picked]
-    ui.name:SetText(m and m.n or "")
-    ui.text:SetText(m and m.t or "")
+    if force then dirty = false end
+    if not dirty then
+        ui.name:SetText(m and m.n or "")
+        ui.text:SetText(m and m.t or "")
+    end
     local officer = A.CanEdit()
     ui.save:SetShown(officer)
     ui.remove:SetShown(officer and m ~= nil)
-    for _, b in ipairs(ui.send) do b:SetDisabled(not (officer and m)) end
+    for _, b in ipairs(ui.send) do b:SetDisabled(not (officer and m) or dirty) end
+    if dirty then ui.status:SetText(Theme.Hex("goldBright", L["Not saved yet: click Save before sending."])) end
     ui.who:SetText(officer and L["Sent only when you click, with your character's name."]
         or L["Only officers can change and send these messages."])
 end
 
-local function fill()
+local function fill(force)
     local items = {}
     for i, m in ipairs(A.List()) do items[i] = { i = i, n = m.n, t = m.t } end
     if picked and not A.List()[picked] then picked = nil end
@@ -35,7 +43,7 @@ local function fill()
     ui.list:SetItems(items)
     ui.empty:SetShown(#items == 0)
     ui.new:SetShown(A.CanEdit())
-    fillEditor()
+    fillEditor(force)
 end
 
 local function build(page)
@@ -45,7 +53,7 @@ local function build(page)
     left:SetWidth(LIST_W)
     ui.new = W.Button(left, L["New message"], "ghost", function()
         picked, ui.creating = nil, true
-        fillEditor()
+        fillEditor(true)
     end)
     ui.new:SetPoint("TOPLEFT")
     ui.new:SetPoint("RIGHT")
@@ -60,7 +68,7 @@ local function build(page)
         row.t:SetPoint("RIGHT", -10, 0)
         row.t:SetJustifyH("LEFT")
         row:SetScript("OnClick", function(self)
-            if self.item then picked, ui.creating = self.item.i, false; fill() end
+            if self.item then picked, ui.creating = self.item.i, false; fill(true) end
         end)
     end, function(row, it)
         row.n:SetText(it.n)
@@ -96,15 +104,20 @@ local function build(page)
     ui.text:SetHeight(96)
     ui.save = W.Button(right, L["Save"], "primary", function()
         local i, err = A.Save(picked, ui.name:GetText(), ui.text:GetText())
-        if i then picked, ui.creating = i, false; status(L["Saved for every officer."], true)
-        else status(L[err] or err) end
-        fill()
+        if i then
+            picked, ui.creating = i, false
+            fill(true)
+            status(L["Saved for every officer."], true)
+        else
+            status(L[err] or err)
+            fill()
+        end
     end)
     ui.save:SetSize(140, 28)
     ui.save:SetPoint("TOPLEFT", ui.text, "BOTTOMLEFT", 0, -8)
     ui.remove = W.Button(right, L["Delete"], "ghost", function()
-        if picked and A.Remove(picked) then picked = nil; status(L["Deleted."], true) end
-        fill()
+        if picked and A.Remove(picked) then picked = nil; fill(true); status(L["Deleted."], true)
+        else fill() end
     end)
     ui.remove:SetSize(110, 28)
     ui.remove:SetPoint("LEFT", ui.save, "RIGHT", 8, 0)
@@ -130,11 +143,16 @@ local function build(page)
     ui.status = W.Text(right, "small", "inkMuted")
     ui.status:SetPoint("TOPLEFT", ui.who, "BOTTOMLEFT", 0, -8)
     ui.status:SetPoint("RIGHT", -16, 0)
+    local function typing(_, user)
+        if user and not dirty then dirty = true; fillEditor() end
+    end
+    ui.name:HookScript("OnTextChanged", typing)
+    ui.text.box:HookScript("OnTextChanged", typing)
     ns.Bus.On("Announce.Changed", function() if page:IsShown() then fill() end end)
 end
 
 local function show()
-    ui.status:SetText("")
+    if not dirty then ui.status:SetText("") end
     fill()
 end
 

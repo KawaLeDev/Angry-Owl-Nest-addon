@@ -22,10 +22,16 @@
 Big update since 0.7.0. Everything is in English.
 
 ## New
-- **First open**: accept the guild rules, then fill your availability, then the add-on opens.
+- **First open**: the add-on opens by itself at login on the guild rules; accept them, then fill your
+  availability and click **Save**. The rest stays locked until then.
+- **Saving is the same everywhere**: a page with a **Save** button saves only when you click it (it then
+  reads **Saved**); without one, a click saves at once.
 - **Friend of the guild**: players outside the guild can install the add-on and sign up for events the
   organiser opened to friends (tick **Friends** when you post). Invite them with a right-click on their name
   › **Invite as friend of the guild**. Works for players in other guilds too. No Discord needed.
+  Friends see the same sign-up list as the guild (name, class, role).
+  Friends first accept the guild's **friends of the guild rules**, written by officers in Guild › Charter.
+- **Calendar**: posting an event no longer signs you up; answer from the event if you go.
 - **Guild news**: officers post news; you see it once at login, with today's events.
 - **Encyclopedia** (left menu): Spells, Macros (one click makes the macro), Hunter pets, Raids, Dungeons (boss guides).
 - **Raid > Leader panel** (leader, assistants, officers): buffs, flask and food on everyone, out of combat.
@@ -43,13 +49,20 @@ Big update since 0.7.0. Everything is in English.
 ## Changed
 - Menu in sections: Guild, User, Crafting, Raid, PvP, Shop, Encyclopedia.
 - Guild tabs: Welcome, News, Calendar, Roster, Bank, Charter, Officers. The add-on opens on News.
+- PvP tabs: **PvP roster** (new: the guild's characters tagged PvP), PvP events, Kill on sight (sightings now on the same page).
 - Bigger window, standard minimap button, 12-hour times.
 - New look: gold-glass side panels with fine gold borders; your characters shown as cards with portraits.
 - A big window keeps pages centred.
 - Your points are never lost: if your saved data is deleted, the guild gives them back.
+- User pages renamed: **My availability**, **My economy**. Character tags moved into **My characters › Tags**.
+- **Guild recipes**: professions are icon buttons; new filters **I know it** and **Skill**; the crafters of a
+  profession (ranked by skill) show on the right, click one to see only their recipes. The Crafters page is gone.
 
 ## Fixed
+- Reagents not loaded yet showed a number instead of their name.
+- Your played character's card could be missing in My characters.
 - `/ginvite` was blocked by the add-on.
 - Kill on sight no longer marks targets by itself (not allowed on WoW: Forever).
 - Charter line breaks are kept.
+- Right-click on an enemy player now offers **Add to kill on sight** (instead of the banlist).
 - Right-click on a creature no longer offers "Report to the banlist" (players only).

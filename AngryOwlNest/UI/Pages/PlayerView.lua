@@ -4,7 +4,7 @@
 -- A player (characters grouped by account): their characters as chips and
 -- the sheets Summary, Professions, Economy (the whole player), Gear,
 -- Contribution. With `list`, a searchable list of the guild's players on the
--- left. Used by Character > My characters, Character > Passive gold and
+-- left. Used by User > My characters, User > My economy and
 -- Guild > Roster.
 --
 --   local view = ns.PlayerView.Create(frame, { list = true })
@@ -18,6 +18,7 @@ ns.PlayerView = PlayerView
 local LIST_W = 250
 local ALL_TABS = {
     { key = "summary", text = "Summary" },
+    { key = "tags", text = "Tags", only = "tagging" },   -- my characters only (was User > Profile, D62)
     { key = "professions", text = "Professions" },
     { key = "economy", text = "Economy" },
     { key = "gear", text = "Gear" },
@@ -86,7 +87,8 @@ local function className(class)
 end
 
 -- opts: list (bool: show the guild's players on the left), tabs (keys to show,
--- default all), mine (bool: always the player of this account).
+-- default all), mine (bool: always the player of this account), tagging (bool:
+-- a Tags sheet to set the picked character's tags; my characters only).
 local CARD_W, CARD_H = 180, 52
 
 function PlayerView.Create(page, opts)
@@ -150,8 +152,6 @@ function PlayerView.Create(page, opts)
             row.dot:SetTexture(Theme.WHITE)
             row.dot:SetSize(6, 6)
             row.dot:SetPoint("RIGHT", -12, 0)
-            row.me = W.Badge(row, L["me"])
-            row.me:SetPoint("RIGHT", row.dot, "LEFT", -8, 0)
             row:SetScript("OnEnter", function(self) if self.item ~= state.player then self.bg:SetAlpha(0.5) end end)
             row:SetScript("OnLeave", function(self) if self.item ~= state.player then self.bg:SetAlpha(0) end end)
             row:SetScript("OnClick", function(self)
@@ -168,7 +168,6 @@ function PlayerView.Create(page, opts)
             row.sub:SetText(tags ~= "" and Theme.Hex("goldPale", tags)
                 or string.format(n > 1 and L["%d characters - level %d"] or L["%d character - level %d"], n, p.level or 0))
             row.dot:SetVertexColor(Theme.Color(p.online and "success" or "line"))
-            row.me:SetShown(p.mine == true)
             local selected = state.player and state.player.id == p.id
             row.bg:SetAlpha(selected and 1 or 0)
         end)
@@ -204,6 +203,7 @@ function PlayerView.Create(page, opts)
         for _, t in ipairs(ALL_TABS) do
             local wanted = not opts.tabs
             for _, k in ipairs(opts.tabs or {}) do if k == t.key then wanted = true end end
+            if t.only and not opts[t.only] then wanted = false end
             if wanted then items[#items + 1] = { key = t.key, text = L[t.text] } end
         end
         local bar, select = W.TabBar(right, items, function(key)
@@ -232,6 +232,21 @@ function PlayerView.Create(page, opts)
         b.portrait = b:CreateTexture(nil, "ARTWORK")
         b.portrait:SetSize(CARD_H - 12, CARD_H - 12)
         b.portrait:SetPoint("LEFT", 6, 0)
+        -- The live portrait sits in its own round-masked texture. The client
+        -- refuses SetTexCoord on a masked texture, so the class crest (which
+        -- needs TexCoords) and the live portrait never share a texture.
+        b.face = b:CreateTexture(nil, "ARTWORK", nil, 1)
+        b.face:SetAllPoints(b.portrait)
+        b.face:Hide()
+        if b.CreateMaskTexture and b.face.AddMaskTexture then
+            pcall(function()
+                local m = b:CreateMaskTexture()
+                m:SetAllPoints(b.face)
+                m:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask",
+                    "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+                b.face:AddMaskTexture(m)
+            end)
+        end
         b.name = W.Text(b, "heading")
         b.name:SetPoint("TOPLEFT", b.portrait, "TOPRIGHT", 8, -2)
         b.name:SetPoint("RIGHT", -6, 0)
@@ -249,18 +264,18 @@ function PlayerView.Create(page, opts)
         return b
     end
 
-    local function setPortrait(tex, key, class)
+    local function setPortrait(b, key, class)
         local me = ns.Characters.Me()
-        if me and me.key == key and SetPortraitTexture then
-            tex:SetTexCoord(0, 1, 0, 1)
-            if tex.SetMask and not tex._masked then
-                pcall(tex.SetMask, tex, "Interface\\CharacterFrame\\TempPortraitAlphaMask")
-                tex._masked = true
-            end
-            if pcall(SetPortraitTexture, tex, "player") then return end
+        if me and me.key == key and SetPortraitTexture
+            and pcall(SetPortraitTexture, b.face, "player") then
+            b.face:Show()
+            b.portrait:Hide()
+            return
         end
-        tex:SetTexture(Theme.CLASS_ICONS)
-        tex:SetTexCoord(Theme.ClassCoords(class))
+        b.face:Hide()
+        b.portrait:SetTexture(Theme.CLASS_ICONS)
+        b.portrait:SetTexCoord(Theme.ClassCoords(class))
+        b.portrait:Show()
     end
 
     local function fillChips(p)
@@ -277,10 +292,11 @@ function PlayerView.Create(page, opts)
                 chips.buttons[i] = b
             end
             b.key = key
-            setPortrait(b.portrait, key, info.class)
+            setPortrait(b, key, info.class)
             b.name:SetText(Theme.ClassText(info.class, info.name))
             b.sub:SetText(string.format(L["level %s"], tostring(info.level or "?")) .. "  " .. className(info.class))
-            b.tags:SetText(ns.Characters.TagText((p.charTags or {})[key]))
+            -- My own cards read my tags directly: they change at once when I set them.
+            b.tags:SetText(ns.Characters.TagText(opts.mine and ns.Characters.Tags(key) or (p.charTags or {})[key]))
             local col, row = (i - 1) % perRow, math.floor((i - 1) / perRow)
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", col * (CARD_W + 6), -row * (CARD_H + 6))
@@ -538,7 +554,7 @@ function PlayerView.Create(page, opts)
         end
         f.rows:SetItems(e.rows)
         f.more:SetItems(e.missing)
-        f.note:SetText(L["Prices: Auctionator or TSM when installed, else Settings > Prices. AH cut 5% included. * to be confirmed in game."])
+        f.note:SetText(L["Prices: Auctionator or TSM when installed, else Crafting > Prices. AH cut 5% included. * to be confirmed in game."])
     end
 
     local function buildGear(f)
@@ -612,6 +628,48 @@ function PlayerView.Create(page, opts)
     end
 
 
+    ----------------------------------------------------------------------
+    -- Tags (my characters only): what the picked character is for
+    ----------------------------------------------------------------------
+    local tagButtons = {}
+    local function buildTags(f)
+        local t = W.Text(f, "heading", "gold")
+        t:SetPoint("TOPLEFT")
+        f.title = t
+        local d = W.Text(f, "body", "inkMuted")
+        d:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -8)
+        d:SetWidth(600)
+        d:SetWordWrap(true)
+        d:SetText(L["Pick a character card above, then what it is for: your raider, your PvP character, your crafter... The guild sees it in the roster and can filter by tag."])
+        local prev, rowStart
+        for i, tag in ipairs(ns.Characters.TAGS) do
+            local b = W.Button(f, ns.Characters.TagLabel(tag), "ghost", function()
+                if not state.char then return end
+                ns.Characters.ToggleTag(tag, state.char)
+                if state.player then fillChips(state.player) end
+                if tabs.tags then tabs.tags.fill() end
+            end)
+            b:SetSize(130, 30)
+            if i == 1 then
+                b:SetPoint("TOPLEFT", d, "BOTTOMLEFT", 0, -14)
+                rowStart = b
+            elseif (i - 1) % 4 == 0 then
+                b:SetPoint("TOPLEFT", rowStart, "BOTTOMLEFT", 0, -8)
+                rowStart = b
+            else
+                b:SetPoint("LEFT", prev, "RIGHT", 8, 0)
+            end
+            tagButtons[tag] = b
+            prev = b
+        end
+    end
+    local function fillTags(f, key)
+        f.title:SetText(string.format(L["Tags of %s"], ns.Players.CharInfo(key).name or key))
+        local on = {}
+        for _, tag in ipairs(ns.Characters.Tags(key)) do on[tag] = true end
+        for tag, b in pairs(tagButtons) do b:SetBorderColor(on[tag] and "gold" or "line") end
+    end
+
     function ui.showPlayer()
         local p = state.player
         if not p then return end
@@ -628,6 +686,7 @@ function PlayerView.Create(page, opts)
     if opts.list then buildList(page) end
     sheetArea(page)
     newSheet("summary", buildSummary, fillSummary)
+    if opts.tagging then newSheet("tags", buildTags, fillTags) end
     newSheet("professions", buildProfessions, fillProfessions)
     newSheet("economy", buildEconomy, fillEconomy)
     newSheet("gear", buildGear, fillGear)

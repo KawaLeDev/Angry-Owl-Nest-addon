@@ -220,14 +220,24 @@ local function charterText()
         .. string.format(L["Roster rules accepted (%d): %s"], #roster, names(roster))
 end
 
+-- A typed value waits for its Save button: a redraw (guild data arriving)
+-- must not put the saved value back over it (D64).
+local function typed(box)
+    box:HookScript("OnTextChanged", function(self, user) if user then self.typed = true end end)
+    return box
+end
+local function put(box, text)
+    if not box.typed then box:SetText(text) end
+end
+
 local function fillOfficers()
     local r = R.Get()
     local can = R.CanEdit()
     oui.who:SetText(r.author and string.format(L["Last changed by %s, %s"],
         (ns.Players.CharInfo(r.author) or {}).name or r.author, W.Ago(r.at)) or L["Default rules (no officer has changed them yet)."])
-    oui.gold:SetText(P.Format(r.pts.gold))
-    oui.item:SetText(P.Format(r.pts.item))
-    oui.bonus:SetText(P.Format(r.pts.bonus))
+    put(oui.gold, P.Format(r.pts.gold))
+    put(oui.item, P.Format(r.pts.item))
+    put(oui.bonus, P.Format(r.pts.bonus))
     local rows = {}
     for id, v in pairs(r.pts.items) do rows[#rows + 1] = { item = id, value = v } end
     table.sort(rows, function(a, b) return a.item < b.item end)
@@ -243,7 +253,7 @@ local function fillOfficers()
         local who = r.perm[k] == "officers" and L["officers"] or L["everyone"]
         b.label:SetText(L[k] .. " : " .. who)
         b:SetDisabled(not can)
-        oui.eventPts[k]:SetText(P.Format(r.pts.event[k] or 0))
+        put(oui.eventPts[k], P.Format(r.pts.event[k] or 0))
     end
     oui.err:SetText("")
 end
@@ -267,18 +277,21 @@ local function buildOfficers(page)
         local t = W.Text(left, "body")
         t:SetPoint("TOPLEFT", 0, y)
         t:SetText(label)
-        local box = W.Input(left, "0", 80)
+        local box = typed(W.Input(left, "0", 80))
         box:SetPoint("TOPLEFT", 260, y + 4)
         return box
     end
     oui.gold = field(L["Points per gold piece"], -62)
     oui.item = field(L["Points per item not listed"], -92)
     oui.bonus = field(L["Farm list multiplier (1 = none)"], -122)
-    local save = W.Button(left, L["Save the values"], "primary", function()
+    local save
+    save = W.Button(left, L["Save the values"], "primary", function()
         local g, i, b = hundredths(oui.gold:GetText()), hundredths(oui.item:GetText()), hundredths(oui.bonus:GetText())
         if not (g and i and b and b >= 100 and b <= 1000) then oui.err:SetText(L["Invalid value."]); return end
         local ok, err = R.Edit(function(c) c.pts.gold, c.pts.item, c.pts.bonus = g, i, b end)
-        if not ok then oui.err:SetText(L[err]) end
+        if not ok then oui.err:SetText(L[err]); return end
+        oui.gold.typed, oui.item.typed, oui.bonus.typed = nil, nil, nil
+        save:Confirm()
     end)
     save:SetWidth(170)
     save:SetPoint("TOPLEFT", 0, -156)
@@ -364,14 +377,15 @@ local function buildOfficers(page)
         b:SetHeight(22)
         if prevP then b:SetPoint("TOPLEFT", prevP, "BOTTOMLEFT", 0, -4) else b:SetPoint("TOPLEFT", hp, "BOTTOMLEFT", 0, -6) end
         b:SetPoint("RIGHT", -84, 0)
-        local box = W.Input(right, "0", 62)
+        local box = typed(W.Input(right, "0", 62))
         box:SetPoint("LEFT", b, "RIGHT", 6, 0)
         box:SetHeight(22)
         oui.perm[k], oui.eventPts[k] = b, box
         oui.editOnly[#oui.editOnly + 1] = box
         prevP = b
     end
-    local saveEv = W.Button(right, L["Save the attendance points"], "ghost", function()
+    local saveEv
+    saveEv = W.Button(right, L["Save the attendance points"], "ghost", function()
         local values = {}
         for k, box in pairs(oui.eventPts) do
             local v = hundredths(box:GetText())
@@ -379,7 +393,9 @@ local function buildOfficers(page)
             values[k] = v
         end
         local ok, err = R.Edit(function(c) for k, v in pairs(values) do c.pts.event[k] = v end end)
-        if not ok then oui.err:SetText(L[err]) end
+        if not ok then oui.err:SetText(L[err]); return end
+        for _, box in pairs(oui.eventPts) do box.typed = nil end
+        saveEv:Confirm()
     end)
     saveEv:SetHeight(22)
     saveEv:SetPoint("TOPLEFT", prevP, "BOTTOMLEFT", 0, -6)

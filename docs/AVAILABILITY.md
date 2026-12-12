@@ -1,12 +1,12 @@
 # Availability: getting the data out
 
-Each player fills in **User › Availability › My week** (click or drag over the cells, then **Save**). The
+Each player fills in **User › My availability › My week** (click or drag over the cells, then **Save**). The
 grids travel through the guild like everything else; everyone sees the heat map in **Whole guild**.
 
 ## Getting the data (two ways)
 
 **1. The button (easiest)**
-1. User › Availability › **Export (JSON)**.
+1. User › My availability › **Export (JSON)**.
 2. The text is already selected: **Ctrl+C**.
 3. Paste it into a file `availability.json`, or straight into Claude.
 
@@ -26,9 +26,10 @@ After a `/reload` or a logout, everything your add-on received is written to:
 
 The full format is in `contracts/export-1.schema.json`. **Settings › Export everything (JSON)** gives every section at once.
 
-- Each day = 24 characters, from 0:00 to 23:00, **in the player's local time**.
+- Each day = 24 characters, from 0:00 to 23:00, **in server time** (grids saved before 0.9.0-dev100 or
+  by older builds: the player's local time). `utc_offset_minutes` says which clock: always use it.
 - `2` available, `1` if needed, `0` unavailable.
-- `utc_offset_minutes` lines up players in different time zones (60 = Paris in winter).
+- `utc_offset_minutes` = the offset of that clock (the server's since D68; 60 = Paris in winter).
 - One player = one grid, even with several characters.
 
 ## Asking Claude for a schedule

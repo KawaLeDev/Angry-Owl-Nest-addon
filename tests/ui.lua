@@ -24,7 +24,12 @@ local function stubObject(kind)
             if k == "Show" then self._shown = true return end
             if k == "Hide" then self._shown = false return end
             if k == "SetShown" then self._shown = (...) and true or false return end
-            if k == "CreateTexture" or k == "CreateFontString" then return stubObject(k) end
+            if k == "CreateTexture" or k == "CreateFontString" or k == "CreateMaskTexture" then return stubObject(k) end
+            -- The game refuses TexCoords on a texture that has a mask (dev90 bug on the User cards).
+            if k == "SetMask" or k == "AddMaskTexture" then rawset(self, "_masked", true) return end
+            if k == "SetTexCoord" and rawget(self, "_masked") then
+                error("Texture:SetTexCoord(): can't set TexCoords on a texture used with a mask", 2)
+            end
             if k == "GetPoint" then return "CENTER", nil, "CENTER", 0, 0 end
             if k == "GetEffectiveScale" then return 1 end
             if k == "GetCenter" then return 0, 0 end
@@ -70,6 +75,7 @@ env.Minimap = stubObject("Minimap")
 env.GameTooltip = stubObject("GameTooltip")
 env.UISpecialFrames = {}
 env.GetCursorPosition = function() return 0, 0 end
+env.SetPortraitTexture = function() end
 env.CLASS_ICON_TCOORDS = { WARLOCK = { 0, 1, 0, 1 }, MAGE = { 0, 1, 0, 1 } }
 env.RAID_CLASS_COLORS = { WARLOCK = { r = 0.5, g = 0.4, b = 0.8 }, MAGE = { r = 0.2, g = 0.7, b = 0.9 } }
 env.LOCALIZED_CLASS_NAMES_MALE = { WARLOCK = "Démoniste", MAGE = "Mage" }
@@ -105,18 +111,28 @@ do
     local keys = {}
     for i, def in ipairs(ns.Window.Pages("guild")) do keys[i] = def.key end
     local order = table.concat(keys, ",")
-    ns.Window.Show("guild")
-    local landing = ns.Window.Current()
-    print("guild tabs: " .. order .. ", lands on " .. tostring(landing))
-    if order ~= "welcome,news,calendar,roster,bank,charter,officers,announce" or landing ~= "guild/news" then errors = errors + 1 end
+    print("guild tabs: " .. order)
+    if order ~= "welcome,news,calendar,roster,bank,charter,officers,announce" then errors = errors + 1 end
     local enc = {}
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
     if table.concat(enc, ",") ~= "spells,macros,pets,raids,dungeons" then errors = errors + 1 end
+    -- PvP tabs in Kawa's order (D66): roster, events, kill on sight (with the sightings).
+    local pvp = {}
+    for i, def in ipairs(ns.Window.Pages("pvp")) do pvp[i] = def.key end
+    print("pvp tabs: " .. table.concat(pvp, ","))
+    if table.concat(pvp, ",") ~= "roster,events,kos" then errors = errors + 1 end
 end
--- First open: the rules, "I accept", then the welcome tips, once.
+-- First open (D64): at login the window opens by itself on the rules; even a
+-- click on the Guild section stays on them.
 ns.Store.Settings().welcomeSeen = false
-ns.Window.Show("guild", "charter")
+ns.Window._ResetAutoOpen()
+local auto = ns.Window.AutoOpen()
+local onRules = ns.Window.Current() == "guild/charter"
+ns.Window.Show("guild")
+local stillRules = ns.Window.Current() == "guild/charter"
+print(string.format("login opens the rules: %s, Guild click stays on them: %s", tostring(auto and onRules), tostring(stillRules)))
+if not (auto and onRules and stillRules) then errors = errors + 1 end
 W:run(1)
 print("charter to accept first: " .. tostring(ns.Charter.MustSign()))
 if ns.Charter.MustSign() then
@@ -126,12 +142,27 @@ if ns.Charter.MustSign() then
 else
     ns.Window.Show("guild", "welcome")
 end
+-- "I accept" opens the availability week at once (Kawa 2026-12-12).
+local nextIsWeek = ns.Window.Current() == "character/availability"
+print("I accept opens My availability: " .. tostring(nextIsWeek))
+if not nextIsWeek then errors = errors + 1 end
 W:run(1)
--- Then the availability week (Kawa 2026-12-11): every other page waits for it.
+-- Every other page waits for the week.
 ns.Window.Show("shop", "shop")
 local gated = ns.Window.Current() == "character/availability"
 print("availability asked after the rules: " .. tostring(gated))
 if not gated then errors = errors + 1 end
+-- Save with nothing painted: still locked.
+local function clickSave()
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Save" and f._shown then click(f) end
+    end
+end
+clickSave()
+W:run(1)
+local emptyRefused = ns.Window.Gate() == "character" and not ns.Availability.Filled()
+print("empty week refused: " .. tostring(emptyRefused))
+if not emptyRefused then errors = errors + 1 end
 env.IsMouseButtonDown = function() return true end
 for _, f in ipairs(tia.frames) do
     if f.index and f.day == 2 and f.hour == 20 then rawget(f, "_scripts").OnMouseDown(f) end
@@ -143,6 +174,9 @@ W:run(1)
 local welcomeOk = ns.Window.Current() == "guild/welcome" and ns.Welcome.Seen() and not ns.Welcome.Due()
 print("welcome page after the rules: " .. tostring(welcomeOk))
 if not welcomeOk then errors = errors + 1 end
+ns.Window.Show("guild", "news")
+print("unlocked after the week: " .. tostring(ns.Window.Current() == "guild/news" and ns.Window.Gate() == nil))
+if ns.Window.Current() ~= "guild/news" then errors = errors + 1 end
 local opened = 0
 for _, section in ipairs(ns.Window.SECTIONS) do
     for _, def in ipairs(ns.Window.Pages(section.key)) do
@@ -188,6 +222,38 @@ local reported = ns.Banlist.Get("vil lain") ~= nil
 print(string.format("ban form: name filled %s, refused without reason %s, reported %s",
     tostring(form ~= nil), tostring(stillOpen), tostring(reported)))
 if not (form and stillOpen and reported) then errors = errors + 1 end
+-- User > My characters: the Tags sheet sets the played character's tags (was User > Profile).
+ns.Window.Show("character", "mine")
+W:run(1)
+local tagsTab = button("Tags")
+click(tagsTab)
+local hadRaider = false
+for _, t in ipairs(ns.Characters.Tags()) do if t == "raider" then hadRaider = true end end
+click(button("Raider"))
+local hasRaider = false
+for _, t in ipairs(ns.Characters.Tags()) do if t == "raider" then hasRaider = true end end
+print(string.format("my characters: Tags sheet %s, Raider toggled %s", tostring(tagsTab ~= nil), tostring(hadRaider ~= hasRaider)))
+if not (tagsTab and hadRaider ~= hasRaider) then errors = errors + 1 end
+-- Crafting > Guild recipes: profession buttons, the crafters on the right, the filters.
+ns.Window.Show("crafting", "recipes")
+W:run(1)
+click(button("Tailoring"))
+local crewRow
+for _, f in ipairs(tia.frames) do
+    if type(f.item) == "table" and f.item.key == "tia fil" and f.item.tier and f._shown then crewRow = f end
+end
+if crewRow then click(crewRow, "LeftButton") end
+local chip = false
+for _, f in ipairs(tia.frames) do
+    if f._kind == "Button" and type(f.label) == "table" and type(f.label._text) == "string"
+        and f.label._text:find("Crafter: ", 1, true) and f._shown then chip = true end
+end
+click(button("Skill: any"))
+local skillNext = button("Skill 0-74") ~= nil
+click(button("I know it"))
+print(string.format("guild recipes: crafter row %s, crafter filter %s, skill cycles %s",
+    tostring(crewRow ~= nil), tostring(chip), tostring(skillNext)))
+if not (crewRow and chip and skillNext) then errors = errors + 1 end
 -- Availability: paint three hours, save, look at the guild, export.
 ns.Window.Show("character", "availability")
 local painted = 0
@@ -230,11 +296,19 @@ env.SlashCmdList.ANGRYOWLNEST("event")
 clickAll("Dungeon")                  -- the filter and the kind
 clickAll("+30 min")
 clickAll("5")
-clickAll("Tank")
+-- No "my role" in the form: posting does not sign up (D65).
 clickAll("Post")
+local fresh
+for _, ev in ipairs(ns.Events.List()) do
+    if ev.kind == "dungeon" and ev.max == 5 and ev.title:find("Dungeon") then fresh = ev end
+end
+local notSigned = fresh ~= nil and fresh.myAnswer == nil
+print("posting does not sign the organiser up: " .. tostring(notSigned))
+if not notSigned then errors = errors + 1 end
+clickAll("Tank")                     -- the organiser signs up from the event, like everyone
 local posted
 for _, ev in ipairs(ns.Events.List()) do
-    if ev.kind == "dungeon" and ev.max == 5 and ev.myRole == "tank" and ev.title:find("Dungeon") then posted = ev end
+    if ev.kind == "dungeon" and ev.max == 5 and ev.myRole == "tank" and ev.myAnswer == "yes" and ev.title:find("Dungeon") then posted = ev end
 end
 bob.ns.Events.Answer(posted and posted.key or "x#1", "yes", "heal")
 W:run(30)
@@ -322,6 +396,19 @@ clickAll("Edit the roster rules")
 local inEditor = ns.Window.Current() == "guild/charter"
 print("roster rules: edit button opens the charter editor: " .. tostring(inEditor))
 if not inEditor then errors = errors + 1 end
+-- The friends of the guild rules are the third box of the same editor (D67).
+local friendBox
+for _, f in ipairs(tia.frames) do
+    if f._kind == "EditBox" and f._text == ns.Charter.Friend().t then friendBox = f end
+end
+if friendBox then friendBox._text = "Friends: be on time." end
+clickAll("Save (changed rules are accepted again)")
+W:run(1)
+local fOk = friendBox ~= nil and ns.Charter.Friend().t == "Friends: be on time." and not ns.Charter.MustSign()
+print("charter editor: friends' rules saved, members not asked again: " .. tostring(fOk))
+if not fOk then errors = errors + 1 end
+ns.Window.Show("raid", "roster")
+clickAll("Edit the roster rules")
 clickAll("Cancel")
 -- Who accepted the charter: on Guild > Officers, for officers.
 ns.Window.Show("guild", "officers")
@@ -403,9 +490,19 @@ if not newsOk then errors = errors + 1 end
 -- Friend of the guild panel (/nest friend): built, an event picked and answered.
 local gs = ns.Guests.State()
 gs.guild, gs.at = "Other Guild", ns.Util.Now()
-gs.events = { { k = "ana costa#1", kd = "raid", t = "Onyxia", at = ns.Util.Now() + 3600, max = 40, y = 3, m = 1 } }
+gs.events = { { k = "ana costa#1", kd = "raid", t = "Onyxia", at = ns.Util.Now() + 3600, max = 40, y = 3, m = 1,
+    p = { { n = "Ana Costa", c = "WARRIOR", r = "tank" }, { n = "Gus Pug", r = "heal", f = true },
+        { n = "Bob Doe", c = "MAGE", m = true } } } }
+-- Friends' rules (D67) cover the panel until accepted.
+gs.fc = { u = 5, t = "Be nice." }
+gs.fsign = {}
 env.SlashCmdList.ANGRYOWLNEST("friend")
 W:run(1)
+local blocked = ns.Guests.Answer("ana costa#1", "yes") == false
+clickAll("I have read and accept these rules")
+local rulesOk = blocked and not ns.Guests.MustSign()
+print("friend panel: rules first, accepted by the button: " .. tostring(rulesOk))
+if not rulesOk then errors = errors + 1 end
 for _, f in ipairs(tia.frames) do
     if type(f.item) == "table" and f.item.k == "ana costa#1" then click(f) end
 end
@@ -414,7 +511,12 @@ for _, f in ipairs(tia.frames) do
 end
 local ga = ns.Guests.MyAnswer("ana costa#1")
 
-local guestOk = env.AngryOwlNestGuest ~= nil and ga ~= nil and ga.s == "yes" and ga.r == "heal"
+local listed = 0
+for _, f in ipairs(tia.frames) do
+    for _, x in ipairs(gs.events[1].p) do if f.item == x then listed = listed + 1 end end
+end
+print("friend panel: sign-up list rows shown: " .. listed)
+local guestOk = env.AngryOwlNestGuest ~= nil and ga ~= nil and ga.s == "yes" and ga.r == "heal" and listed == 3
 print("friend panel: built and answered: " .. tostring(guestOk))
 if not guestOk then errors = errors + 1 end
 SlashCmdList = env.SlashCmdList

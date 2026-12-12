@@ -2,8 +2,11 @@
 -- Angry Owl Nest - Friend of the guild panel
 --
 -- What a player outside the guild sees (/nest, the minimap owl): the
--- events the guild opened to friends, and Yes / Maybe / No with a role.
+-- events the guild opened to friends, Yes / Maybe / No with a role, and
+-- who signed up (name in class colour, role, maybe, friend), as members see it.
 -- Players in another guild open it with /nest friend.
+-- Before anything else, the guild's friends of the guild rules (D67): they
+-- cover the panel until "I have read and accept these rules".
 -- Data and messages: Modules/Guests.lua.
 ----------------------------------------------------------------------
 local _, ns = ...
@@ -33,6 +36,13 @@ end
 local function fill()
     if not frame then return end
     local gs = ns.Guests.State()
+    local must = ns.Guests.MustSign()
+    frame.rules:SetShown(must)
+    if must then
+        local text, guild = ns.Guests.Charter()
+        frame.rulesHead:SetText(string.format(L["Rules for friends of %s"], guild or "?"))
+        if frame.rulesShown ~= text then frame.rulesShown = text; frame.rulesText:SetText(text or "") end
+    end
     frame.sub:SetText(gs.guild and string.format(L["Events of %s open to friends"], gs.guild)
         or L["Sign up for a guild's events without joining it."])
     frame.status:SetText(statusText())
@@ -53,6 +63,14 @@ local function fill()
         b:SetDisabled(e.x == true)
     end
     for k, b in pairs(frame.roles) do b:SetBorderColor(mine and mine.r == k and "gold" or "line") end
+    -- Who signed up (sent by members from 0.9.0-dev95 on; older ones send counts only).
+    local people, roles = e.p or {}, { tank = 0, heal = 0, dps = 0 }
+    for _, x in ipairs(people) do if not x.m and x.r and roles[x.r] then roles[x.r] = roles[x.r] + 1 end end
+    frame.count:SetText(string.format(e.max and L["%d going / %d"] or L["%d going"], e.y, e.max or 0)
+        .. (e.p and ("   " .. Theme.Hex("muted", string.format(L["T %d  H %d  D %d"], roles.tank, roles.heal, roles.dps))) or ""))
+    frame.people:SetItems(people)
+    frame.noPeople:SetShown(#people == 0)
+    frame.noPeople:SetText(e.p and L["Nobody yet."] or L["The list shows once a member updates the add-on."])
 end
 GuestView.Fill = fill
 
@@ -66,7 +84,7 @@ end
 
 local function build()
     local f = CreateFrame("Frame", "AngryOwlNestGuest", UIParent)
-    f:SetSize(620, 470)
+    f:SetSize(680, 560)
     f:SetFrameStrata("HIGH")
     f:SetToplevel(true)
     f:SetClampedToScreen(true)
@@ -166,11 +184,63 @@ local function build()
         list[#list + 1] = f.roles[k]
     end
     W.Row(list, 270, 26, 6, function(b) b:SetPoint("TOPLEFT", f.answers.yes, "BOTTOMLEFT", 0, -8) end)
+    -- Who signed up, under the buttons, down to the hint.
+    f.count = W.Text(d, "small", "inkMuted")
+    f.count:SetPoint("TOPLEFT", f.roles[ns.Events.ROLES[1]], "BOTTOMLEFT", 0, -14)
+    f.count:SetPoint("RIGHT")
     local hint = W.Text(d, "small", "inkMuted")
     hint:SetPoint("BOTTOMLEFT")
     hint:SetPoint("RIGHT")
     hint:SetWordWrap(true)
     hint:SetText(L["The organiser sees your answer and invites you to the group at start time."])
+    f.people = W.List(d, 20, function(row)
+        row.name = W.Text(row, "body")
+        row.name:SetPoint("LEFT", 2, 0)
+        row.role = W.Text(row, "small", "inkMuted", "RIGHT")
+        row.role:SetPoint("RIGHT", -8, 0)
+    end, function(row, x)
+        row.name:SetText(Theme.ClassText(x.c, x.n) .. (x.f and Theme.Hex("goldPale", "  " .. L["(friend)"]) or ""))
+        row.role:SetText((x.r and L[x.r] or "") .. (x.m and ("  " .. L["maybe"]) or ""))
+    end)
+    f.people:SetPoint("TOPLEFT", f.count, "BOTTOMLEFT", 0, -6)
+    f.people:SetPoint("RIGHT")
+    f.people:SetPoint("BOTTOM", hint, "TOP", 0, 8)
+    f.noPeople = W.Text(d, "small", "inkMuted")
+    f.noPeople:SetPoint("TOPLEFT", f.count, "BOTTOMLEFT", 0, -8)
+    f.noPeople:SetPoint("RIGHT")
+    f.noPeople:SetWordWrap(true)
+
+    -- The friends' rules, over everything under the title, until accepted.
+    local rules = CreateFrame("Frame", nil, f)
+    rules:SetPoint("TOPLEFT", 12, -58)
+    rules:SetPoint("BOTTOMRIGHT", -12, 12)
+    rules:SetFrameLevel((f:GetFrameLevel() or 1) + 20)
+    rules:EnableMouse(true)
+    W.Surface(rules, "surface", "md")
+    f.rules = rules
+    f.rulesHead = W.Text(rules, "heading", "gold", "CENTER")
+    f.rulesHead:SetPoint("TOP", 0, -8)
+    f.rulesHead:SetPoint("LEFT", 8, 0)
+    f.rulesHead:SetPoint("RIGHT", -8, 0)
+    local sub = W.Text(rules, "small", "goldPale", "CENTER")
+    sub:SetPoint("TOP", f.rulesHead, "BOTTOM", 0, -4)
+    sub:SetText(L["Read the rules and accept them to see the events."])
+    local accept = W.Button(rules, L["I have read and accept these rules"], "primary", function()
+        ns.Guests.AcceptCharter()
+        fill()
+    end)
+    accept:SetSize(320, 32)
+    accept:SetPoint("BOTTOM", 0, 8)
+    local box = CreateFrame("Frame", nil, rules)
+    W.Box(box, "surface", "goldDeep", "md")
+    box:SetPoint("TOP", sub, "BOTTOM", 0, -10)
+    box:SetPoint("LEFT", 20, 0)
+    box:SetPoint("RIGHT", -20, 0)
+    box:SetPoint("BOTTOM", accept, "TOP", 0, 12)
+    f.rulesText = W.ScrollText(box, "reading", "CENTER", true)
+    f.rulesText:SetPoint("TOPLEFT", 20, -14)
+    f.rulesText:SetPoint("BOTTOMRIGHT", -36, 14)
+    rules:Hide()
 
     f:SetScript("OnShow", fill)
     f:Hide()
@@ -189,4 +259,12 @@ function GuestView.Toggle()
     if frame and frame:IsShown() then frame:Hide() else GuestView.Show() end
 end
 
-ns.Bus.On("Guests.Changed", function() if frame and frame:IsShown() then fill() end end)
+-- New friends' rules to accept: the panel opens on them by itself, once a session (D67).
+local rulesShown
+ns.Bus.On("Guests.Changed", function()
+    if frame and frame:IsShown() then fill() return end
+    if ns.Guests.MustSign() and not rulesShown and ns.Window and ns.Window.GuestOnly() then
+        rulesShown = true
+        ns.OutOfCombat(GuestView.Show)
+    end
+end)

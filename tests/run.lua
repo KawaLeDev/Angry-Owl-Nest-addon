@@ -306,6 +306,16 @@ local mine = Cr.Search({ crafter = "ugo fil" })
 check("one crafter's recipes", #mine == 1 and mine[1].id == 18401)
 local named = Cr.Search({ text = "18560" })   -- the mock names spells "Spell <id>"
 check("search by name", #named == 1 and named[1].crafters == 1, #named)
+local low = Cr.Search({ line = 197, maxSkill = 74 })
+local okLow = #low > 0
+for _, x in ipairs(low) do if (x.skill or 0) > 74 then okLow = false end end
+check("skill range filter", okLow and #low < #all, #low)
+local high = Cr.Search({ line = 197, minSkill = 225 })
+local okHigh = #high > 0
+for _, x in ipairs(high) do if (x.skill or 0) < 225 then okHigh = false end end
+check("skill range filter, high end", okHigh, #high)
+local tiaMine = t6.ns.Crafting.Search({ mine = true })
+check("recipes my characters know", #tiaMine == 2, #tiaMine)
 local shown, more = Cr.ItemCrafters(14342, 3)    -- Mooncloth
 check("item crafters for tooltip", shown and #shown == 1 and more == 0 and shown[1].name == "Tia Fil")
 check("tooltip line", o6.ns.Tooltips.Line(14342):find("Tia Fil", 1, true) ~= nil)
@@ -444,6 +454,32 @@ check("wednesday 21h: two available", #heat[Av.Cell(3, 21)].yes == 2, #heat[Av.C
 check("wednesday 22h: one if needed", #heat[Av.Cell(3, 22)].maybe == 1)
 check("shift by time zone", Av.Shifted(setCell(string.rep("0", 168), 1, 20, "2"), 0, 60):sub(Av.Cell(1, 21), Av.Cell(1, 21)) == "2")
 check("shift wraps the week", Av.Shifted(setCell(string.rep("0", 168), 7, 23, "2"), 0, 60):sub(1, 1) == "2")
+
+-- Server time is the reference (D68): offset from GetServerTimeLocal - GetServerTime, to the quarter hour.
+do
+    local e = a8.env
+    local oldD, oldS = e.C_DateAndTime, e.GetServerTime
+    e.GetServerTime = function() return 1800000000 end
+    e.C_DateAndTime = { GetServerTimeLocal = function() return 1800000000 + 3600 + 20 end }
+    check("server offset from the server clock", Av.ServerOffset() == 60, Av.ServerOffset())
+    e.C_DateAndTime = { GetServerTimeLocal = function() return 1800000000 - 5 * 3600 end }
+    check("negative server offset", Av.ServerOffset() == -300, Av.ServerOffset())
+    -- A grid saved in local hours (offset +120) moves once to server hours (+60): same real times.
+    e.C_DateAndTime = { GetServerTimeLocal = function() return 1800000000 + 3600 end }
+    local acc = a8.ns.Store.Account()
+    acc.availServer = nil
+    acc.avail = { u = 5, tz = 120, g = setCell(string.rep("0", 168), 2, 21, "2") }
+    Av:OnEnable()
+    local m = Av.Mine()
+    check("old local grid moved to server hours", m.tz == 60 and m.g:sub(Av.Cell(2, 20), Av.Cell(2, 20)) == "2"
+        and acc.availServer == true)
+    -- Then summer time: hours stay, only the offset follows.
+    e.C_DateAndTime = { GetServerTimeLocal = function() return 1800000000 + 7200 end }
+    Av:OnEnable()
+    check("summer time keeps the server hours", Av.Mine().tz == 120 and Av.Mine().g:sub(Av.Cell(2, 20), Av.Cell(2, 20)) == "2")
+    e.C_DateAndTime, e.GetServerTime = oldD, oldS
+    Av.Save(grid, "not on even weeks")
+end
 
 -- Hostile record: wrong grid length or characters.
 b8.ns.Protocol.Send("rec", { k = "avail", id = "bob doe", r = W8.now + 7,
@@ -723,7 +759,11 @@ check("member posts a dungeon", key ~= nil, key)
 W11:run(30)
 local ev = EC.Get(key)
 check("guild sees it", ev and ev.title == "BRD full" and ev.max == 5)
-check("organiser is going as tank", ev and #ev.going == 1 and ev.roles.tank == 1)
+check("posting does not sign the organiser up", ev and #ev.going == 0 and ev.roles.tank == 0 and ev.myAnswer == nil)
+EB.Answer(key, "yes", "tank")
+W11:run(30)
+ev = EC.Get(key)
+check("organiser signs up from the event", ev and #ev.going == 1 and ev.roles.tank == 1)
 check("new event announced to online members", notes >= 1, notes)
 check("answer with a role", EC.Answer(key, "yes", "heal") == true)
 eA.ns.Events.Answer(key, "maybe")
@@ -803,7 +843,7 @@ Wa:run(30)
 fev = oA.ns.Events.Get(fk)
 list = bobs(fev)
 check("one answer per player, the newest", #list == 1 and list[1].key == "bob forge" and #fev.maybe == 1
-    and #fev.going == 1, #list)
+    and #fev.going == 0, #list)                    -- the organiser is not auto-counted
 end
 
 ----------------------------------------------------------------------
@@ -1074,6 +1114,10 @@ check("guild sees tags per character", pb2 and table.concat(pb2.charTags["bob do
     and table.concat(pb2.charTags["bob forge"] or {}, ",") == "pvp,crafter",
     pb2 and table.concat(pb2.charTags["bob forge"] or {}, ","))
 check("player's tags: all of them", pb2 and #pb2.tags == 3)
+-- PvP > PvP roster (D66): the tagged character only, not the whole player.
+local pvpChars = tA.ns.Players.TaggedChars("pvp")
+check("PvP roster lists only the tagged character", #pvpChars == 1 and pvpChars[1].key == "bob forge"
+    and pvpChars[1].alt == pb2.name, #pvpChars .. " " .. tostring(pvpChars[1] and pvpChars[1].key))
 check("filter matches any character", #tA.ns.Players.List("", "crafter") == 1)
 check("events for crafters reach Bob", tMain.ns.Events.ForMe({ audience = "crafter" })
     and not tMain.ns.Events.ForMe({ audience = "rp" }))
@@ -1231,7 +1275,7 @@ W15:run(30)
 W15:run(7 * 24 * 3600)
 local ev2 = wC.ns.Events.Get(rk)
 check("next occurrence shown", ev2 and ev2.at == t0 + 7 * 24 * 3600, ev2 and (ev2.at - t0))
-check("last week's answers not carried over", ev2 and #ev2.going == 1, ev2 and #ev2.going)   -- the organiser only
+check("last week's answers not carried over", ev2 and #ev2.going == 0, ev2 and #ev2.going)   -- organiser not auto-counted
 check("old-version answer (no occurrence) still counts", (function()
     local g = wC.ns.Store.Guild("Angry Owl")
     g.rsvp = { u = wC.ns.Util.Now(), r = { [rk] = { s = "maybe" } } }
@@ -1852,6 +1896,22 @@ do
     check("guest got the guild's name", st.guild == Wg.guild, st.guild)
     check("only events open to friends", #st.events == 1 and st.events[1].k == ony, #st.events)
     check("contact list starts with who answered", st.contacts[1] == "Ana-Costa", st.contacts[1])
+    -- Friends of the guild rules (D67): sent with the first answer, accepted before anything else.
+    check("guest got the friends' rules", G.MustSign() == true and (G.Charter() or ""):find("FRIENDS OF THE GUILD", 1, true) ~= nil)
+    check("no answer before accepting", G.Answer(ony, "yes", "heal") == false)
+    check("guest accepts the rules", G.AcceptCharter() == true and G.MustSign() == false)
+    -- An officer changes the friends' rules (members' rules untouched): the guest accepts again.
+    local gu = gO.ns.Charter.Get().u
+    check("officer saves friends' rules", gO.ns.Charter.Save(gO.ns.Charter.Get().g, gO.ns.Charter.Get().r, "Be nice.\nBe on time.") == true)
+    Wg:run(20)
+    check("members' rules unchanged", gM.ns.Charter.Get().u == gu and gM.ns.Charter.Friend().t == "Be nice.\nBe on time.")
+    G.Refresh()
+    Wg:run(20)
+    check("guest must accept the new friends' rules", G.MustSign() == true and G.Charter() == "Be nice.\nBe on time.", G.Charter())
+    G.AcceptCharter()
+    G.Refresh()
+    Wg:run(20)
+    check("same version is not sent again", G.MustSign() == false)
     check("guest signs up as healer", G.Answer(ony, "yes", "heal") == true)
     Wg:run(20)
     local ev = gM.ns.Events.Get(ony)
@@ -1859,12 +1919,50 @@ do
     for _, x in ipairs(ev.going) do if x.guest then guest = x end end
     check("members see the friend in the list", guest and guest.name == "Gus Pug" and guest.role == "heal" and guest.whisper == "Gus-Pug")
     check("friend counted in the roles", ev.roles.heal == 1)
-    check("guest sees the new count", G.State().events[1].y == 2, G.State().events[1].y)
+    check("guest sees the new count", G.State().events[1].y == 1, G.State().events[1].y)
+    -- The guest sees who signed up, like members: name, class, role, maybe, friend.
+    gM.ns.Events.Answer(ony, "maybe", "tank")
+    Wg:run(20)
+    G.Refresh()
+    Wg:run(20)
+    local p = G.State().events[1].p or {}
+    local me, bob
+    for _, x in ipairs(p) do
+        if x.n == "Gus Pug" then me = x end
+        if x.n == "Bob Doe" then bob = x end
+    end
+    check("guest sees the list", #p == 2, #p)
+    check("guest sees self as friend healer", me and me.f == true and me.r == "heal" and not me.m)
+    check("guest sees a member as maybe tank with class", bob and bob.m == true and bob.r == "tank" and bob.c ~= nil,
+        bob and tostring(bob.c))
+    local gev = gM.ns.Events.Get(ony)
+    local gx
+    for _, x in ipairs(gev.going) do if x.guest then gx = x end end
+    check("members see the friend's class", gx and gx.class ~= nil, gx and tostring(gx.class))
+    -- A big list stays under one whisper message: the latest events lose their list first.
+    local fat = {}
+    for i = 1, 60 do fat[i] = { name = "Player Number" .. i, class = "WARRIOR", role = "dps" } end
+    local OE = gO.ns.Guests.OpenEvents
+    gO.ns.Guests.OpenEvents = function()
+        local out = {}
+        for i = 1, 12 do
+            out[i] = { k = "ana costa#" .. i, kd = "raid", t = "Raid " .. i, at = now + i, y = 60, m = 0,
+                p = gO.ns.Guests._Roster({ going = fat, maybe = {} }) }
+        end
+        return out
+    end
+    local reply = gO.ns.Guests.Reply()
+    gO.ns.Guests.OpenEvents = OE
+    local text = gO.ns.Codec.Encode({ v = 1, k = "gev", i = "xxxxxxxx", t = now, d = reply })
+    check("big reply fits one message", #reply.e == 12 and #text <= gO.ns.Guests.SEND_BUDGET
+        and reply.e[1].p ~= nil and reply.e[12].p == nil, #text)
+    gM.ns.Events.Answer(ony, "no")
+    Wg:run(20)
     -- A guest cannot answer an event that is not open to friends.
     st.answers[brd] = { s = "yes", t = gG.ns.Util.Now() }
     G.Refresh()
     Wg:run(20)
-    check("closed event refused", #gM.ns.Events.Get(brd).going == 1)
+    check("closed event refused", #gM.ns.Events.Get(brd).going == 0)
     -- A member's whisper with a guest message is ignored (members use the calendar).
     local before = gO.ns.Guests.Keep
     local kept = 0
@@ -1940,6 +2038,33 @@ do
     check("menu hooked on the target frame", hooks.MENU_UNIT_TARGET ~= nil)
     check("no banlist entry on a creature (the Panther)", hooks.MENU_UNIT_TARGET and buttons("target", false) == 0)
     check("banlist entry on a player", hooks.MENU_UNIT_TARGET and buttons("target", true) > 0)
+
+    -- Kill list entry: only for enemy players, from whatever menu the game opens.
+    local function labels(tag, faction, ctx)
+        m.env.UnitIsPlayer = function() return true end
+        m.env.UnitName = function(u) if u == "target" then return "Zed", "Grim" end return "Bob", "Doe" end
+        m.env.UnitIsEnemy = function() return false end
+        m.env.UnitCanCooperate = function() return faction == nil end
+        m.env.UnitFactionGroup = function(u) if u == "player" then return "Alliance" end return faction or "Alliance" end
+        local out = {}
+        local root = { CreateDivider = function() end, CreateButton = function(_, label) out[label] = true end }
+        hooks[tag](nil, root, ctx or { unit = "target" })
+        return out
+    end
+    local KOS = m.ns.L["Add to kill on sight"]
+    check("kill list entry on a Horde player (target frame)", labels("MENU_UNIT_PLAYER", "Horde")[KOS] == true)
+    check("kill list entry from the enemy menu", labels("MENU_UNIT_ENEMY_PLAYER", "Horde")[KOS] == true)
+    check("no kill list entry on a friendly player", labels("MENU_UNIT_PLAYER", nil)[KOS] == nil)
+    check("no banlist entry on an enemy (kill list instead)",
+        labels("MENU_UNIT_PLAYER", "Horde")[m.ns.L["Report to the banlist"]] == nil)
+    check("banlist entry stays on a friendly player",
+        labels("MENU_UNIT_PLAYER", nil)[m.ns.L["Report to the banlist"]] == true)
+    check("no friend-of-the-guild invite for an enemy",
+        labels("MENU_UNIT_PLAYER", "Horde")[m.ns.L["Invite as friend of the guild"]] == nil)
+    m.env.issecretvalue = function() return true end
+    check("secret answers: no kill list entry",
+        labels("MENU_UNIT_PLAYER", "Horde", { name = "Zed-Grim" })[KOS] == nil)
+    m.env.issecretvalue = nil
 end
 
 ----------------------------------------------------------------------

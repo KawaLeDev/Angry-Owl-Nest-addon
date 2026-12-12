@@ -82,6 +82,7 @@ UI\Pages\Charter.lua
 UI\Pages\Welcome.lua
 UI\Pages\Banlist.lua
 UI\Pages\Kos.lua
+UI\Pages\PvpRoster.lua
 UI\Pages\Availability.lua
 UI\Pages\Farm.lua
 UI\Pages\Officers.lua

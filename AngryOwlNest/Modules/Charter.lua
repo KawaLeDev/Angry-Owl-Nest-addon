@@ -15,6 +15,9 @@
 --
 --   "charter"  officer record: { u, g = guild text, r = raid text }; newest officer record wins.
 --   "sign"     each player's acceptance: { u, g = version accepted, r = version accepted }.
+--   "fchart"   officer record: { u, t = friends of the guild rules } (D67); newest officer record wins.
+--              Members' add-ons send it to friends of the guild (Guests "gev"), who
+--              accept it before anything else opens.
 --   "away"     a player's notices: { u, e = { {n, x = raid, w = when, t = note, at} } }.
 ----------------------------------------------------------------------
 local _, ns = ...
@@ -39,7 +42,10 @@ Charter.AWAY_SCHEMA = S.Obj({
         at = S.Int(0, 2 ^ 40),           -- when the officers were told
     }), 20),
 })
+Charter.FRIEND_MAX = 1500             -- it rides in the whisper answer to a friend: kept short
+Charter.FRIEND_SCHEMA = S.Obj({ u = S.Int(0, 2 ^ 40), t = S.Opt(S.Text(1800)) })
 Replica.Kind("charter", { schema = Charter.SCHEMA, max = 50 })
+Replica.Kind("fchart", { schema = Charter.FRIEND_SCHEMA, max = 50 })
 Replica.Kind("sign", { schema = Charter.SIGN_SCHEMA, max = 800 })
 Replica.Kind("away", { schema = Charter.AWAY_SCHEMA, max = 800 })
 
@@ -59,6 +65,12 @@ Charter.DEFAULT = {
         .. "(Raid > Raiding elsewhere).\n"
         .. "- If it happens often, we won't be able to count you as one of the guild's raiders.\n"
         .. "- Sign up for raids in the Calendar, be on time and ready (consumables, repairs).",
+    f = "FRIENDS OF THE GUILD RULES\n\n"
+        .. "You join our events as a guest. Thank you for coming!\n"
+        .. "- Be on time and ready when you sign up.\n"
+        .. "- Loot follows the rules the raid leader announces.\n"
+        .. "- Be respectful with everyone.\n\n"
+        .. "(Starting text: officers rewrite it in Guild > Charter.)",
 }
 
 -- The wire refuses line breaks inside a text (Schema Text turns them into
@@ -69,8 +81,9 @@ function Charter.Wrap(text) return text and (text:gsub("\n", Charter.BREAK)) end
 function Charter.Unwrap(text) return ((text or ""):gsub(Charter.BREAK, "\n")) end
 
 local cache
+local friendCache
 local function invalidate()
-    cache = nil
+    cache, friendCache = nil, nil
     Bus.Emit("Charter.Changed")
 end
 
@@ -96,16 +109,43 @@ function Charter.CanEdit()
     return me ~= nil and Guild.IsOfficer(me)
 end
 
--- Officer: save both texts. Everyone has to accept again.
-function Charter.Save(guildText, raidText)
-    if not Charter.CanEdit() then return nil, "Only officers can change the charter." end
-    local function clean(s)
-        s = (s or ""):gsub("\r", ""):gsub("|", "/"):match("^%s*(.-)%s*$")
-        return s ~= "" and Charter.Wrap(s:sub(1, Charter.TEXT_MAX)) or nil
+-- The friends of the guild rules: { t, u (0 = the default text), by }.
+function Charter.Friend()
+    if friendCache then return friendCache end
+    local best
+    for _, rec in Replica.Each("fchart") do
+        if Guild.IsOfficer(rec.a) and (not best or rec.d.u > best.d.u) then best = rec end
     end
-    local d = Schema.Validate(Charter.SCHEMA, { u = Util.Now(), g = clean(guildText), r = clean(raidText) })
-    if not d then return nil, "Unknown page." end
-    Replica.Publish("charter", d)
+    friendCache = best and { t = Charter.Unwrap(best.d.t), u = best.d.u, by = best.a }
+        or { t = Charter.DEFAULT.f, u = 0 }
+    return friendCache
+end
+
+local function clean(s, max)
+    s = (s or ""):gsub("\r", ""):gsub("|", "/"):match("^%s*(.-)%s*$")
+    return s ~= "" and Charter.Wrap(s:sub(1, max)) or nil
+end
+
+-- Officer: save the texts. Only a text that changed is published, so members
+-- accept again only when their rules changed, friends only when theirs did.
+-- friendText nil = leave the friends' rules as they are.
+function Charter.Save(guildText, raidText, friendText)
+    if not Charter.CanEdit() then return nil, "Only officers can change the charter." end
+    local cur = Charter.Get()
+    local g, r = clean(guildText, Charter.TEXT_MAX), clean(raidText, Charter.TEXT_MAX)
+    if Charter.Unwrap(g) ~= cur.g or Charter.Unwrap(r) ~= cur.r then
+        local d = Schema.Validate(Charter.SCHEMA, { u = Util.Now(), g = g, r = r })
+        if not d then return nil, "Unknown page." end
+        Replica.Publish("charter", d)
+    end
+    if friendText ~= nil then
+        local f = clean(friendText, Charter.FRIEND_MAX)
+        if Charter.Unwrap(f) ~= Charter.Friend().t then
+            local d = Schema.Validate(Charter.FRIEND_SCHEMA, { u = Util.Now(), t = f })
+            if not d then return nil, "Unknown page." end
+            Replica.Publish("fchart", d)
+        end
+    end
     invalidate()
     return true
 end
@@ -282,7 +322,7 @@ end)
 
 function Charter:OnEnable()
     Bus.On("Replica.Changed", function(_, kind)
-        if kind == "charter" or kind == "sign" or kind == "away" then invalidate() end
+        if kind == "charter" or kind == "fchart" or kind == "sign" or kind == "away" then invalidate() end
     end)
     Bus.On("Players.Changed", invalidate)
     Bus.On("Guild.Changed", function()

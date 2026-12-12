@@ -471,3 +471,116 @@ players for an event...) and any officer sends one with one click.
   the click: CHANNEL and SAY need a hardware event (warcraft.wiki.gg API:SendChatMessage), Blizzard policy.
 - Not built: filling a message from a calendar event (Kawa can paste the event's text). UNVERIFIED on Forever:
   the channel names (Trade - City, LookingForGroup) and sending from an add-on in cities.
+
+## D62 — User pages renamed; Crafters merged into Guild recipes
+Kawa (2026-12-12):
+- User: **My availability** (was Availability), **My economy** (was Passive gold). The Profile page is gone:
+  its tags are the **Tags** sheet of **My characters** (pick a character card, then its tags). Page keys stay
+  (`availability`, `passive`, `mine`) so links and the first-open gate keep working.
+- Crafting › Guild recipes: the profession column is narrower (172 px) with one icon button per profession
+  (game icons, like the left menu), the crafter count on the right, details on hover; **All professions** stays.
+- The Crafters page is removed (redundant, and its click sent you to Guild › Roster). Its ranking now sits on
+  the right of Guild recipes while no recipe is picked; a click on a crafter filters the list to their
+  recipes (a "Crafter: Name x" chip clears it). Clicking the picked recipe again, or **x**, goes back to them.
+- New filters: **I know it** (one of my characters knows it) and **Skill** (cycles 0-74, 75-149, 150-224, 225+).
+- Reagent names not cached yet show "..." and are asked from the game; the page redraws on
+  GET_ITEM_INFO_RECEIVED. UNVERIFIED in game: icons, spacing.
+- Parked idea (Kawa): an internal message system (inbox) instead of whispers. Real in-game mail can't be sent
+  without the mailbox open, so it would be an add-on inbox shared through the guild channel.
+
+## D63 — Right-click an enemy: kill list instead of banlist
+Kawa (2026-12-12): on an enemy player, the right-click menu shows only **Add to kill on sight** (opens PvP ›
+Kill on sight with the name filled). **Report to the banlist** and **Invite as friend of the guild** stay for
+non-enemies. "Enemy" = the game opened its enemy menu, or the unit answers UnitIsEnemy, cannot cooperate, or
+is of the other faction (secret answers count as no). Before, the entry only came on the enemy menu, which the
+game did not always open for enemies. No marking (D42 still holds). Same day: the "me" badge on your own
+characters in the User roster is removed (Kawa: useless).
+
+## D64 — Login opens the rules; one save pattern everywhere
+Kawa (2026-12-12): whoever logs in with the add-on finds it open on the guild rules (main charter) until
+accepted; **I have read and accept the guild rules** opens User › My availability; nothing else opens until
+the week is saved with at least one hour. Audit of the D58 gate, gaps fixed:
+- The window did not open by itself at login. Now `Window.AutoOpen`: 6 s after login (guild roster known),
+  out of combat, once per step and session, and again when officers change the rules. Not for guildless
+  players (their Friend panel stays on /nest).
+- A click on the Guild section while the rules waited landed on the News page (the gate let any page of
+  its own section through). Now only the step's page opens.
+- Unread guild news covered the rules on the first open. The news cover now waits for the steps.
+- Save with an empty week let nothing happen without a word. Now it says "Paint at least one hour first".
+- The rules text scrolled back to the top on every redraw while reading. Now it only resets when the text
+  changes.
+
+Save audit (Kawa: "click saves, or click Save, but not both"). Rule: a form you type into (or paint) has one
+Save-type button and saves nothing before it; everything else saves on the click. Changes:
+- Crafting › Prices: a typed price was saved by Enter only, with no button and no sign. Now each row has a
+  **Save** button (Enter still works) that reads **Saved** (or **Invalid**).
+- Guild › Officers: **Save the values** and **Save the attendance points** gave no sign on success; they now
+  read **Saved**. Typed values were wiped by any redraw (guild data arriving) before saving; now kept.
+- Guild › Announcements: typed text was wiped by redraws, and the Send buttons sent the old saved text while
+  new text sat unsaved. Now typed text is kept, and Send waits (disabled, "Not saved yet: click Save before
+  sending.") until **Save**.
+- Settings: one line "Saved as soon as you click." (toggles and cycles save at once, as before).
+- Already consistent, unchanged: My availability (paint, **Save**, "Not saved yet"), charter editor, Raiding
+  elsewhere, Calendar/Farm/Shop/Banlist/Kill on sight forms, Guides editor, Feedback (all one button);
+  tags, Make this my main character, sign-ups, +/- on orders, permission toggles, delete **x** (one click).
+  Notepad keeps saving as you type (said on the page).
+- Fixed text: the My economy note pointed to "Settings > Prices"; the page is Crafting › Prices.
+UNVERIFIED in game: auto-open timing at login on Forever, button labels fit.
+
+## D65 — Friends see the sign-up list; posting does not sign you up
+Kawa (2026-12-12): friends of the guild see the same list of who signed up as members (Guild › Calendar):
+name in class colour, role, "maybe", "(friend)". `gev` events carry an optional `p` list (n name, c class,
+r role, m maybe, f friend), going first then maybe, at most 60 per event; nothing else (no level, online
+state, absences, "no" answers). The whole answer stays under 6.5 KB encoded (a whisper message holds
+~7.8 KB): the latest events lose their list first. Guests now send their class (`gq.c`), kept in the
+member's `gst` record (`c`), so members see friends in class colour too. Older builds: members send counts
+only (the friend panel says the list shows once a member updates); old guests ignore `p`.
+Posting an event no longer signs the organiser up (the form's MY ROLE row is gone), and a weekly event's
+organiser is no longer counted as going every week: officers post events they don't go to. They answer
+from the event like everyone else.
+UNVERIFIED in game: friend panel layout (680×560), list size over whisper with a full 40-player raid.
+
+## D66 — PvP tabs: PvP roster, PvP events, Kill on sight (with sightings)
+Kawa, 2026-12-12. PvP tabs in this order:
+- **PvP roster** (new, first): the guild's characters tagged PvP by their owner (User › My characters › Tags).
+  Only the tagged characters, not every alt of a tagged player (`Players.TaggedChars`). Online first, then
+  level. Shows level, class, item level, "alt of" the main, zone when online. A click opens the character in
+  Guild › Roster; **Tag my characters** opens User › My characters. No new data: tags are already shared.
+- **PvP events**: unchanged (calendar filter, type PvP).
+- **Kill on sight**: the Sightings page is merged into it, as a block "Sightings since you logged in" at the
+  bottom of the left column. A click on a sighting selects that enemy. Right-click › Add to kill on sight
+  still opens this page with the name filled in (page key `kos` unchanged). The `sightings` page is gone.
+New file UI/Pages/PvpRoster.lua: restart the game (not only /reload) after installing.
+UNVERIFIED in game: layout fits at the default window size.
+
+## D67 — Friends of the guild rules
+Kawa (2026-12-12): friends of the guild accept their own rules before using the add-on, same mechanism as
+members. Officers write them in the same place as the guild charter; Kawa writes the text.
+- Guild › Charter › **Edit the charter** has a third box, **FRIENDS OF THE GUILD RULES** (1500 letters max:
+  it rides in the whisper answer to friends). New officer record `fchart` { u, t }, newest officer record
+  wins (a new kind, so officers on older builds can't wipe it when they save the charter).
+- Saving the editor now publishes only the texts that changed: members accept again only when their rules
+  changed, friends only when theirs did (before, any save made every member accept again). Button renamed
+  **Save (changed rules are accepted again)**.
+- Wire: the friend's `gq` carries `fv` (version held); the member's `gev` carries `fc` { u, t } when the
+  friend lacks that version. Members on older builds send no rules: their friends are not asked (they can't
+  accept what they never got).
+- Friend panel: the rules cover it (text + **I have read and accept these rules**) until accepted, per guild,
+  again when the text changes; answers are refused meanwhile. The panel opens by itself on new rules once a
+  session (guildless players only; players in another guild use `/nest friend`).
+- Friends are NOT asked for their availability: they are not guild members and the week is shared on the
+  guild channel only.
+- Default text (until officers write theirs): short placeholder ("FRIENDS OF THE GUILD RULES ...").
+UNVERIFIED in game (whisper size with the rules, layout of the three editor boxes).
+
+## D68 — Availability in server time, with two clocks
+Kawa (2026-12-12): "we use server time as reference". User › My availability shows the line **We use server
+time as reference:** with two boxes, **Server time** and **Your time** (h:mm AM/PM, refreshed every second),
+so a player living elsewhere sees the difference.
+- The grid (painting, guild heat map, tooltips) is now in server hours. Before, it was the player's local
+  hours, which the page did not say. Server offset = C_DateAndTime.GetServerTimeLocal() − GetServerTime()
+  (both on Forever 1.60.1 per warcraft.wiki.gg), rounded to 15 min; fallback GetGameTime() vs UTC, then the
+  computer's offset. The Server time box uses the same offset, so clock and grid always agree.
+- A grid saved in local hours moves once to server hours (same real times); then summer time only updates
+  the offset. Older builds still line everything up through `tz`. Hour labels: 12 AM … 10 PM (same day).
+UNVERIFIED in game: the server offset Forever reports (EU expected +60 in winter).

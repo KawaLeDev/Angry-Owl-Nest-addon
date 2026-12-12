@@ -29,10 +29,10 @@ The add-on is in English only.
 | Section | Pages |
 |---|---|
 | **Guild** (opens on News) | Welcome · News · Calendar · Roster · Bank · Charter · Officers · Announcements |
-| **User** | Availability · My characters · Passive gold · Profile (tags per character) · Notepad · My schedule |
-| **Crafting** | Guild recipes · Crafters · Orders · Farm · Prices |
+| **User** | My availability · My characters (with Tags) · My economy · Notepad · My schedule |
+| **Crafting** | Guild recipes (with crafters) · Orders · Farm · Prices |
 | **Raid** | Raid events · Leader panel · Roster rules · Raiding elsewhere |
-| **PvP** | Kill on sight · PvP events · Sightings |
+| **PvP** | PvP roster · PvP events · Kill on sight (with sightings) |
 | **Encyclopedia** | Spells · Macros · Hunter pets · Raids · Dungeons |
 | **Shop** | Shop · Contribution · Donations |
 | **Banlist** | Banlist · Alliances *(soon)* |
@@ -43,25 +43,29 @@ size). To make it smaller: Settings › Window size.
 
 ## What it does
 
-- **Guild recipes**: every recipe known in the guild, by profession, with search and the filters "someone
-  online" and "nobody has it". A recipe shows the skill needed, the reagents with what is in your bags, the
+- **Guild recipes**: every recipe known in the guild. Pick a profession with its icon button on the left.
+  Search, and the filters **Someone online**, **Nobody has it**, **I know it** and **Skill** (click to change
+  the range). With no recipe picked, the right side lists the profession's crafters ranked by skill: click
+  one to see only their recipes. A recipe shows the skill needed, the reagents with what is in your bags, the
   crafters (online first) and a **Whisper** button that prepares the message without sending it.
-- **Crafters**: for each profession, members ranked by skill, online or not, number of recipes; a click
-  opens their profile.
 - **Tooltips**: on an item the guild can craft, "Angry Owl: Ana, Bob +2".
 - **Banlist**: any member reports a player with a reason (Scam, Ninja loot, Toxic behaviour, or Other with
   a required note) and an optional note.
   - Shared with the whole guild and across all your characters.
   - Warning in the player's tooltip, when they join your group, invite you or whisper you.
-  - To report: right-click the player › "Report to the banlist", or `/nest ban First Surname`
+  - To report: right-click the player › "Report to the banlist" (not offered on enemies), or `/nest ban First Surname`
     (or `/nest ban` with the player targeted).
   - Every report is signed. You can withdraw yours; an officer can clear a name.
   - **Import my ignore list** (Banlist page): one click adds your whole in-game ignore list, signed by you.
 - **Charter** (Guild › Charter): the guild rules. On first open (and when officers change the text) the
   add-on opens on it: one click on **I have read and accept the guild rules**. Officers edit it with
   **Edit the charter**.
-- **First open**: 1. accept the guild rules, 2. paint your week in User › Availability and click **Save**,
-  3. read the Welcome tips. The rest of the add-on opens after steps 1 and 2.
+- **First open**: the add-on opens by itself when you log in. 1. accept the guild rules, 2. paint your week in
+  User › My availability (at least one hour) and click **Save**, 3. read the Welcome tips. The rest of the
+  add-on stays locked until steps 1 and 2 are done.
+- **Saving**: where a page has a **Save** button, nothing is saved until you click it (the button then reads
+  **Saved** for 2 seconds). Everywhere else, a click saves at once (toggles, tags, sign-ups, delete **x**).
+  The Notepad saves as you type.
 - **Roster rules** (Raid): the raid roster rules; raiders click **I accept these rules**. Officers click
   **Edit the roster rules** to change the text (second box of the editor). Who accepted: Guild › Officers
   (officers only).
@@ -97,6 +101,7 @@ size). To make it smaller: Settings › Window size.
   events are filters. Times in AM/PM.
   - Post a dungeon, farm, raid… in two clicks (type, "Now" / "+30 min" / a time). Every online member with
     the add-on is told (message and sound), then reminded 15 min before if they come.
+  - Posting an event does not sign you up: open it and answer like everyone else.
   - Sign up in one click (Yes / Maybe / No, and Tank / Healer / DPS), with any of your characters: click
     **Sign up as** to switch to another one (it must have been logged in once with the add-on). The organiser announces in guild chat
     and invites with one click per person. `/nest event` opens the form.
@@ -106,9 +111,13 @@ size). To make it smaller: Settings › Window size.
   2. You right-click their name (in chat, on their portrait, in your group) › **Invite as friend of the guild**
      (or `/nest invite First Surname`). They get a card on screen: one click and they are connected.
      Other way: they type your name in the panel and click **Connect**.
-  3. They see the events opened to friends and click **I'm in** / **Maybe** / **Can't** and a role.
+  3. First, the panel shows the guild's **friends of the guild rules**: they click **I have read and accept
+     these rules** (again when officers change them). Officers write these rules in Guild › Charter ›
+     **Edit the charter** (third box).
+  4. They see the events opened to friends, who signed up (name, class, role, like the guild sees it), and
+     click **I'm in** / **Maybe** / **Can't** and a role.
      Not in a guild: `/nest` opens this panel. In another guild: `/nest friend`.
-  4. The guild sees them in the event list with "(friend)". The organiser clicks their name to invite them.
+  5. The guild sees them in the event list with "(friend)". The organiser clicks their name to invite them.
   - By default everyone can post; raids are for officers (Guild › Officers, type by type). **Weekly**: an
     event comes back every week. **For: Raiders…**: only players with that tag are told.
 - **First steps**: +1 guild point the first time you do each key thing (accept the rules, fill in your
@@ -126,17 +135,18 @@ size). To make it smaller: Settings › Window size.
 - **Export everything (JSON)** (Settings): all shared data as JSON, in the format the Discord bot will read
   (`contracts/export-1.schema.json`). Also written to the saved variables at logout.
 - **Availability**: everyone paints their usual week, hour by hour (Available, If needed, Unavailable),
-  once for all their characters. "Whole guild" shows how many players are there each hour.
+  once for all their characters, in **server time** (two clocks on the page: Server time and Your time,
+  to see the difference). "Whole guild" shows how many players are there each hour.
   **Export (JSON)**: see [docs/AVAILABILITY.md](docs/AVAILABILITY.md).
 - **Leader panel** (Raid, `/nest check`; raid leader, assistants and officers only): out of combat, click
   **Run the check**. Buffs, flask and food are read on everyone, even without the add-on (missing
   Fortitude, Mark, Intellect, Blessing). Members with the add-on also send durability and item level.
   **Briefing**: target the boss (or pick it with < >), click **Ready check**: everyone with the add-on sees
   the boss's first lines from the Encyclopedia. **Pull in 10** starts the countdown. Chat only on a click.
-- **Tags** (User › Profile): Raider, PvP, PvE, RP, Crafter, Farmer, Leveling, Casual. The roster shows them
+- **Tags** (User › My characters › Tags): Raider, PvP, PvE, RP, Crafter, Farmer, Leveling, Casual. The roster shows them
   and filters by tag.
 - **My characters / Roster**: characters grouped by account, summary, professions, gear.
-- **Passive gold**: profession cooldowns (Mooncloth, transmutes, Salt Shaker), countdowns, gain per month.
+- **My economy**: profession cooldowns (Mooncloth, transmutes, Salt Shaker), countdowns, gain per month.
 - Recipes are read **without opening the profession window**.
 - `/nest` opens the window; also `/nest event`, `/nest check`, `/nest ban`, `/nest kos`, `/nest status`,
   `/nest log`, `/nest sync`.

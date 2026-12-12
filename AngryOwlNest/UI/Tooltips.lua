@@ -74,6 +74,23 @@ local function onUnit(tooltip)
     end
 end
 
+-- Is this unit a hostile player? The game picks the menu (ENEMY_PLAYER, PLAYER,
+-- TARGET...) by its own rules, so we also ask the unit itself. Secret or failed
+-- answers count as "no".
+local function answer(fn, ...)
+    if not fn then return nil end
+    local ok, v = pcall(fn, ...)
+    if not ok or (issecretvalue and issecretvalue(v)) then return nil end
+    return v
+end
+function Tooltips.IsEnemy(unit)
+    if not unit then return false end
+    if answer(UnitIsEnemy, "player", unit) then return true end
+    if answer(UnitCanCooperate, "player", unit) == false then return true end
+    local mine, theirs = answer(UnitFactionGroup, "player"), answer(UnitFactionGroup, unit)
+    return type(mine) == "string" and type(theirs) == "string" and theirs ~= "Neutral" and mine ~= theirs
+end
+
 -- Right-click menu on a player: open the banlist form with the name filled.
 local MENUS = { "MENU_UNIT_PLAYER", "MENU_UNIT_ENEMY_PLAYER", "MENU_UNIT_PARTY",
     "MENU_UNIT_RAID_PLAYER", "MENU_UNIT_FRIEND", "MENU_UNIT_TARGET" }
@@ -92,18 +109,23 @@ local function addMenus()
             local name = context and context.unit and ns.Util.UnitName(context.unit)
             if not name and context then name = ns.Util.MenuName(context.name, context.server) end
             if not ns.Banlist.CleanName(name) then return end
+            -- Enemy player: offer the guild kill list (PvP > Kill on sight).
+            local enemy = tag == "MENU_UNIT_ENEMY_PLAYER"
+                or (context and context.unit and Tooltips.IsEnemy(context.unit)) or false
             root:CreateDivider()
+            -- Enemy: kill list only (Kawa 2026-12-12: the banlist is for our side).
+            if enemy then
+                root:CreateButton(ns.L["Add to kill on sight"], function()
+                    ns.Window.Show("pvp", "kos", { add = name })
+                end)
+                return
+            end
             root:CreateButton(ns.L["Report to the banlist"], function()
                 ns.Window.Show("banlist", "list", { add = name })
             end)
             -- Someone outside my guild: invite them to our events (Friend of the guild, D58).
-            if tag ~= "MENU_UNIT_ENEMY_PLAYER" and ns.Guild.InGuild() and not ns.Guild.IsMember(name) then
+            if ns.Guild.InGuild() and not ns.Guild.IsMember(name) then
                 root:CreateButton(ns.L["Invite as friend of the guild"], function() ns.Guests.Invite(name) end)
-            end
-            if tag == "MENU_UNIT_ENEMY_PLAYER" or tag == "MENU_UNIT_TARGET" then
-                root:CreateButton(ns.L["Add to kill on sight"], function()
-                    ns.Window.Show("pvp", "kos", { add = name })
-                end)
             end
         end)
     end

@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - User > Availability
+-- Angry Owl Nest - User > My availability
 --   My week     paint my usual hours (click or drag): available, if needed, not
 --   Whole guild how many players are available each hour (hover: who)
 --   Export      the guild's grids as JSON, to copy (Ctrl+C) and process elsewhere
@@ -132,17 +132,44 @@ local function build(page)
     ui.info = W.Text(top, "small", "inkMuted", "RIGHT")
     ui.info:SetPoint("RIGHT", export, "LEFT", -12, 0)
 
+    -- The reference clock (Kawa 2026-12-12, D68): server time, next to the
+    -- player's own time, so anyone living elsewhere sees the difference.
+    local ref = W.Text(page, "heading", "ink")
+    ref:SetPoint("TOPLEFT", 16, -46)
+    ref:SetText(L["We use server time as reference:"])
+    local function clockBox(label, anchor)
+        local b = CreateFrame("Frame", nil, page)
+        b:SetSize(170, 26)
+        b:SetPoint("LEFT", anchor, "RIGHT", 12, 0)
+        W.Box(b, "surfaceRaised", "goldDeep", "md")
+        local l = W.Text(b, "small", "inkMuted")
+        l:SetPoint("LEFT", 10, 0)
+        l:SetText(label)
+        b.time = W.Text(b, "heading", "goldBright", "RIGHT")
+        b.time:SetPoint("RIGHT", -10, 0)
+        return b
+    end
+    ui.serverClock = clockBox(L["Server time"], ref)
+    ui.myClock = clockBox(L["Your time"], ui.serverClock)
+    local tick = 0
+    page:HookScript("OnUpdate", function(_, elapsed)
+        tick = tick - (elapsed or 0)
+        if tick > 0 then return end
+        tick = 1
+        ui.updateClocks()
+    end)
+
     -- Grid
     local grid = CreateFrame("Frame", nil, page)
-    grid:SetPoint("TOPLEFT", 16, -48)
+    grid:SetPoint("TOPLEFT", 16, -82)
     grid:SetSize(LABEL_W + 24 * CELL_W, 18 + 7 * CELL_H)
     for h = 0, 23, 2 do
-        local t = W.Text(grid, "label", "inkMuted", "CENTER")
-        t:SetPoint("TOPLEFT", LABEL_W + h * CELL_W, 0)
-        t:SetWidth(CELL_W)
-        -- Compact 12-hour labels: "12a", "2a" ... "12p", "10p".
-        local h12 = h % 12 == 0 and 12 or h % 12
-        t:SetText(h12 .. (h < 12 and "a" or "p"))
+        -- "12 AM", "2 AM" ... "10 PM", in the day labels' style (Kawa 2026-12-12),
+        -- centred over the hour's column, two columns wide.
+        local t = W.Text(grid, "heading", "ink", "CENTER")
+        t:SetPoint("TOPLEFT", LABEL_W + h * CELL_W - CELL_W / 2, 0)
+        t:SetWidth(2 * CELL_W)
+        t:SetText(ns.Util.Hour12(h))
     end
     ui.cells = {}
     for d = 1, 7 do
@@ -205,6 +232,10 @@ local function build(page)
     ui.note:HookScript("OnTextChanged", function(self, user) if user then st.dirty = true end end)
     local save = W.Button(bar, L["Save"], "primary", function()
         local wasGated = ns.Window.Gate() ~= nil
+        if wasGated and not st.draft:find("[12]") then        -- the gate needs at least one hour
+            ui.info:SetText(Theme.Hex("danger", L["Paint at least one hour first, then click Save."]))
+            return
+        end
         if A.Save(st.draft, ui.note:GetText()) then
             st.dirty = false
             redraw()
@@ -222,16 +253,32 @@ local function build(page)
     legend:SetPoint("TOPLEFT", grid, "BOTTOMLEFT", 0, -16)
     legend:SetPoint("RIGHT", -16, 0)
     legend:SetWordWrap(true)
-    legend:SetText(L["Number = players available at that hour, in your time zone. Brighter = more players (\"if needed\" counts half). Hover a cell to see who."])
+    legend:SetText(L["Number = players available at that hour, server time. Brighter = more players (\"if needed\" counts half). Hover a cell to see who."])
     ui.legend = legend
 end
 
+local function clock(h, m)
+    if type(h) ~= "number" or type(m) ~= "number" then return "-" end
+    local h12 = h % 12 == 0 and 12 or h % 12
+    return string.format("%d:%02d %s", h12, m, h < 12 and "AM" or "PM")
+end
+
+function ui.updateClocks()
+    if not ui.serverClock then return end
+    -- The same server clock the grid uses (Availability.ServerOffset).
+    local s = date and date("!*t", ns.Util.Now() + A.ServerOffset() * 60)
+    ui.serverClock.time:SetText(s and clock(s.hour, s.min) or "-")
+    local t = date and date("*t")
+    ui.myClock.time:SetText(t and clock(t.hour, t.min) or "-")
+end
+
 local function show()
+    ui.updateClocks()
     if not st.dirty then resetDraft() end
     redraw()
 end
 
-ns.Window.AddPage({ section = "character", key = "availability", title = "Availability", order = 5, build = build, show = show })
+ns.Window.AddPage({ section = "character", key = "availability", title = "My availability", order = 5, build = build, show = show })
 ns.Bus.On("Availability.Changed", function()
     if ns.Window.Current and ns.Window.Current() == "character/availability" then ns.Window.Redraw() end
 end)

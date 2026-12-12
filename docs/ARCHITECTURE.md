@@ -167,6 +167,17 @@ clickable: everyone sees what is coming. Adding a feature = adding a page, witho
 
 A page is built the first time it opens, and redrawn (at most twice a second) when data changes.
 
+**First-open gate** (D58, D64): `Window.Gate()` returns the step a member must finish (guild rules, then
+the availability week). `Window.Show` sends every other page to it, the step's own section included, and
+`Window.AutoOpen` opens the window on it once per step and session (6 s after login, out of combat, and again
+when the rules change).
+
+**Saving** (D64): a control that the player types into (or paints) belongs to a form with one Save-type
+button (Save, Post, Add, Report...); nothing in the form saves before that click, and the button confirms
+with `button:Confirm()` ("Saved" for 2 s) unless the result shows on screen. Every other control (toggle,
+cycle, tag, sign-up, +/-, delete **x**) saves on the click. Never both on one control. A redraw (data
+arriving) must not overwrite typed, unsaved text. Only exception: the Notepad saves as you type.
+
 ## 8. Banlist
 
 - **My reports** are in `AngryOwlNestDB.account.bans` (`{ u, e = { {n, k, t, at} } }`), so shared by all
@@ -184,10 +195,13 @@ A page is built the first time it opens, and redrawn (at most twice a second) wh
 ## 9. Availability
 
 - My grid is in `AngryOwlNestDB.account.avail`: `{ u, tz, g, n }`. `g` = 168 characters `0/1/2` (Monday
-  0:00 … Sunday 23:00, local time), `tz` = UTC offset in minutes, `n` = note (80).
+  0:00 … Sunday 23:00, **server time** since D68), `tz` = UTC offset of that clock in minutes
+  (`Availability.ServerOffset`: C_DateAndTime.GetServerTimeLocal − GetServerTime, to the quarter hour),
+  `n` = note (80).
 - Published as an `avail` record; one player = their newest grid, all characters together.
-- **Time zones**: the guild map shifts each grid by (my offset − theirs). The offset is refreshed at each
-  login (daylight saving time), without touching the hours.
+- **Time zones**: the guild map shifts each grid by (server offset − theirs), so old local-time grids still
+  line up. The offset is refreshed at each login (daylight saving time), without touching the hours; a grid
+  saved in local time moves once to server hours (`account.availServer`).
 - **Export**: `Availability.Export()` → JSON (`docs/AVAILABILITY.md`). The module only collects; the
   schedule is computed outside the game.
 
@@ -236,8 +250,8 @@ A page is built the first time it opens, and redrawn (at most twice a second) wh
 - Guild announcement and invitations: only on the organiser's click, one invitation per click.
 - **Weekly** (`w`): `at` is the first date; the shown occurrence is computed (`Events.Occurrence`), the
   calendar recomputes at least every minute. Answers carry the occurrence (`o`, optional: old versions omit
-  it and their answer counts for the current week). Attendance is kept per occurrence (`ev` + `at`). The
-  organiser comes every week unless they answer otherwise.
+  it and their answer counts for the current week). Attendance is kept per occurrence (`ev` + `at`).
+- Posting never signs the organiser up (D65): they answer from the event like everyone else.
 - **Audience** (`aud`, a tag): only players with it are alerted; everyone sees the event.
 
 ## 11b. Attendance
@@ -302,7 +316,7 @@ A guild will always have members on different versions. Rules:
 - **Local database**: `Store.SCHEMA` + migrations; a database newer than the add-on is set aside, never
   overwritten.
 - Each character publishes its add-on version: Guild › Officers shows who must update.
-- **Open kinds** (D58): `gq` / `gev` are the only messages heard from players outside the guild
+- **Open kinds** (D58): `gq` / `gev` (+ `ginv`; optional `fv` / `fc` carry the friends' rules, D67) are the only messages heard from players outside the guild
   (`open = true`): whisper only, authority "any", the handler trusts nothing but the sender's name.
 - **Inventory requests**: the limit per asker grows with the number of record kinds (2 per kind), otherwise
   each new feature would shrink what a late member can catch up on.
