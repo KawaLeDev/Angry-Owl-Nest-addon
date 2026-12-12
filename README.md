@@ -101,6 +101,7 @@ size). To make it smaller: Settings › Window size.
   events are filters. Times in AM/PM.
   - Post a dungeon, farm, raid… in two clicks (type, "Now" / "+30 min" / a time). Every online member with
     the add-on is told (message and sound), then reminded 15 min before if they come.
+  - Posting an event does not sign you up: open it and answer like everyone else.
   - Sign up in one click (Yes / Maybe / No, and Tank / Healer / DPS), with any of your characters: click
     **Sign up as** to switch to another one (it must have been logged in once with the add-on). The organiser announces in guild chat
     and invites with one click per person. `/nest event` opens the form.
@@ -110,7 +111,8 @@ size). To make it smaller: Settings › Window size.
   2. You right-click their name (in chat, on their portrait, in your group) › **Invite as friend of the guild**
      (or `/nest invite First Surname`). They get a card on screen: one click and they are connected.
      Other way: they type your name in the panel and click **Connect**.
-  3. They see the events opened to friends and click **I'm in** / **Maybe** / **Can't** and a role.
+  3. They see the events opened to friends, who signed up (name, class, role, like the guild sees it), and
+     click **I'm in** / **Maybe** / **Can't** and a role.
      Not in a guild: `/nest` opens this panel. In another guild: `/nest friend`.
   4. The guild sees them in the event list with "(friend)". The organiser clicks their name to invite them.
   - By default everyone can post; raids are for officers (Guild › Officers, type by type). **Weekly**: an

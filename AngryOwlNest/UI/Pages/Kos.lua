@@ -1,7 +1,7 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - PvP > Kill on sight
 -- Left, top: every enemy on the list, last sightings first. Left, bottom:
--- the sightings since I logged in (was its own page until D65). Right: add
+-- the sightings since I logged in (was its own page until D66). Right: add
 -- one (name or my target, optional note), then the selected name: who added
 -- it, when it was last seen; withdraw mine, or clear it (officer).
 -- Clicking a sighting selects that enemy.

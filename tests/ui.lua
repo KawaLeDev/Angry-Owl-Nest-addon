@@ -117,7 +117,7 @@ do
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
     if table.concat(enc, ",") ~= "spells,macros,pets,raids,dungeons" then errors = errors + 1 end
-    -- PvP tabs in Kawa's order (D65): roster, events, kill on sight (with the sightings).
+    -- PvP tabs in Kawa's order (D66): roster, events, kill on sight (with the sightings).
     local pvp = {}
     for i, def in ipairs(ns.Window.Pages("pvp")) do pvp[i] = def.key end
     print("pvp tabs: " .. table.concat(pvp, ","))
@@ -296,11 +296,19 @@ env.SlashCmdList.ANGRYOWLNEST("event")
 clickAll("Dungeon")                  -- the filter and the kind
 clickAll("+30 min")
 clickAll("5")
-clickAll("Tank")
+-- No "my role" in the form: posting does not sign up (D65).
 clickAll("Post")
+local fresh
+for _, ev in ipairs(ns.Events.List()) do
+    if ev.kind == "dungeon" and ev.max == 5 and ev.title:find("Dungeon") then fresh = ev end
+end
+local notSigned = fresh ~= nil and fresh.myAnswer == nil
+print("posting does not sign the organiser up: " .. tostring(notSigned))
+if not notSigned then errors = errors + 1 end
+clickAll("Tank")                     -- the organiser signs up from the event, like everyone
 local posted
 for _, ev in ipairs(ns.Events.List()) do
-    if ev.kind == "dungeon" and ev.max == 5 and ev.myRole == "tank" and ev.title:find("Dungeon") then posted = ev end
+    if ev.kind == "dungeon" and ev.max == 5 and ev.myRole == "tank" and ev.myAnswer == "yes" and ev.title:find("Dungeon") then posted = ev end
 end
 bob.ns.Events.Answer(posted and posted.key or "x#1", "yes", "heal")
 W:run(30)
@@ -469,7 +477,9 @@ if not newsOk then errors = errors + 1 end
 -- Friend of the guild panel (/nest friend): built, an event picked and answered.
 local gs = ns.Guests.State()
 gs.guild, gs.at = "Other Guild", ns.Util.Now()
-gs.events = { { k = "ana costa#1", kd = "raid", t = "Onyxia", at = ns.Util.Now() + 3600, max = 40, y = 3, m = 1 } }
+gs.events = { { k = "ana costa#1", kd = "raid", t = "Onyxia", at = ns.Util.Now() + 3600, max = 40, y = 3, m = 1,
+    p = { { n = "Ana Costa", c = "WARRIOR", r = "tank" }, { n = "Gus Pug", r = "heal", f = true },
+        { n = "Bob Doe", c = "MAGE", m = true } } } }
 env.SlashCmdList.ANGRYOWLNEST("friend")
 W:run(1)
 for _, f in ipairs(tia.frames) do
@@ -480,7 +490,12 @@ for _, f in ipairs(tia.frames) do
 end
 local ga = ns.Guests.MyAnswer("ana costa#1")
 
-local guestOk = env.AngryOwlNestGuest ~= nil and ga ~= nil and ga.s == "yes" and ga.r == "heal"
+local listed = 0
+for _, f in ipairs(tia.frames) do
+    for _, x in ipairs(gs.events[1].p) do if f.item == x then listed = listed + 1 end end
+end
+print("friend panel: sign-up list rows shown: " .. listed)
+local guestOk = env.AngryOwlNestGuest ~= nil and ga ~= nil and ga.s == "yes" and ga.r == "heal" and listed == 3
 print("friend panel: built and answered: " .. tostring(guestOk))
 if not guestOk then errors = errors + 1 end
 SlashCmdList = env.SlashCmdList

@@ -2,7 +2,8 @@
 -- Angry Owl Nest - Friend of the guild panel
 --
 -- What a player outside the guild sees (/nest, the minimap owl): the
--- events the guild opened to friends, and Yes / Maybe / No with a role.
+-- events the guild opened to friends, Yes / Maybe / No with a role, and
+-- who signed up (name in class colour, role, maybe, friend), as members see it.
 -- Players in another guild open it with /nest friend.
 -- Data and messages: Modules/Guests.lua.
 ----------------------------------------------------------------------
@@ -53,6 +54,14 @@ local function fill()
         b:SetDisabled(e.x == true)
     end
     for k, b in pairs(frame.roles) do b:SetBorderColor(mine and mine.r == k and "gold" or "line") end
+    -- Who signed up (sent by members from 0.9.0-dev95 on; older ones send counts only).
+    local people, roles = e.p or {}, { tank = 0, heal = 0, dps = 0 }
+    for _, x in ipairs(people) do if not x.m and x.r and roles[x.r] then roles[x.r] = roles[x.r] + 1 end end
+    frame.count:SetText(string.format(e.max and L["%d going / %d"] or L["%d going"], e.y, e.max or 0)
+        .. (e.p and ("   " .. Theme.Hex("muted", string.format(L["T %d  H %d  D %d"], roles.tank, roles.heal, roles.dps))) or ""))
+    frame.people:SetItems(people)
+    frame.noPeople:SetShown(#people == 0)
+    frame.noPeople:SetText(e.p and L["Nobody yet."] or L["The list shows once a member updates the add-on."])
 end
 GuestView.Fill = fill
 
@@ -66,7 +75,7 @@ end
 
 local function build()
     local f = CreateFrame("Frame", "AngryOwlNestGuest", UIParent)
-    f:SetSize(620, 470)
+    f:SetSize(680, 560)
     f:SetFrameStrata("HIGH")
     f:SetToplevel(true)
     f:SetClampedToScreen(true)
@@ -166,11 +175,31 @@ local function build()
         list[#list + 1] = f.roles[k]
     end
     W.Row(list, 270, 26, 6, function(b) b:SetPoint("TOPLEFT", f.answers.yes, "BOTTOMLEFT", 0, -8) end)
+    -- Who signed up, under the buttons, down to the hint.
+    f.count = W.Text(d, "small", "inkMuted")
+    f.count:SetPoint("TOPLEFT", f.roles[ns.Events.ROLES[1]], "BOTTOMLEFT", 0, -14)
+    f.count:SetPoint("RIGHT")
     local hint = W.Text(d, "small", "inkMuted")
     hint:SetPoint("BOTTOMLEFT")
     hint:SetPoint("RIGHT")
     hint:SetWordWrap(true)
     hint:SetText(L["The organiser sees your answer and invites you to the group at start time."])
+    f.people = W.List(d, 20, function(row)
+        row.name = W.Text(row, "body")
+        row.name:SetPoint("LEFT", 2, 0)
+        row.role = W.Text(row, "small", "inkMuted", "RIGHT")
+        row.role:SetPoint("RIGHT", -8, 0)
+    end, function(row, x)
+        row.name:SetText(Theme.ClassText(x.c, x.n) .. (x.f and Theme.Hex("goldPale", "  " .. L["(friend)"]) or ""))
+        row.role:SetText((x.r and L[x.r] or "") .. (x.m and ("  " .. L["maybe"]) or ""))
+    end)
+    f.people:SetPoint("TOPLEFT", f.count, "BOTTOMLEFT", 0, -6)
+    f.people:SetPoint("RIGHT")
+    f.people:SetPoint("BOTTOM", hint, "TOP", 0, 8)
+    f.noPeople = W.Text(d, "small", "inkMuted")
+    f.noPeople:SetPoint("TOPLEFT", f.count, "BOTTOMLEFT", 0, -8)
+    f.noPeople:SetPoint("RIGHT")
+    f.noPeople:SetWordWrap(true)
 
     f:SetScript("OnShow", fill)
     f:Hide()
