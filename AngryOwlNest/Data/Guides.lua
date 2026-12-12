@@ -212,7 +212,12 @@ ns.GuideData = {
         bosses = {
             boss("onyxia", "Onyxia", {
                 o = T("Forever keeps the Classic fight with a few changes; the 65% / 40% thresholds come from Classic. "
-                    .. "She is no longer immune to fire.\n\n"
+                    .. "She is no longer immune to fire (Forever raid bosses have no damage immunities).\n\n"
+                    .. "FOREVER FACTS (12 Dec 2026): about 1.1 million health (Wowhead Forever data), Blizzard says "
+                    .. "\"much tougher\" than Classic. She has a BERSERK enrage (timer unknown): do not drag the fight. "
+                    .. "New spells listed: ENGULFING FLAMES (her Fireball splashes and burns) and HEATED GROUND. The "
+                    .. "Fireball WIPES its target's threat: the tank must rebuild threat for phase 3. Since the 1 Dec "
+                    .. "hotfix, potions, food and bandages heal 25% more. A kill gives 1 Legacy Point.\n\n"
                     .. "PHASE 1 (100 to 65%): the main tank goes in alone and turns her to face the back wall; the "
                     .. "others wait, then stand on her flanks. Front: Flame Breath, Cleave. Behind: Tail Sweep. Tank "
                     .. "back to the wall (Wing Buffet, Knock Away). Knock Away lowers his threat: DPS stay below him.\n\n"

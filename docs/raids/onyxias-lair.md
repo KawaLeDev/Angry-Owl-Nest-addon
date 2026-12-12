@@ -33,3 +33,8 @@ Forever keeps the Classic fight with a few changes; the 65 % / 40 % thresholds c
 - Others: do not give up much damage or healing for resistance.
 - Greater Fire Protection Potions (2 min in Forever).
 - The Onyxia Scale Cloak is not needed here (it is for Nefarian).
+
+## Update 12 Dec 2026
+- Health ~1,099,230 (40 players), Berserk enrage, Engulfing Flames, Heated Ground: timesaver.gg/blog/wow-forever-onyxia-raid-guide (cites Wowhead Forever, checked 10 Dec).
+- No damage immunities on Forever raid bosses; Fireball wipes threat: warcrafttavern.com/forever/guides/onyxias-lair/
+- Not found: Kami-labs and Control-Alt-Flex pages on Onyxia (not in search results, 12 Dec).
