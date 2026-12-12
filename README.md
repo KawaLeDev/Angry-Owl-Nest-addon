@@ -53,7 +53,7 @@ size). To make it smaller: Settings › Window size.
   a required note) and an optional note.
   - Shared with the whole guild and across all your characters.
   - Warning in the player's tooltip, when they join your group, invite you or whisper you.
-  - To report: right-click the player › "Report to the banlist", or `/nest ban First Surname`
+  - To report: right-click the player › "Report to the banlist" (not offered on enemies), or `/nest ban First Surname`
     (or `/nest ban` with the player targeted).
   - Every report is signed. You can withdraw yours; an officer can clear a name.
   - **Import my ignore list** (Banlist page): one click adds your whole in-game ignore list, signed by you.

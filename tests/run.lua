@@ -1950,6 +1950,33 @@ do
     check("menu hooked on the target frame", hooks.MENU_UNIT_TARGET ~= nil)
     check("no banlist entry on a creature (the Panther)", hooks.MENU_UNIT_TARGET and buttons("target", false) == 0)
     check("banlist entry on a player", hooks.MENU_UNIT_TARGET and buttons("target", true) > 0)
+
+    -- Kill list entry: only for enemy players, from whatever menu the game opens.
+    local function labels(tag, faction, ctx)
+        m.env.UnitIsPlayer = function() return true end
+        m.env.UnitName = function(u) if u == "target" then return "Zed", "Grim" end return "Bob", "Doe" end
+        m.env.UnitIsEnemy = function() return false end
+        m.env.UnitCanCooperate = function() return faction == nil end
+        m.env.UnitFactionGroup = function(u) if u == "player" then return "Alliance" end return faction or "Alliance" end
+        local out = {}
+        local root = { CreateDivider = function() end, CreateButton = function(_, label) out[label] = true end }
+        hooks[tag](nil, root, ctx or { unit = "target" })
+        return out
+    end
+    local KOS = m.ns.L["Add to kill on sight"]
+    check("kill list entry on a Horde player (target frame)", labels("MENU_UNIT_PLAYER", "Horde")[KOS] == true)
+    check("kill list entry from the enemy menu", labels("MENU_UNIT_ENEMY_PLAYER", "Horde")[KOS] == true)
+    check("no kill list entry on a friendly player", labels("MENU_UNIT_PLAYER", nil)[KOS] == nil)
+    check("no banlist entry on an enemy (kill list instead)",
+        labels("MENU_UNIT_PLAYER", "Horde")[m.ns.L["Report to the banlist"]] == nil)
+    check("banlist entry stays on a friendly player",
+        labels("MENU_UNIT_PLAYER", nil)[m.ns.L["Report to the banlist"]] == true)
+    check("no friend-of-the-guild invite for an enemy",
+        labels("MENU_UNIT_PLAYER", "Horde")[m.ns.L["Invite as friend of the guild"]] == nil)
+    m.env.issecretvalue = function() return true end
+    check("secret answers: no kill list entry",
+        labels("MENU_UNIT_PLAYER", "Horde", { name = "Zed-Grim" })[KOS] == nil)
+    m.env.issecretvalue = nil
 end
 
 ----------------------------------------------------------------------

@@ -487,3 +487,11 @@ Kawa (2026-12-12):
   GET_ITEM_INFO_RECEIVED. UNVERIFIED in game: icons, spacing.
 - Parked idea (Kawa): an internal message system (inbox) instead of whispers. Real in-game mail can't be sent
   without the mailbox open, so it would be an add-on inbox shared through the guild channel.
+
+## D63 — Right-click an enemy: kill list instead of banlist
+Kawa (2026-12-12): on an enemy player, the right-click menu shows only **Add to kill on sight** (opens PvP ›
+Kill on sight with the name filled). **Report to the banlist** and **Invite as friend of the guild** stay for
+non-enemies. "Enemy" = the game opened its enemy menu, or the unit answers UnitIsEnemy, cannot cooperate, or
+is of the other faction (secret answers count as no). Before, the entry only came on the enemy menu, which the
+game did not always open for enemies. No marking (D42 still holds). Same day: the "me" badge on your own
+characters in the User roster is removed (Kawa: useless).
