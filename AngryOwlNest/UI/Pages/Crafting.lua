@@ -184,8 +184,22 @@ local function buildRecipes(page)
         row.who = W.Text(row, "small", "inkMuted", "RIGHT")
         row.who:SetPoint("RIGHT", -6, 0)
         row.who:SetWidth(112)
-        row:SetScript("OnEnter", function(self) if self.item and self.item.id ~= R.selected then self.bg:SetAlpha(0.5) end end)
-        row:SetScript("OnLeave", function(self) if self.item and self.item.id ~= R.selected then self.bg:SetAlpha(0) end end)
+        -- Hover: the game's own tooltip, AtlasLoot style (Kawa 2026-12-12): the crafted item, or for an
+        -- enchant (no item) the recipe spell, whose text says what it does.
+        row:SetScript("OnEnter", function(self)
+            if not self.item then return end
+            if self.item.id ~= R.selected then self.bg:SetAlpha(0.5) end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            local ok
+            if (self.item.item or 0) > 0 then ok = pcall(GameTooltip.SetItemByID, GameTooltip, self.item.item)
+            elseif GameTooltip.SetSpellByID then ok = pcall(GameTooltip.SetSpellByID, GameTooltip, self.item.id)
+            else ok = pcall(GameTooltip.SetHyperlink, GameTooltip, "spell:" .. self.item.id) end
+            if ok then GameTooltip:Show() else GameTooltip:Hide() end
+        end)
+        row:SetScript("OnLeave", function(self)
+            GameTooltip:Hide()
+            if self.item and self.item.id ~= R.selected then self.bg:SetAlpha(0) end
+        end)
         row:SetScript("OnClick", function(self)
             R.selected = self.item.id
             r.list:Refresh()

@@ -14,6 +14,7 @@ Big update since 0.7.0. Everything is in English.
 - **Item sources**: tooltips and the Farm page show where an item comes from (no drop rates).
 - **Calendar**: sign up with any of your characters.
 - **Crafting orders**: order a craft in one click; the crafter is told.
+- **Guild recipes**: hover a recipe to see the game's tooltip (the item, or what an enchant does).
 - **Guild charter and roster rules**: read and accept in one click. Officers see who accepted (Guild > Officers).
 - **Welcome page** and **+1 point** the first time you do each key thing.
 - **Feedback** button: send an idea or a problem to the officers.
