@@ -1,6 +1,13 @@
-# Angry Owl Nest 0.9.0-beta4
+# Angry Owl Nest 0.10.0
 
 ## New
+- **Window**: always fits your screen; a **full screen** button; `/nest reset` puts it back in the middle.
+- **Encyclopedia**: Spells and Macros pick the class from a column of class icons.
+- **My economy**: gold per character.
+- Members no longer see cancelled events.
+- User tabs reordered (My schedule second, My notepad); Guild farm comes first.
+
+## Also in 0.10.0 (first published as 0.9.0-beta4)
 - **PvP**: a PvP roster (characters tagged PvP), PvP events, and Kill on sight with the sightings on the same page.
 - **Friends of the guild**: they accept their own rules (third box of the charter), then see the event sign-up list.
 - **My availability**: server time is the reference, with a Server time and a Your time clock; hours read 12 AM ... 10 PM.

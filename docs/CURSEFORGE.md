@@ -16,7 +16,7 @@ list, guild bank, farming, donations and guild points.
 Made by and for the **Angry Owl** guild (Horde, RP-PvP). Free and open source (MIT): any guild can use it.
 English only.
 
-> **Early access (version 0.9.0).** The add-on is used every day by its guild and still changes often.
+> **Early access (version 0.10).** The add-on is used every day by its guild and still changes often.
 > Some features on the newest raids are marked **UNVERIFIED** in game until the guild confirms them.
 
 ## For everyone
