@@ -101,6 +101,17 @@ end
 local R = { line = false, text = "", online = false, nobody = false, selected = nil }
 local r = {}
 
+-- The game's own tooltip for a recipe { id = spell, item = crafted item or 0 }:
+-- the item, or for an enchant the recipe spell, whose text says what it does.
+local function recipeTip(owner, it)
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    local ok
+    if (it.item or 0) > 0 then ok = pcall(GameTooltip.SetItemByID, GameTooltip, it.item)
+    elseif GameTooltip.SetSpellByID then ok = pcall(GameTooltip.SetSpellByID, GameTooltip, it.id)
+    else ok = pcall(GameTooltip.SetHyperlink, GameTooltip, "spell:" .. it.id) end
+    if ok then GameTooltip:Show() else GameTooltip:Hide() end
+end
+
 local function fillDetail()
     local d = r.detail
     local id = R.selected
@@ -110,6 +121,7 @@ local function fillDetail()
     if not rec then return end
     local row = { id = id, item = rec[2] }
     d.icon:SetTexture(recipeIcon(row))
+    d.hover.item = row
     d.name:SetText(ns.Crafting.RecipeName(id))
     d.name:SetTextColor(Theme.QualityColor(itemQuality(rec[2])))
     local skill = rec[4] and rec[4] > 0 and string.format(L["skill %d"], rec[4]) or ""
@@ -189,12 +201,7 @@ local function buildRecipes(page)
         row:SetScript("OnEnter", function(self)
             if not self.item then return end
             if self.item.id ~= R.selected then self.bg:SetAlpha(0.5) end
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            local ok
-            if (self.item.item or 0) > 0 then ok = pcall(GameTooltip.SetItemByID, GameTooltip, self.item.item)
-            elseif GameTooltip.SetSpellByID then ok = pcall(GameTooltip.SetSpellByID, GameTooltip, self.item.id)
-            else ok = pcall(GameTooltip.SetHyperlink, GameTooltip, "spell:" .. self.item.id) end
-            if ok then GameTooltip:Show() else GameTooltip:Hide() end
+            recipeTip(self, self.item)
         end)
         row:SetScript("OnLeave", function(self)
             GameTooltip:Hide()
@@ -237,6 +244,12 @@ local function buildRecipes(page)
     d.icon = c:CreateTexture(nil, "ARTWORK")
     d.icon:SetSize(36, 36)
     d.icon:SetPoint("TOPLEFT")
+    -- Hovering the big icon shows the same tooltip as the list.
+    d.hover = CreateFrame("Frame", nil, c)
+    d.hover:SetAllPoints(d.icon)
+    d.hover:EnableMouse(true)
+    d.hover:SetScript("OnEnter", function(self) if self.item then recipeTip(self, self.item) end end)
+    d.hover:SetScript("OnLeave", function() GameTooltip:Hide() end)
     d.name = W.Text(c, "heading")
     d.name:SetPoint("TOPLEFT", d.icon, "TOPRIGHT", 10, -2)
     d.name:SetPoint("RIGHT")
