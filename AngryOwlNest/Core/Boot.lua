@@ -37,6 +37,14 @@ commands[""] = function()
     if W then W.Toggle() else ns.Print(L["The window is not available: see /nest status."]) end
 end
 
+-- The window back to normal: size, scale and place (if it got too big or lost).
+commands.reset = function()
+    if ns.Window and ns.Window.Reset then
+        ns.Window.Reset()
+        ns.Print(L["Window reset: normal size, in the middle of the screen."])
+    end
+end
+
 commands.status = function()
     ns.Print("%s %s", ns.Brand.title, ns.VERSION)
     for _, m in ipairs(ns:Status()) do
@@ -138,7 +146,7 @@ end
 
 commands.help = function()
     ns.Print("/nest, /nest event, /nest friend, /nest invite [%s], /nest check, /nest boss, /nest macros, "
-        .. "/nest ban [%s], /nest kos [%s], /nest status, /nest log, /nest sync, /nest debug", L["name"], L["name"], L["name"])
+        .. "/nest ban [%s], /nest kos [%s], /nest status, /nest log, /nest sync, /nest reset, /nest debug", L["name"], L["name"], L["name"])
 end
 
 for i, s in ipairs(ns.Brand.slash) do _G["SLASH_ANGRYOWLNEST" .. i] = s end

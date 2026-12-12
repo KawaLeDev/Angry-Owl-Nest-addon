@@ -131,6 +131,41 @@ function Window.DefaultSize(scale)
     return w, h
 end
 
+-- The biggest the window can be at this scale: the whole screen, minus a margin.
+local SCREEN_MARGIN = 8
+function Window.ScreenSize(scale)
+    scale = scale or 1
+    local sw = UIParent and UIParent.GetWidth and UIParent:GetWidth() or 0
+    local sh = UIParent and UIParent.GetHeight and UIParent:GetHeight() or 0
+    if sw <= 0 or sh <= 0 then return 2400, 1500 end
+    return math.floor((sw - 2 * SCREEN_MARGIN) / scale), math.floor((sh - 2 * SCREEN_MARGIN) / scale)
+end
+
+-- Keep the window inside the screen, whatever the resolution, UI scale or
+-- window scale (Kawa 2026-12-12: it opened bigger than the screen and the
+-- corner grip was out of reach). Never bigger than the screen; never smaller
+-- than the designed size unless the screen itself is smaller.
+local function fit(f)
+    local scale = f:GetScale() or 1
+    local maxW, maxH = Window.ScreenSize(scale)
+    local minW, minH = math.min(Window.WIDTH, maxW), math.min(Window.HEIGHT, maxH)
+    if f.SetResizeBounds then
+        f:SetResizeBounds(minW, minH, maxW, maxH)
+    elseif f.SetMinResize then
+        f:SetMinResize(minW, minH)
+        f:SetMaxResize(maxW, maxH)
+    end
+    local w, h = f:GetWidth() or minW, f:GetHeight() or minH
+    local nw = math.max(minW, math.min(maxW, w))
+    local nh = math.max(minH, math.min(maxH, h))
+    if nw ~= w or nh ~= h then
+        f:SetSize(nw, nh)
+        local st = ns.Store.Settings().window
+        st.size = { math.floor(nw + 0.5), math.floor(nh + 0.5) }
+    end
+end
+Window.Fit = function() if frame then fit(frame) end end
+
 local function build()
     local f = CreateFrame("Frame", "AngryOwlNestWindow", UIParent)
     f:SetSize(Window.WIDTH, Window.HEIGHT)
@@ -156,17 +191,12 @@ local function build()
     -- smaller than the designed size: pages are laid out for it; bigger shows
     -- more rows. Smaller: Settings > Window size (scale).
     f:SetResizable(true)
-    if f.SetResizeBounds then
-        f:SetResizeBounds(Window.WIDTH, Window.HEIGHT, 2400, 1500)
-    elseif f.SetMinResize then
-        f:SetMinResize(Window.WIDTH, Window.HEIGHT)
-        f:SetMaxResize(2400, 1500)
-    end
     if type(s.size) == "table" and tonumber(s.size[1]) and tonumber(s.size[2]) then
-        f:SetSize(math.max(Window.WIDTH, s.size[1]), math.max(Window.HEIGHT, s.size[2]))
+        f:SetSize(s.size[1], s.size[2])
     else
         f:SetSize(Window.DefaultSize(s.scale))
     end
+    fit(f)
     if type(s.point) == "table" and s.point[1] then
         f:SetPoint(s.point[1], UIParent, s.point[2] or s.point[1], s.point[3] or 0, s.point[4] or 0)
     else
@@ -207,10 +237,21 @@ local function build()
     local close = W.Button(header, "X", "ghost", function() f:Hide() end)
     close:SetSize(26, 26)
     close:SetPoint("RIGHT", -6, 0)
+    -- Full screen and back (Kawa 2026-12-12).
+    local full = W.Button(header, "", "ghost", function() Window.ToggleFull() end)
+    full:SetSize(26, 26)
+    full:SetPoint("RIGHT", close, "LEFT", -6, 0)
+    full.tooltip = L["Full screen, or back to the size you had"]
+    local fic = full:CreateTexture(nil, "ARTWORK")
+    fic:SetSize(14, 14)
+    fic:SetPoint("CENTER")
+    fic:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    full.label:SetText("")
+    f.fullButton = full
     -- Ideas and problems go to the officers (Settings > Feedback).
     local idea = W.Button(header, L["Feedback"], "ghost", function() Window.Show("settings", "feedback") end)
     idea:SetSize(96, 26)
-    idea:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    idea:SetPoint("RIGHT", full, "LEFT", -8, 0)
     idea.tooltip = L["An idea or a problem with the add-on? Tell the officers."]
 
     local content = CreateFrame("Frame", nil, f)
@@ -286,7 +327,9 @@ local function build()
         Window.Redraw()
     end)
     grip:SetScript("OnDoubleClick", function()
+        ns.Store.Settings().window.full = nil
         f:SetSize(Window.DefaultSize(ns.Store.Settings().window.scale))
+        fit(f)
         save()
         Window.Redraw()
     end)
@@ -294,6 +337,7 @@ local function build()
     f.built = {}            -- ["section/page"] = page frame
     f:Hide()
     f:SetScript("OnShow", function()
+        fit(f)
         Window.RefreshHeader()
         -- Unread guild news covers the panel (D56), but never the first-open steps (D64).
         if ns.NewsView and not Window.Gate() then ns.NewsView.Check(f) end
@@ -457,7 +501,55 @@ end
 -- Settings > Window size: the whole window bigger or smaller (80 to 130 %).
 function Window.SetScale(v)
     ns.Store.Settings().window.scale = v
-    if frame then frame:SetScale(v) end
+    if frame then
+        frame:SetScale(v)
+        fit(frame)
+        Window.Redraw()
+    end
+end
+
+-- Full screen (the screen minus a small margin), or back to the size and
+-- place the window had before.
+function Window.ToggleFull()
+    if not frame then return end
+    local st = ns.Store.Settings().window
+    if st.full then
+        local b = st.full
+        st.full = nil
+        frame:ClearAllPoints()
+        frame:SetSize(b.size[1], b.size[2])
+        if b.point and b.point[1] then
+            frame:SetPoint(b.point[1], UIParent, b.point[2] or b.point[1], b.point[3] or 0, b.point[4] or 0)
+        else
+            frame:SetPoint("CENTER")
+        end
+    else
+        local point, _, rel, x, y = frame:GetPoint()
+        st.full = { size = { math.floor(frame:GetWidth() + 0.5), math.floor(frame:GetHeight() + 0.5) },
+            point = { point, rel, x, y } }
+        frame:ClearAllPoints()
+        frame:SetSize(Window.ScreenSize(frame:GetScale() or 1))
+        frame:SetPoint("CENTER")
+    end
+    fit(frame)
+    local point, _, rel, x, y = frame:GetPoint()
+    st.point = { point, rel, x, y }
+    st.size = { math.floor(frame:GetWidth() + 0.5), math.floor(frame:GetHeight() + 0.5) }
+    Window.Redraw()
+end
+
+-- /nest reset: normal scale, default size, centred (when the window is lost).
+function Window.Reset()
+    local st = ns.Store.Settings().window
+    st.scale, st.size, st.point, st.full = 1, nil, nil, nil
+    if frame then
+        frame:SetScale(1)
+        frame:ClearAllPoints()
+        frame:SetSize(Window.DefaultSize(1))
+        frame:SetPoint("CENTER")
+        fit(frame)
+        Window.Redraw()
+    end
 end
 
 function Window.SetAlpha(a)
@@ -480,6 +572,10 @@ function Window:OnEnable()
     ns.Bus.On("Players.Changed", Window.Redraw)
     ns.Bus.On("Replica.Changed", Window.Redraw)
     ns.Bus.On("Economy.PricesChanged", Window.Redraw)
+    -- A new resolution or UI scale: keep the window inside the screen.
+    local function refit() if frame then fit(frame); Window.Redraw() end end
+    ns.Bus.On("DISPLAY_SIZE_CHANGED", refit)
+    ns.Bus.On("UI_SCALE_CHANGED", refit)
     ns.Bus.On("Professions.Updated", Window.Redraw)
     -- First-open steps (D64): open on them after login, and when they come
     -- back (the officers changed the rules, the guild became known later).

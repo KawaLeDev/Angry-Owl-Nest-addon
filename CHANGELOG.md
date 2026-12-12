@@ -14,6 +14,7 @@
 - Posting an event no longer signs the organiser up.
 
 ## Fixed
+- The window could open bigger than the screen. It now always fits your screen; new full-screen button (top right) and `/nest reset`.
 - The character you play now shows its portrait on its card.
 
 ---

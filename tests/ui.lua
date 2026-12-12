@@ -71,6 +71,7 @@ env.CreateFrame = function(kind, name)
     return f
 end
 env.UIParent = stubObject("UIParent")
+env.UIParent._w, env.UIParent._h = 1920, 1080
 env.Minimap = stubObject("Minimap")
 env.GameTooltip = stubObject("GameTooltip")
 env.UISpecialFrames = {}
@@ -265,6 +266,25 @@ for _, pageKey in ipairs({ "spells", "macros" }) do
 end
 print("encyclopedia: class column picks Mage on Spells and Macros: " .. tostring(classOk))
 if not classOk then errors = errors + 1 end
+-- Window: never bigger than the screen; full screen and back; /nest reset.
+local win = env.AngryOwlNestWindow
+local fitOk, fullOk, resetOk = false, false, false
+if win then
+    win:SetSize(5000, 4000)
+    ns.Window.Fit()
+    fitOk = win._w <= 1920 and win._h <= 1080
+    win:SetSize(1200, 700)
+    ns.Window.ToggleFull()
+    local wasFull = win._w == 1904 and win._h == 1064
+    ns.Window.ToggleFull()
+    fullOk = wasFull and win._w == 1200 and win._h == 700
+    win:SetSize(5000, 4000)
+    env.SlashCmdList.ANGRYOWLNEST("reset")
+    resetOk = win._w <= 1920 and win._h <= 1080 and ns.Store.Settings().window.scale == 1
+end
+print(string.format("window: kept inside the screen %s, full screen and back %s, /nest reset %s",
+    tostring(fitOk), tostring(fullOk), tostring(resetOk)))
+if not (fitOk and fullOk and resetOk) then errors = errors + 1 end
 -- Availability: paint three hours, save, look at the guild, export.
 ns.Window.Show("character", "availability")
 local painted = 0

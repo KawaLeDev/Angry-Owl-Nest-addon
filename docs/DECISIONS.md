@@ -590,3 +590,12 @@ Kawa (2026-12-12): Encyclopedia › Spells and Macros pick the class like Guild 
 a left column of icon buttons, one per class, with the game's class icons (UI-Classes-Circles +
 CLASS_ICON_TCOORDS, as W.ClassIcon). Shared widget `W.IconColumn` (UI/Widgets.lua), also used by Guild recipes.
 UNVERIFIED in game: look and spacing.
+
+## D70 — The window always fits the screen
+Kawa (2026-12-12): the window opened bigger than the screen and the resize corner was out of reach.
+- Window.Fit: size never above the screen (UIParent size / window scale, minus 8 px each side), never below the
+  designed 980 x 620 unless the screen is smaller. Applied when the window is built, on every show, on
+  Settings › Window size, and on DISPLAY_SIZE_CHANGED / UI_SCALE_CHANGED. Resize bounds follow the screen.
+  Likely cause: a saved size from before a bigger Window size (scale) setting.
+- Full screen button (left of X, top right): full screen, click again = back to the previous size and place.
+- `/nest reset`: scale 100 %, default size, centred.

@@ -39,7 +39,9 @@ The add-on is in English only.
 | **Settings** | sharing, minimap, tooltips, transparency, window size, diagnostics |
 
 Drag the window to move it; drag the bottom-right corner to make it bigger (double-click the corner: normal
-size). To make it smaller: Settings › Window size.
+size). To make it smaller: Settings › Window size. The window never gets bigger than your screen. The square
+button left of **X** (top right) makes it full screen; click it again to go back. Window lost or too big?
+Type `/nest reset`.
 
 ## What it does
 
@@ -149,7 +151,7 @@ size). To make it smaller: Settings › Window size.
 - **My economy**: profession cooldowns (Mooncloth, transmutes, Salt Shaker), countdowns, gain per month.
 - Recipes are read **without opening the profession window**.
 - `/nest` opens the window; also `/nest event`, `/nest check`, `/nest ban`, `/nest kos`, `/nest status`,
-  `/nest log`, `/nest sync`.
+  `/nest log`, `/nest sync`, `/nest reset` (window back to normal size, in the middle of the screen).
 
 ## Safety
 
