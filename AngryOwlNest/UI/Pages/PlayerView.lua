@@ -4,7 +4,7 @@
 -- A player (characters grouped by account): their characters as chips and
 -- the sheets Summary, Professions, Economy (the whole player), Gear,
 -- Contribution. With `list`, a searchable list of the guild's players on the
--- left. Used by Character > My characters, Character > Passive gold and
+-- left. Used by User > My characters, User > My economy and
 -- Guild > Roster.
 --
 --   local view = ns.PlayerView.Create(frame, { list = true })
@@ -18,6 +18,7 @@ ns.PlayerView = PlayerView
 local LIST_W = 250
 local ALL_TABS = {
     { key = "summary", text = "Summary" },
+    { key = "tags", text = "Tags", only = "tagging" },   -- my characters only (was User > Profile, D62)
     { key = "professions", text = "Professions" },
     { key = "economy", text = "Economy" },
     { key = "gear", text = "Gear" },
@@ -86,7 +87,8 @@ local function className(class)
 end
 
 -- opts: list (bool: show the guild's players on the left), tabs (keys to show,
--- default all), mine (bool: always the player of this account).
+-- default all), mine (bool: always the player of this account), tagging (bool:
+-- a Tags sheet to set the picked character's tags; my characters only).
 local CARD_W, CARD_H = 180, 52
 
 function PlayerView.Create(page, opts)
@@ -204,6 +206,7 @@ function PlayerView.Create(page, opts)
         for _, t in ipairs(ALL_TABS) do
             local wanted = not opts.tabs
             for _, k in ipairs(opts.tabs or {}) do if k == t.key then wanted = true end end
+            if t.only and not opts[t.only] then wanted = false end
             if wanted then items[#items + 1] = { key = t.key, text = L[t.text] } end
         end
         local bar, select = W.TabBar(right, items, function(key)
@@ -295,7 +298,8 @@ function PlayerView.Create(page, opts)
             setPortrait(b, key, info.class)
             b.name:SetText(Theme.ClassText(info.class, info.name))
             b.sub:SetText(string.format(L["level %s"], tostring(info.level or "?")) .. "  " .. className(info.class))
-            b.tags:SetText(ns.Characters.TagText((p.charTags or {})[key]))
+            -- My own cards read my tags directly: they change at once when I set them.
+            b.tags:SetText(ns.Characters.TagText(opts.mine and ns.Characters.Tags(key) or (p.charTags or {})[key]))
             local col, row = (i - 1) % perRow, math.floor((i - 1) / perRow)
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", col * (CARD_W + 6), -row * (CARD_H + 6))
@@ -627,6 +631,48 @@ function PlayerView.Create(page, opts)
     end
 
 
+    ----------------------------------------------------------------------
+    -- Tags (my characters only): what the picked character is for
+    ----------------------------------------------------------------------
+    local tagButtons = {}
+    local function buildTags(f)
+        local t = W.Text(f, "heading", "gold")
+        t:SetPoint("TOPLEFT")
+        f.title = t
+        local d = W.Text(f, "body", "inkMuted")
+        d:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -8)
+        d:SetWidth(600)
+        d:SetWordWrap(true)
+        d:SetText(L["Pick a character card above, then what it is for: your raider, your PvP character, your crafter... The guild sees it in the roster and can filter by tag."])
+        local prev, rowStart
+        for i, tag in ipairs(ns.Characters.TAGS) do
+            local b = W.Button(f, ns.Characters.TagLabel(tag), "ghost", function()
+                if not state.char then return end
+                ns.Characters.ToggleTag(tag, state.char)
+                if state.player then fillChips(state.player) end
+                if tabs.tags then tabs.tags.fill() end
+            end)
+            b:SetSize(130, 30)
+            if i == 1 then
+                b:SetPoint("TOPLEFT", d, "BOTTOMLEFT", 0, -14)
+                rowStart = b
+            elseif (i - 1) % 4 == 0 then
+                b:SetPoint("TOPLEFT", rowStart, "BOTTOMLEFT", 0, -8)
+                rowStart = b
+            else
+                b:SetPoint("LEFT", prev, "RIGHT", 8, 0)
+            end
+            tagButtons[tag] = b
+            prev = b
+        end
+    end
+    local function fillTags(f, key)
+        f.title:SetText(string.format(L["Tags of %s"], ns.Players.CharInfo(key).name or key))
+        local on = {}
+        for _, tag in ipairs(ns.Characters.Tags(key)) do on[tag] = true end
+        for tag, b in pairs(tagButtons) do b:SetBorderColor(on[tag] and "gold" or "line") end
+    end
+
     function ui.showPlayer()
         local p = state.player
         if not p then return end
@@ -643,6 +689,7 @@ function PlayerView.Create(page, opts)
     if opts.list then buildList(page) end
     sheetArea(page)
     newSheet("summary", buildSummary, fillSummary)
+    if opts.tagging then newSheet("tags", buildTags, fillTags) end
     newSheet("professions", buildProfessions, fillProfessions)
     newSheet("economy", buildEconomy, fillEconomy)
     newSheet("gear", buildGear, fillGear)

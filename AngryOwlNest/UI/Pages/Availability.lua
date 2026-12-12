@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - User > Availability
+-- Angry Owl Nest - User > My availability
 --   My week     paint my usual hours (click or drag): available, if needed, not
 --   Whole guild how many players are available each hour (hover: who)
 --   Export      the guild's grids as JSON, to copy (Ctrl+C) and process elsewhere
@@ -231,7 +231,7 @@ local function show()
     redraw()
 end
 
-ns.Window.AddPage({ section = "character", key = "availability", title = "Availability", order = 5, build = build, show = show })
+ns.Window.AddPage({ section = "character", key = "availability", title = "My availability", order = 5, build = build, show = show })
 ns.Bus.On("Availability.Changed", function()
     if ns.Window.Current and ns.Window.Current() == "character/availability" then ns.Window.Redraw() end
 end)

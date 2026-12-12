@@ -306,6 +306,16 @@ local mine = Cr.Search({ crafter = "ugo fil" })
 check("one crafter's recipes", #mine == 1 and mine[1].id == 18401)
 local named = Cr.Search({ text = "18560" })   -- the mock names spells "Spell <id>"
 check("search by name", #named == 1 and named[1].crafters == 1, #named)
+local low = Cr.Search({ line = 197, maxSkill = 74 })
+local okLow = #low > 0
+for _, x in ipairs(low) do if (x.skill or 0) > 74 then okLow = false end end
+check("skill range filter", okLow and #low < #all, #low)
+local high = Cr.Search({ line = 197, minSkill = 225 })
+local okHigh = #high > 0
+for _, x in ipairs(high) do if (x.skill or 0) < 225 then okHigh = false end end
+check("skill range filter, high end", okHigh, #high)
+local tiaMine = t6.ns.Crafting.Search({ mine = true })
+check("recipes my characters know", #tiaMine == 2, #tiaMine)
 local shown, more = Cr.ItemCrafters(14342, 3)    -- Mooncloth
 check("item crafters for tooltip", shown and #shown == 1 and more == 0 and shown[1].name == "Tia Fil")
 check("tooltip line", o6.ns.Tooltips.Line(14342):find("Tia Fil", 1, true) ~= nil)

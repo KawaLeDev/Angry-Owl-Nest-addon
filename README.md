@@ -29,8 +29,8 @@ The add-on is in English only.
 | Section | Pages |
 |---|---|
 | **Guild** (opens on News) | Welcome · News · Calendar · Roster · Bank · Charter · Officers · Announcements |
-| **User** | Availability · My characters · Passive gold · Profile (tags per character) · Notepad · My schedule |
-| **Crafting** | Guild recipes · Crafters · Orders · Farm · Prices |
+| **User** | My availability · My characters (with Tags) · My economy · Notepad · My schedule |
+| **Crafting** | Guild recipes (with crafters) · Orders · Farm · Prices |
 | **Raid** | Raid events · Leader panel · Roster rules · Raiding elsewhere |
 | **PvP** | Kill on sight · PvP events · Sightings |
 | **Encyclopedia** | Spells · Macros · Hunter pets · Raids · Dungeons |
@@ -43,11 +43,11 @@ size). To make it smaller: Settings › Window size.
 
 ## What it does
 
-- **Guild recipes**: every recipe known in the guild, by profession, with search and the filters "someone
-  online" and "nobody has it". A recipe shows the skill needed, the reagents with what is in your bags, the
+- **Guild recipes**: every recipe known in the guild. Pick a profession with its icon button on the left.
+  Search, and the filters **Someone online**, **Nobody has it**, **I know it** and **Skill** (click to change
+  the range). With no recipe picked, the right side lists the profession's crafters ranked by skill: click
+  one to see only their recipes. A recipe shows the skill needed, the reagents with what is in your bags, the
   crafters (online first) and a **Whisper** button that prepares the message without sending it.
-- **Crafters**: for each profession, members ranked by skill, online or not, number of recipes; a click
-  opens their profile.
 - **Tooltips**: on an item the guild can craft, "Angry Owl: Ana, Bob +2".
 - **Banlist**: any member reports a player with a reason (Scam, Ninja loot, Toxic behaviour, or Other with
   a required note) and an optional note.
@@ -60,7 +60,7 @@ size). To make it smaller: Settings › Window size.
 - **Charter** (Guild › Charter): the guild rules. On first open (and when officers change the text) the
   add-on opens on it: one click on **I have read and accept the guild rules**. Officers edit it with
   **Edit the charter**.
-- **First open**: 1. accept the guild rules, 2. paint your week in User › Availability and click **Save**,
+- **First open**: 1. accept the guild rules, 2. paint your week in User › My availability and click **Save**,
   3. read the Welcome tips. The rest of the add-on opens after steps 1 and 2.
 - **Roster rules** (Raid): the raid roster rules; raiders click **I accept these rules**. Officers click
   **Edit the roster rules** to change the text (second box of the editor). Who accepted: Guild › Officers
@@ -133,10 +133,10 @@ size). To make it smaller: Settings › Window size.
   Fortitude, Mark, Intellect, Blessing). Members with the add-on also send durability and item level.
   **Briefing**: target the boss (or pick it with < >), click **Ready check**: everyone with the add-on sees
   the boss's first lines from the Encyclopedia. **Pull in 10** starts the countdown. Chat only on a click.
-- **Tags** (User › Profile): Raider, PvP, PvE, RP, Crafter, Farmer, Leveling, Casual. The roster shows them
+- **Tags** (User › My characters › Tags): Raider, PvP, PvE, RP, Crafter, Farmer, Leveling, Casual. The roster shows them
   and filters by tag.
 - **My characters / Roster**: characters grouped by account, summary, professions, gear.
-- **Passive gold**: profession cooldowns (Mooncloth, transmutes, Salt Shaker), countdowns, gain per month.
+- **My economy**: profession cooldowns (Mooncloth, transmutes, Salt Shaker), countdowns, gain per month.
 - Recipes are read **without opening the profession window**.
 - `/nest` opens the window; also `/nest event`, `/nest check`, `/nest ban`, `/nest kos`, `/nest status`,
   `/nest log`, `/nest sync`.

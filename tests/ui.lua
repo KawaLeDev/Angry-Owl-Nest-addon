@@ -194,6 +194,38 @@ local reported = ns.Banlist.Get("vil lain") ~= nil
 print(string.format("ban form: name filled %s, refused without reason %s, reported %s",
     tostring(form ~= nil), tostring(stillOpen), tostring(reported)))
 if not (form and stillOpen and reported) then errors = errors + 1 end
+-- User > My characters: the Tags sheet sets the played character's tags (was User > Profile).
+ns.Window.Show("character", "mine")
+W:run(1)
+local tagsTab = button("Tags")
+click(tagsTab)
+local hadRaider = false
+for _, t in ipairs(ns.Characters.Tags()) do if t == "raider" then hadRaider = true end end
+click(button("Raider"))
+local hasRaider = false
+for _, t in ipairs(ns.Characters.Tags()) do if t == "raider" then hasRaider = true end end
+print(string.format("my characters: Tags sheet %s, Raider toggled %s", tostring(tagsTab ~= nil), tostring(hadRaider ~= hasRaider)))
+if not (tagsTab and hadRaider ~= hasRaider) then errors = errors + 1 end
+-- Crafting > Guild recipes: profession buttons, the crafters on the right, the filters.
+ns.Window.Show("crafting", "recipes")
+W:run(1)
+click(button("Tailoring"))
+local crewRow
+for _, f in ipairs(tia.frames) do
+    if type(f.item) == "table" and f.item.key == "tia fil" and f.item.tier and f._shown then crewRow = f end
+end
+if crewRow then click(crewRow, "LeftButton") end
+local chip = false
+for _, f in ipairs(tia.frames) do
+    if f._kind == "Button" and type(f.label) == "table" and type(f.label._text) == "string"
+        and f.label._text:find("Crafter: ", 1, true) and f._shown then chip = true end
+end
+click(button("Skill: any"))
+local skillNext = button("Skill 0-74") ~= nil
+click(button("I know it"))
+print(string.format("guild recipes: crafter row %s, crafter filter %s, skill cycles %s",
+    tostring(crewRow ~= nil), tostring(chip), tostring(skillNext)))
+if not (crewRow and chip and skillNext) then errors = errors + 1 end
 -- Availability: paint three hours, save, look at the guild, export.
 ns.Window.Show("character", "availability")
 local painted = 0

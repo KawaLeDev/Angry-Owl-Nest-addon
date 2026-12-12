@@ -1,15 +1,15 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Crafting section
---   Guild recipes  every recipe the guild knows (or nobody does), by
---                  profession, with search; a recipe's reagents and crafters
---   Crafters       a profession's members ranked by skill
---   Orders         coming
+-- Angry Owl Nest - Crafting > Guild recipes
+--   every recipe the guild knows (or nobody does), with search and filters.
+--   Left: one icon button per profession (and All professions).
+--   Right: a picked recipe (reagents, crafters, Order), or with no recipe
+--   picked, the profession's crafters ranked by skill: a click shows only
+--   that crafter's recipes. This replaced the Crafters page (D62).
 ----------------------------------------------------------------------
 local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 
-local PROF_W, DETAIL_W = 190, 300
-
+local PROF_W, DETAIL_W = 172, 300
 ----------------------------------------------------------------------
 -- Helpers
 ----------------------------------------------------------------------
@@ -38,10 +38,14 @@ local function itemQuality(item)
     return q
 end
 
+-- Not cached yet: ask the game for it and show "..." until it arrives
+-- (GET_ITEM_INFO_RECEIVED below redraws the page).
 local function itemName(item)
     local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
     local name = get and get(item)
-    return name or ("item:" .. tostring(item))
+    if name then return name end
+    if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, item) end
+    return "..."
 end
 
 -- Opens the chat box with "/w Name " ready; nothing is sent without the player.
@@ -51,46 +55,91 @@ local function whisper(key)
 end
 
 ----------------------------------------------------------------------
--- The profession list on the left (shared by both pages)
+-- The profession buttons on the left: game icon, name, crafter count
 ----------------------------------------------------------------------
-local function professionList(parent, withAll, onPick)
+-- Profession icons (Interface\\Icons), by skill line id.
+local LINE_ICONS = {
+    [129] = "Spell_Holy_SealOfSacrifice",   -- First Aid
+    [164] = "Trade_BlackSmithing",
+    [165] = "INV_Misc_ArmorKit_17",         -- Leatherworking
+    [171] = "Trade_Alchemy",
+    [185] = "INV_Misc_Food_15",             -- Cooking
+    [186] = "Trade_Mining",
+    [197] = "Trade_Tailoring",
+    [202] = "Trade_Engineering",
+    [333] = "Trade_Engraving",              -- Enchanting
+}
+local ALL_ICON = "INV_Misc_Book_11"
+local PROF_STEP, PROF_H = 46, 34     -- from one button to the next; button height
+
+local function professionList(parent, onPick)
     local box = W.Panel(parent, "surfaceSunken")
     box:SetPoint("TOPLEFT", 0, 0)
     box:SetPoint("BOTTOMLEFT", 0, 0)
     box:SetWidth(PROF_W)
-    local list = W.List(box, 38, function(row)
-        row.bg = W.Surface(row, "surfaceRaised", "md")
-        row.bg:SetAlpha(0)
-        row.name = W.Text(row, "heading")
-        row.name:SetPoint("TOPLEFT", 12, -5)
-        row.name:SetPoint("RIGHT", -8, 0)
-        row.sub = W.Text(row, "small", "inkMuted")
-        row.sub:SetPoint("BOTTOMLEFT", 12, 5)
-        row:SetScript("OnClick", function(self) onPick(self.item.line) end)
-    end, function(row, item)
-        row.name:SetText(item.name)
-        row.sub:SetText(item.sub)
-        local selected = box.selected == item.line
-        row.bg:SetAlpha(selected and 1 or 0)
-        row.name:SetTextColor(Theme.Color(selected and "gold" or (item.dim and "inkMuted" or "ink")))
-    end)
-    list:SetPoint("TOPLEFT", 6, -8)
-    list:SetPoint("BOTTOMRIGHT", -2, 8)
-    function box:Fill(selected)
-        self.selected = selected
-        local items = {}
-        if withAll then
-            items[1] = { line = false, name = L["All professions"], sub = "" }
+    box.buttons = {}
+
+    local function button(i)
+        local b = box.buttons[i]
+        if b then return b end
+        b = W.Button(box, "", "nav", function(self) onPick(self.line) end)
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetSize(22, 22)
+        b.icon:SetPoint("LEFT", 8, 0)
+        b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        b.label:ClearAllPoints()
+        b.label:SetPoint("LEFT", b.icon, "RIGHT", 8, 0)
+        b.label:SetPoint("RIGHT", -24, 0)
+        b.label:SetJustifyH("LEFT")
+        b.count = W.Text(b, "small", "inkMuted", "RIGHT")
+        b.count:SetPoint("RIGHT", -8, 0)
+        box.buttons[i] = b
+        return b
+    end
+
+    -- Spread the buttons over the column; tighter when the window is short.
+    local function layout()
+        local n = #box.items
+        if n == 0 then return end
+        local h = box:GetHeight() or 0
+        local step = PROF_STEP
+        if h > 0 then step = math.max(28, math.min(PROF_STEP, math.floor((h - 20) / n))) end
+        local bh = math.min(PROF_H, step - 6)
+        for i, b in ipairs(box.buttons) do
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", 10, -10 - (i - 1) * step)
+            b:SetPoint("RIGHT", -10, 0)
+            b:SetHeight(bh)
         end
+    end
+    box:SetScript("OnSizeChanged", layout)
+
+    function box:Fill(selected)
+        local items = { { line = false, name = L["All professions"], icon = ALL_ICON } }
         for _, l in ipairs(ns.Crafting.Lines()) do
             items[#items + 1] = {
-                line = l.line, name = l.name, dim = l.crafters == 0,
-                sub = l.crafters == 0 and L["nobody yet"]
+                line = l.line, name = l.name, icon = LINE_ICONS[l.line] or "INV_Misc_QuestionMark",
+                crafters = l.crafters,
+                tip = l.crafters == 0 and L["nobody yet"]
                     or string.format(l.crafters > 1 and L["%d crafters - %d/%d recipes"] or L["%d crafter - %d/%d recipes"],
                         l.crafters, l.known, l.total),
             }
         end
-        list:SetItems(items)
+        self.items = items
+        for _, b in ipairs(self.buttons) do b:Hide() end
+        for i, it in ipairs(items) do
+            local b = button(i)
+            b.line = it.line
+            b.label:SetText(it.name)
+            b.icon:SetTexture("Interface\\Icons\\" .. it.icon)
+            b.icon:SetDesaturated(it.crafters == 0)
+            b.count:SetText(it.crafters and it.crafters > 0 and tostring(it.crafters) or "")
+            b.tooltip = it.tip and (it.name .. "\n" .. it.tip) or nil
+            b:SetSelected(it.line == selected)
+            if it.crafters == 0 and it.line ~= selected then b.label:SetTextColor(Theme.Color("inkMuted")) end
+            b:Show()
+        end
+        layout()
     end
     return box
 end
@@ -98,8 +147,18 @@ end
 ----------------------------------------------------------------------
 -- Guild recipes
 ----------------------------------------------------------------------
-local R = { line = false, text = "", online = false, nobody = false, selected = nil }
+-- skill: index in SKILLS (1 = any). crafter: a character key or nil.
+local R = { line = false, text = "", online = false, nobody = false, mine = false, skill = 1,
+    crafter = nil, selected = nil }
 local r = {}
+
+local SKILLS = {
+    { label = "Skill: any" },
+    { label = "Skill 0-74", min = 0, max = 74 },
+    { label = "Skill 75-149", min = 75, max = 149 },
+    { label = "Skill 150-224", min = 150, max = 224 },
+    { label = "Skill 225+", min = 225 },
+}
 
 -- The game's own tooltip for a recipe { id = spell, item = crafted item or 0 }:
 -- the item, or for an enchant the recipe spell, whose text says what it does.
@@ -112,13 +171,29 @@ local function recipeTip(owner, it)
     if ok then GameTooltip:Show() else GameTooltip:Hide() end
 end
 
+-- No recipe picked: the profession's crafters, ranked by skill.
+local function fillCrew()
+    local d = r.detail
+    if not R.line then
+        d.crewTitle:SetText(L["Crafters"])
+        d.crewSub:SetText(L["Pick a profession to see its crafters, ranked by skill. Or pick a recipe."])
+        d.crew:SetItems({})
+        return
+    end
+    local list = ns.Crafting.Crafters(R.line)
+    d.crewTitle:SetText(string.format(L["%s crafters"], ns.Professions.LineName(R.line)))
+    d.crewSub:SetText(#list == 0 and L["Nobody in the guild has this profession yet."]
+        or L["Click a crafter to see only their recipes."])
+    d.crew:SetItems(list)
+end
+
 local function fillDetail()
     local d = r.detail
     local id = R.selected
     local rec = id and ns.RecipeData.recipes[id]
-    d.empty:SetShown(not rec)
+    d.crewBox:SetShown(not rec)
     d.content:SetShown(rec ~= nil)
-    if not rec then return end
+    if not rec then fillCrew() return end
     local row = { id = id, item = rec[2] }
     d.icon:SetTexture(recipeIcon(row))
     d.hover.item = row
@@ -135,16 +210,19 @@ local function fillDetail()
 end
 
 local function fillRecipes()
-    local list = ns.Crafting.Search({ line = R.line or nil, text = R.text, online = R.online, nobody = R.nobody })
+    local sk = SKILLS[R.skill] or SKILLS[1]
+    local list = ns.Crafting.Search({ line = R.line or nil, text = R.text, online = R.online, nobody = R.nobody,
+        mine = R.mine, crafter = R.crafter, minSkill = sk.min, maxSkill = sk.max })
     r.list:SetItems(list)
     r.count:SetText(string.format(L["%d recipes"], #list))
     r.profs:Fill(R.line)
+    r.sync()
     fillDetail()
 end
 
 local function buildRecipes(page)
-    r.profs = professionList(page, true, function(line)
-        R.line, R.selected = line, nil
+    r.profs = professionList(page, function(line)
+        R.line, R.selected, R.crafter = line, nil, nil
         r.list.offset = 0
         fillRecipes()
     end)
@@ -161,28 +239,59 @@ local function buildRecipes(page)
         ns.Coalesce("crafting.search", 0.25, function() r.list.offset = 0; fillRecipes() end)
     end)
 
-    local function filterButton(text, field, other)
-        local b = W.Button(mid, text, "ghost")
-        b:SetWidth(b.label:GetStringWidth() + 24)
-        b:SetScript("OnClick", function(self)
-            R[field] = not R[field]
-            if R[field] and other then R[other] = false end
+    local function filterButton(text, onClick)
+        local b = W.Button(mid, text, "ghost", function()
+            onClick()
+            r.list.offset = 0
             fillRecipes()
-            self:GetParent().sync()
         end)
+        b:SetWidth(b.label:GetStringWidth() + 24)
         return b
     end
-    local onlineB = filterButton(L["Someone online"], "online", "nobody")
+    local onlineB = filterButton(L["Someone online"], function()
+        R.online = not R.online
+        if R.online then R.nobody = false end
+    end)
     onlineB:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -8)
-    local nobodyB = filterButton(L["Nobody has it"], "nobody", "online")
+    local nobodyB = filterButton(L["Nobody has it"], function()
+        R.nobody = not R.nobody
+        if R.nobody then R.online, R.mine, R.crafter = false, false, nil end
+    end)
     nobodyB:SetPoint("LEFT", onlineB, "RIGHT", 6, 0)
-    function mid.sync()
-        onlineB:SetBorderColor(R.online and "gold" or "line")
-        nobodyB:SetBorderColor(R.nobody and "gold" or "line")
-    end
+    local mineB = filterButton(L["I know it"], function()
+        R.mine = not R.mine
+        if R.mine then R.nobody = false end
+    end)
+    mineB.tooltip = L["Recipes one of my characters knows"]
+    mineB:SetPoint("LEFT", nobodyB, "RIGHT", 6, 0)
+    -- One button cycles through the skill ranges.
+    local skillB = filterButton(L["Skill: any"], function() R.skill = R.skill % #SKILLS + 1 end)
+    skillB:SetWidth(120)
+    skillB.tooltip = L["The skill a recipe is learnt at. Click to change the range."]
+    skillB:SetPoint("LEFT", mineB, "RIGHT", 6, 0)
+    -- The crafter picked on the right, with a click to drop it.
+    local crafterB = filterButton("", function() R.crafter = nil end)
+    crafterB.tooltip = L["Click to show every crafter's recipes again"]
+    crafterB:SetPoint("TOPLEFT", onlineB, "BOTTOMLEFT", 0, -6)
     r.count = W.Text(mid, "label", "inkMuted", "RIGHT")
     r.count:SetPoint("RIGHT", 0, 0)
-    r.count:SetPoint("TOP", onlineB, "TOP", 0, -6)
+    r.count:SetPoint("TOP", crafterB, "TOP", 0, -6)
+    function r.sync()
+        onlineB:SetBorderColor(R.online and "gold" or "line")
+        nobodyB:SetBorderColor(R.nobody and "gold" or "line")
+        mineB:SetBorderColor(R.mine and "gold" or "line")
+        skillB.label:SetText(L[SKILLS[R.skill].label])
+        skillB:SetBorderColor(R.skill > 1 and "gold" or "line")
+        if R.crafter then
+            local info = ns.Players.CharInfo(R.crafter)
+            crafterB.label:SetText(string.format(L["Crafter: %s  x"], info.name or R.crafter))
+            crafterB:SetWidth(crafterB.label:GetStringWidth() + 24)
+            crafterB:SetBorderColor("gold")
+            crafterB:Show()
+        else
+            crafterB:Hide()
+        end
+    end
 
     r.list = W.List(mid, 30, function(row)
         row.bg = W.Surface(row, "surfaceRaised", "md")
@@ -208,7 +317,7 @@ local function buildRecipes(page)
             if self.item and self.item.id ~= R.selected then self.bg:SetAlpha(0) end
         end)
         row:SetScript("OnClick", function(self)
-            R.selected = self.item.id
+            R.selected = (R.selected ~= self.item.id) and self.item.id or nil
             r.list:Refresh()
             fillDetail()
         end)
@@ -225,7 +334,7 @@ local function buildRecipes(page)
         end
         row.bg:SetAlpha(it.id == R.selected and 1 or 0)
     end)
-    r.list:SetPoint("TOPLEFT", onlineB, "BOTTOMLEFT", 0, -8)
+    r.list:SetPoint("TOPLEFT", crafterB, "BOTTOMLEFT", 0, -8)
     r.list:SetPoint("BOTTOMRIGHT")
 
     -- Detail
@@ -234,9 +343,56 @@ local function buildRecipes(page)
     d:SetPoint("BOTTOMRIGHT", -8, 8)
     d:SetWidth(DETAIL_W)
     r.detail = d
-    d.empty = W.Text(d, "body", "inkMuted", "CENTER")
-    d.empty:SetPoint("CENTER")
-    d.empty:SetText(L["Pick a recipe"])
+    -- No recipe picked: the profession's crafters, ranked by skill (was the
+    -- Crafters page). A click shows only that crafter's recipes.
+    local crewBox = CreateFrame("Frame", nil, d)
+    crewBox:SetPoint("TOPLEFT", 12, -12)
+    crewBox:SetPoint("BOTTOMRIGHT", -12, 12)
+    d.crewBox = crewBox
+    d.crewTitle = W.Text(crewBox, "heading", "gold")
+    d.crewTitle:SetPoint("TOPLEFT")
+    d.crewTitle:SetPoint("RIGHT")
+    d.crewSub = W.Text(crewBox, "small", "inkMuted")
+    d.crewSub:SetPoint("TOPLEFT", d.crewTitle, "BOTTOMLEFT", 0, -4)
+    d.crewSub:SetPoint("RIGHT")
+    d.crewSub:SetWordWrap(true)
+    d.crew = W.List(crewBox, 38, function(row)
+        row.bg = W.Surface(row, "surfaceRaised", "md")
+        row.bg:SetAlpha(0)
+        row.icon = W.ClassIcon(row, 22)
+        row.icon:SetPoint("LEFT", 4, 0)
+        row.name = W.Text(row, "body")
+        row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 8, 2)
+        row.name:SetPoint("RIGHT", -70, 0)
+        row.tier = W.Text(row, "small", "inkMuted")
+        row.tier:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 8, -2)
+        row.rank = W.Text(row, "small", "ink", "RIGHT")
+        row.rank:SetPoint("TOPRIGHT", -16, -5)
+        row.count = W.Text(row, "small", "inkMuted", "RIGHT")
+        row.count:SetPoint("BOTTOMRIGHT", -16, 5)
+        row.dot = row:CreateTexture(nil, "ARTWORK")
+        row.dot:SetTexture(Theme.WHITE)
+        row.dot:SetSize(6, 6)
+        row.dot:SetPoint("RIGHT", -4, 0)
+        row:SetScript("OnEnter", function(self) if self.item and self.item.key ~= R.crafter then self.bg:SetAlpha(0.5) end end)
+        row:SetScript("OnLeave", function(self) if self.item and self.item.key ~= R.crafter then self.bg:SetAlpha(0) end end)
+        row:SetScript("OnClick", function(self)
+            R.crafter = (R.crafter ~= self.item.key) and self.item.key or nil
+            if R.crafter then R.nobody = false end
+            r.list.offset = 0
+            fillRecipes()
+        end)
+    end, function(row, cr)
+        row.icon:SetClass(cr.class)
+        row.name:SetText(Theme.ClassText(cr.class, cr.name))
+        row.tier:SetText(L[cr.tier])
+        row.rank:SetText(string.format("%d / %d", cr.rank, cr.max))
+        row.count:SetText(string.format(L["%d recipes"], cr.count or 0))
+        row.dot:SetVertexColor(Theme.Color(cr.online and "success" or "line"))
+        row.bg:SetAlpha(cr.key == R.crafter and 1 or 0)
+    end)
+    d.crew:SetPoint("TOPLEFT", d.crewSub, "BOTTOMLEFT", 0, -10)
+    d.crew:SetPoint("BOTTOMRIGHT")
     local c = CreateFrame("Frame", nil, d)
     c:SetPoint("TOPLEFT", 12, -12)
     c:SetPoint("BOTTOMRIGHT", -12, 12)
@@ -252,7 +408,16 @@ local function buildRecipes(page)
     d.hover:SetScript("OnLeave", function() GameTooltip:Hide() end)
     d.name = W.Text(c, "heading")
     d.name:SetPoint("TOPLEFT", d.icon, "TOPRIGHT", 10, -2)
-    d.name:SetPoint("RIGHT")
+    d.name:SetPoint("RIGHT", -28, 0)
+    -- Back to the crafters (clicking the picked recipe again does the same).
+    d.close = W.Button(c, "x", "ghost", function()
+        R.selected = nil
+        r.list:Refresh()
+        fillDetail()
+    end)
+    d.close:SetSize(22, 22)
+    d.close:SetPoint("TOPRIGHT")
+    d.close.tooltip = L["Back to the crafters"]
     d.prof = W.Text(c, "small", "inkMuted")
     d.prof:SetPoint("BOTTOMLEFT", d.icon, "BOTTOMRIGHT", 10, 2)
     d.makes = W.Text(c, "small", "goldPale")
@@ -322,85 +487,14 @@ local function buildRecipes(page)
     end)
     d.crafters:SetPoint("TOPLEFT", h2, "BOTTOMLEFT", 0, -4)
     d.crafters:SetPoint("BOTTOMRIGHT")
-    mid.sync()
-end
-
-----------------------------------------------------------------------
--- Crafters
-----------------------------------------------------------------------
-local C = { line = nil }
-local c = {}
-
-local function fillCrafters()
-    if not C.line then
-        local lines = ns.Crafting.Lines()
-        for _, l in ipairs(lines) do if l.crafters > 0 then C.line = l.line break end end
-        C.line = C.line or (lines[1] and lines[1].line)
-    end
-    c.profs:Fill(C.line)
-    if not C.line then return end
-    c.title:SetText(ns.Professions.LineName(C.line))
-    local list = ns.Crafting.Crafters(C.line)
-    c.sub:SetText(#list == 0 and L["Nobody in the guild has this profession yet."]
-        or string.format(#list > 1 and L["%d crafters"] or L["%d crafter"], #list))
-    c.list:SetItems(list)
-end
-
-local function buildCrafters(page)
-    c.profs = professionList(page, false, function(line)
-        C.line = line
-        c.list.offset = 0
-        fillCrafters()
-    end)
-    local right = CreateFrame("Frame", nil, page)
-    right:SetPoint("TOPLEFT", PROF_W + 16, -4)
-    right:SetPoint("BOTTOMRIGHT", -16, 8)
-    c.title = W.Text(right, "title", "gold")
-    c.title:SetPoint("TOPLEFT")
-    c.sub = W.Text(right, "small", "inkMuted")
-    c.sub:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -4)
-    c.list = W.List(right, 40, function(row)
-        row.bg = W.Surface(row, "surfaceRaised", "md")
-        row.bg:SetAlpha(0)
-        row.pos = W.Text(row, "heading", "goldDeep", "RIGHT")
-        row.pos:SetPoint("LEFT", 0, 0)
-        row.pos:SetWidth(28)
-        row.icon = W.ClassIcon(row, 24)
-        row.icon:SetPoint("LEFT", 38, 0)
-        row.name = W.Text(row, "heading")
-        row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 8, 1)
-        row.name:SetWidth(200)
-        row.tier = W.Text(row, "small", "inkMuted")
-        row.tier:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 8, -1)
-        row.bar = W.Bar(row)
-        row.bar:SetPoint("LEFT", 290, 4)
-        row.bar:SetWidth(160)
-        row.rank = W.Text(row, "small", "ink")
-        row.rank:SetPoint("TOPLEFT", row.bar, "BOTTOMLEFT", 0, -3)
-        row.count = W.Text(row, "small", "inkMuted", "RIGHT")
-        row.count:SetPoint("RIGHT", -30, 0)
-        row.dot = row:CreateTexture(nil, "ARTWORK")
-        row.dot:SetTexture(Theme.WHITE)
-        row.dot:SetSize(6, 6)
-        row.dot:SetPoint("RIGHT", -12, 0)
-        row:SetScript("OnEnter", function(self) self.bg:SetAlpha(0.6) end)
-        row:SetScript("OnLeave", function(self) self.bg:SetAlpha(0) end)
-        row:SetScript("OnClick", function(self) ns.Window.Show("guild", "roster", { char = self.item.key }) end)
-    end, function(row, cr, i)
-        row.pos:SetText(i)
-        row.icon:SetClass(cr.class)
-        row.name:SetText(Theme.ClassText(cr.class, cr.name))
-        row.tier:SetText(L[cr.tier])
-        row.bar:SetValue(cr.max > 0 and cr.rank / cr.max or 0)
-        row.rank:SetText(string.format("%d / %d", cr.rank, cr.max))
-        row.count:SetText(string.format(L["%d recipes"], cr.count))
-        row.dot:SetVertexColor(Theme.Color(cr.online and "success" or "line"))
-    end)
-    c.list:SetPoint("TOPLEFT", c.sub, "BOTTOMLEFT", 0, -12)
-    c.list:SetPoint("BOTTOMRIGHT")
 end
 
 ns.Window.AddPage({ section = "crafting", key = "recipes", title = "Guild recipes", order = 10,
     build = buildRecipes, show = function() fillRecipes() end })
-ns.Window.AddPage({ section = "crafting", key = "crafters", title = "Crafters", order = 20,
-    build = buildCrafters, show = function() fillCrafters() end })
+
+-- Reagent and item names the game had not loaded yet: redraw when they arrive.
+ns.Bus.On("GET_ITEM_INFO_RECEIVED", function()
+    if r.detail and r.detail:IsVisible() then
+        ns.Coalesce("crafting.items", 0.5, function() fillDetail(); r.list:Refresh() end)
+    end
+end)

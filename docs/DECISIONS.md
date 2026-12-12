@@ -471,3 +471,19 @@ players for an event...) and any officer sends one with one click.
   the click: CHANNEL and SAY need a hardware event (warcraft.wiki.gg API:SendChatMessage), Blizzard policy.
 - Not built: filling a message from a calendar event (Kawa can paste the event's text). UNVERIFIED on Forever:
   the channel names (Trade - City, LookingForGroup) and sending from an add-on in cities.
+
+## D62 — User pages renamed; Crafters merged into Guild recipes
+Kawa (2026-12-12):
+- User: **My availability** (was Availability), **My economy** (was Passive gold). The Profile page is gone:
+  its tags are the **Tags** sheet of **My characters** (pick a character card, then its tags). Page keys stay
+  (`availability`, `passive`, `mine`) so links and the first-open gate keep working.
+- Crafting › Guild recipes: the profession column is narrower (172 px) with one icon button per profession
+  (game icons, like the left menu), the crafter count on the right, details on hover; **All professions** stays.
+- The Crafters page is removed (redundant, and its click sent you to Guild › Roster). Its ranking now sits on
+  the right of Guild recipes while no recipe is picked; a click on a crafter filters the list to their
+  recipes (a "Crafter: Name x" chip clears it). Clicking the picked recipe again, or **x**, goes back to them.
+- New filters: **I know it** (one of my characters knows it) and **Skill** (cycles 0-74, 75-149, 150-224, 225+).
+- Reagent names not cached yet show "..." and are asked from the game; the page redraws on
+  GET_ITEM_INFO_RECEIVED. UNVERIFIED in game: icons, spacing.
+- Parked idea (Kawa): an internal message system (inbox) instead of whispers. Real in-game mail can't be sent
+  without the mailbox open, so it would be an add-on inbox shared through the guild channel.
