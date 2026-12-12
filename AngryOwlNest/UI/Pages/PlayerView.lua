@@ -232,6 +232,21 @@ function PlayerView.Create(page, opts)
         b.portrait = b:CreateTexture(nil, "ARTWORK")
         b.portrait:SetSize(CARD_H - 12, CARD_H - 12)
         b.portrait:SetPoint("LEFT", 6, 0)
+        -- The live portrait sits in its own round-masked texture. The client
+        -- refuses SetTexCoord on a masked texture, so the class crest (which
+        -- needs TexCoords) and the live portrait never share a texture.
+        b.face = b:CreateTexture(nil, "ARTWORK", nil, 1)
+        b.face:SetAllPoints(b.portrait)
+        b.face:Hide()
+        if b.CreateMaskTexture and b.face.AddMaskTexture then
+            pcall(function()
+                local m = b:CreateMaskTexture()
+                m:SetAllPoints(b.face)
+                m:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask",
+                    "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+                b.face:AddMaskTexture(m)
+            end)
+        end
         b.name = W.Text(b, "heading")
         b.name:SetPoint("TOPLEFT", b.portrait, "TOPRIGHT", 8, -2)
         b.name:SetPoint("RIGHT", -6, 0)
@@ -249,18 +264,18 @@ function PlayerView.Create(page, opts)
         return b
     end
 
-    local function setPortrait(tex, key, class)
+    local function setPortrait(b, key, class)
         local me = ns.Characters.Me()
-        if me and me.key == key and SetPortraitTexture then
-            tex:SetTexCoord(0, 1, 0, 1)
-            if tex.SetMask and not tex._masked then
-                pcall(tex.SetMask, tex, "Interface\\CharacterFrame\\TempPortraitAlphaMask")
-                tex._masked = true
-            end
-            if pcall(SetPortraitTexture, tex, "player") then return end
+        if me and me.key == key and SetPortraitTexture
+            and pcall(SetPortraitTexture, b.face, "player") then
+            b.face:Show()
+            b.portrait:Hide()
+            return
         end
-        tex:SetTexture(Theme.CLASS_ICONS)
-        tex:SetTexCoord(Theme.ClassCoords(class))
+        b.face:Hide()
+        b.portrait:SetTexture(Theme.CLASS_ICONS)
+        b.portrait:SetTexCoord(Theme.ClassCoords(class))
+        b.portrait:Show()
     end
 
     local function fillChips(p)
@@ -277,7 +292,7 @@ function PlayerView.Create(page, opts)
                 chips.buttons[i] = b
             end
             b.key = key
-            setPortrait(b.portrait, key, info.class)
+            setPortrait(b, key, info.class)
             b.name:SetText(Theme.ClassText(info.class, info.name))
             b.sub:SetText(string.format(L["level %s"], tostring(info.level or "?")) .. "  " .. className(info.class))
             b.tags:SetText(ns.Characters.TagText((p.charTags or {})[key]))

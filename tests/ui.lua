@@ -24,7 +24,12 @@ local function stubObject(kind)
             if k == "Show" then self._shown = true return end
             if k == "Hide" then self._shown = false return end
             if k == "SetShown" then self._shown = (...) and true or false return end
-            if k == "CreateTexture" or k == "CreateFontString" then return stubObject(k) end
+            if k == "CreateTexture" or k == "CreateFontString" or k == "CreateMaskTexture" then return stubObject(k) end
+            -- The game refuses TexCoords on a texture that has a mask (dev90 bug on the User cards).
+            if k == "SetMask" or k == "AddMaskTexture" then rawset(self, "_masked", true) return end
+            if k == "SetTexCoord" and rawget(self, "_masked") then
+                error("Texture:SetTexCoord(): can't set TexCoords on a texture used with a mask", 2)
+            end
             if k == "GetPoint" then return "CENTER", nil, "CENTER", 0, 0 end
             if k == "GetEffectiveScale" then return 1 end
             if k == "GetCenter" then return 0, 0 end
@@ -70,6 +75,7 @@ env.Minimap = stubObject("Minimap")
 env.GameTooltip = stubObject("GameTooltip")
 env.UISpecialFrames = {}
 env.GetCursorPosition = function() return 0, 0 end
+env.SetPortraitTexture = function() end
 env.CLASS_ICON_TCOORDS = { WARLOCK = { 0, 1, 0, 1 }, MAGE = { 0, 1, 0, 1 } }
 env.RAID_CLASS_COLORS = { WARLOCK = { r = 0.5, g = 0.4, b = 0.8 }, MAGE = { r = 0.2, g = 0.7, b = 0.9 } }
 env.LOCALIZED_CLASS_NAMES_MALE = { WARLOCK = "Démoniste", MAGE = "Mage" }
