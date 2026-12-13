@@ -731,3 +731,9 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
   events with no date limit (`Guests.OpenEvents`, 12 soonest), so friends see far events too.
 - Raid > Master loot: drops panel height ~62% of the page (min 300, history keeps >= 200), width 32% (300..420);
   candidates = grid of class-coloured name buttons (UnitClass by name, out of combat), reservers + winner first.
+
+## D82. Instance picker in the event form (2026-12-14, 0.16.0)
+- Kawa: when posting a Raid or Dungeon, pick the instance from a list. Button "Pick instance" left of the title
+  (only for raid/dungeon) opens a list from the loot tables (`ns.Loot.Instances()`, raids `r`, Forever-new first).
+- The pick sets the event's `instance` (reserves loot list + `Reserves.DefaultHr`), the title "Raid : <name>"
+  (only if the title is empty or still the default) and the group size. No pick = `Loot.Guess(title)` as before.

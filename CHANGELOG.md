@@ -1,3 +1,11 @@
+# Angry Owl Nest 0.16.0
+
+## New
+- **Pick the raid or dungeon when you post an event**: choose **Raid** or **Dungeon**, then click
+  **Pick instance** next to the title. A list shows the instances (new WoW Forever ones first). Your pick fills
+  the title and the group size, and **loot reserves** use that instance's loot list and the officers'
+  default hard reserves. Typing the name in the title still works.
+
 # Angry Owl Nest 0.15.0
 
 ## Fixed

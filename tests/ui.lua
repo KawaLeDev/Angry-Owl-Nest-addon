@@ -389,6 +389,22 @@ W:run(5)
 local att = posted and ns.Attendance.Of(posted.key)
 print(string.format("attendance: confirmed %s, present %s", tostring(att ~= nil), att and table.concat(att.present, ",") or "-"))
 if not (att and #att.present == 1 and att.present[1] == "tia fil") then errors = errors + 1 end
+-- D82: Raid kind -> pick the instance in a list: title, size and loot list follow.
+env.SlashCmdList.ANGRYOWLNEST("event")
+clickAll("Raid")
+clickAll("Pick instance")
+local listed = false
+for _, f in ipairs(tia.frames) do
+    if type(f.item) == "table" and f.item.k == "OnyxiasLairNew" and f.size and f.text then listed = true; click(f); break end
+end
+clickAll("+2 h")
+clickAll("Post")
+local ony
+for _, ev in ipairs(ns.Events.List()) do if ev.instance == "OnyxiasLairNew" then ony = ev end end
+local instOk = listed and ony ~= nil and ony.max == 40 and ony.title:find("Onyxia's Lair", 1, true) ~= nil
+print("event form instance picker: " .. tostring(instOk) .. " (listed " .. tostring(listed) .. ")")
+if not instOk then errors = errors + 1 end
+if ony then ns.Events.Cancel(ony.key) end
 
 -- Shop: Tia (officer) adds a reward with the form, Bob asks, Tia delivers.
 ns.Farm.Record("Bob Doe", 0, 200000)              -- Bob: 20 gold, 20 points

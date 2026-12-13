@@ -154,6 +154,16 @@ local function syncForm()
     for k, b in pairs(f.kinds) do b:SetBorderColor(s.kind == k and "gold" or "line") end
     for n, b in pairs(f.sizes) do b:SetBorderColor(s.max == n and "gold" or "line") end
     for n, b in pairs(f.reserves) do b:SetBorderColor((s.reserves or 0) == n and "gold" or "line") end
+    local pick = s.kind == "raid" or s.kind == "dungeon"
+    f.inst:SetShown(pick)
+    if not pick then f.instPop:Hide() end
+    local inst = s.instance and ns.Loot.Get(s.instance)
+    f.inst.label:SetText(inst and inst.n or L["Pick instance"])
+    f.inst:SetBorderColor(inst and "gold" or "line")
+    f.title:ClearAllPoints()
+    if pick then f.title:SetPoint("TOPLEFT", f.inst, "TOPRIGHT", 6, 0)
+    else f.title:SetPoint("TOPLEFT", f.firstKind, "BOTTOMLEFT", 0, -8) end
+    f.title:SetPoint("RIGHT")
     f.weekly:SetBorderColor(s.weekly and "gold" or "line")
     f.weekly.label:SetText((s.weekly and "[x] " or "[  ] ") .. L["Every week"])
     f.guests:SetBorderColor(s.guests and "gold" or "line")
@@ -168,6 +178,7 @@ local function setMode(mode)
     st.mode = mode
     ui.detail:SetShown(mode == "view")
     ui.form:SetShown(mode == "add")
+    if ui.form.instPop then ui.form.instPop:Hide() end
     if mode == "add" then
         st.form = { kind = nil, day = 0, max = nil, weekly = false, audience = nil, guests = true, reserves = 0 }
         ui.form.title:SetText("")
@@ -197,7 +208,8 @@ local function submit()
     local f, s = ui.form, st.form
     local at = s.exact or E.TimeAt(s.day, f.time:GetText())
     -- Loot reserves (D78): the instance the title names, with the officers' default hard reserves.
-    local inst = ns.Loot.Guess(f.title:GetText())
+    -- The instance picked in the form, else the one the title names.
+    local inst = s.instance or ns.Loot.Guess(f.title:GetText())
     local key, err = E.Post({ kind = s.kind, title = f.title:GetText(), at = at, max = s.max,
         note = f.note:GetText(), weekly = s.weekly, audience = s.audience, guests = s.guests,
         instance = inst, reserves = s.reserves, hr = inst and ns.Reserves.DefaultHr(inst) or nil })
@@ -598,8 +610,10 @@ local function build(page)
     btns = {}
     for _, k in ipairs(E.KINDS) do
         local b = W.Button(f, L[k], "ghost", function()
+            if st.form.kind ~= k then st.form.instance = nil end
             st.form.kind = k
             if (f.title:GetText() or "") == "" then f.title:SetText(L[k] .. " : ") end
+            if f.instPop then f.instPop:Hide() end
             syncForm()
         end)
         f.kinds[k] = b
@@ -609,6 +623,62 @@ local function build(page)
     f.title = W.Input(f, L["e.g. Blackrock Depths, full run"])
     f.title:SetPoint("TOPLEFT", firstKind, "BOTTOMLEFT", 0, -8)
     f.title:SetPoint("RIGHT")
+    f.firstKind = firstKind
+    -- Raid / Dungeon: pick the instance from the loot tables (D82, Kawa 2026-12-14).
+    -- It fills the title and the group size and drives the loot reserves list.
+    f.inst = W.Button(f, L["Pick instance"], "ghost", function()
+        if f.instPop:IsShown() then f.instPop:Hide(); return end
+        local raid = st.form.kind == "raid"
+        local items = {}
+        for _, inst in ipairs(ns.Loot.Instances()) do
+            if (inst.r == true) == raid then items[#items + 1] = inst end
+        end
+        table.sort(items, function(a, b)
+            if (a.f == true) ~= (b.f == true) then return a.f == true end      -- new in Forever first
+            return a.n < b.n
+        end)
+        f.instList:SetItems(items)
+        f.instPop:Show()
+    end)
+    f.inst:SetSize(130, 26)
+    f.inst:SetPoint("TOPLEFT", firstKind, "BOTTOMLEFT", 0, -8)
+    f.inst.tooltip = L["Pick the raid or dungeon: it fills the title and the group size, and loot reserves use its loot list."]
+    f.instPop = CreateFrame("Frame", nil, f)
+    f.instPop:Hide()
+    f.instPop:SetFrameStrata("DIALOG")
+    W.Box(f.instPop, "surfaceRaised", "lineGold", "md")
+    f.instPop:SetSize(INNER, 320)
+    f.instPop:SetPoint("TOPLEFT", f.inst, "BOTTOMLEFT", 0, -2)
+    f.instPop:EnableMouse(true)
+    f.instList = W.List(f.instPop, 26, function(row)
+        row.bg = W.Surface(row, "surface", "sm")
+        row.bg:SetAlpha(0)
+        row.text = W.Text(row, "body")
+        row.text:SetPoint("LEFT", 8, 0)
+        row.text:SetPoint("RIGHT", -40, 0)
+        row.text:SetJustifyH("LEFT")
+        row.size = W.Text(row, "small", "inkMuted")
+        row.size:SetPoint("RIGHT", -6, 0)
+        row:SetScript("OnEnter", function(self) self.bg:SetAlpha(1) end)
+        row:SetScript("OnLeave", function(self) self.bg:SetAlpha(0) end)
+        row:SetScript("OnClick", function(self)
+            local inst = self.item
+            if not inst then return end
+            local old = st.form.instance and ns.Loot.Get(st.form.instance)
+            local cur = f.title:GetText() or ""
+            local prefix = L[st.form.kind] .. " : "
+            if cur == "" or cur == prefix or (old and cur == prefix .. old.n) then f.title:SetText(prefix .. inst.n) end
+            st.form.instance = inst.k
+            if inst.s then for _, n in ipairs(SIZES) do if n == inst.s then st.form.max = n end end end
+            f.instPop:Hide()
+            syncForm()
+        end)
+    end, function(row, inst)
+        row.text:SetText(inst.n .. (inst.f and Theme.Hex("goldPale", "  " .. L["new"]) or ""))
+        row.size:SetText(inst.s and (inst.s .. "p") or "")
+    end)
+    f.instList:SetPoint("TOPLEFT", 4, -4)
+    f.instList:SetPoint("BOTTOMRIGHT", -4, 4)
     if f.title.SetMaxLetters then f.title:SetMaxLetters(E.TITLE_MAX) end
     local lw = label(L["WHEN"], f.title)
     local quick = { { L["Now"], 0 }, { "+30 min", 30 }, { "+1 h", 60 }, { "+2 h", 120 } }
