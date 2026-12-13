@@ -513,6 +513,12 @@ do
     if sc and sc.OnShow then sc.OnShow(cat.frame) end
     local optOk = reg and cat and cat.name == "Angry Owl Nest"
     print("options panel registered and drawn: " .. tostring(optOk))
+    -- Crafting > Guides: gathering boxes draw without error.
+    ns.Window.Show("crafting", "guides")
+    for _, prof in ipairs({ "Mining", "Herbalism", "Skinning", "Fishing", "Leatherworking" }) do clickAll(prof) end
+    local cg = ns.Window.Current() == "crafting/guides"
+    print("crafting guides with gathering rules: " .. tostring(cg))
+    if not cg then errors = errors + 1 end
     if not optOk then errors = errors + 1 end
 end
 

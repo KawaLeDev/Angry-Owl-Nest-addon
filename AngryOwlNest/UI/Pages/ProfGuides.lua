@@ -74,6 +74,11 @@ local function fill()
     if GATHERING[line] then
         s:Card(GR.CARD_ICON.tips, L["HOW IT GROWS"],
             L["A gathering skill rises as you gather: nodes and creatures in orange or yellow on the tooltip give points."])
+        for _, box in ipairs(D.gather[line] or {}) do
+            local unverified = box[2]:find("unverified", 1, true) or box[2]:find("not confirmed", 1, true)
+            s:Card(box[1]:find("RARE") and GR.CARD_ICON.game or icon, box[1], GR.Highlight(box[2]),
+                unverified and "goldPale" or nil)
+        end
     else
         local note = ns.ProfGuides.Of(line)
         local body

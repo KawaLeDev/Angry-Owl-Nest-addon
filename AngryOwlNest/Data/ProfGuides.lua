@@ -59,5 +59,89 @@ ns.ProfGuideData = {
         [186] = "- First camp object: Lodestone.\n- Starter areas have fewer Poor Copper Veins.",
         [393] = "- First camp object: Camp Chair.\n- A creature can be skinned only once.",
     },
-    sources = "games.gg (12 Dec 2026), senseos.gg (28 Nov 2026), Blizzard hotfix notes. Checked 13 Dec 2026.",
+    -- Gathering and fishing: boxes { icon key, title, text } (Kawa, 2026-12-13). Checked 13 Dec 2026.
+    gather = {
+        [186] = {
+            { "MINING SKILL BY VEIN", "Same numbers as Classic (classicwowforever.com read the 1.60.1 client; "
+                .. "wowgoldfarms.com agrees):\n"
+                .. "- Copper 1 (also the new Poor Copper Vein, and Chunks of Amber on Teldrassil)\n"
+                .. "- Tin 65, Incendicite 65 (Wetlands)\n"
+                .. "- Silver 75, Lesser Bloodstone 75 (Arathi)\n"
+                .. "- Iron 125, Indurium 150 (Uldaman), Gold 155\n"
+                .. "- Mithril 175\n"
+                .. "- Truesilver 230, Dark Iron 230\n"
+                .. "- Small Thorium 245, Rich Thorium 275\n"
+                .. "- Obsidian Chunks 305 (Silithus, Ahn'Qiraj): needs a bonus, e.g. Enchant Gloves - Advanced Mining." },
+            { "NEW IN FOREVER", "- Scarce minerals: PYRITE, BAUXITE, PITCHBLENDE (where they spawn is not confirmed).\n"
+                .. "- Heavy Thorium Ore (Heavy Thorium Bar at 300, at a Molten Foundry).\n"
+                .. "- Fewer veins spawn than in Classic.\n"
+                .. "- Camp objects: Lodestone (20), Rock Garden (140), Molten Foundry (300).\n"
+                .. "- The Rockslicer opens Copper, Tin, Silver and Iron veins without Mining skill." },
+            { "RARE FINDS", "Classic rates, unverified on Forever (no source has Forever's numbers yet):\n"
+                .. "- Most gems drop about 1% per vein: Malachite, Tigerseye, Shadowgem on Copper; Moss Agate, "
+                .. "Lesser Moonstone on Tin; Jade, Citrine on Iron; Aquamarine on Mithril; Star Ruby, Blue Sapphire, "
+                .. "Large Opal, Huge Emerald, Azerothian Diamond on Thorium.\n"
+                .. "- ARCANE CRYSTAL: only from Rich Thorium (about 3%), not from Small Thorium.\n"
+                .. "- Stones: Rough (Copper), Coarse (Tin), Heavy (Iron), Solid (Mithril), Dense (Thorium)." },
+            { "COLOURS", "Classic rule, unverified on Forever: a vein is orange for about 25 points after its "
+                .. "skill, then yellow, then green, then grey around 100 points above it." },
+        },
+        [182] = {
+            { "HERBALISM SKILL BY HERB", "Same numbers as Classic (classicwowforever.com read the 1.60.1 client):\n"
+                .. "- Peacebloom, Silverleaf 1; Earthroot 15; Mageroyal 50; Briarthorn 70; Stranglekelp 85\n"
+                .. "- Bruiseweed 100; Wild Steelbloom 115; Grave Moss 120; Kingsblood 125; Liferoot 150\n"
+                .. "- Fadeleaf 160; Goldthorn 170; Khadgar's Whisker 185; Wintersbite 195\n"
+                .. "- Firebloom 205; Purple Lotus 210; Arthas' Tears 220; Sungrass 230; Blindweed 235\n"
+                .. "- Ghost Mushroom 245; Gromsblood 250; Golden Sansam 260; Dreamfoil 270\n"
+                .. "- Mountain Silversage 280; Plaguebloom 285; Icecap 290; Black Lotus 300" },
+            { "NEW IN FOREVER", "- New herbs: MAREFOIL, DEMONSAGE (300), DEATH LOTUS (where they grow is not "
+                .. "confirmed).\n"
+                .. "- Herbs can drop SEEDS (four tiers) and Scarce materials: FRILLED LICHEN (mostly Earthroot, "
+                .. "Mageroyal, Briarthorn), ROSECAP, STRANGLEVINE.\n"
+                .. "- Enchant Gloves - Lotus Claw (Enchanting 295): small chance of Death Lotus from herbs picked in Hyjal.\n"
+                .. "- Gardening: Incense Candle (20), Greenhouse (140), Seed Hybridizer (300).\n"
+                .. "- Bigger herb bags (Cenarion Herb Bag 26, Satchel of Cenarius 32)." },
+            { "COLOURS", "Classic rule, unverified on Forever: an herb is orange for about 25 points after its "
+                .. "skill, then yellow, then green, then grey around 100 points above it." },
+        },
+        [393] = {
+            { "SKINNING SKILL BY CREATURE LEVEL", "Classic formula, used by Forever guides (neverff.com); not "
+                .. "confirmed by Blizzard for Forever:\n"
+                .. "- Creature level 1 to 10: skill 1.\n"
+                .. "- Level 11 to 20: (level - 10) x 10. Example: level 15 needs 50.\n"
+                .. "- Level 21 and up: level x 5. Example: level 40 needs 200, level 60 needs 300, level 63 boss needs 315.\n"
+                .. "Your highest creature = your skill / 5 (once past 100)." },
+            { "NEW IN FOREVER", "- A creature can be skinned ONCE only.\n"
+                .. "- First camp object: Camp Chair." },
+            { "RARE FINDS", "Classic, unverified on Forever: scales and hides come from the matching beasts "
+                .. "(e.g. Black Dragonscale from black dragonkin, Devilsaur Leather from Devilsaurs in Un'Goro)." },
+        },
+        [356] = {
+            { "FISHING SKILL BY ZONE", "Below the second number some casts come back empty (\"got away\"); "
+                .. "from it on, every cast catches (warcrafttavern.com and wowhandbook.com agree, Forever pages):\n"
+                .. "- Starter zones (Elwynn, Durotar, Dun Morogh, Mulgore, Teldrassil, Tirisfal): from 1, all at 25.\n"
+                .. "- Barrens, Westfall, Darkshore, Loch Modan, Silverpine, capitals: from 1, all at 75.\n"
+                .. "- Ashenvale, Duskwood, Wetlands, Redridge, Hillsbrad, Stonetalon: from ~55, all at 150.\n"
+                .. "- Stranglethorn, Desolace, Dustwallow, Arathi, Alterac, Swamp of Sorrows, Thousand Needles: "
+                .. "from ~130, all at 225.\n"
+                .. "- Tanaris, Feralas, Azshara, Un'Goro, Felwood, Hinterlands, Western Plaguelands, Moonglade: "
+                .. "from ~205, all at 300.\n"
+                .. "- Winterspring, Eastern Plaguelands, Silithus, Burning Steppes: from ~330, all at 425: you need "
+                .. "pole + lure + food on top of 300." },
+            { "HOW IT WORKS", "- Only fish you catch give skill; higher skill needs more catches per point.\n"
+                .. "- Poles, lures and food add skill for a while: lures +25 to +100 (Aquadynamic Fish Attractor "
+                .. "+100, needs 100), Arcanite Fishing Pole +35, new Ravaged Fishing Pole +15 (drop, Lord Angler, "
+                .. "Dustwallow Marsh). Some foods give +3 to +18.\n"
+                .. "- Expert needs the book from Old Man Heming (Stranglethorn), Artisan the Nat Pagle quest (level 35).\n"
+                .. "- Legacy perk LUREMASTER: 25% or 50% chance of an extra fish with a lure on.\n"
+                .. "- Camp objects: Fish Bowl (20), Fishing Rack (140), Fishing Hut (300).\n"
+                .. "- The exact getaway chance between the two numbers is not published for Forever." },
+            { "RARE FINDS", "Catch tables follow Classic's (wowhandbook.com, matched by Forever tests so far): "
+                .. "e.g. 32 Pound Catfish 0.01%, The 1 Ring 0.05% in city waters, Steelscale Crushfish at Zoram "
+                .. "Strand. Some fish come only from pools: recast if the bobber misses." },
+        },
+    },
+    sources = "games.gg (12 Dec 2026), senseos.gg (28 Nov 2026), Blizzard hotfix notes; gathering: "
+        .. "classicwowforever.com (client 1.60.1, 10-22 Nov 2026), wowgoldfarms.com (11 Dec 2026), neverff.com; "
+        .. "fishing: warcrafttavern.com, wowhandbook.com, warcraft.wiki.gg (21 Nov 2026). Checked 13 Dec 2026.",
 }

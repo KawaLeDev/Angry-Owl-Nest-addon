@@ -644,6 +644,9 @@ and copyrighted, and Forever moved the skill-up colours, so a copied route would
   game colours orange or yellow, with how many the bags can make now (C_TradeSkillUI; account-wide, not shared).
 - Forever facts in our own words (Data/ProfGuides.lua): ranks and level requirements, colours, perks, what
   Forever changed per profession. Sources: games.gg (12 Dec 2026), senseos.gg (28 Nov 2026), Blizzard hotfixes.
+- Gathering and fishing (Kawa's follow-up): skill per vein / herb (Forever = Classic numbers, read from the
+  1.60.1 client by classicwowforever.com), skinning formula, fishing zone thresholds, rare finds, new Forever
+  materials. Anything only known from Classic is labelled "Classic, unverified on Forever" and shown in pale gold.
 - UNVERIFIED in game: GetRecipeInfo fields (relativeDifficulty, numAvailable) on 1.60.1.
 
 ## D76 — Art direction written down
