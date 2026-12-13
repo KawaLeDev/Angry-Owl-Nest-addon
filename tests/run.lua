@@ -1925,7 +1925,7 @@ do
     Wg:run(120)
     local now = gO.ns.Util.Now()
     local ony = gO.ns.Events.Post({ kind = "raid", title = "Onyxia", at = now + 7200, max = 40, guests = true })
-    local brd = gO.ns.Events.Post({ kind = "dungeon", title = "BRD", at = now + 3600 })
+    local brd = gO.ns.Events.Post({ kind = "dungeon", title = "BRD", at = now + 3600, guests = false })
     Wg:run(30)
     check("event open to friends", gM.ns.Events.Get(ony).guests == true and not gM.ns.Events.Get(brd).guests)
     local G = gG.ns.Guests
@@ -2057,6 +2057,22 @@ do
         .. "d=json.load(open('/tmp/aonest-export-guests.json')); jsonschema.validate(d,s); "
         .. "assert any(x.get('guest') for e in d['sections']['events'] for x in e['maybe'])\"")
     check("export with a friend matches the contract", okg == 0 or okg == true)
+    -- 0.12.0 (Kawa): every kind is open to friends unless Friends is unticked,
+    -- and events stored without the flag (older posts) count as open.
+    ;(function()
+    local pvp = gO.ns.Events.Post({ kind = "pvp", title = "Tarren Mill", at = now + 5400 })
+    local farm = gO.ns.Events.Post({ kind = "farm", title = "Herbs", at = now + 6000 })
+    Wg:run(30)
+    check("pvp and farm events open to friends by default",
+        gM.ns.Events.Get(pvp).guests == true and gM.ns.Events.Get(farm).guests == true)
+    local mine = gO.ns.Store.Guild(gO.ns.Guild.Name()).events.e
+    for _, e in ipairs(mine) do if e.t == "Herbs" then e.g = nil end end
+    gO.ns.Events._Invalidate()
+    check("an old post without the flag is open", gO.ns.Events.Get(farm).guests == true)
+    local sent = {}
+    for _, e in ipairs(gO.ns.Guests.OpenEvents()) do sent[e.kd] = true end
+    check("friends get raid, pvp and farm events", sent.raid and sent.pvp and sent.farm and not sent.dungeon)
+    end)()
 end
 
 ----------------------------------------------------------------------

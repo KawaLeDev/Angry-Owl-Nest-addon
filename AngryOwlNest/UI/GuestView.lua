@@ -54,7 +54,7 @@ local function fill()
     frame.detail:SetShown(e ~= nil)
     if not e then return end
     local mine = ns.Guests.MyAnswer(e.k)
-    frame.dTitle:SetText(e.t .. (e.x and Theme.Hex("muted", "  " .. L["(cancelled)"]) or ""))
+    frame.dTitle:SetText(Theme.Hex("goldPale", (e.kd and L[e.kd]:upper() or "") .. "  ") .. e.t .. (e.x and Theme.Hex("muted", "  " .. L["(cancelled)"]) or ""))
     frame.dWhen:SetText(ns.Events.When(e.at) .. (e.d and string.format(L[", about %d min"], e.d) or "")
         .. (e.by and ("   " .. Theme.Hex("muted", string.format(L["Posted by %s"], e.by))) or ""))
     frame.dNote:SetText(e.n or "")

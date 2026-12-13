@@ -136,7 +136,7 @@ local function setMode(mode)
     ui.detail:SetShown(mode == "view")
     ui.form:SetShown(mode == "add")
     if mode == "add" then
-        st.form = { kind = nil, day = 0, max = nil, weekly = false, audience = nil, guests = false }
+        st.form = { kind = nil, day = 0, max = nil, weekly = false, audience = nil, guests = true }
         ui.form.title:SetText("")
         ui.form.time:SetText("9:00 PM")
         ui.form.note:SetText("")
@@ -482,7 +482,7 @@ local function build(page)
         st.form.guests = not st.form.guests
         syncForm()
     end)
-    f.guests.tooltip = L["Players outside the guild who have the add-on can sign up (Friend of the guild)."]
+    f.guests.tooltip = L["Players outside the guild who have the add-on see this event and can sign up (Friend of the guild). On by default for every kind; untick for a guild-only event."]
     W.Row({ f.weekly, f.audience, f.guests }, INNER, 26, 6, function(b) b:SetPoint("TOPLEFT", f.day, "BOTTOMLEFT", 0, -6) end)
     local ls = label(L["GROUP SIZE"], f.weekly)
     f.sizes = {}

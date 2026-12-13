@@ -63,7 +63,8 @@ local EVENT = S.Obj({
     x = S.Opt(S.Bool()),                         -- cancelled
     w = S.Opt(S.Bool()),                         -- repeats every week (at = first occurrence)
     aud = S.Opt(S.Tag()),                        -- for players with this tag (Characters.TAGS): only they are alerted
-    g = S.Opt(S.Bool()),                         -- open to friends of the guild (0.9.0-dev74 on; older builds drop it)
+    g = S.Opt(S.Bool()),                         -- open to friends of the guild (0.9.0-dev74 on; older builds drop it).
+                                                 -- 0.12.0 on: open unless false (Kawa: friends see every event, PvP and farm too)
 })
 Events.SCHEMA = S.Obj({ u = STAMP, e = S.List(EVENT, 32) })     -- we write at most MAX_OPEN
 -- o: the occurrence answered (start time), for weekly events; older versions leave it out.
@@ -149,7 +150,7 @@ function Events.Post(o)
     g.events.e[#g.events.e + 1] = { id = id, k = o.kind, t = title, at = math.floor(at),
         d = tonumber(o.duration) and math.floor(tonumber(o.duration)) or nil,
         n = note ~= "" and note or nil, max = tonumber(o.max) and math.floor(tonumber(o.max)) or nil,
-        w = o.weekly and true or nil, aud = aud, g = o.guests and true or nil }
+        w = o.weekly and true or nil, aud = aud, g = o.guests ~= false }
     publishMine(g)
     local key = me .. "#" .. id
     if ns.Firsts then ns.Firsts.Done("event") end
@@ -240,7 +241,7 @@ function Events.Build()
                 local at = Events.Occurrence(e, now)
                 if ns.Rules.MayPost(kind, rec.a) and at + Events.KEEP >= now then
                     local ev = { key = author .. "#" .. e.id, author = rec.a, kind = kind, title = e.t, at = at,
-                        weekly = e.w == true, audience = e.aud, firstAt = e.at, guests = e.g == true,
+                        weekly = e.w == true, audience = e.aud, firstAt = e.at, guests = e.g ~= false,
                         duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,
                         mine = author == me, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
                     list[#list + 1] = ev
