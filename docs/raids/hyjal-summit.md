@@ -74,3 +74,7 @@ Suggested group: 2 to 3 tanks, 4 to 5 healers.
 
 ## 13. The Wild King (Valdrus Blackthorne) — no data yet, probably the last
 - Wild god forms, wild spirits from 60 %, wild form from 45 %.
+
+## Update 13 Dec 2026 (Ctrl Alt Flex)
+- Ctrl Alt Flex Hyjal full guide youtube.com/watch?v=4BrHsKipUDY: tips on screen only (no transcript), source = umbralmarket.com/forever/guides/hyjal-summit; PDF positioning guide on Google Drive (not readable as text here).
+- Umbral (13 Dec): still no health values or first-kill tactics for Battalion, Sylvestris, Minderel, Stillwind, Council, Nythus, Kathris. Added Battalion arrow numbers and Nythus spell list.

@@ -32,7 +32,12 @@ ns.GuideData = {
             .. "The first 5 bosses (Chillhowl, Elder Tangleclaw, Khalith, Well of Sorrow, Amethrax) each drop a "
             .. "shard. With enough reputation with The Watchers, the 5 shards make the Brooch of the Wardens, which "
             .. "opens Vord'anaar Prison: Del'lynar Songwood, Ravus and Darlissa, Sonya Darkhallow. Expect more "
-            .. "than a week."),
+            .. "than a week.\n\n"
+            .. "DOOR STEPS (Ctrl Alt Flex door guide, Wowhead, 10 Dec): 1) the 5 Corrupted Shards (84-100% drop) "
+            .. "combine into the Corrupted Gemstone: quest Secret of the Barrow Deeps, Thera Duskwhisper in "
+            .. "Winterspring. 2) Honored with The Watchers (9,000 rep from Neutral; trash 5-40 rep each only until "
+            .. "Friendly, then bosses and quests; Unsullied Owl Statuette = 1,500). 3) At Honored buy the Intricate "
+            .. "Filigree from Nelanna Keeneye, quartermaster outside the Winterspring entrance (52.8, 40.4)."),
         -- Which entrance leads where (wowforever.be layout notes, 12 Dec 2026; other guides do not map it yet).
         entrances = {
             { zone = "Winterspring", way = "51.0 47.0",
@@ -185,7 +190,8 @@ ns.GuideData = {
             }),
             boss("time-lost-battalion", "Time-Lost Battalion", {
                 dmg = { "melee", "adds" },
-                o = T("A group of enemies. No data yet. TIME-LOST ARROW: physical shots at 50 yd, stay spread."),
+                o = T("A group of enemies (Summon Troops). TIME-LOST ARROW: ~460-540 physical at 50 yd, stay spread. "
+                    .. "No health data yet."),
             }),
             boss("sylvestris-dusksong", "Sylvestris Dusksong", {
                 dmg = { "nature", "unknown" },
@@ -240,7 +246,10 @@ ns.GuideData = {
             }),
             boss("nythus-the-dreambound", "Nythus the Dreambound", {
                 dmg = { "unknown" },
-                o = T("No data yet. The Emerald Dream drains him; when he wakes he takes double damage."),
+                o = T("The Emerald Dream drains him; when he wakes he takes double damage: save cooldowns for that "
+                    .. "window. Spells seen in the game files: UNSTABLE DREAM (on him and on players), DREAMLESS "
+                    .. "WAKING, EMERALD STASIS, MARKED FOR DETONATION (a marked player explodes: leave the raid). "
+                    .. "No health data yet."),
             }),
             boss("the-wild-king", "The Wild King", {
                 dmg = { "nature", "melee", "adds" },
