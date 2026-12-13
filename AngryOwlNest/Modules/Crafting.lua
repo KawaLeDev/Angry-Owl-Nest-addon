@@ -249,6 +249,28 @@ function Crafting.Reagents(recipeID)
     return out
 end
 
+-- What the reagents cost at the auction house now (Kawa 2026-12-13), from
+-- the prices the add-on already knows (Economy.Price: typed prices, then
+-- Auctionator or TSM, then the last price seen). Never guesses: a reagent
+-- without a price goes in `unknown`.
+--   { all = copper for every reagent, missing = copper for what the bags lack,
+--     unknown = { itemID, ... }, rows = { [itemID] = unit price } }
+function Crafting.MatsCost(recipeID)
+    local out = { all = 0, missing = 0, unknown = {}, rows = {} }
+    local Economy = ns.Economy
+    for _, g in ipairs(Crafting.Reagents(recipeID)) do
+        local p = Economy and Economy.Price and Economy.Price(g.item)
+        if p then
+            out.rows[g.item] = p
+            out.all = out.all + p * g.need
+            out.missing = out.missing + p * math.max(0, g.need - g.have)
+        else
+            out.unknown[#out.unknown + 1] = g.item
+        end
+    end
+    return out
+end
+
 -- For an item tooltip: who can make it (at most `max` names, online first)
 -- and how many more. Returns nil when nobody can.
 function Crafting.ItemCrafters(itemID, max)

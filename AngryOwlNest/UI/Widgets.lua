@@ -362,14 +362,21 @@ end
 W.ICON_COLUMN_W = 172
 function W.IconColumn(parent, onPick, width)
     local STEP, H = 46, 34      -- from one button to the next; button height
-    local box = W.Panel(parent, "surfaceSunken")
+    -- The frame callers anchor fills the page height; the dark panel inside
+    -- it ends just below the last button (Kawa 2026-12-13).
+    local box = CreateFrame("Frame", nil, parent)
     box:SetWidth(width or W.ICON_COLUMN_W)
+    local panel = W.Panel(box, "surfaceSunken")
+    panel:SetPoint("TOPLEFT")
+    panel:SetPoint("TOPRIGHT")
+    panel:SetHeight(20)
+    box.panel = panel
     box.buttons, box.items = {}, {}
 
     local function button(i)
         local b = box.buttons[i]
         if b then return b end
-        b = W.Button(box, "", "nav", function(self) onPick(self.key) end)
+        b = W.Button(panel, "", "nav", function(self) onPick(self.key) end)
         b.icon = b:CreateTexture(nil, "ARTWORK")
         b.icon:SetSize(22, 22)
         b.icon:SetPoint("LEFT", 8, 0)
@@ -386,7 +393,7 @@ function W.IconColumn(parent, onPick, width)
     -- Spread the buttons down the column; tighter when the window is short.
     local function layout()
         local n = #box.items
-        if n == 0 then return end
+        if n == 0 then panel:SetHeight(20) return end
         local h = box:GetHeight() or 0
         local step = STEP
         if h > 0 then step = math.max(28, math.min(STEP, math.floor((h - 20) / n))) end
@@ -397,6 +404,7 @@ function W.IconColumn(parent, onPick, width)
             b:SetPoint("RIGHT", -10, 0)
             b:SetHeight(bh)
         end
+        panel:SetHeight(10 + (n - 1) * step + bh + 10)
     end
     box:SetScript("OnSizeChanged", layout)
 

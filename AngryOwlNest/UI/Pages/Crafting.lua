@@ -136,6 +136,7 @@ local function fillCrew()
     d.crew:SetItems(list)
 end
 
+local costText   -- below
 local function fillDetail()
     local d = r.detail
     local id = R.selected
@@ -154,8 +155,31 @@ local function fillDetail()
     local src = ns.Sources.Text(ns.Sources.RecipeItem(id), 2)
     d.makes:SetText(src and (makes .. "\n" .. Theme.Hex("muted", L["Recipe"] .. ": " .. src)) or makes)
     d.reagents:SetItems(ns.Crafting.Reagents(id))
+    d.cost:SetText(costText(id))
     d.crafters:SetItems(ns.Crafting.CraftersOf(id))
     d.order.label:SetText(L["Order"])
+end
+
+-- "Buy all the reagents at the auction house now": a total from known prices,
+-- and the reagents with no price, named rather than guessed.
+costText = function(id)
+    local c = ns.Crafting.MatsCost(id)
+    local money = ns.Economy.Money
+    local n = #ns.Crafting.Reagents(id)
+    if n == 0 then return "" end
+    local parts = {}
+    if #c.unknown < n then
+        parts[1] = Theme.Hex("gold", L["AH cost of all reagents: "]) .. money(c.all)
+            .. (c.missing < c.all and Theme.Hex("muted", "   " .. string.format(L["(what your bags lack: %s)"], money(c.missing))) or "")
+    end
+    if #c.unknown > 0 then
+        local names = {}
+        for _, item in ipairs(c.unknown) do names[#names + 1] = itemName(item) end
+        parts[#parts + 1] = Theme.Hex("muted", (#c.unknown < n and L["Not counted, no price known: "] or L["No AH price known for these reagents yet: "])
+            .. table.concat(names, ", "))
+    end
+    parts[#parts + 1] = Theme.Hex("muted", L["Prices: Auctionator or TSM scans, or prices typed in My economy."])
+    return table.concat(parts, "\n")
 end
 
 local function fillRecipes()
@@ -396,9 +420,11 @@ local function buildRecipes(page)
         row.icon:SetPoint("LEFT")
         row.name = W.Text(row, "small")
         row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
-        row.name:SetPoint("RIGHT", -60, 0)
+        row.name:SetPoint("RIGHT", -150, 0)
         row.n = W.Text(row, "small", "ink", "RIGHT")
         row.n:SetPoint("RIGHT", -2, 0)
+        row.price = W.Text(row, "small", "goldPale", "RIGHT")
+        row.price:SetPoint("RIGHT", -60, 0)
         row:SetScript("OnEnter", function(self)
             if not self.item then return end
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
@@ -410,13 +436,20 @@ local function buildRecipes(page)
         row.icon:SetTexture(itemIcon(g.item))
         row.name:SetText(itemName(g.item))
         row.n:SetText(Theme.Hex(g.have >= g.need and "success" or "muted", string.format("%d / %d", g.have, g.need)))
+        local p = ns.Economy.Price(g.item)
+        row.price:SetText(p and ns.Economy.Money(p * g.need) or Theme.Hex("muted", "?"))
     end)
     d.reagents:SetPoint("TOPLEFT", h1, "BOTTOMLEFT", 0, -4)
     d.reagents:SetPoint("RIGHT")
     d.reagents:SetHeight(24 * 5)
 
+    d.cost = W.Text(c, "small", "ink")
+    d.cost:SetPoint("TOPLEFT", d.reagents, "BOTTOMLEFT", 0, -6)
+    d.cost:SetPoint("RIGHT")
+    d.cost:SetWordWrap(true)
+    d.cost:SetJustifyH("LEFT")
     local h2 = W.Text(c, "label", "inkMuted")
-    h2:SetPoint("TOPLEFT", d.reagents, "BOTTOMLEFT", 0, -10)
+    h2:SetPoint("TOPLEFT", d.cost, "BOTTOMLEFT", 0, -10)
     h2:SetText(L["CRAFTERS"])
     d.crafters = W.List(c, 26, function(row)
         row.dot = row:CreateTexture(nil, "ARTWORK")

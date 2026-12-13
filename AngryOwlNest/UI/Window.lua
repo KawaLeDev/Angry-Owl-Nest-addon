@@ -45,6 +45,53 @@ local pages = {}          -- [section] = { def, ... } sorted by order
 local frame
 local current = { section = nil, page = {} }   -- page[section] = last page key
 
+-- Sidebar layout for a sidebar height: { seal, button height, step, main top y,
+-- bottom y } (pure, tested). Order of give: the seal shrinks to SEAL_MIN, then
+-- the gaps, then the buttons (down to 26 high).
+Window.SEAL_MIN, Window.NAV_FOOT = 72, 28
+function Window.NavLayout(height, nMain, nBottom)
+    local n = nMain + nBottom
+    local top, sealGap = 10, 8
+    local bh, gap = 34, 10
+    local function need(h, g) return n * h + (n - 1) * g + g end     -- one extra gap between the groups
+    local free = height - Window.NAV_FOOT - top - sealGap
+    local seal = math.max(Window.SEAL_MIN, math.min(Window.SEAL, free - need(bh, gap)))
+    local room = free - seal
+    if room < need(bh, gap) then
+        gap = math.max(4, math.floor((room - n * bh) / n))
+        if room < need(bh, gap) then bh = math.max(26, math.floor((room - n * gap) / n)) end
+    end
+    local step = bh + gap
+    local bottomY = Window.NAV_FOOT                    -- the last bottom button's lower edge
+    local bottomTop = bottomY + nBottom * bh + (nBottom - 1) * gap   -- from the side's bottom
+    local mainH = nMain * bh + (nMain - 1) * gap
+    local zoneTop = top + seal + sealGap               -- from the side's top
+    local zoneH = height - zoneTop - bottomTop
+    local mainY = zoneTop + math.max(0, math.floor((zoneH - mainH) / 2))
+    if zoneH - mainH < 2 * gap then mainY = zoneTop end
+    return { seal = seal, bh = bh, step = step, mainY = mainY, bottomY = bottomY }
+end
+
+function Window.LayoutNav(f, height)
+    height = height or (f.side and f.side:GetHeight())
+    if not height or height <= 0 then height = Window.HEIGHT - 16 end
+    local L_ = Window.NavLayout(height, #f.navMain, #f.navBottom)
+    f.seal:SetSize(L_.seal, L_.seal)
+    for i, b in ipairs(f.navMain) do
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", f.side, "TOPLEFT", 12, -(L_.mainY + (i - 1) * L_.step))
+        b:SetPoint("RIGHT", f.side, "RIGHT", -12, 0)
+        b:SetHeight(L_.bh)
+    end
+    for i, b in ipairs(f.navBottom) do   -- stacked upwards: Settings at the very bottom
+        b:ClearAllPoints()
+        b:SetPoint("BOTTOMLEFT", f.side, "BOTTOMLEFT", 12, L_.bottomY + (i - 1) * L_.step)
+        b:SetPoint("RIGHT", f.side, "RIGHT", -12, 0)
+        b:SetHeight(L_.bh)
+    end
+    return L_
+end
+
 function Window.AddPage(def)
     assert(def.section and def.key and def.title, "AddPage needs section, key and title")
     pages[def.section] = pages[def.section] or {}
@@ -215,9 +262,9 @@ local function build()
     seal:SetSize(Window.SEAL, Window.SEAL)
     seal:SetPoint("TOP", 0, -10)
     seal:SetTexture(ns.Brand.seal)
-    f.seal = seal
+    f.seal, f.side = seal, side
     local foot = W.Text(side, "label", "inkMuted", "CENTER")
-    foot:SetPoint("BOTTOM", 0, 10)
+    foot:SetPoint("BOTTOM", 0, 9)
     f.foot = foot
 
     -- Header, right of the sidebar: title, guild line, close.
@@ -260,36 +307,18 @@ local function build()
     f.content = content
 
     f.nav, f.sections = {}, {}
-    -- The main sections sit in the middle of the free space between the seal
-    -- and the bottom group (Banlist, Settings), whatever the window height.
-    local mainCount, bottomCount = 0, 0
+    -- Every sidebar button has the same size and the same left and right
+    -- margins, all centred in the column (Kawa 2026-12-13). The layout runs
+    -- on every resize: the seal shrinks first, then the gaps and buttons, so
+    -- nothing overlaps at the smallest window. Main sections sit in the
+    -- middle of the space between the seal and the bottom group (Banlist,
+    -- Settings) when there is room.
+    local mains, bottoms = {}, {}
     for _, section in ipairs(Window.SECTIONS) do
-        if section.bottom then bottomCount = bottomCount + 1 else mainCount = mainCount + 1 end
-    end
-    local NAV_H, NAV_STEP, BOTTOM_STEP, BOTTOM_Y = 34, Window.NAV_STEP, 42, 30
-    local zone = CreateFrame("Frame", nil, side)
-    zone:SetPoint("TOPLEFT", seal, "BOTTOMLEFT", 0, -6)
-    zone:SetPoint("RIGHT", side, "RIGHT")
-    zone:SetPoint("LEFT", side, "LEFT")
-    zone:SetPoint("BOTTOM", side, "BOTTOM", 0, BOTTOM_Y + (bottomCount - 1) * BOTTOM_STEP + NAV_H + 8)
-    local stack = CreateFrame("Frame", nil, zone)
-    stack:SetPoint("LEFT")
-    stack:SetPoint("RIGHT")
-    stack:SetHeight(math.max(1, NAV_H + (mainCount - 1) * NAV_STEP))
-    f.navStack = stack
-    local y, yb = 0, BOTTOM_Y
-    for _, section in ipairs(Window.SECTIONS) do
-        local b = W.Button(section.bottom and side or stack, L[section.title], "nav",
-            function() Window.Show(section.key) end)
-        if section.bottom then
-            b:SetPoint("BOTTOMLEFT", side, "BOTTOMLEFT", 12, yb)
-            b:SetPoint("RIGHT", side, "RIGHT", -12, 0)
-            yb = yb + BOTTOM_STEP
-        else
-            b:SetPoint("TOPLEFT", stack, "TOPLEFT", 12, y)
-            b:SetPoint("RIGHT", stack, "RIGHT", -12, 0)
-            y = y - NAV_STEP
-        end
+        local b = W.Button(side, L[section.title], "nav", function() Window.Show(section.key) end)
+        b:SetPoint("LEFT", side, "LEFT", 12, 0)
+        b:SetPoint("RIGHT", side, "RIGHT", -12, 0)
+        if section.bottom then bottoms[#bottoms + 1] = b else mains[#mains + 1] = b end
         if section.icon then       -- a small game icon on the left (Kawa 2026-12-11)
             local ic = b:CreateTexture(nil, "ARTWORK")
             ic:SetSize(20, 20)
@@ -305,6 +334,9 @@ local function build()
         f.nav[section.key] = b
         f.sections[section.key] = buildSectionFrame(f, section)
     end
+    f.navMain, f.navBottom = mains, bottoms
+    side:SetScript("OnSizeChanged", function() Window.LayoutNav(f) end)
+    Window.LayoutNav(f, side:GetHeight())
     -- The resize grip, bottom-right. Double-click: back to the normal size.
     local grip = CreateFrame("Button", nil, f)
     grip:SetSize(16, 16)
