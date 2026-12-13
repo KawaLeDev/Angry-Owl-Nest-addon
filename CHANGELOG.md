@@ -1,3 +1,9 @@
+# Angry Owl Nest 0.11.0
+
+## Fixed
+- No more chat spam "No player named ... is currently playing". The add-on no longer sends its hidden
+  messages to guildmates who are offline, stops at once when the game says a player left, and hides that line.
+
 # Angry Owl Nest 0.10.0
 
 ## New

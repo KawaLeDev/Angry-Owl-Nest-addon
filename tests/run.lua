@@ -97,6 +97,45 @@ check("parts reassembled in order", got == "ab", got)
 ns.Protocol._Wire()
 
 ----------------------------------------------------------------------
+section("no whispers to offline players")
+----------------------------------------------------------------------
+do
+    local Wo = World.new()
+    local oA = Wo:client("Ana Costa", { rank = 0 })
+    local oB = Wo:client("Bob Doe", { rank = 3 })
+    Wo:run(60)
+    local TA = oA.ns.Transport
+    check("online member can be whispered", TA.CanWhisper("Bob-Doe") == true)
+    oB.online = false
+    oA:event("GUILD_ROSTER_UPDATE", true)
+    Wo:run(TA.HEARD_FRESH + 10)
+    check("offline member is not whispered", TA.Send("x", "WHISPER", "Bob-Doe") == false)
+    -- Frames queued before the logout are dropped, not sent one by one.
+    local before = #Wo.sent
+    oB.online = true
+    oA:event("GUILD_ROSTER_UPDATE", true)
+    Wo:run(1)
+    for _ = 1, 5 do TA.Send(string.rep("y", 600), "WHISPER", "Bob-Doe", "bulk") end
+    oB.online = false
+    oA:event("GUILD_ROSTER_UPDATE", true)
+    Wo:run(30)
+    local toBob = 0
+    for i = before + 1, #Wo.sent do if Wo.sent[i].target == "Bob-Doe" then toBob = toBob + 1 end end
+    check("queued whispers to a player who logged out mostly dropped", toBob < 15, toBob)
+    -- Someone outside the roster (a friend of the guild): the server's line
+    -- stops the queue and is hidden; other system lines stay.
+    for _ = 1, 3 do TA.Send(string.rep("z", 600), "WHISPER", "Hal-Out", "bulk") end
+    TA.Pump()
+    check("not-playing line for our target hidden",
+        TA.SystemFilter(nil, nil, "No player named 'Hal-Out' is currently playing.") == true)
+    check("queue for that target emptied", TA.Pending() == 0, TA.Pending())
+    check("target paused after the line", TA.CanWhisper("Hal-Out") == false)
+    check("line about someone we did not whisper kept",
+        TA.SystemFilter(nil, nil, "No player named 'Zed-Nobody' is currently playing.") == false)
+    check("other system lines kept", TA.SystemFilter(nil, nil, "Bob Doe has come online.") == false)
+end
+
+----------------------------------------------------------------------
 section("sync between clients")
 ----------------------------------------------------------------------
 local W2 = World.new()

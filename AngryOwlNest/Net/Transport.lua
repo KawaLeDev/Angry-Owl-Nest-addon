@@ -94,6 +94,90 @@ local function rawSend(frame, channel, target)
     return RESULT_OK
 end
 
+----------------------------------------------------------------------
+-- Whisper targets that are offline
+--
+-- A whisper to a character who is not logged in makes the server print
+-- "No player named X is currently playing." once per frame. A long reply
+-- queued for someone who just logged out (an alt swap) used to print it
+-- dozens of times. So: never whisper a guild member the roster shows
+-- offline (unless we heard from them a moment ago: the roster lags), and
+-- when the server says a target is gone, drop every frame queued for it,
+-- stop whispering it for a while and hide the line.
+----------------------------------------------------------------------
+Transport.HEARD_FRESH = 300        -- seconds a message from someone counts as "online"
+Transport.GONE_SECONDS = 120       -- no whisper to a target the server said is gone
+Transport.WHISPERED_WINDOW = 30    -- a "not playing" line this soon after our whisper is ours
+local heard, gone, whispered = {}, {}, {}
+
+local function keyOf(name)
+    return type(name) == "string" and Util.CharKey(name) or nil
+end
+
+-- Whether a whisper to `target` may go out now.
+function Transport.CanWhisper(target, now)
+    local key = keyOf(target)
+    if not key then return false end
+    now = now or clock()
+    if gone[key] and now < gone[key] then return false end
+    local m = ns.Guild and ns.Guild.Member and ns.Guild.Member(target)
+    if m and m.online == false and not (heard[key] and now - heard[key] < Transport.HEARD_FRESH) then
+        return false
+    end
+    return true
+end
+
+-- The server said `target` is not playing: drop what we queued for them.
+function Transport.MarkGone(target, now)
+    local key = keyOf(target)
+    if not key then return end
+    now = now or clock()
+    gone[key] = now + Transport.GONE_SECONDS
+    heard[key] = nil
+    for _, prio in ipairs(ORDER) do
+        local q = queues[prio]
+        for i = #q, 1, -1 do
+            if q[i].channel == "WHISPER" and keyOf(q[i].target) == key then
+                table.remove(q, i)
+                queued = queued - 1
+            end
+        end
+    end
+end
+
+-- The name inside the game's "No player named '%s' is currently playing."
+local notFoundPattern
+local function notFoundName(text)
+    if not notFoundPattern then
+        local fmt = type(_G.ERR_CHAT_PLAYER_NOT_FOUND_S) == "string" and _G.ERR_CHAT_PLAYER_NOT_FOUND_S
+            or "No player named '%s' is currently playing."
+        local pat = fmt:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)")
+        notFoundPattern = "^" .. pat .. "$"
+    end
+    return text:match(notFoundPattern)
+end
+
+-- Chat filter for CHAT_MSG_SYSTEM: true hides the line. Only lines about
+-- a character we whispered in the last moments are hidden.
+function Transport.SystemFilter(_, _, text)
+    if type(text) ~= "string" or not Util.Readable(text) then return false end
+    local name = notFoundName(text)
+    if not name then return false end
+    local key = keyOf(name)
+    local now = clock()
+    local hit = key and whispered[key] and now - whispered[key] < Transport.WHISPERED_WINDOW
+    if not hit and key then
+        -- The line may show the first name only: match on it.
+        local first = key:match("^(%S+)")
+        for k, t in pairs(whispered) do
+            if now - t < Transport.WHISPERED_WINDOW and k:match("^(%S+)") == first then key, hit = k, true; break end
+        end
+    end
+    if not hit then return false end
+    Transport.MarkGone(key, now)
+    return true
+end
+
 -- Send as many queued frames as the budget allows. Returns frames sent.
 function Transport.Pump()
     local now = clock()
@@ -104,17 +188,23 @@ function Transport.Pump()
         local q = queues[prio]
         while q[1] and tokens >= 1 do
             local item = q[1]
-            local result = rawSend(item.frame, item.channel, item.target)
-            if RETRY_RESULTS[result] then
-                pausedUntil = now + 2
-                return sent
-            end
-            table.remove(q, 1)
-            queued = queued - 1
-            tokens = tokens - 1
-            sent = sent + 1
-            if result ~= RESULT_OK then
-                ns.Log("warn", "send refused (%s) on %s", tostring(result), item.channel)
+            if item.channel == "WHISPER" and not Transport.CanWhisper(item.target, now) then
+                table.remove(q, 1)               -- target offline: drop, costs no budget
+                queued = queued - 1
+            else
+                if item.channel == "WHISPER" then whispered[keyOf(item.target)] = now end
+                local result = rawSend(item.frame, item.channel, item.target)
+                if RETRY_RESULTS[result] then
+                    pausedUntil = now + 2
+                    return sent
+                end
+                table.remove(q, 1)
+                queued = queued - 1
+                tokens = tokens - 1
+                sent = sent + 1
+                if result ~= RESULT_OK then
+                    ns.Log("warn", "send refused (%s) on %s", tostring(result), item.channel)
+                end
             end
         end
     end
@@ -141,7 +231,7 @@ end
 function Transport.Send(text, channel, target, priority)
     if Transport.readOnly then return false end
     if type(text) ~= "string" or #text == 0 then return false end
-    if channel == "WHISPER" and type(target) ~= "string" then return false end
+    if channel == "WHISPER" and not Transport.CanWhisper(target) then return false end
     local q = queues[priority or "normal"] or queues.normal
     local frames = {}
     if #text <= Transport.FRAME_MAX - 1 then
@@ -261,8 +351,12 @@ function Transport:OnEnable()
         if not Util.Readable(prefix, text, channel, sender) then return end
         if prefix ~= Transport.PREFIX then return end
         if myKey and Util.CharKey(sender) == myKey then return end   -- our own echo
+        local key = keyOf(sender)
+        if key then heard[key], gone[key] = clock(), nil end
         Transport.Receive(text, channel, sender)
     end)
+    local add = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or _G.ChatFrame_AddMessageEventFilter
+    if add then pcall(add, "CHAT_MSG_SYSTEM", Transport.SystemFilter) end
 end
 
 function Transport.MyKey() return myKey end
