@@ -29,6 +29,7 @@ ns.Brand = {
         surface       = hex("#0a0908"),   -- Seal Black
         surfaceRaised = hex("#1b1712"),   -- warm black (was a cold grey-blue #17161a, Kawa 2026-12-11)
         surfaceSunken = hex("#050506"),
+        glass         = hex("#0a0908", 0.6), -- black glass: guide cards (docs/UI.md)
         line          = hex("#4a3b1f"),   -- fine dim-gold lines (Kawa 2026-12-11: golden borders)
         panel         = hex("#ab7d2b", 0.07), -- gold glass: side panels see through to the window
         lineGold      = hex("#ab7d2b", 0.7),  -- panel outlines

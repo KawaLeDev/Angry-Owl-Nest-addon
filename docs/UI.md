@@ -8,7 +8,7 @@ Change this page first if the direction changes, then redraw.
   Gold-glass side panels (`panel`).
 - **Gold for what matters**: titles and key numbers in Owl Gold (#cd9f43); ability names, names to remember
   and secondary highlights in Pale Gold (#cfb674); borders in Antique Gold (#ab7d2b).
-- **Cards**: small boxes with rounded corners and a thin gold border (`W.Box(f, "surface", "lineGold", "md")`).
+- **Cards**: small boxes with rounded corners and a thin gold border (`W.Box(f, "glass", "lineGold", "md")`: black at 60 %, never a gold fill).
   Use them often to separate subjects: one card = one subject (Bosses, Tips, Hotfixes, Gear...).
   Each card: a game icon + a title in capitals, then the text.
 - **Game icons**: icons from the game itself (`Interface\Icons\...`, class crests, raid marks), never art from a

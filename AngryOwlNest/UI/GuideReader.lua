@@ -209,7 +209,7 @@ function GuideReader.Cards(parent, onPick)
 
     local function newCard()
         local c = CreateFrame("Frame", nil, child)
-        c.box = W.Box(c, "surface", "lineGold", "md")
+        c.box = W.Box(c, "glass", "lineGold", "md")
         c.icon = c:CreateTexture(nil, "ARTWORK")
         c.icon:SetSize(20, 20)
         c.icon:SetPoint("TOPLEFT", PAD, -PAD + 2)
@@ -370,7 +370,7 @@ function GuideReader.Cards(parent, onPick)
 
     -- The head box of a boss page: picture, damage icons with words, door, way back.
     local head = CreateFrame("Frame", nil, child)
-    head.box = W.Box(head, "surface", "lineGold", "md")
+    head.box = W.Box(head, "glass", "lineGold", "md")
     head.pic = GuideReader.Portrait(head, 72)
     head.pic:SetPoint("TOPLEFT", PAD, -PAD)
     head.dmg = W.Text(head, "body", "ink")
@@ -490,7 +490,7 @@ function GuideReader.Stack(parent)
         local c = pool[used]
         if not c then
             c = CreateFrame("Frame", nil, child)
-            W.Box(c, "surface", "lineGold", "md")
+            W.Box(c, "glass", "lineGold", "md")
             c.icon = c:CreateTexture(nil, "ARTWORK")
             c.icon:SetSize(20, 20)
             c.icon:SetPoint("TOPLEFT", PAD, -PAD + 2)
