@@ -73,8 +73,8 @@ ns.ProfGuideData = {
                 .. "- Small Thorium 245, Rich Thorium 275\n"
                 .. "- Obsidian Chunks 305 (Silithus, Ahn'Qiraj): needs a bonus, e.g. Enchant Gloves - Advanced Mining." },
             { "NEW IN FOREVER", "- Scarce minerals: PYRITE, BAUXITE, PITCHBLENDE (where they spawn is not confirmed).\n"
-                .. "- Heavy Thorium Ore (Heavy Thorium Bar at 300, at a Molten Foundry).\n"
-                .. "- Fewer veins spawn than in Classic.\n"
+                .. "- HEAVY THORIUM VEIN (300), on Mount Hyjal; Heavy Thorium Bar at 300, at a Molten Foundry.\n"
+                .. "- Smelting also gives Mining skill until the smelt turns grey.\n"
                 .. "- Camp objects: Lodestone (20), Rock Garden (140), Molten Foundry (300).\n"
                 .. "- The Rockslicer opens Copper, Tin, Silver and Iron veins without Mining skill." },
             { "RARE FINDS", "Classic rates, unverified on Forever (no source has Forever's numbers yet):\n"
@@ -83,8 +83,19 @@ ns.ProfGuideData = {
                 .. "Large Opal, Huge Emerald, Azerothian Diamond on Thorium.\n"
                 .. "- ARCANE CRYSTAL: only from Rich Thorium (about 3%), not from Small Thorium.\n"
                 .. "- Stones: Rough (Copper), Coarse (Tin), Heavy (Iron), Solid (Mithril), Dense (Thorium)." },
-            { "COLOURS", "Classic rule, unverified on Forever: a vein is orange for about 25 points after its "
-                .. "skill, then yellow, then green, then grey around 100 points above it." },
+            { "COLOURS", "A vein turns green 65 points after its skill and grey after 100 (classicwowforever.com, "
+                .. "Forever build)." },
+            { "WHERE TO FARM", "Zones by skill. Classic spawn areas, not yet walked in Forever by any guide: "
+                .. "unverified on Forever.\n"
+                .. "- 1-65, COPPER: Elwynn Forest, Dun Morogh, Darkshore (Alliance); Durotar, Mulgore, Tirisfal "
+                .. "Glades (Horde).\n"
+                .. "- 65-125, TIN, SILVER: Redridge Mountains (Alliance); The Barrens, Hillsbrad Foothills (Horde); "
+                .. "Ashenvale.\n"
+                .. "- 125-175, IRON, GOLD: Arathi Highlands, Desolace; Thousand Needles (Horde).\n"
+                .. "- 175-245, MITHRIL, TRUESILVER: The Hinterlands, Tanaris.\n"
+                .. "- 245-275, SMALL THORIUM: Un'Goro Crater, Felwood, Blasted Lands.\n"
+                .. "- 275-300, RICH THORIUM: Un'Goro Crater, Eastern Plaguelands, Winterspring, Burning Steppes; "
+                .. "Heavy Thorium on Mount Hyjal at 300." },
         },
         [182] = {
             { "HERBALISM SKILL BY HERB", "Same numbers as Classic (classicwowforever.com read the 1.60.1 client):\n"
@@ -101,8 +112,20 @@ ns.ProfGuideData = {
                 .. "- Enchant Gloves - Lotus Claw (Enchanting 295): small chance of Death Lotus from herbs picked in Hyjal.\n"
                 .. "- Gardening: Incense Candle (20), Greenhouse (140), Seed Hybridizer (300).\n"
                 .. "- Bigger herb bags (Cenarion Herb Bag 26, Satchel of Cenarius 32)." },
-            { "COLOURS", "Classic rule, unverified on Forever: an herb is orange for about 25 points after its "
-                .. "skill, then yellow, then green, then grey around 100 points above it." },
+            { "COLOURS", "Classic rule, unverified on Forever: an herb turns green about 50 points after its "
+                .. "skill and grey after 100." },
+            { "WHERE TO FARM", "Zones by skill. Classic spawn areas, not yet walked in Forever by any guide: "
+                .. "unverified on Forever.\n"
+                .. "- 1-70, PEACEBLOOM, SILVERLEAF, EARTHROOT: Elwynn Forest, Dun Morogh, Teldrassil (Alliance); "
+                .. "Durotar, Mulgore, Tirisfal Glades (Horde).\n"
+                .. "- 70-115, MAGEROYAL, BRIARTHORN, BRUISEWEED: Loch Modan, Darkshore (Alliance); The Barrens, "
+                .. "Silverpine Forest (Horde).\n"
+                .. "- 115-170, WILD STEELBLOOM, KINGSBLOOD, LIFEROOT: Wetlands (Alliance); Hillsbrad Foothills, "
+                .. "Stonetalon Mountains (Horde).\n"
+                .. "- 170-205, GOLDTHORN, KHADGAR'S WHISKER: Arathi Highlands, Stranglethorn Vale.\n"
+                .. "- 205-230, FIREBLOOM, PURPLE LOTUS: Tanaris, Searing Gorge.\n"
+                .. "- 230-270, SUNGRASS, GHOST MUSHROOM, GOLDEN SANSAM: The Hinterlands.\n"
+                .. "- 270-300, DREAMFOIL, MOUNTAIN SILVERSAGE, PLAGUEBLOOM: Felwood." },
         },
         [393] = {
             { "SKINNING SKILL BY CREATURE LEVEL", "Classic formula, used by Forever guides (neverff.com); not "
@@ -142,6 +165,6 @@ ns.ProfGuideData = {
         },
     },
     sources = "games.gg (12 Dec 2026), senseos.gg (28 Nov 2026), Blizzard hotfix notes; gathering: "
-        .. "classicwowforever.com (client 1.60.1, 10-22 Nov 2026), wowgoldfarms.com (11 Dec 2026), neverff.com; "
+        .. "classicwowforever.com (client 1.60.1, 10 Nov - 3 Dec 2026), wowgoldfarms.com (11 Dec 2026), neverff.com; "
         .. "fishing: warcrafttavern.com, wowhandbook.com, warcraft.wiki.gg (21 Nov 2026). Checked 13 Dec 2026.",
 }

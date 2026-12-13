@@ -7,7 +7,8 @@
 - **Friends of the guild** can read the raid and dungeon guides (Guides button on their panel).
 - **Crafting > Guides**: for each profession, what to craft now (read from your profession window: orange and
   yellow recipes), your next trainer step, and what WoW Forever changed. Mining, Herbalism, Skinning and
-  Fishing show the skill needed per vein, herb, creature level and zone, plus rare finds.
+  Fishing show the skill needed per vein, herb, creature level and zone, plus rare finds; Mining and Herbalism
+  list the zones to farm for each skill range.
 - **Esc > Options > AddOns > Angry Owl Nest**: the add-on's settings in the game's options. `/nest options`.
 
 ## Changed
