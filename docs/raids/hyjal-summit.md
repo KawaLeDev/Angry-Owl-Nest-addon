@@ -78,3 +78,4 @@ Suggested group: 2 to 3 tanks, 4 to 5 healers.
 ## Update 13 Dec 2026 (Ctrl Alt Flex)
 - Ctrl Alt Flex Hyjal full guide youtube.com/watch?v=4BrHsKipUDY: tips on screen only (no transcript), source = umbralmarket.com/forever/guides/hyjal-summit; PDF positioning guide on Google Drive (not readable as text here).
 - Umbral (13 Dec): still no health values or first-kill tactics for Battalion, Sylvestris, Minderel, Stillwind, Council, Nythus, Kathris. Added Battalion arrow numbers and Nythus spell list.
+- 13 Dec: Kawa uploaded Ctrl Alt Flex "WoW_Forever_Hyjal_Summit_Positioning_Guide.pdf" (updated 12 Dec, after hotfixes; cites Warcraft Tavern, Conquest Capped, timesaver.gg, first-kill footage). Pages for Battalion, Sylvestris, Kathris, Minderel, Stillwind, Council, Nythus rewritten from it (own words, facts only). Still no boss health values anywhere.

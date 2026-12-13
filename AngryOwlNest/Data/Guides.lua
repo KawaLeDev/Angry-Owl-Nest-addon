@@ -189,13 +189,35 @@ ns.GuideData = {
                     .. "- Also: Rotting Breath, Putrid Strike, Spore Explosion."),
             }),
             boss("time-lost-battalion", "Time-Lost Battalion", {
-                dmg = { "melee", "adds" },
-                o = T("A group of enemies (Summon Troops). TIME-LOST ARROW: ~460-540 physical at 50 yd, stay spread. "
-                    .. "No health data yet."),
+                dmg = { "melee", "fire", "arcane", "adds" },
+                o = T("FIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nThree commanders in turn (Vaelorian, Basaltus, "
+                    .. "Astraea), each with soldier waves; then all three come back below half. Health unknown. ~4.5-5 "
+                    .. "min.\n- VAELORIAN: FEL KINDLING (Magic burn, 515 fire/s for 20 s, splashes neighbours). CHAOS "
+                    .. "BRAND (~620 fire/s for 8 s, leaves fel fire). METAMORPHOSIS (demon 20 s). CHAOTIC ATTACK "
+                    .. "(~1.4k within 10 yd).\n- BASALTUS: BOULDER TOSS along his facing, can one-shot. AVALANCHE WAVE "
+                    .. "(whole raid thrown up, 625-1,250). CURSE OF THE MOUNTAIN (10 s root + shadow).\n- ASTRAEA: "
+                    .. "ARCANE BLOOM (Magic, then an arcane pool). PRISMATIC AEGIS: 100k absorb shield, missiles on "
+                    .. "the raid and slow orbs while it holds. PHASIC REND on the tank.\n- Soldier archers: TIME-LOST "
+                    .. "ARROW, ~460-540 at 50 yd.\n\nTACTICS\nPreparation: 2 tanks, magic dispels, decurse.\n- Spread "
+                    .. "~10 yd all fight. MT keeps Vaelorian at the edge; walk Chaos Brand fire out to the side; "
+                    .. "dispel Fel Kindling.\n- Basaltus faces an empty lane: never stand or cross in front. Top "
+                    .. "everyone after Avalanche Wave, decurse rooted players first.\n- Astraea: Bloom players run "
+                    .. "out, then get dispelled. Everyone on the Aegis shield, dodge the orbs.\n- OT drags soldiers "
+                    .. "into the raid for cleave. Vaelorian returns with his threat: taunt him. Final phase: one "
+                    .. "commander at a time."),
             }),
             boss("sylvestris-dusksong", "Sylvestris Dusksong", {
-                dmg = { "nature", "unknown" },
-                o = T("No data yet. Shares her health with \"Stormwraith\". Elune's Grace, Stormcharged."),
+                dmg = { "nature", "melee" },
+                o = T("FIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nSylvestris and her bird STORMWRAITH share one "
+                    .. "health pool. Health unknown. ~4-4.5 min.\n- CHARGED SHOT: 4 s cast, 7.8k physical on the tank "
+                    .. "(maybe a knockback). RICOCHET: arrow bouncing through up to 20 players, ~1.9k each. RAIN OF "
+                    .. "ARROWS: ~1.9k/s on a spot.\n- ELUNE'S GRACE: she takes 99% less damage.\n- Phase 2 (bird "
+                    .. "lands, ~75%): the bird charges players, LIGHTNING AURA and RUINATION (curse).\n- Phase 3 (she "
+                    .. "mounts, ~50-60%): constant lightning on the raid.\n\nTACTICS\nPreparation: 2 tanks, "
+                    .. "decurse.\n- Phase 1: all on her, DoTs on the bird. Tank uses a cooldown on every Charged "
+                    .. "Shot.\n- Ranged spread out (Ricochet). Step out of Rain of Arrows.\n- Phase 2: OT takes the "
+                    .. "bird. Grace up: switch to the bird (same health). Lightning Aura players move away.\n- Phase "
+                    .. "3: pure damage race, healers spend all mana."),
             }),
             boss("old-gloomlurker", "Old Gloomlurker", {
                 dmg = { "adds", "unknown" },
@@ -215,13 +237,18 @@ ns.GuideData = {
                     .. "him again. Two tanks trade. Mind the water at the island's edge."),
             }),
             boss("kathris-the-haunted", "Kathris the Haunted", {
-                dmg = { "shadow" },
-                o = T("- SHRIEK (~every 10 s): interrupt it, rotate 3 to 5 interrupters.\n"
-                    .. "- SHROUDING BOLT on the tank stacks: tank swap.\n"
-                    .. "- HAUNT: channel on the whole raid, keep raid healing cooldowns.\n"
-                    .. "- TORTURED MIND (magic): dispel at once. SOUL RIP: NEVER dispel (hurts and spawns a phantasm).\n"
-                    .. "- At 40, 30, 20 and 10%: SOUL TETHER, souls walk to the boss; each one that arrives hurts and "
-                    .. "fears the raid. Gather them in one spot, stun, AoE."),
+                dmg = { "shadow", "adds" },
+                o = T("FIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nHealth unknown. ~3 min, shorter the more you "
+                    .. "hurt her ghost in the Gharalis fight.\n- SHRIEK every 10-15 s: ~2.3k shadow to the raid, 6 s "
+                    .. "spell lockout, curse.\n- SHROUDING BOLT on the tank: ~5-6k, next bolt hits that target twice "
+                    .. "as hard.\n- HAUNT: raid shadow damage for 5 s. AURA OF FEAR: 3 s fear within 50 yd.\n- SOUL "
+                    .. "RIP: marked players leave a puddle and a FRAGMENTED SOUL; waves grow (~5, 8, then 11-12).\n- "
+                    .. "SOUL TETHER: for 30 s souls walk to her; each arrival puts MALADY on the raid (625/s, stacks "
+                    .. "to 10) and buffs her.\n\nTACTICS\nPreparation: 2 tanks, a 3-5 player kick rotation, Fear Ward "
+                    .. "/ Tremor Totem / Berserker Rage, stuns (paladins: Hammer of Justice, Holy Wrath).\n- Kick "
+                    .. "every Shriek. Tanks swap after each Shrouding Bolt.\n- Soul Rip players run out to one side "
+                    .. "together, then leave their puddle.\n- Soul Tether: stun, gather and AoE the souls; none may "
+                    .. "arrive.\n- Kill her before or right at the third soul wave."),
             }),
             boss("anara-chillwind", "Anara Chillwind", {
                 dmg = { "arcane", "fire" },
@@ -233,23 +260,61 @@ ns.GuideData = {
                     .. "- SINGULARITY (late in the fight): the top killer, run outward."),
             }),
             boss("elder-minderel", "Elder Minderel", {
-                dmg = { "arcane", "frost" },
-                o = T("No data yet. Can be frozen in ice, then weak to fire (Crystallize)."),
+                dmg = { "arcane", "nature", "adds" },
+                o = T("FIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nHealth unknown. ~5 min, nearly 2 of them healing "
+                    .. "Ala'ro.\n- Phase 1: ALA'RO starts badly hurt and is drained. Until Ala'ro is full, Minderel "
+                    .. "takes 99% less damage (THORNS AURA). Add waves all fight: Sentinels, Druids of the Talon, "
+                    .. "DRUIDS OF THE CLAW (bears that go Berserk), Huntresses Aelandra and Sylandris (LUNAR RAGE "
+                    .. "channel).\n- Phase 2: CRYSTALLIZE: he is frozen 10 s, +25% fire damage taken. CYCLONE along "
+                    .. "his facing: 6 s stun, -75% healing. MOONFIRE ~2k + ticks. FAERIE FIRE on the tank. ENFEEBLE "
+                    .. "curse (after 10 s: ~3.6k, -25% damage). BLOOM poison (18k over 30 s). WITHER "
+                    .. "disease.\n\nTACTICS\nPreparation: 3 tanks, decurse, cure poison and disease, stuns and "
+                    .. "slows.\n- Phase 1 is a healing check: healers bring Ala'ro to full fast. Do not hit Minderel. "
+                    .. "Bears first, always; chain stuns on them. One Huntress at a time; melee leave her during Lunar "
+                    .. "Rage.\n- Phase 2: tanks swap on Faerie Fire. Decurse Enfeeble within 10 s, cure Bloom at once. "
+                    .. "Never stand in his facing (Cyclone). Burst on every Crystallize (fire mages)."),
             }),
             boss("tracker-stillwind", "Tracker Stillwind", {
-                dmg = { "melee" },
-                o = T("No data yet. A hunter switching between bow and blades. Heal SERRATED BARB at once."),
+                dmg = { "melee", "frost" },
+                o = T("FIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nOne phase on a plateau. Health unknown. ~3.5 "
+                    .. "min.\n- MULTI-SHOT: he turns to a player, 4 s cone of ~1.5k/s.\n- FREEZING ARROW: traps under "
+                    .. "several players, armed after 3 s: 6 s freeze, ~2k frost, an ice patch that stays all fight.\n- "
+                    .. "HOWLING WIND (3 s cast, \"The winds call to me!\"): light push, then hard push; off the "
+                    .. "plateau = dead. He is immune.\n- SERRATED BARB: ~2.3k then ~1.1k every 3 s for 15 s. PIERCE "
+                    .. "ARMOR: tank -75% armor 15 s. BITING CHILL: light frost.\n\nTACTICS\nPreparation: 2 tanks.\n- "
+                    .. "Keep him in the middle. Stand close: the cone is narrow near him; step sideways out of it.\n- "
+                    .. "Walk away from your trap before it arms; never step on ice. Call new traps.\n- Howling Wind: "
+                    .. "regroup in the middle, walk against the wind, stop attacking.\n- Tanks swap on Pierce Armor. "
+                    .. "Heal Serrated Barb first.\n- The ice slowly fills the plateau: save cooldowns for the last 20%."),
             }),
             boss("council-of-thorns", "Council of Thorns", {
-                dmg = { "nature" },
-                o = T("Killed, no published tactic yet. Four druids at the same time."),
+                dmg = { "nature", "adds" },
+                o = T("FIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nFour druids, one phase, ~4-5 min. Shared health "
+                    .. "pool: unconfirmed (one guide yes; Naowh's kill showed them dying one by one, Baelin Ashleaf "
+                    .. "last).\n- ELDER SENDARIEL: HURRICANE from 40 yd (30 s storm, ~1.4k every 2 s, 50% slow); aura: "
+                    .. "-15% healing within 20 yd.\n- LADY STARSONG: aura: much lower arcane/nature resist and +25% "
+                    .. "arcane/nature damage taken within 20 yd.\n- Druids within 20 yd of each other buff each other. "
+                    .. "BARKSKIN: one druid -75% damage 30 s.\n- TRANQUILITY: the healer druid heals the council a "
+                    .. "lot. BERSERK: the melee druid +150% attack speed.\n- ENFEEBLE curse (10 s timer), BLOOM "
+                    .. "poison. Treant groups all fight.\n\nTACTICS\nPreparation: 4 tanks, a kick rotation, decurse, "
+                    .. "cure poison, nature resistance.\n- Each tank holds one druid at its spot, all druids 20+ yd "
+                    .. "apart.\n- Kick EVERY Tranquility. DPS on the skull target, swap off Barkskin.\n- Raid stays "
+                    .. "40+ yd from Sendariel, run out of Hurricane. Stay out of Starsong's 20 yd.\n- Decurse Enfeeble "
+                    .. "within 10 s, cure Bloom. Tanks collect Treants for cleave.\n- Control first, damage second."),
             }),
             boss("nythus-the-dreambound", "Nythus the Dreambound", {
-                dmg = { "unknown" },
-                o = T("The Emerald Dream drains him; when he wakes he takes double damage: save cooldowns for that "
-                    .. "window. Spells seen in the game files: UNSTABLE DREAM (on him and on players), DREAMLESS "
-                    .. "WAKING, EMERALD STASIS, MARKED FOR DETONATION (a marked player explodes: leave the raid). "
-                    .. "No health data yet."),
+                dmg = { "nature", "adds" },
+                o = T("FIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nHealth unknown. ~5-6 min.\n- BREATH OF DECAY: "
+                    .. "frontal on the tank, stacking debuff.\n- EMERALD LIGHTNING: chain lightning, stronger with "
+                    .. "each jump.\n- CRUSHING BRAMBLES: adds that trap a player; if the cast ends, that player dies. "
+                    .. "A stun resets the cast.\n- UNSTABLE DREAM at full energy: wings, heavy raid damage; players "
+                    .. "get big mana regen and haste but take ~15% more damage.\n- When the Dream ends: stunned ~10 s, "
+                    .. "takes DOUBLE damage. Often only one Dream per kill.\n- Game files also list MARKED FOR "
+                    .. "DETONATION (a marked player explodes).\n\nTACTICS\nPreparation: 2 tanks, stuns.\n- Breath "
+                    .. "toward the wall, tanks swap every 2 stacks.\n- Raid in small groups of 2-3 with wide gaps; "
+                    .. "never run between groups.\n- Assigned players kill each bramble as it spawns (stun to "
+                    .. "reset).\n- Dream: healers spend freely. When it ends: every cooldown, potion and trinket, free "
+                    .. "trapped players."),
             }),
             boss("the-wild-king", "The Wild King", {
                 dmg = { "nature", "melee", "adds" },
