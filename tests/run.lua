@@ -2149,33 +2149,26 @@ do
 end
 
 ----------------------------------------------------------------------
-section("profession guides: what to craft now")
+section("profession guides: horde trainers, sidebar layout")
 ----------------------------------------------------------------------
 ;(function()
     local Wp = World.new()
     local p = Wp:client("Tia Fil", { rank = 4 })
     Wp:run(30)
-    -- 2149 and 2152 are Leatherworking (165) in Data/Recipes.lua.
-    local infos = {
-        [2149] = { name = "Handstitched Leather Boots", learned = true, relativeDifficulty = 1, numAvailable = 0 },
-        [2152] = { name = "Light Armor Kit", learned = true, relativeDifficulty = 0, numAvailable = 3 },
-        [2153] = { name = "Handstitched Leather Pants", learned = true, relativeDifficulty = 3, numAvailable = 1 },
-        [2158] = { name = "Not Learned", learned = false, relativeDifficulty = 0 },
-    }
-    p.env.C_TradeSkillUI = {
-        GetAllRecipeIDs = function() return { 2149, 2152, 2153, 2158 } end,
-        GetRecipeInfo = function(id) return infos[id] end,
-        GetBaseProfessionInfo = function() return { professionName = "Leatherworking", skillLevel = 40, maxSkillLevel = 75 } end,
-    }
-    local line = p.ns.ProfGuides.Read()
-    local n = p.ns.ProfGuides.Of(165)
-    check("leatherworking read from the window", line == 165 and n and n.rank == 40 and n.max == 75)
-    check("orange first, yellow next, grey and unlearned left out", n and #n.list == 2
-        and n.list[1].n == "Light Armor Kit" and n.list[1].can == 3 and n.list[2].d == 1)
+    check("horde trainers for every profession", p.ns.ProfGuides.Trainers(197) ~= nil
+        and p.ns.ProfGuides.Trainers(197):find("DARYL STACK", 1, true) ~= nil and p.ns.ProfGuides.Trainers(1) == nil)
     check("next step", p.ns.ProfGuides.NextStep(75, 75) == "train" and p.ns.ProfGuides.NextStep(40, 75) == "grow"
         and p.ns.ProfGuides.NextStep(300, 300) == "done")
-    p.env.C_TradeSkillUI = nil
-    check("no trade skill API: nothing read, no error", p.ns.ProfGuides.Read() == nil)
+    -- Sidebar: nothing overlaps at the smallest window, the seal shrinks first.
+    local Wn = p.ns.Window
+    for _, h in ipairs({ 450, 604, 900, 1400 }) do
+        local L_ = Wn.NavLayout(h, 7, 2)
+        local mainBottom = L_.mainY + 6 * L_.step + L_.bh            -- from the top
+        local bottomTop = h - (L_.bottomY + L_.step + L_.bh)         -- from the top
+        check("sidebar fits at height " .. h, mainBottom <= bottomTop and L_.seal >= Wn.SEAL_MIN
+            and L_.seal <= Wn.SEAL and L_.mainY >= 10 + L_.seal)
+    end
+    check("big window: full seal", Wn.NavLayout(1400, 7, 2).seal == Wn.SEAL)
 end)()
 
 print(string.format("%d passed, %d failed", pass, fail))

@@ -117,7 +117,7 @@ do
     local enc = {}
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
-    if table.concat(enc, ",") ~= "spells,macros,pets,raids,dungeons" then errors = errors + 1 end
+    if table.concat(enc, ",") ~= "spells,macros,pets,raids,dungeons,professions" then errors = errors + 1 end
     -- PvP tabs in Kawa's order (D66): roster, events, kill on sight (with the sightings).
     local pvp = {}
     for i, def in ipairs(ns.Window.Pages("pvp")) do pvp[i] = def.key end
@@ -513,11 +513,11 @@ do
     if sc and sc.OnShow then sc.OnShow(cat.frame) end
     local optOk = reg and cat and cat.name == "Angry Owl Nest"
     print("options panel registered and drawn: " .. tostring(optOk))
-    -- Crafting > Guides: gathering boxes draw without error.
-    ns.Window.Show("crafting", "guides")
+    -- Encyclopedia > Professions: trainers and gathering boxes draw without error.
+    ns.Window.Show("encyclopedia", "professions")
     for _, prof in ipairs({ "Mining", "Herbalism", "Skinning", "Fishing", "Leatherworking" }) do clickAll(prof) end
-    local cg = ns.Window.Current() == "crafting/guides"
-    print("crafting guides with gathering rules: " .. tostring(cg))
+    local cg = ns.Window.Current() == "encyclopedia/professions"
+    print("profession guides with trainers and gathering rules: " .. tostring(cg))
     if not cg then errors = errors + 1 end
     if not optOk then errors = errors + 1 end
 end

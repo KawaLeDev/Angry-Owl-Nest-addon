@@ -1,8 +1,9 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Crafting > Guides (Kawa, 2026-12-13)
+-- Angry Owl Nest - Encyclopedia > Professions (Kawa, 2026-12-13)
 -- Left: every profession (game icons). Right, in gold boxes: my skill and the
--- next trainer step, WHAT TO CRAFT NOW (read from my profession window by
--- Modules/ProfGuides.lua), what Forever changed for it, ranks, colours, tips.
+-- next trainer step, the Horde trainers, what Forever changed, ranks, tips.
+-- (Moved from Crafting > Guides; recipe colours and "what to craft now"
+-- dropped at Kawa's ask: everyone knows the colours.)
 ----------------------------------------------------------------------
 local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
@@ -16,7 +17,6 @@ local LINES = {   -- order on the left: crafting, gathering, secondary
     { 185, "INV_Misc_Food_15" }, { 129, "Spell_Holy_SealOfSacrifice" }, { 356, "Trade_Fishing" },
 }
 local GATHERING = { [182] = true, [186] = true, [393] = true, [356] = true }
-local COLOR_HEX = { [0] = "ff8040", [1] = "ffff00" }
 
 local st = { line = 171 }
 local ui = {}
@@ -44,6 +44,9 @@ end
 
 local function fill()
     readRanks()
+    if not st.picked then      -- open on my own first profession
+        for _, x in ipairs(LINES) do if ranks[x[1]] then st.line = x[1] break end end
+    end
     local items = {}
     for _, x in ipairs(LINES) do
         local rank = mySkill(x[1])
@@ -70,38 +73,17 @@ local function fill()
                 or string.format(L["%d points to go before the next trainer visit."], max - rank))
     end
     s:Card(icon, string.format(L["YOUR %s"], name:upper()), text)
-    -- What to craft now.
+    local trainers = ns.ProfGuides.Trainers(line)
+    if trainers then s:Card(GR.CARD_ICON.entrances, L["TRAINERS (HORDE)"], GR.Highlight(trainers)) end
     if GATHERING[line] then
-        s:Card(GR.CARD_ICON.tips, L["HOW IT GROWS"],
-            L["A gathering skill rises as you gather: nodes and creatures in orange or yellow on the tooltip give points."])
         for _, box in ipairs(D.gather[line] or {}) do
             local unverified = box[2]:find("unverified", 1, true) or box[2]:find("not confirmed", 1, true)
             s:Card(box[1]:find("RARE") and GR.CARD_ICON.game or icon, box[1], GR.Highlight(box[2]),
                 unverified and "goldPale" or nil)
         end
-    else
-        local note = ns.ProfGuides.Of(line)
-        local body
-        if not note then
-            body = Theme.Hex("muted", string.format(L["Open your %s window once: this list fills in by itself with "
-                .. "the recipes the game colours orange or yellow for you."], name))
-        elseif #note.list == 0 then
-            body = Theme.Hex("muted", L["No orange or yellow recipe left: train new recipes (trainer, vendors, drops)."])
-        else
-            local rows = {}
-            for _, r in ipairs(note.list) do
-                rows[#rows + 1] = (r.icon and (GR.Inline(r.icon, 16) .. " ") or "")
-                    .. "|cff" .. (COLOR_HEX[r.d] or "ffffff") .. r.n .. "|r"
-                    .. (r.can > 0 and Theme.Hex("success", "   " .. string.format(L["can make %d now"], r.can)) or "")
-            end
-            body = table.concat(rows, "\n") .. "\n\n" .. Theme.Hex("muted", string.format(L["Read from your window %s%s."],
-                W.Ago(note.at), note.rank and string.format(L[" at skill %d"], note.rank) or ""))
-        end
-        s:Card(GR.CARD_ICON.consumables, L["WHAT TO CRAFT NOW"], body)
     end
     if D.lines[line] then s:Card(GR.CARD_ICON.hotfix, L["WHAT FOREVER CHANGED"], GR.Highlight(D.lines[line])) end
-    s:Card(GR.CARD_ICON.entrances, L["RANKS AND TRAINERS"], GR.Highlight(D.ranks))
-    s:Card(GR.CARD_ICON.text, L["RECIPE COLOURS"], GR.Highlight(D.colors))
+    s:Card(GR.CARD_ICON.text, L["RANKS"], GR.Highlight(D.ranks))
     s:Card(GR.CARD_ICON.tips, L["GOOD TO KNOW"], GR.Highlight(D.perks))
     s:Card(GR.CARD_ICON.game, L["SOURCES"], Theme.Hex("muted", D.sources))
     s:Finish()
@@ -109,7 +91,7 @@ end
 
 local function build(page)
     ui.col = W.IconColumn(page, function(key)
-        st.line = key
+        st.line, st.picked = key, true
         fill()
     end)
     ui.col:SetPoint("TOPLEFT", 8, -4)
@@ -117,12 +99,7 @@ local function build(page)
     ui.stack = GR.Stack(page)
     ui.stack:SetPoint("TOPLEFT", ui.col, "TOPRIGHT", 12, 0)
     ui.stack:SetPoint("BOTTOMRIGHT", -30, 8)
-    ns.Bus.On("ProfGuides.Changed", function(_, line)
-        if ns.Window.Current() == "crafting/guides" then
-            if line then st.line = line end
-            fill()
-        end
-    end)
 end
 
-ns.Window.AddPage({ section = "crafting", key = "guides", title = "Guides", order = 40, build = build, show = fill })
+ns.Window.AddPage({ section = "encyclopedia", key = "professions", title = "Professions", order = 60,
+    build = build, show = fill })

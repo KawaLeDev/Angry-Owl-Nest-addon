@@ -1,11 +1,9 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Profession guides (Crafting > Guides), our own words.
+-- Angry Owl Nest - Profession guides (Encyclopedia > Professions), our own words.
 --
--- WoW Forever changed recipe colours (skill-up thresholds), so Classic
--- leveling routes (wow-professions.com and others) give wrong steps here.
--- The page therefore reads "what to craft now" from the game itself
--- (Modules/ProfGuides.lua); this file only holds the Forever facts, checked
--- 2026-12-13 against two sources that agree:
+-- Horde only (Kawa's guild is Horde, 2026-12-13): Alliance trainers and
+-- Alliance-only zones are left out. Forever facts checked 2026-12-13
+-- against two sources that agree:
 --   games.gg "WoW Forever Professions Guide" (updated 12 Dec 2026)
 --   senseos.gg "WoW Forever Profession Leveling Guide" (updated 28 Nov 2026,
 --   client 1.60.1.71139)
@@ -21,13 +19,6 @@ ns.ProfGuideData = {
         .. "- ARTISAN: skill 200 to 300, level 35 to craft (Herbalism, Mining, Skinning: level 25). Cooking, First "
         .. "Aid and Fishing get Artisan from a quest at skill 225 and level 35.\n"
         .. "Your skill STOPS at 75, 150 and 225 until you visit a trainer.",
-    colors = "- ORANGE: always a skill point.\n"
-        .. "- YELLOW: usually one.\n"
-        .. "- GREEN: rarely.\n"
-        .. "- GREY: never.\n"
-        .. "Forever moved the colour thresholds (Linen Bag is yellow at 30 here, at 70 in Classic): Classic "
-        .. "leveling guides point to the wrong recipes. Trust the colours in your profession window, and the list "
-        .. "above, which reads them.",
     perks = "- Two main professions, plus all three secondary ones (Cooking, Fishing, First Aid).\n"
         .. "- Legacy perks: WORKING OVERTIME (+10% chance of a skill point) and DEDICATED STUDY (+1 skill a day on "
         .. "your lowest profession).\n"
@@ -37,6 +28,68 @@ ns.ProfGuideData = {
         .. "- Pairs that work: Mining + Skinning or Mining + Herbalism while leveling; Herbalism + Alchemy, "
         .. "Mining + Blacksmithing, Mining + Engineering, Skinning + Leatherworking, Tailoring + Enchanting.\n"
         .. "- Unlearn: K, then the X next to the profession.",
+    -- Horde trainers, by skill line (Kawa, 2026-12-13). Orgrimmar first, then
+    -- Thunder Bluff and Undercity; map coordinates in brackets. Checked
+    -- 13 Dec 2026: warcrafttavern.com "Profession Trainer Locations" (Forever)
+    -- and wow-professions.com Forever trainer pages agree on names and places.
+    trainers = {
+        [171] = "- APPRENTICE and JOURNEYMAN (to 150): Whuut and Yelmak, Orgrimmar, The Drag (55, 33); "
+            .. "Kray and Bena Winterhoof, Thunder Bluff, Middle Rise; Doctor Martin Felben and Doctor Marsh, "
+            .. "Undercity, The Apothecarium.\n"
+            .. "- EXPERT (to 225): DOCTOR HERBERT HALSEY, Undercity, The Apothecarium (48, 72).\n"
+            .. "- ARTISAN (to 300): ROGVAR, Stonard, Swamp of Sorrows (48, 55); or MASTER MYCOLOGIST SHUROME, "
+            .. "Emerald Sanctuary, Felwood (51, 82), open to both factions.",
+        [164] = "- APPRENTICE: Ug'thok; JOURNEYMAN: Snarl. Both in Orgrimmar, Valley of Honor (80, 24).\n"
+            .. "- Also Thrag and Karn Stonehoof (Thunder Bluff), Basil Frye and James Van Brunt (Undercity, "
+            .. "War Quarter).\n"
+            .. "- EXPERT (to 225): SARU STEELFURY, Orgrimmar, Valley of Honor, inside the Burning Anvil (82, 24).\n"
+            .. "- ARTISAN (to 300): BRIKK KEENCRAFT, Booty Bay, Stranglethorn Vale (29, 76), both factions.\n"
+            .. "- Armorsmith: Okothos Ironrager; Weaponsmith: Borgosh Corebender (both Orgrimmar, Valley of Honor).",
+        [333] = "- APPRENTICE: Jhag; JOURNEYMAN: Godan. Both in Orgrimmar, The Drag (54, 38).\n"
+            .. "- Also Mot and Teg Dawnstrider (Thunder Bluff), Malcomb Wynn and Lavinia Crowe (Undercity, "
+            .. "The Apothecarium).\n"
+            .. "- EXPERT (to 225): HGARTH, Sun Rock Retreat, Stonetalon Mountains (49, 57): the only Horde one.\n"
+            .. "- ARTISAN (to 300): ANNORA, inside Uldaman (south of the Temple Hall), both factions.",
+        [202] = "- APPRENTICE: Thund; JOURNEYMAN: Nogg. Both in Orgrimmar, Valley of Honor (75, 25).\n"
+            .. "- Also Graham Van Talen and Franklin Lloyd (Undercity, Rogues' Quarter).\n"
+            .. "- EXPERT (to 225): ROXXIK, Orgrimmar, Valley of Honor (76, 25).\n"
+            .. "- ARTISAN (to 300): BUZZEK BRACKETSWING, Gadgetzan, Tanaris (52, 28).\n"
+            .. "- NEW: KAYLAENA SPRINGWHISPER, Mount Hyjal (60, 61), teaches every rank, both factions.\n"
+            .. "- Goblin Engineering: Nixx Sprocketspring, Gadgetzan.",
+        [165] = "- APPRENTICE: Kamari; JOURNEYMAN: Karolek. Both in Orgrimmar, The Drag (63, 45).\n"
+            .. "- Also Mak and Tarn (Thunder Bluff), Dan Golthas and Arthur Moore (Undercity, Rogues' Quarter).\n"
+            .. "- EXPERT (to 225): UNA, Thunder Bluff, Middle Rise (42, 43).\n"
+            .. "- ARTISAN (to 300): HAHRANA IRONHIDE, Camp Mojache, Feralas (74, 43).",
+        [197] = "- APPRENTICE: Snang; JOURNEYMAN: Magar. Both in Orgrimmar, The Drag (63, 50).\n"
+            .. "- Also Vhan and Tepa (Thunder Bluff), Victor Ward and Rhiannon Davis (Undercity, Magic Quarter).\n"
+            .. "- EXPERT (to 225): JOSEF GREGORIAN, Undercity, Magic Quarter (71, 31).\n"
+            .. "- ARTISAN (to 300): DARYL STACK, Tarren Mill, Hillsbrad Foothills, in the church east of the inn (64, 21).",
+        [182] = "- Every trainer outside the starting areas teaches ALL RANKS.\n"
+            .. "- JANDI, Orgrimmar, The Drag (56, 40); Komin Winterhoof, Thunder Bluff (50, 40); Martha Alliestar, "
+            .. "Undercity, The Apothecarium (55, 50).\n"
+            .. "- On the road: Faruza (Brill), Mishiki (Sen'jin Village), Aranae Venomblood (Tarren Mill), "
+            .. "Angrun (Grom'gol), Ruw (Camp Mojache), Malvor (Moonglade).",
+        [186] = "- Every trainer outside the starting areas teaches ALL RANKS.\n"
+            .. "- MAKARU, Orgrimmar, Valley of Honor (73, 27); Brek Stonehoof, Thunder Bluff (35, 58); Brom Killian, "
+            .. "Undercity, War Quarter (56, 36).\n"
+            .. "- On the road: Krunn (Razor Hill), Johan Focht (The Sepulcher), Pikkle (Gadgetzan).",
+        [393] = "- Every trainer outside the starting areas teaches ALL RANKS.\n"
+            .. "- THUWD, Orgrimmar, The Drag (63, 45); Mooranta, Thunder Bluff (45, 43); Killian Hagey, Undercity, "
+            .. "Rogues' Quarter (71, 60).\n"
+            .. "- On the road: Dranh (Camp Taurajo), Malux (Shadowprey Village), Kulleg Stonehorn (Camp Mojache).",
+        [185] = "- APPRENTICE and JOURNEYMAN (to 150): ZAMJA, Orgrimmar, The Drag (57, 54); Aska Mistrunner, Thunder "
+            .. "Bluff (51, 52); Eunice Burch, Undercity, Trade Quarter (63, 45); Cook Torka, Razor Hill.\n"
+            .. "- EXPERT (to 225): a book, from WULAN, Shadowprey Village, Desolace (26, 70).\n"
+            .. "- ARTISAN (to 300): quest \"Clamlette Surprise\" from DIRGE QUIKCLEAVE, Gadgetzan, Tanaris (53, 28).",
+        [129] = "- APPRENTICE and JOURNEYMAN (to 150): ARNOK, Orgrimmar, Valley of Spirits (34, 84); Pand Stonebinder, "
+            .. "Thunder Bluff, Spirit Rise (29, 22); Mary Edras, Undercity, Rogues' Quarter (74, 56); Rawrk, Razor Hill.\n"
+            .. "- EXPERT (to 225): a book, from BALAI LOK'WEIN, Brackenwall Village, Dustwallow Marsh (37, 31).\n"
+            .. "- ARTISAN (to 300): quest \"Triage\" from DOCTOR GREGORY VICTOR, Hammerfall, Arathi Highlands (74, 37).",
+        [356] = "- APPRENTICE and JOURNEYMAN (to 150): LUMAK, Orgrimmar, Valley of Honor (70, 29); Kah Mistrunner, "
+            .. "Thunder Bluff (56, 48); Armand Cromwell, Undercity, Magic Quarter (81, 30); Lau'Tiki, Sen'jin Village.\n"
+            .. "- EXPERT (to 225): a book, from OLD MAN HEMING, Booty Bay, Stranglethorn Vale (28, 77).\n"
+            .. "- ARTISAN (to 300): quest \"Nat Pagle, Angler Extreme\", Nat Pagle, Dustwallow Marsh (59, 60).",
+    },
     -- Forever changes, by skill line id.
     lines = {
         [171] = "- Healing Potions moved to First Aid.\n- First camp object: Mana Well.\n"
@@ -64,7 +117,7 @@ ns.ProfGuideData = {
         [186] = {
             { "MINING SKILL BY VEIN", "Same numbers as Classic (classicwowforever.com read the 1.60.1 client; "
                 .. "wowgoldfarms.com agrees):\n"
-                .. "- Copper 1 (also the new Poor Copper Vein, and Chunks of Amber on Teldrassil)\n"
+                .. "- Copper 1 (also the new Poor Copper Vein)\n"
                 .. "- Tin 65, Incendicite 65 (Wetlands)\n"
                 .. "- Silver 75, Lesser Bloodstone 75 (Arathi)\n"
                 .. "- Iron 125, Indurium 150 (Uldaman), Gold 155\n"
@@ -87,10 +140,8 @@ ns.ProfGuideData = {
                 .. "Forever build)." },
             { "WHERE TO FARM", "Zones by skill. Classic spawn areas, not yet walked in Forever by any guide: "
                 .. "unverified on Forever.\n"
-                .. "- 1-65, COPPER: Elwynn Forest, Dun Morogh, Darkshore (Alliance); Durotar, Mulgore, Tirisfal "
-                .. "Glades (Horde).\n"
-                .. "- 65-125, TIN, SILVER: Redridge Mountains (Alliance); The Barrens, Hillsbrad Foothills (Horde); "
-                .. "Ashenvale.\n"
+                .. "- 1-65, COPPER: Durotar, Mulgore, Tirisfal Glades.\n"
+                .. "- 65-125, TIN, SILVER: The Barrens, Hillsbrad Foothills, Ashenvale.\n"
                 .. "- 125-175, IRON, GOLD: Arathi Highlands, Desolace; Thousand Needles (Horde).\n"
                 .. "- 175-245, MITHRIL, TRUESILVER: The Hinterlands, Tanaris.\n"
                 .. "- 245-275, SMALL THORIUM: Un'Goro Crater, Felwood, Blasted Lands.\n"
@@ -100,7 +151,6 @@ ns.ProfGuideData = {
                 .. "fewer veins, so expect gaps.\n"
                 .. "- Veins sit on hillsides, cliff bases and in caves, rarely on open flat ground: follow the zone "
                 .. "edges and duck into every cave.\n"
-                .. "- ELWYNN: loop the hills at the zone edge; Fargodeep and Jasperlode mines are full of Copper.\n"
                 .. "- DUROTAR: follow the cliffs and rocky ridges around the zone, coast side included.\n"
                 .. "- ARATHI, DESOLACE, HINTERLANDS: one big loop along the outer edge, back through the middle.\n"
                 .. "- TANARIS: circle along the mountains at the desert's edges; skip the open dunes.\n"
@@ -126,12 +176,9 @@ ns.ProfGuideData = {
                 .. "skill and grey after 100." },
             { "WHERE TO FARM", "Zones by skill. Classic spawn areas, not yet walked in Forever by any guide: "
                 .. "unverified on Forever.\n"
-                .. "- 1-70, PEACEBLOOM, SILVERLEAF, EARTHROOT: Elwynn Forest, Dun Morogh, Teldrassil (Alliance); "
-                .. "Durotar, Mulgore, Tirisfal Glades (Horde).\n"
-                .. "- 70-115, MAGEROYAL, BRIARTHORN, BRUISEWEED: Loch Modan, Darkshore (Alliance); The Barrens, "
-                .. "Silverpine Forest (Horde).\n"
-                .. "- 115-170, WILD STEELBLOOM, KINGSBLOOD, LIFEROOT: Wetlands (Alliance); Hillsbrad Foothills, "
-                .. "Stonetalon Mountains (Horde).\n"
+                .. "- 1-70, PEACEBLOOM, SILVERLEAF, EARTHROOT: Durotar, Mulgore, Tirisfal Glades.\n"
+                .. "- 70-115, MAGEROYAL, BRIARTHORN, BRUISEWEED: The Barrens, Silverpine Forest.\n"
+                .. "- 115-170, WILD STEELBLOOM, KINGSBLOOD, LIFEROOT: Hillsbrad Foothills, Stonetalon Mountains.\n"
                 .. "- 170-205, GOLDTHORN, KHADGAR'S WHISKER: Arathi Highlands, Stranglethorn Vale.\n"
                 .. "- 205-230, FIREBLOOM, PURPLE LOTUS: Tanaris, Searing Gorge.\n"
                 .. "- 230-270, SUNGRASS, GHOST MUSHROOM, GOLDEN SANSAM: The Hinterlands.\n"
@@ -162,9 +209,9 @@ ns.ProfGuideData = {
         [356] = {
             { "FISHING SKILL BY ZONE", "Below the second number some casts come back empty (\"got away\"); "
                 .. "from it on, every cast catches (warcrafttavern.com and wowhandbook.com agree, Forever pages):\n"
-                .. "- Starter zones (Elwynn, Durotar, Dun Morogh, Mulgore, Teldrassil, Tirisfal): from 1, all at 25.\n"
-                .. "- Barrens, Westfall, Darkshore, Loch Modan, Silverpine, capitals: from 1, all at 75.\n"
-                .. "- Ashenvale, Duskwood, Wetlands, Redridge, Hillsbrad, Stonetalon: from ~55, all at 150.\n"
+                .. "- Starter zones (Durotar, Mulgore, Tirisfal): from 1, all at 25.\n"
+                .. "- Barrens, Silverpine, capitals: from 1, all at 75.\n"
+                .. "- Ashenvale, Hillsbrad, Stonetalon: from ~55, all at 150.\n"
                 .. "- Stranglethorn, Desolace, Dustwallow, Arathi, Alterac, Swamp of Sorrows, Thousand Needles: "
                 .. "from ~130, all at 225.\n"
                 .. "- Tanaris, Feralas, Azshara, Un'Goro, Felwood, Hinterlands, Western Plaguelands, Moonglade: "
@@ -184,7 +231,8 @@ ns.ProfGuideData = {
                 .. "Strand. Some fish come only from pools: recast if the bobber misses." },
         },
     },
-    sources = "games.gg (12 Dec 2026), senseos.gg (28 Nov 2026), Blizzard hotfix notes; gathering: "
+    sources = "Trainers: warcrafttavern.com and wow-professions.com (Forever pages, 13 Dec 2026). "
+        .. "Facts: games.gg (12 Dec 2026), senseos.gg (28 Nov 2026), Blizzard hotfix notes; gathering: "
         .. "classicwowforever.com (client 1.60.1, 10 Nov - 3 Dec 2026), wowgoldfarms.com (11 Dec 2026), neverff.com; "
         .. "fishing: warcrafttavern.com, wowhandbook.com, warcraft.wiki.gg (21 Nov 2026). Checked 13 Dec 2026.",
 }
