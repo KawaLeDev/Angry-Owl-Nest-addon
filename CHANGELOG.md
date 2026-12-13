@@ -1,3 +1,18 @@
+# Angry Owl Nest 0.12.0
+
+## New
+- **Raid and dungeon guides** redrawn as gold cards: boss tiles with pictures and damage icons (frost, fire,
+  arcane, heavy melee...), which entrance leads to which boss (Barrow Deeps: Winterspring, Azshara, Mount Hyjal),
+  tips, hotfixes (11 December Anara Chillwind changes added). Click a boss to open its page.
+- **Friends of the guild** can read the raid and dungeon guides (Guides button on their panel).
+- **Crafting > Guides**: for each profession, what to craft now (read from your profession window: orange and
+  yellow recipes), your next trainer step, and what WoW Forever changed.
+- **Esc > Options > AddOns > Angry Owl Nest**: the add-on's settings in the game's options. `/nest options`.
+
+## Changed
+- Friends of the guild see every kind of event (raids, dungeons, farming, PvP...). The **Friends** box is ticked
+  by default when you post an event; untick it for a guild-only event.
+
 # Angry Owl Nest 0.11.0
 
 ## Fixed

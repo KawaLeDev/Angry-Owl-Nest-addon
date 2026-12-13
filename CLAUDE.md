@@ -20,5 +20,7 @@
 - The owner (Kawa) is not a developer: user-facing docs (README, docs/*.md for players) step-by-step and short.
 - Members do (almost) nothing: no manual entries, no "sync" button; the add-on reads what the game shows and
   shares it silently. Only officers configure things (docs/DECISIONS.md D29).
+- Art direction: docs/UI.md (black glass, gold highlights, game icons next to their words, small gold cards).
+  Decide the look there once; redraws only apply it, and only on screens Kawa asks for.
 - Everything is English only (Kawa, 2026-12-10): add-on UI, data texts, docs, file names, descriptions and
   metadata. No translations, no locale switch. Docs name buttons and pages exactly as the game shows them.

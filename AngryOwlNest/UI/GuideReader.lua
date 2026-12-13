@@ -471,6 +471,67 @@ function GuideReader.Cards(parent, onPick)
 end
 
 ----------------------------------------------------------------------
+-- A plain stack of boxes for other guide pages (Crafting > Guides):
+--   st = GuideReader.Stack(parent); st:Begin(); st:Card(icon, title, text, color); st:Finish()
+----------------------------------------------------------------------
+function GuideReader.Stack(parent)
+    local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
+    local child = CreateFrame("Frame", nil, scroll)
+    child:SetSize(10, 10)
+    scroll:SetScrollChild(child)
+    local pool, used, y = {}, 0, 0
+    local function width()
+        local w = (scroll:GetWidth() or 0) - 22
+        return w > 100 and w or 600
+    end
+    function scroll:Begin() used, y = 0, 0 end
+    function scroll:Card(icon, title, text, color)
+        used = used + 1
+        local c = pool[used]
+        if not c then
+            c = CreateFrame("Frame", nil, child)
+            W.Box(c, "surface", "lineGold", "md")
+            c.icon = c:CreateTexture(nil, "ARTWORK")
+            c.icon:SetSize(20, 20)
+            c.icon:SetPoint("TOPLEFT", PAD, -PAD + 2)
+            c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            c.head = W.Text(c, "heading", "gold")
+            c.head:SetPoint("LEFT", c.icon, "RIGHT", 8, 0)
+            c.head:SetPoint("RIGHT", -PAD, 0)
+            c.body = W.Text(c, "body", "ink")
+            c.body:SetWordWrap(true)
+            c.body:SetJustifyV("TOP")
+            if c.body.SetSpacing then c.body:SetSpacing(3) end
+            c.body:SetPoint("TOPLEFT", PAD, -(PAD + 26))
+            pool[used] = c
+        end
+        local w = width()
+        c:ClearAllPoints()
+        c:SetPoint("TOPLEFT", 0, -y)
+        c:SetWidth(w)
+        c.icon:SetTexture(icon)
+        c.head:SetText(title or "")
+        c.head:SetTextColor(Theme.Color(color or "gold"))
+        c.body:SetWidth(w - 2 * PAD)
+        c.body:SetText(text or "")
+        local h = PAD + 26 + (c.body:GetStringHeight() or 0) + PAD
+        c:SetHeight(h)
+        c:Show()
+        y = y + h + GAP
+        return c
+    end
+    function scroll:Finish()
+        for i = used + 1, #pool do pool[i]:Hide() end
+        child:SetWidth(width())
+        child:SetHeight(math.max(10, y))
+        local bar = scroll.ScrollBar
+        if type(bar) == "table" and bar.SetShown then bar:SetShown(y > (scroll:GetHeight() or 0)) end
+        if self.SetVerticalScroll then self:SetVerticalScroll(0) end
+    end
+    return scroll
+end
+
+----------------------------------------------------------------------
 -- Friends of the guild: the guides in a window of their own (Kawa,
 -- 2026-12-13). Reading only: the shipped guides (and, for a player in
 -- another guild, their own guild's notes).

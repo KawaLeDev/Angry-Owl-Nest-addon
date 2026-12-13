@@ -27,6 +27,7 @@ Net\Protocol.lua
 Net\Replica.lua
 
 Data\Recipes.lua
+Data\ProfGuides.lua
 Data\Cooldowns.lua
 Data\Guides.lua
 Data\Sources.lua
@@ -35,6 +36,7 @@ Data\PetSkills.lua
 
 Modules\Characters.lua
 Modules\Professions.lua
+Modules\ProfGuides.lua
 Modules\Economy.lua
 Modules\Players.lua
 Modules\Export.lua
@@ -78,6 +80,7 @@ UI\Pages\Economy.lua
 UI\Pages\Bank.lua
 UI\Pages\Crafting.lua
 UI\Pages\Orders.lua
+UI\Pages\ProfGuides.lua
 UI\Pages\Guild.lua
 UI\Pages\Charter.lua
 UI\Pages\Welcome.lua

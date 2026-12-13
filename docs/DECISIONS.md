@@ -609,3 +609,44 @@ Kawa (2026-12-12):
 - Crafting: Farm renamed **Guild farm**, first tab (page key `farm` unchanged).
 - Cancelled events: hidden from members in Calendar, My schedule, Raid/PvP events and the friends' list
   (Events.Shown). Officers and the event's author still see them, marked cancelled.
+
+## D72 — Raid and dungeon guides in cards; guides for friends
+Kawa (2026-12-13):
+- Encyclopedia > Raids / Dungeons draw a page as gold-bordered cards (UI/GuideReader.lua): an instance shows
+  BOSSES (tiles: picture, name, damage icons, a key icon when behind the locked door; click = boss page),
+  ENTRANCES (or PATHS: which way in leads to which boss), the text split into cards at its short CAPITAL
+  headings, TIPS, HOTFIXES, GEAR, CONSUMABLES. A boss page opens with a head card (picture, damage icons with
+  their words, locked door, Back to the instance), then the fight in cards and WHAT THE GAME SHOWS.
+- Officers still edit the text, gear and consumables; tips, hotfixes, entrances and damage types ship with the
+  add-on (Data/Guides.lua) and are not replaced by edits.
+- Boss pictures come from the game: a 3D head (PlayerModel:SetCreature) once a guildmate targeted the boss
+  (BossHealth keeps the npc id), else the Dungeon Journal if the client has it, else a raid skull. No map:
+  no map we may legally ship; the Entrances card describes the layout in words instead.
+- Damage types are read from the ability names and marked "check in game".
+- Friends of the guild open the same guides from their Friend panel (**Guides** button, own window).
+- UNVERIFIED in game: Dungeon Journal content on 1.60.1, SetCreature on bosses, look and spacing.
+
+## D73 — Friends of the guild see every kind of event
+Kawa (2026-12-13): friends must see farming, PvP, dungeon events, not only raids. The Calendar's **Friends**
+toggle is now ticked by default for every kind (untick for a guild-only event). An event stored without the
+flag (posted before 0.12.0) counts as open; unticked events are stored `g = false`. Older member builds still
+only send events with `g = true` to friends until they update.
+
+## D74 — The add-on in Esc > Options > AddOns
+Kawa (2026-12-13): UI/Options.lua registers an "Angry Owl Nest" entry (Settings.RegisterCanvasLayoutCategory +
+RegisterAddOnCategory; InterfaceOptions_AddCategory as a fallback) that draws the add-on's own Settings page
+(same toggles, same saves) and an **Open Angry Owl Nest** button. `/nest options` opens it.
+
+## D75 — Crafting > Guides
+Kawa (2026-12-13) asked for profession leveling guides (like wow-professions.com). That site is Classic-based
+and copyrighted, and Forever moved the skill-up colours, so a copied route would be wrong. Instead:
+- WHAT TO CRAFT NOW: when the player opens a profession window, Modules/ProfGuides.lua notes the recipes the
+  game colours orange or yellow, with how many the bags can make now (C_TradeSkillUI; account-wide, not shared).
+- Forever facts in our own words (Data/ProfGuides.lua): ranks and level requirements, colours, perks, what
+  Forever changed per profession. Sources: games.gg (12 Dec 2026), senseos.gg (28 Nov 2026), Blizzard hotfixes.
+- UNVERIFIED in game: GetRecipeInfo fields (relativeDifficulty, numAvailable) on 1.60.1.
+
+## D76 — Art direction written down
+Kawa (2026-12-13): docs/UI.md is the art-direction reference (black glass, gold highlights, game icons with
+their words, small gold-bordered cards). Decide there once; redraws only apply it, and only on the screens
+Kawa asks for.

@@ -8,6 +8,15 @@ each drop a shard. With enough reputation with **The Watchers**, the 5 shards ma
 Wardens**, which opens Vord'anaar Prison: Del'lynar Songwood, Ravus and Darlissa, Sonya Darkhallow. Expect
 more than a week.
 
+**Which entrance leads where** (wowforever.be layout notes, read 2026-12-13; Wowhead, wowhandbook and
+warcrafttavern do not map it yet):
+- Winterspring (/way 51.0 47.0): frozen cavern in the middle = Chillhowl; Amethrax further east (purple crystals).
+- Azshara, Blackmaw Hold: portal behind the dungeon's last boss Varrox Bleakhoof; root tunnels in the south,
+  Elder Tangleclaw in a side cave to the east.
+- Mount Hyjal (/way 70.0 62.0): fungal hollow; Khalith's spider lair on its north side.
+- Well of Sorrow: not placed yet. Hotfix 11 Dec 2026: two enemies outside the Winterspring portal removed
+  (Blizzard forum post by Kaivax, 12 Dec 2026).
+
 Suggested starter group: 2 tanks, 3 healers, 5 DPS. Useful: poison and curse removal, DPS who switch targets
 fast.
 
