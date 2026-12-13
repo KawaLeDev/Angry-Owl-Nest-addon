@@ -38,3 +38,8 @@ Forever keeps the Classic fight with a few changes; the 65 % / 40 % thresholds c
 - Health ~1,099,230 (40 players), Berserk enrage, Engulfing Flames, Heated Ground: timesaver.gg/blog/wow-forever-onyxia-raid-guide (cites Wowhead Forever, checked 10 Dec).
 - No damage immunities on Forever raid bosses; Fireball wipes threat: warcrafttavern.com/forever/guides/onyxias-lair/
 - Not found: Kami-labs and Control-Alt-Flex pages on Onyxia (not in search results, 12 Dec).
+
+## Update 13 Dec 2026
+- Numbers (abilities, Lair Guards ~470k HP, 10 min hidden enrage, roar ~15 s, Fireball share): umbralmarket.com/forever/guides/onyxias-lair/onyxia (client 1.60.1.71346 + first-kill logs).
+- Ctrl Alt Flex "Onyxia Raid Guide" youtube.com/watch?v=FjN-EyF1jqM (11 Dec): no narration, cites Umbral Market; Xaryu kill 11:56.
+- Dropped as unconfirmed: "Fireball wipes threat" (Umbral says its 10 s mark has unknown effect).
