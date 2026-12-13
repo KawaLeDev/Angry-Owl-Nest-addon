@@ -91,7 +91,7 @@ def main(path):
             ", ".join(lua(s) for s in names)))
     out.append("    },")
     out.append("    log = {")
-    base = []
+    base, entries = [], []
     for date, status, area, change, src in rows(lines, "Log"):
         s = status.lower()
         if s not in STATUSES:
@@ -99,9 +99,12 @@ def main(path):
         names = sources(src, base)
         if "same" not in src.lower():
             base = names
-        out.append("        { d = %s, s = %s, a = { %s }, t = %s, src = { %s } }," % (
+        entries.append((clean(date)[:10], "        { d = %s, s = %s, a = { %s }, t = %s, src = { %s } }," % (
             lua(clean(date)), lua(s), ", ".join(lua(a) for a in areas(area)), lua(clean(change)),
-            ", ".join(lua(x) for x in names)))
+            ", ".join(lua(x) for x in names))))
+    # Newest first, even when the daily watch appended a row out of order (stable: same day keeps file order).
+    entries.sort(key=lambda e: e[0], reverse=True)
+    out.extend(line for _, line in entries)
     out.append("    },")
     out.append("}")
     print("\n".join(out))

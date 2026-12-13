@@ -812,6 +812,13 @@ check("answers gathered", ev and #ev.going == 2 and #ev.maybe == 1 and ev.roles.
 check("my answer known", EC.Get(key).myAnswer == "yes" and EC.Get(key).myRole == "heal")
 local raid = eA.ns.Events.Post({ kind = "raid", title = "Molten Core", at = now11 + 7200, max = 40 })
 check("officer posts a raid", raid ~= nil)
+-- Kawa 2026-12-13: events can be planned weeks ahead (the form went up to 6 days only).
+local far = eA.ns.Events.Post({ kind = "raid", title = "Onyxia in 3 weeks", at = now11 + 21 * 86400, max = 40 })
+check("raid planned 3 weeks ahead", far ~= nil)
+W11:run(30)
+check("member sees the far event", eB.ns.Events.Get(far) ~= nil)
+check("form plans up to 8 weeks", eA.ns.Events.PLAN_DAYS >= 56)
+check("cancel the far event", eA.ns.Events.Cancel(far) == true)
 -- A member forges a raid in their own record: not shown (not allowed for raids).
 eB.ns.Replica.Publish("evt", { u = now11 + 500, e = { { id = now11 + 1, k = "raid", t = "Fake raid", at = now11 + 999 } } })
 W11:run(30)

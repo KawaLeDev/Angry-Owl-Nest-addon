@@ -160,7 +160,8 @@ local function syncForm()
     f.guests.label:SetText((s.guests and "[x] " or "[  ] ") .. L["Friends"])
     f.audience.label:SetText(L["For: "] .. (s.audience and ns.Characters.TagLabel(s.audience) or L["everyone"]))
     f.day.label:SetText(s.day == 0 and L["Today"] or (s.day == 1 and L["Tomorrow"]
-        or (date and ns.Util.Day(ns.Util.Now() + s.day * 86400, true) or ("+" .. s.day))))
+        or (date and ns.Util.Day(ns.Util.Now() + s.day * 86400, true)
+        or ("+" .. s.day))))
 end
 
 local function setMode(mode)
@@ -618,13 +619,28 @@ local function build(page)
         btns[#btns + 1] = b
     end
     W.Row(btns, INNER, 26, 4, function(b) b:SetPoint("TOPLEFT", lw, "BOTTOMLEFT", 0, -4) end)
-    f.day = W.Button(f, "", "ghost", function()
-        st.form.day = (st.form.day + 1) % 7
+    -- Day picker: up to E.PLAN_DAYS ahead (8 weeks). < and > move one day,
+    -- "+1 week" jumps seven; past the last day it wraps back to today.
+    local function shiftDay(n)
+        local nd = st.form.day + n
+        if nd > E.PLAN_DAYS then nd = 0 elseif nd < 0 then nd = E.PLAN_DAYS end
+        st.form.day = nd
         st.form.exact = nil
         syncForm()
-    end)
+    end
+    f.prev = W.Button(f, "<", "ghost", function() shiftDay(-1) end)
+    f.prev.tooltip = L["One day earlier"]
+    f.day = W.Button(f, "", "ghost", function() shiftDay(1) end)
+    f.day.tooltip = L["Click for the next day. Events can be planned up to 8 weeks ahead."]
+    f.next = W.Button(f, ">", "ghost", function() shiftDay(1) end)
+    f.next.tooltip = L["One day later"]
+    f.week = W.Button(f, "+7", "ghost", function() shiftDay(7) end)
+    f.week.tooltip = L["One week later"]
     f.time = W.Input(f, "9:00 PM", 80)
-    W.Row({ f.day, f.time }, INNER, 26, 6, function(b) b:SetPoint("TOPLEFT", f.q0, "BOTTOMLEFT", 0, -6) end)
+    -- One row, same height as before: [<] [date] [>] [+7] [time]; the date gets the room.
+    W.Row({ f.prev, f.day, f.next, f.week, f.time }, INNER, 26, 4, function(b) b:SetPoint("TOPLEFT", f.q0, "BOTTOMLEFT", 0, -6) end)
+    f.prev:SetWidth(24); f.next:SetWidth(24); f.week:SetWidth(34); f.time:SetWidth(72)
+    f.day:SetWidth(INNER - 24 - 24 - 34 - 72 - 4 * 4)
     f.time:HookScript("OnTextChanged", function(_, user) if user then st.form.exact = nil end end)
     f.weekly = W.Button(f, "", "ghost", function()
         st.form.weekly = not st.form.weekly
@@ -645,7 +661,7 @@ local function build(page)
         syncForm()
     end)
     f.guests.tooltip = L["Players outside the guild who have the add-on see this event and can sign up (Friend of the guild). On by default for every kind; untick for a guild-only event."]
-    W.Row({ f.weekly, f.audience, f.guests }, INNER, 26, 6, function(b) b:SetPoint("TOPLEFT", f.day, "BOTTOMLEFT", 0, -6) end)
+    W.Row({ f.weekly, f.audience, f.guests }, INNER, 26, 6, function(b) b:SetPoint("TOPLEFT", f.prev, "BOTTOMLEFT", 0, -6) end)
     local ls = label(L["GROUP SIZE"], f.weekly)
     f.sizes = {}
     btns = {}

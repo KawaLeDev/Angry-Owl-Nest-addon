@@ -1,3 +1,16 @@
+# Angry Owl Nest 0.15.0
+
+## Fixed
+- **Plan events weeks ahead**: when you post an event, the day can now be up to **8 weeks** away (it stopped at
+  6 days). Next to the day: **<** and **>** move one day, **+7** jumps one week, clicking the day moves one day.
+  Guild members and friends of the guild see and sign up to these events like any other.
+
+## Changed
+- **Raid > Master loot** is bigger and follows the window size: the drops and the selected item take more room.
+  While a corpse is open, the players are shown as **name buttons in class colours**, in several columns, sorted
+  A to Z, with the reservers and the roll winner first (gold border). Click a name to give the item.
+- Encyclopedia > Game Changes updated with the latest WoW Forever changes.
+
 # Angry Owl Nest 0.14.0
 
 ## New

@@ -15,7 +15,7 @@ local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local ML = ns.MasterLoot
 
-local LEFT_W = 340
+local LEFT_W = 360
 local I = "Interface\\Icons\\"
 local st = { pick = nil, filter = "" }
 local ui = {}
@@ -43,6 +43,67 @@ local function reserversText(d)
         names[#names + 1] = Theme.ClassText(w.class, w.name) .. (w.os[d.id] and Theme.Hex("muted", " (OS)") or "")
     end
     return table.concat(names, ", ")
+end
+
+local function shortName(n) return ns.Util.Lower((tostring(n):match("^([^%-]+)")) or tostring(n)) end
+
+-- Class of a group member by name (out of combat; nil if the game hides it).
+local function classOf(name)
+    if not UnitClass then return nil end
+    local ok, _, class = pcall(UnitClass, (tostring(name):match("^([^%-]+)")) or name)
+    if ok and type(class) == "string" and ns.Util.Readable(class) then return class end
+    return nil
+end
+
+-- A grid of name buttons that reflows with the card's width (Kawa 2026-12-13:
+-- names were hard to find in the old one-column list).
+local NAME_W, NAME_H, NAME_GAP = 150, 28, 6
+local function NameGrid(parent, onPick)
+    local g = CreateFrame("Frame", nil, parent)
+    g.buttons, g.items = {}, {}
+    local function button(i)
+        local b = g.buttons[i]
+        if b then return b end
+        b = CreateFrame("Button", nil, g)
+        W.Box(b, "glass", "line", "sm")
+        b.text = W.Text(b, "body")
+        b.text:SetPoint("LEFT", 8, 0)
+        b.text:SetPoint("RIGHT", -6, 0)
+        b.text:SetJustifyH("LEFT")
+        b:SetScript("OnEnter", function(self) self:SetBorderColor("gold") end)
+        b:SetScript("OnLeave", function(self) self:SetBorderColor(self.item and self.item.top and "gold" or "line") end)
+        b:SetScript("OnClick", function(self) if self.item then onPick(self.item) end end)
+        g.buttons[i] = b
+        return b
+    end
+    function g:Layout()
+        local w = self:GetWidth() or 0
+        local cols = math.max(1, math.floor((w + NAME_GAP) / (NAME_W + NAME_GAP)))
+        local bw = cols > 1 and math.floor((w - NAME_GAP * (cols - 1)) / cols) or math.max(NAME_W, w)
+        for i, b in ipairs(self.buttons) do
+            local it = self.items[i]
+            b:SetShown(it ~= nil)
+            if it then
+                local r, c = math.floor((i - 1) / cols), (i - 1) % cols
+                b:ClearAllPoints()
+                b:SetSize(bw, NAME_H)
+                b:SetPoint("TOPLEFT", c * (bw + NAME_GAP), -r * (NAME_H + NAME_GAP))
+            end
+        end
+    end
+    function g:SetItems(items)
+        self.items = items
+        for i, it in ipairs(items) do
+            local b = button(i)
+            b.item = it
+            local class = classOf(it.name)
+            b.text:SetText(class and Theme.ClassText(class, it.name) or it.name)
+            b:SetBorderColor(it.top and "gold" or "line")
+        end
+        self:Layout()
+    end
+    g:SetScript("OnSizeChanged", function(self) self:Layout() end)
+    return g
 end
 
 local function picked()
@@ -154,10 +215,20 @@ local function fillDetail()
             prev = b
         end
     end
-    -- Candidates (the game's list, only while the corpse is open).
+    -- Candidates (the game's list, only while the corpse is open): reservers
+    -- and the roll winner first (gold border), then A to Z.
     local cands = {}
     if open and can and ML.LootOpen() then
-        for _, c in ipairs(ML.Candidates(d.id)) do cands[#cands + 1] = { name = c.name } end
+        local first = {}
+        for _, name in pairs(contenders or {}) do first[shortName(name)] = true end
+        if winner then first[shortName(winner)] = true end
+        for _, c in ipairs(ML.Candidates(d.id)) do
+            cands[#cands + 1] = { name = c.name, top = first[shortName(c.name)] or false }
+        end
+        table.sort(cands, function(a, b)
+            if a.top ~= b.top then return a.top end
+            return a.name < b.name
+        end)
     end
     ui.cands:SetItems(cands)
     ui.candsHint:SetText(Theme.Hex("muted", not open and "" or not can and L["Only the master looter can give loot."]
@@ -227,7 +298,17 @@ local function build(page)
     local left = W.Panel(page, "surfaceSunken")
     left:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, -10)
     left:SetWidth(LEFT_W)
-    left:SetHeight(300)
+    left:SetHeight(360)
+    -- Grows with the window (Kawa 2026-12-13: "bigger, more responsive"):
+    -- ~60% of the page for drops + names, the rest for the history (min 200).
+    local function resize(_, w, h)
+        h = tonumber(h) or 0
+        if h > 0 then left:SetHeight(math.max(300, math.min(h - 48 - 10 - 200, math.floor(h * 0.62)))) end
+        w = tonumber(w) or 0
+        if w > 0 then left:SetWidth(math.max(300, math.min(420, math.floor(w * 0.32)))) end
+    end
+    page:HookScript("OnSizeChanged", resize)
+    resize(page, page:GetWidth(), page:GetHeight())
     local lt = W.Text(left, "heading", "gold")
     lt:SetPoint("TOPLEFT", 10, -8)
     lt:SetText(L["TONIGHT'S DROPS"])
@@ -306,29 +387,21 @@ local function build(page)
     ui.give = W.Button(card, "", "primary", act(function(d) return ML.Give(d, ui.give.target) end))
     ui.give.tooltip = L["Gives the item from the open corpse (master loot)."]
     ui.buttons = { ui.rollSr, ui.rollMs, ui.rollOs, ui.endRoll, ui.give }
-    for _, b in ipairs(ui.buttons) do b:SetSize(160, 24) end
+    for _, b in ipairs(ui.buttons) do b:SetSize(170, 28) end
     ui.btnAnchor = CreateFrame("Frame", nil, card)
-    ui.btnAnchor:SetSize(1, 24)
+    ui.btnAnchor:SetSize(1, 28)
     ui.btnAnchor:SetPoint("TOPLEFT", dt.status, "BOTTOMLEFT", 0, -12)
     ui.candsHint = W.Text(card, "small", "muted")
     ui.candsHint:SetPoint("TOPLEFT", ui.btnAnchor, "BOTTOMLEFT", 0, -12)
     ui.candsHint:SetPoint("RIGHT", -12, 0)
     ui.candsHint:SetJustifyH("LEFT")
-    ui.cands = W.List(card, 22, function(row)
-        row.bg = W.Surface(row, "surfaceRaised", "sm")
-        row.bg:SetAlpha(0)
-        row.text = W.Text(row, "body")
-        row.text:SetPoint("LEFT", 8, 0)
-        row:SetScript("OnEnter", function(self) self.bg:SetAlpha(0.6) end)
-        row:SetScript("OnLeave", function(self) self.bg:SetAlpha(0) end)
-        row:SetScript("OnClick", function(self)
-            local d = picked()
-            if not (d and self.item) then return end
-            local ok, err = ML.Give(d, self.item.name)
-            if not ok and err then ns.Print(L[err]) end
-            fill()
-        end)
-    end, function(row, c) row.text:SetText(c.name) end)
+    ui.cands = NameGrid(card, function(item)
+        local d = picked()
+        if not d then return end
+        local ok, err = ML.Give(d, item.name)
+        if not ok and err then ns.Print(L[err]) end
+        fill()
+    end)
     ui.cands:SetPoint("TOPLEFT", ui.candsHint, "BOTTOMLEFT", 0, -4)
     ui.cands:SetPoint("BOTTOMRIGHT", -12, 8)
     for _, f in ipairs({ dt.icon, dt.name, dt.kind, dt.status, ui.candsHint, ui.cands }) do dt.parts[#dt.parts + 1] = f end

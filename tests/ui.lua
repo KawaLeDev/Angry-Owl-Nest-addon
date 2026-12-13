@@ -576,6 +576,14 @@ do
     local okFill = okML and pcall(ML._Fill)
     print("master loot page with a drop: " .. tostring(okML and okFill) .. (okML and "" or (" " .. tostring(errML))))
     if not (okML and okFill) then errors = errors + 1 end
+    -- 2026-12-13: names as a grid of buttons while the corpse is open.
+    local saved = { ML.CanRun, ML.LootOpen, ML.Candidates }
+    ML.CanRun, ML.LootOpen = function() return true end, function() return true end
+    ML.Candidates = function() return { { index = 1, name = "Zed Roux" }, { index = 2, name = "Ana Costa" }, { index = 3, name = "Bob Doe" } } end
+    local okGrid, errGrid = pcall(ML._Fill)
+    ML.CanRun, ML.LootOpen, ML.Candidates = saved[1], saved[2], saved[3]
+    print("master loot names grid: " .. tostring(okGrid) .. (okGrid and "" or (" " .. tostring(errGrid))))
+    if not okGrid then errors = errors + 1 end
     ML._Reset()
 end
 -- Guild news (D56): unread news covers the panel when the Nest opens; Close marks it read.

@@ -724,3 +724,10 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
 - History: records `lh` (pages) and `lhs` (keep days, clear), officers only, kept 8 weeks by default
   (officer: 2 / 4 / 8 / 13 / 26 weeks, or clear). Shared to all; export section `loot_history`.
 - SR+ still greyed out (Kawa: not now).
+
+## D81. Plan events 8 weeks ahead; master loot names grid (2026-12-13, 0.15.0)
+- Kawa could not post an event more than 6 days ahead (the form's day button cycled 0..6). Now `Events.PLAN_DAYS`
+  = 56: buttons < day > +7 in the Calendar form (same height). `Events.Post` already accepted 60 days; guests get
+  events with no date limit (`Guests.OpenEvents`, 12 soonest), so friends see far events too.
+- Raid > Master loot: drops panel height ~62% of the page (min 300, history keeps >= 200), width 32% (300..420);
+  candidates = grid of class-coloured name buttons (UnitClass by name, out of combat), reservers + winner first.

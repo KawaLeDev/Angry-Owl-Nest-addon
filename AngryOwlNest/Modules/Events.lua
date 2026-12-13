@@ -33,6 +33,7 @@ Events.KINDS = { "dungeon", "farm", "raid", "pvp", "other" }
 Events.STATUS = { "yes", "maybe", "no" }
 Events.ROLES = { "tank", "heal", "dps" }
 Events.MAX_OPEN = 20
+Events.PLAN_DAYS = 56               -- the form plans up to 8 weeks ahead (Post accepts 60 days)
 Events.TITLE_MAX = 48
 Events.NOTE_MAX = 120
 Events.KEEP = 24 * 3600            -- an event stays listed this long after it starts
