@@ -52,6 +52,27 @@ function Enc.SpellName(id)
     return type(n) == "string" and n ~= "" and n or nil
 end
 
+-- A spell new in WoW Forever, id unknown: its name when this character
+-- knows it (the game finds spellbook spells by their name).
+function Enc.KnownSpellName(name)
+    if not (C_Spell and C_Spell.GetSpellInfo) then return nil end
+    local info = call(C_Spell.GetSpellInfo, name)
+    local n = type(info) == "table" and info.name
+    return type(n) == "string" and n ~= "" and n or nil
+end
+
+-- The icon of a macro: its first spell's, else a question mark.
+function Enc.MacroIcon(m)
+    local first = m.b:match("{([^}]+)}")
+    local id = first and ns.MacroData.spells[first]
+    if id and id > 0 then return Enc.SpellIcon(id) end
+    if first and C_Spell and C_Spell.GetSpellTexture then
+        local t = call(C_Spell.GetSpellTexture, first)
+        if t then return t end
+    end
+    return 134400
+end
+
 function Enc.SpellIcon(id)
     return (C_Spell and call(C_Spell.GetSpellTexture, id)) or 134400   -- the question mark
 end
@@ -183,7 +204,9 @@ function Enc.MacroText(m)
     local spells = ns.MacroData.spells
     local text = m.b:gsub("{([^}]+)}", function(name)
         local id = spells[name]
-        local local_ = id and Enc.SpellName(id)
+        local local_
+        if id == 0 then local_ = Enc.KnownSpellName(name)   -- new in Forever: by name, from the spellbook
+        else local_ = id and Enc.SpellName(id) end
         if not local_ then missing[#missing + 1] = name end
         return local_ or name
     end)
@@ -227,7 +250,8 @@ end
 function Enc.CheckMacros()
     local bad = {}
     for name, id in pairs(ns.MacroData.spells) do
-        local n = Enc.SpellName(id)
+        local n = id > 0 and Enc.SpellName(id) or Enc.KnownSpellName(name)
+        if id == 0 and not n then n = name end     -- new Forever spell this character does not know: not checkable
         if not n then bad[#bad + 1] = name .. " (" .. id .. "): not in this game"
         elseif GetLocale and GetLocale() == "enUS" and n ~= name then bad[#bad + 1] = name .. " (" .. id .. "): the game says " .. n end
     end

@@ -1798,7 +1798,8 @@ do
     -- Macro library: every {spell} has an id, every macro fits in 255 characters
     -- (English names), every class has macros, categories are known.
     local MD = eA.ns.MacroData
-    local cats = { Core = true, Healing = true, Control = true, Pet = true, Utility = true }
+    local cats = {}
+    for _, c in ipairs(eA.ns.MacroData.CATEGORIES) do cats[c] = true end
     local bad
     for class, list in pairs(MD.macros) do
         if #list < 3 then bad = class end
@@ -1809,6 +1810,17 @@ do
     end
     check("macro library well formed", bad == nil, bad)
     check("macros for 9 classes + all", #E.CLASSES == 9 and MD.macros.ALL ~= nil)
+    -- The game keeps 16 letters of a macro name: no two macros of a class may share them.
+    local clash
+    for _, c in ipairs(E.CLASSES) do
+        local seen = {}
+        for _, m in ipairs(E.Macros(c)) do
+            local k = m.t:sub(1, 16)
+            if seen[k] then clash = c .. ": " .. m.t end
+            seen[k] = true
+        end
+    end
+    check("macro names unique in 16 letters", clash == nil, clash)
     for _, c in ipairs(E.CLASSES) do check("macros for " .. c, #E.Macros(c) > 3) end
     -- Names come from the player's game (here the mock names spells "Spell <id>").
     local fb = { b = "/cast {Fireball}", t = "x", c = "Core", d = "x" }
