@@ -90,6 +90,7 @@ UI\Pages\PvpRoster.lua
 UI\Pages\Availability.lua
 UI\Pages\Farm.lua
 UI\Pages\Officers.lua
+UI\Pages\Recruit.lua
 UI\Pages\Calendar.lua
 UI\Pages\EventViews.lua
 UI\Pages\Raid.lua

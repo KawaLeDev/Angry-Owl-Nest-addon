@@ -113,7 +113,7 @@ do
     for i, def in ipairs(ns.Window.Pages("guild")) do keys[i] = def.key end
     local order = table.concat(keys, ",")
     print("guild tabs: " .. order)
-    if order ~= "welcome,news,calendar,roster,bank,charter,officers,announce" then errors = errors + 1 end
+    if order ~= "welcome,news,calendar,roster,bank,charter,announce" then errors = errors + 1 end
     local enc = {}
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
@@ -406,7 +406,7 @@ print(string.format("shop: reward added %s, delivered, Bob's balance %s", tostri
 if not (offerKey and bobBal == 1250) then errors = errors + 1 end   -- 5 + 20 gold earlier, minus 12.5
 
 -- Guild bank: Tia names Bob banker on the Officers page; Bob's bags show up.
-ns.Window.Show("guild", "officers")
+ns.Window.Show("officers", "tools")
 local bankerBox
 for _, f in ipairs(tia.frames) do
     if f._kind == "EditBox" and rawget(f, "placeholder") == "Character name" then bankerBox = f end
@@ -449,7 +449,7 @@ ns.Window.Show("raid", "roster")
 clickAll("Edit the roster rules")
 clickAll("Cancel")
 -- Who accepted the charter: on Guild > Officers, for officers.
-ns.Window.Show("guild", "officers")
+ns.Window.Show("officers", "tools")
 if not ns.Charter.CanEdit() then errors = errors + 1 end
 ns.Window.Redraw()
 

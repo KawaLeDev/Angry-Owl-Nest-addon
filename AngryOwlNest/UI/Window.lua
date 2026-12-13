@@ -36,6 +36,7 @@ Window.SECTIONS = {
     { key = "pvp", icon = "Ability_DualWield", title = "PvP" },
     { key = "encyclopedia", icon = "INV_Misc_Book_09", title = "Encyclopedia" },  -- spells, macros, hunter pets, guides (D54)
     { key = "shop", icon = "INV_Misc_Coin_01", title = "Shop" },             -- the points chain: shop, contribution, donations (farm is under crafting)
+    { key = "officers", icon = "INV_Crown_01", title = "Officers" },  -- officers: their tools; members: officer recruitment (Kawa 2026-12-13)
     -- Bottom group, stacked upwards: Settings at the very bottom, Banlist above it.
     { key = "settings", icon = "INV_Misc_Gear_01", title = "Settings", bottom = true },
     { key = "banlist", icon = "Spell_Holy_Silence", title = "Banlist", bottom = true },
@@ -426,7 +427,16 @@ end
 
 -- A section's landing page, when it is not its first tab (Kawa 2026-12-11:
 -- the guild news is what people see first when they open the add-on).
-local LANDING = { guild = "news" }
+-- Where a section opens (a page key, or a function giving one).
+local LANDING = {
+    guild = "news",
+    officers = function() return ns.Rules and ns.Rules.CanEdit() and "tools" or "recruit" end,
+}
+local function landing(sectionKey)
+    local l = LANDING[sectionKey]
+    if type(l) == "function" then l = l() end
+    return l and findPage(sectionKey, l) and l or nil
+end
 
 -- Open a section, at `pageKey` (default: the last one shown there, else its
 -- landing page, else the first available), passing `args` to the page.
@@ -445,7 +455,7 @@ function Window.Show(sectionKey, pageKey, args)
     local sf = frame.sections[sectionKey]
     if not sf then return end
     pageKey = pageKey or current.page[sectionKey]
-        or (LANDING[sectionKey] and findPage(sectionKey, LANDING[sectionKey]) and LANDING[sectionKey])
+        or landing(sectionKey)
         or firstOpen(sectionKey)
     local def = pageKey and findPage(sectionKey, pageKey)
     if not def or def.soon then return end

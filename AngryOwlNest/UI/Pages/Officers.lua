@@ -455,11 +455,11 @@ end
 -- to guild events; not PvP honor. Lives in the Guild section.
 ns.Window.AddPage({ section = "shop", key = "contribution", title = "Contribution", order = 20,
     build = buildPoints, show = fillPoints })
-ns.Window.AddPage({ section = "guild", key = "officers", title = "Officers", order = 7,
+ns.Window.AddPage({ section = "officers", key = "tools", title = "Officer tools", order = 10,
     build = buildOfficers, show = fillOfficers })
 for _, ev in ipairs({ "Points.Changed", "Rules.Changed" }) do
     ns.Bus.On(ev, function()
         local cur = ns.Window.Current and ns.Window.Current()
-        if cur == "shop/contribution" or cur == "guild/officers" then ns.Window.Redraw() end
+        if cur == "shop/contribution" or cur == "officers/tools" then ns.Window.Redraw() end
     end)
 end
