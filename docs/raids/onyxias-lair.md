@@ -43,3 +43,4 @@ Forever keeps the Classic fight with a few changes; the 65 % / 40 % thresholds c
 - Numbers (abilities, Lair Guards ~470k HP, 10 min hidden enrage, roar ~15 s, Fireball share): umbralmarket.com/forever/guides/onyxias-lair/onyxia (client 1.60.1.71346 + first-kill logs).
 - Ctrl Alt Flex "Onyxia Raid Guide" youtube.com/watch?v=FjN-EyF1jqM (11 Dec): no narration, cites Umbral Market; Xaryu kill 11:56.
 - Dropped as unconfirmed: "Fireball wipes threat" (Umbral says its 10 s mark has unknown effect).
+- Kami Labs (10 Dec) kami-labs.fr/wow-forever/onyxia-wow-forever-6-millions-pv-kill-conteste/ : players report ~6M HP (Azeroth Moments compilation + Blizzard forum thread 9 Dec), she is tauntable, Berserk expected at 10 min, Xaryu 11 min kill disputed on Reddit (adds did not respawn, no Berserk). HP 1.1M (Wowhead) vs 6M (players) unresolved. Kami video youtube.com/watch?v=QLCmkyN6DB0. Kami content: facts only, no text copied (all rights reserved).

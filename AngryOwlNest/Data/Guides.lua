@@ -275,8 +275,11 @@ ns.GuideData = {
             boss("onyxia", "Onyxia", {
                 dmg = { "fire", "melee", "adds" },
                 o = T("FIGHT DATA (Forever, 13 Dec 2026; game files 1.60.1 + first-kill logs)\n"
-                    .. "- Onyxia: about 1.1 million health (40 players). No fire immunity. Hidden 10 min enrage timer "
-                    .. "in the game files, effect unknown (Xaryu's raid killed at 11:56 with no enrage). World first: "
+                    .. "- Onyxia HEALTH IS DISPUTED: Wowhead data says ~1.1 million, raid leaders on stream and the "
+                    .. "official forum say ~6 million (6x Classic). Plan for a long fight. No fire immunity. She CAN be "
+                    .. "taunted (not in Classic). Melee hits tanks for 5k+, wider cleave than Classic.\n"
+                    .. "- BERSERK at 10 min (game files and raid leaders). Xaryu's raid passed 10 min with no Berserk "
+                    .. "and the Lair Guards not coming back: Reddit calls it a bug, do not count on it. World first: "
                     .. "7:02.\n"
                     .. "- PHASE 1, 100% to 65%, ground. FLAME BREATH 2 s cast, ~5-6k fire, front cone 45 yd. WING "
                     .. "BUFFET ~3-4.7k + knockback, front 20 yd. TAIL SWEEP behind, 30 yd. CLEAVE up to 10 in front. "
@@ -304,9 +307,9 @@ ns.GuideData = {
                     .. "Weapon is up. Everyone out of red circles (Fireball) and spread. One player calls Deep Breath. "
                     .. "Stop damage at 41-44% so the tank is ready when she lands.\n"
                     .. "Phase 3: the tank picks her up with cooldowns, DPS wait a few seconds. Fear Ward before roars, "
-                    .. "stand between the cracks, top everyone up between roars (every ~15 s). Finish before 10 min.\n\n"
+                    .. "stand between the cracks, top everyone up between roars (every ~15 s). Finish before 10 min (Berserk).\nTaunt warning: a taunt in phase 1 turns her; never taunt while the raid is in front of her.\n\n"
                     .. "Sources: Umbral Market Onyxia page (game files, kill logs), Ctrl Alt Flex Onyxia guide video "
-                    .. "(11 Dec), timesaver.gg, Warcraft Tavern."),
+                    .. "(11 Dec), Kami Labs article and video (10 Dec), timesaver.gg, Warcraft Tavern."),
                 g = T("Tanks: fire resistance. The Drakefire Amulet, worn, gives +15 fire resistance. Others: do not "
                     .. "give up much damage or healing for resistance."),
                 c = T("Greater Fire Protection Potion x2 (2 min in Forever). Usual flasks and food."),
