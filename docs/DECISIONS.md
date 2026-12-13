@@ -674,3 +674,25 @@ Kawa (2026-12-13), one batch:
   previous / next is proposed, not built.
 - **Guild recipes**: Crafting.MatsCost (Economy.Price; unknown prices listed, never guessed).
 - UNVERIFIED in game: all of the above (look, icons, C_Spell.GetSpellInfo by name on 1.60.1).
+
+## D78 — Loot tables, loot reserves (SR / HR), GPL
+Kawa (2026-12-13): "go GPL", use AtlasLoot's data, our own soft reserve system in game only.
+- **License**: GPL v2 or later (was MIT up to 0.12.0). Needed to reuse AtlasLoot's tables. LICENSE keeps the MIT
+  notices of GuildOS and AllTheThings. Credits: README, CurseForge page, Settings.
+- **Source**: "AtlasLoot Classic Forever" by Sliccer (CurseForge 1422985, GPL v2, v1.6.8 of 2026-12-13, built for
+  1.60.1), read from Kawa's installed copy (CurseForge site blocks downloads from Claude's cloud).
+  `tools/gen_loot.lua` runs its `AtlasLootClassic_DungeonsAndRaids/data.lua` with stand-ins and writes
+  `Data/Loot.lua` (30 KB): 3 Forever raids + 9 new Forever dungeons + 25 classic dungeons (their Forever additions
+  included), 346 bosses/trash lists, 2,429 items. Left out: classic raids not in Forever (MC, ZG, BWL, AQ, Naxx,
+  world bosses; gamingcy.com 2026-12-11), drop rates (AtlasLoot's are Classic numbers, the server keeps Forever's).
+  Barrow Deeps has 5 of 8 bosses in AtlasLoot today; re-run the tool when it updates.
+- **Reserves** (Modules/Reserves.lua): optional per event (event fields ins, sr 0..3, hr, srp). Kinds `sr`
+  (player's reserves, MS/OS), `hrd` (officers' default HR per instance), `srl` (officers' ledger of lost rolls).
+  Friends of the guild reserve through `gq` (answer fields sr/so, kept in `gst`). Off spec: like LootReserve /
+  Gargul runs, main spec reservers roll first. SR+ not built (Kawa: rules not decided): greyed button, fields
+  `srp` and `b` kept for it. +1 point per lost roll on a soft reserve (Points.lua), written automatically by an
+  officer's add-on from the loot message; no officer in the group = no point. Hard-reserved items never give one.
+- Loot help: card on START_LOOT_ROLL / LOOT_OPENED for reserved items, one click announces in RAID/PARTY,
+  /roll results of the reservers read for 45 s, highest told to the leader only (ns.Print).
+- UNVERIFIED in game: everything above (loot message text and roll text on 1.60.1, GetLootRollItemLink,
+  START_LOOT_ROLL with group loot on Forever, the page's look).

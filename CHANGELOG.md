@@ -1,6 +1,19 @@
 # Angry Owl Nest 0.13.0
 
 ## New
+- **Loot reserves (soft reserve and hard reserve)**, optional per event, for raids and dungeons:
+  - When you post an event, pick **1, 2 or 3 soft reserves** per player (or **Off** for a normal run).
+  - New page **Raid > Loot & reserves**: every Forever raid (Barrow Deeps, Hyjal Summit, Onyxia's Lair) and
+    every dungeon, loot by boss with the game's tooltips. Click **MS** or **OS** (main or off spec) to reserve.
+  - The organiser hard reserves items (**HR**: off roll), mats and recipes too. Officers save a **default HR
+    list** per raid; new events for that raid start with it.
+  - **Friends of the guild** reserve from their panel (**Reserve loot**). Pugs need the add-on to reserve.
+  - When a reserved item drops, a card shows who reserved it; click to announce it in the group. Main spec
+    reservers roll first; the add-on tells the leader the highest roll.
+  - **Lose the roll on an item you reserved: +1 guild point** (written by an officer's add-on in the group).
+  - Item tooltips show who reserved the item during the event. SR+ is planned, shown greyed out.
+- **Where items drop**: item tooltips, Crafting recipes and the guild farm show the boss and dungeon or raid
+  that drops them (loot tables of AtlasLoot Classic Forever).
 - **Encyclopedia > Professions** (moved from Crafting > Guides): for each profession, where the **Horde
   trainers** are for each rank (Orgrimmar first, map coordinates), your next trainer step, what WoW Forever
   changed, and the gathering and fishing details. Recipe colours and the "what to craft now" list are gone.
@@ -16,6 +29,7 @@
   prices), and which reagents have no known price.
 
 ## Changed
+- The add-on is now under the **GNU GPL v2 or later** (was MIT), so it can use AtlasLoot's loot tables.
 - Left menu: every button the same size and centred; the guild seal shrinks on small windows, nothing overlaps.
 - Profession, class and recipe columns end after their last button.
 

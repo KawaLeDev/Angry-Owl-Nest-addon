@@ -8,7 +8,7 @@
 ----------------------------------------------------------------------
 local _, ns = ...
 local Theme = ns.Theme
-local Tooltips = ns:Module("Tooltips", { deps = { "Crafting", "Banlist", "Farm", "Sources" } })
+local Tooltips = ns:Module("Tooltips", { deps = { "Crafting", "Banlist", "Farm", "Sources", "Loot", "Reserves" } })
 ns.Tooltips = Tooltips
 
 -- The line for an item, or nil. Exposed for tests.
@@ -39,16 +39,36 @@ function Tooltips.SourceLine(itemID)
     return Theme.Hex("gold", ns.L["Source"] .. " : ") .. Theme.Hex("goldPale", text)
 end
 
+-- "Drops: Sneed (The Deadmines)" from the loot tables (AtlasLoot Classic
+-- Forever), when the source line does not already name that instance.
+function Tooltips.DropLine(itemID)
+    local list = ns.Loot.Where(itemID)
+    if not list then return nil end
+    local src = ns.Sources.Text(itemID, 2) or ""
+    if src:find(list[1].inst.n, 1, true) then return nil end
+    return Theme.Hex("gold", ns.L["Drops"] .. " : ") .. Theme.Hex("goldPale", ns.Loot.Text(itemID, 2))
+end
+
+-- "Soft reserved by Ana, Bob (OS)" / "Hard reserved" during an event with reserves.
+function Tooltips.ReserveLine(itemID)
+    local line, hard = ns.Reserves.Line(itemID)
+    if not line then return nil end
+    return Theme.Hex(hard and "ember" or "success", ns.Brand.guild .. " : " .. line)
+end
+
 local function onItem(tooltip, data)
     if not ns.Store.Settings().tooltips then return end
     if tooltip ~= GameTooltip and tooltip ~= _G.ItemRefTooltip then return end
     local id = data and data.id
     if type(id) ~= "number" or not ns.Util.Readable(id) then return end
     local line, farm, src = Tooltips.Line(id), Tooltips.FarmLine(id), Tooltips.SourceLine(id)
+    local drop, res = Tooltips.DropLine(id), Tooltips.ReserveLine(id)
+    if res then tooltip:AddLine(res, 1, 1, 1, true) end
     if src then tooltip:AddLine(src, 1, 1, 1, true) end
+    if drop then tooltip:AddLine(drop, 1, 1, 1, true) end
     if line then tooltip:AddLine(line, 1, 1, 1, true) end
     if farm then tooltip:AddLine(farm, 1, 1, 1, true) end
-    if line or farm or src then tooltip:Show() end
+    if line or farm or src or drop or res then tooltip:Show() end
 end
 
 -- The banlist line for a player's name, or nil. Exposed for tests.

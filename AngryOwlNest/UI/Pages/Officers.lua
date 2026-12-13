@@ -70,6 +70,7 @@ local function fillPlayer()
     d.name:SetText(Theme.ClassText(pl.class, pl.name))
     d.sub:SetText(string.format(L["#%d  -  %s points: %s from %d gifts, %s from %d events"], pl.rank, P.Format(pl.points),
         P.Format(pl.fromGifts), pl.gifts, P.Format(pl.fromEvents), pl.attended)
+        .. (pl.lostRolls > 0 and string.format(L[", %s from %d lost reserve rolls"], P.Format(pl.fromReserves), pl.lostRolls) or "")
         .. "\n" .. string.format(L["Balance to spend in the shop: %s"], P.Format(ns.Shop.Balance(pl.id))))
     local rows = {}
     for _, e in ipairs(pl.events) do rows[#rows + 1] = { event = e, points = e.points } end

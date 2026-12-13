@@ -49,7 +49,10 @@ local S = Schema
 local STAMP = S.Int(0, 2 ^ 40)
 local EVENT_KEY = S.Str(80, "^.+#%d+$")
 local CLASS = S.Str(16, "^%u+$")
-local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), t = STAMP })
+local ITEM = S.Int(1, 2 ^ 31 - 1)
+local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), t = STAMP,
+    sr = S.Opt(S.List(ITEM, 4)),                      -- soft reserves (D78, 0.13.0 on)
+    so = S.Opt(S.List(ITEM, 4)) })                    -- the ones that are off spec
 Guests.INVITE_SCHEMA = S.Obj({ g = S.Text(48) })
 Guests.QUERY_SCHEMA = S.Obj({
     a = S.Opt(S.Map(EVENT_KEY, ANSWER, 8)),
@@ -70,6 +73,8 @@ Guests.EVENTS_SCHEMA = S.Obj({
         -- n name, c class, r role, m = maybe (else going), f = friend of the guild.
         p = S.Opt(S.List(S.Obj({ n = S.Text(48), c = S.Opt(CLASS), r = S.Opt(S.Tag()),
             m = S.Opt(S.Bool()), f = S.Opt(S.Bool()) }), 80)),
+        -- Loot reserves (D78, 0.13.0 on): instance, soft reserves per player, hard-reserved items.
+        ins = S.Opt(S.Str(40, "^[%w':]+$")), sr = S.Opt(S.Int(0, 3)), hr = S.Opt(S.List(ITEM, 48)),
     }), Guests.EVENTS_MAX),
 })
 
@@ -120,7 +125,8 @@ function Guests.OpenEvents()
             out[#out + 1] = { k = ev.key, kd = ev.kind, t = ev.title, at = ev.at, d = ev.duration, n = ev.note,
                 max = ev.max, w = ev.weekly or nil, x = ev.cancelled or nil,
                 by = (ns.Players.CharInfo(ev.author) or {}).name, y = math.min(99, #ev.going), m = math.min(99, #ev.maybe),
-                p = roster(ev) }
+                p = roster(ev), ins = ev.instance, sr = ev.reserves > 0 and ev.reserves or nil,
+                hr = #ev.hr > 0 and ev.hr or nil }
         end
     end
     return out
@@ -140,6 +146,10 @@ function Guests.Reply(heldVersion)
         if size() <= Guests.SEND_BUDGET then break end
         data.e[i].p = nil
     end
+    for i = #data.e, 1, -1 do
+        if size() <= Guests.SEND_BUDGET then break end
+        data.e[i].hr = nil
+    end
     while #data.e > 0 and size() > Guests.SEND_BUDGET do data.e[#data.e] = nil end
     return data
 end
@@ -152,7 +162,11 @@ function Guests.Keep(guestKey, guestName, answers, class)
     for key, a in pairs(answers or {}) do
         local ev = ns.Events.Get(key)
         if ev and ev.guests and not ev.cancelled and isIn(ns.Events.STATUS, a.s) and Util.StampOk(a.t) and n < 8 then
-            clean[key] = { s = a.s, r = isIn(ns.Events.ROLES, a.r or "") and a.r or nil, o = a.o, t = a.t }
+            local sr = ns.Reserves and a.s ~= "no" and ns.Reserves.Clean(ev, a.sr) or {}
+            local so = {}
+            for _, id in ipairs(a.so or {}) do if isIn(sr, id) then so[#so + 1] = id end end
+            clean[key] = { s = a.s, r = isIn(ns.Events.ROLES, a.r or "") and a.r or nil, o = a.o, t = a.t,
+                sr = #sr > 0 and sr or nil, so = #so > 0 and so or nil }
             n = n + 1
         end
     end
@@ -164,7 +178,9 @@ function Guests.Keep(guestKey, guestName, answers, class)
     if same then
         for key, a in pairs(clean) do
             local b = old.a[key]
-            if not (b and b.s == a.s and b.r == a.r and b.o == a.o) then same = false end
+            if not (b and b.s == a.s and b.r == a.r and b.o == a.o
+                and table.concat(b.sr or {}, ",") == table.concat(a.sr or {}, ",")
+                and table.concat(b.so or {}, ",") == table.concat(a.so or {}, ",")) then same = false end
         end
         for key in pairs(old.a) do if not clean[key] then same = false end end
     end
@@ -383,8 +399,31 @@ function Guests.Answer(key, status, role)
     for _, e in ipairs(st.events) do if e.k == key then ev = e end end
     if not ev or not isIn(ns.Events.STATUS, status) then return false end
     if role ~= nil and not isIn(ns.Events.ROLES, role) then role = nil end
-    st.answers[key] = { s = status, r = role, o = ev.w and ev.at or nil, t = Util.Now() }
+    local old = st.answers[key]
+    st.answers[key] = { s = status, r = role, o = ev.w and ev.at or nil, t = Util.Now(),
+        sr = status ~= "no" and old and old.sr or nil, so = status ~= "no" and old and old.so or nil }
     Guests.Refresh()            -- sends the answers, brings the new counts back
+    return true
+end
+
+-- My soft reserves for an open event (a full list of item ids; empty = none).
+-- Sent with my answer; I must have answered yes or maybe.
+function Guests.Reserve(key, items, offspec)
+    if Guests.MustSign() then return false, "Accept the rules first." end
+    local st = Guests.State()
+    local ev
+    for _, e in ipairs(st.events) do if e.k == key then ev = e end end
+    local a = st.answers[key]
+    if not ev or (ev.sr or 0) == 0 then return false, "This event has no soft reserves." end
+    if not a or a.s == "no" then return false, "Sign up first (Yes or Maybe)." end
+    local view = { reserves = ev.sr, hr = ev.hr or {} }
+    local list = ns.Reserves.Clean(view, items)
+    a.sr = #list > 0 and list or nil
+    local so = {}
+    for _, id in ipairs(list) do if offspec and offspec[id] then so[#so + 1] = id end end
+    a.so = #so > 0 and so or nil
+    a.t = Util.Now()
+    Guests.Refresh()
     return true
 end
 

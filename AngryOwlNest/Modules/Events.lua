@@ -38,6 +38,8 @@ Events.NOTE_MAX = 120
 Events.KEEP = 24 * 3600            -- an event stays listed this long after it starts
 Events.SOON = 15 * 60              -- "starting soon" window for reminders
 Events.WEEK = 7 * 24 * 3600
+Events.HR_MAX = 40                 -- hard-reserved items per event
+Events.SR_MAX = 3                  -- soft reserves per player, at most
 
 -- The occurrence to show for an event: its start, or for a weekly event the
 -- current one (the first whose day is not over).
@@ -65,6 +67,11 @@ local EVENT = S.Obj({
     aud = S.Opt(S.Tag()),                        -- for players with this tag (Characters.TAGS): only they are alerted
     g = S.Opt(S.Bool()),                         -- open to friends of the guild (0.9.0-dev74 on; older builds drop it).
                                                  -- 0.12.0 on: open unless false (Kawa: friends see every event, PvP and farm too)
+    -- Loot reserves (D78, 0.13.0 on; older builds drop these fields and show a plain event):
+    ins = S.Opt(S.Str(40, "^[%w':]+$")),         -- the instance (Data/Loot.lua key)
+    sr = S.Opt(S.Int(0, 3)),                     -- soft reserves per player, 0 = off
+    hr = S.Opt(S.List(S.Int(1, 2 ^ 31 - 1), 48)),-- hard-reserved items (off roll); we write at most HR_MAX
+    srp = S.Opt(S.Bool()),                       -- SR+ (bonus per lost roll): kept for later, never written yet
 })
 Events.SCHEMA = S.Obj({ u = STAMP, e = S.List(EVENT, 32) })     -- we write at most MAX_OPEN
 -- o: the occurrence answered (start time), for weekly events; older versions leave it out.
@@ -76,7 +83,9 @@ Events.RSVP_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(80, "^.+#%d+$"), ANSWER,
 -- Friends of the guild: their answers, kept by the member they signed up through.
 Events.GUESTS_MAX = 60             -- guests per member's record
 Events.GUEST_ANSWERS = 8           -- events answered per guest
-local GUEST_ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), t = STAMP })
+local GUEST_ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), t = STAMP,
+    sr = S.Opt(S.List(S.Int(1, 2 ^ 31 - 1), 4)),               -- the guest's soft reserves (D78, 0.13.0 on)
+    so = S.Opt(S.List(S.Int(1, 2 ^ 31 - 1), 4)) })              -- the ones that are off spec
 Events.GUEST_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(64), S.Obj({
     n = S.Text(48),                                          -- the guest's name, as the game writes it
     c = S.Opt(S.Str(16, "^%u+$")),                           -- the guest's class (WARRIOR...), 0.9.0-dev95 on
@@ -151,10 +160,50 @@ function Events.Post(o)
         d = tonumber(o.duration) and math.floor(tonumber(o.duration)) or nil,
         n = note ~= "" and note or nil, max = tonumber(o.max) and math.floor(tonumber(o.max)) or nil,
         w = o.weekly and true or nil, aud = aud, g = o.guests ~= false }
+    Events._SetLoot(g.events.e[#g.events.e], o)
     publishMine(g)
     local key = me .. "#" .. id
     if ns.Firsts then ns.Firsts.Done("event") end
     return key
+end
+
+-- Loot settings of an event: o.instance (Data/Loot.lua key or nil),
+-- o.reserves (0..3 soft reserves per player), o.hr (item ids, off roll).
+local function cleanHr(list)
+    local out, seen = {}, {}
+    for _, id in ipairs(type(list) == "table" and list or {}) do
+        id = tonumber(id)
+        if id and id >= 1 and id < 2 ^ 31 and id == math.floor(id) and not seen[id] and #out < Events.HR_MAX then
+            seen[id] = true
+            out[#out + 1] = id
+        end
+    end
+    return out
+end
+function Events._SetLoot(e, o)
+    local inst = o.instance and ns.Loot and ns.Loot.Get(o.instance) and o.instance or nil
+    local sr = math.floor(tonumber(o.reserves) or 0)
+    sr = math.max(0, math.min(Events.SR_MAX, sr))
+    local hr = cleanHr(o.hr)
+    e.ins = inst
+    e.sr = sr > 0 and sr or nil
+    e.hr = #hr > 0 and hr or nil
+    e.srp = nil
+end
+
+-- The author changes an event's loot settings (instance, reserves, hard reserves).
+function Events.SetLoot(key, o)
+    local me = ns.Transport.MyKey()
+    local g = guildData()
+    if not (me and g) then return false end
+    for _, e in ipairs(g.events.e) do
+        if me .. "#" .. e.id == key then
+            Events._SetLoot(e, o)
+            publishMine(g)
+            return true
+        end
+    end
+    return false
 end
 
 function Events.Cancel(key, cancelled)
@@ -243,6 +292,7 @@ function Events.Build()
                     local ev = { key = author .. "#" .. e.id, author = rec.a, kind = kind, title = e.t, at = at,
                         weekly = e.w == true, audience = e.aud, firstAt = e.at, guests = e.g ~= false,
                         duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,
+                        instance = e.ins, reserves = e.sr or 0, hr = e.hr or {}, srPlus = e.srp == true,
                         mine = author == me, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
                     list[#list + 1] = ev
                     byKey[ev.key] = ev
@@ -451,7 +501,8 @@ ns.Export.Section("events", function()
             title = ev.title, starts_at = Json.Time(ev.at), duration_minutes = ev.duration or Json.null,
             note = ev.note or Json.null, size = ev.max or Json.null, posted_by = Util.Slug(ev.author),
             cancelled = ev.cancelled, going = names(ev.going), maybe = names(ev.maybe),
-            weekly = ev.weekly, audience = ev.audience or Json.null, open_to_guests = ev.guests }
+            weekly = ev.weekly, audience = ev.audience or Json.null, open_to_guests = ev.guests,
+            instance = ev.instance or Json.null, soft_reserves = ev.reserves, hard_reserved = Json.Array({ unpack(ev.hr) }) }
     end
     return list
 end)

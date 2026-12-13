@@ -1,6 +1,6 @@
 # Angry Owl Nest — the in-game add-on
 
-The guild add-on of **Angry Owl** (Horde, RP-PvP) on WoW: Forever. Free (MIT): other guilds may use and
+The guild add-on of **Angry Owl** (Horde, RP-PvP) on WoW: Forever. Free and open source (GPL v2 or later): other guilds may use and
 adapt it. It also prepares its data for the guild's Discord bot (format in `contracts/`).
 One add-on for guild life, black and gold, that asks nothing of anyone.
 
@@ -178,9 +178,31 @@ GitHub CI (`.github/workflows/ci.yml`) runs all three on every push, then refres
 - `tools/gen_recipes.py` regenerates the recipe catalogue; `tools/make_emblem.py` the emblem from
   `docs/design/angry-owl-logo.png`.
 
+## Loot reserves (soft reserve, hard reserve)
+
+For the organiser of a raid or dungeon:
+1. **Guild > Calendar > Post an event**. Put the instance in the title ("Hyjal 20", "BRD full run").
+2. Under **SOFT RESERVES PER PLAYER**, pick **1**, **2** or **3** (or **Off**: a normal run, no reserves).
+3. **Post**. The **Raid > Loot & reserves** page opens on your event. Check the instance; click **HR** on any
+   item to hard reserve it (off roll for everyone). For mats or recipes not in the list: shift-click the item
+   into the **Other item** box, then **HR**.
+4. Officers: **Save HR as default** keeps that list for the instance; new events for it start with it.
+
+For everyone (members and friends of the guild):
+1. Open the event, click **Loot & reserves** (friends: **Reserve loot** on their panel).
+2. Click **MS** (main spec) or **OS** (off spec) on the items you want. Click again to take it back.
+3. When a reserved item drops, a card shows who reserved it: the leader clicks it to announce it in the group.
+   Main spec reservers roll first. If you reserved an item and someone else gets it, you earn **+1 guild point**
+   (an officer must be in the group: their add-on writes it down by itself).
+
+Pugs can reserve only with the add-on (friend of the guild). SR+ is not built yet (shown greyed out).
+
 ## License
 
-MIT (`LICENSE`). The recipe catalogue comes from [GuildOS](https://github.com/danielcosta42/guildos) (MIT).
+GNU GPL v2 or later (`LICENSE`); versions up to 0.12.0 were MIT. Loot tables come from
+[AtlasLoot Classic Forever](https://www.curseforge.com/wow/addons/atlasloot-forever) by Sliccer (GPL v2), a fork of
+[AtlasLootClassic](https://github.com/Hoizame/AtlasLootClassic) by Hoizame; `tools/gen_loot.lua` rebuilds
+`Data/Loot.lua` from its `AtlasLootClassic_DungeonsAndRaids/data.lua`. The recipe catalogue comes from [GuildOS](https://github.com/danielcosta42/guildos) (MIT).
 Where items come from (dungeon, boss, zone, mob, vendor, quest) comes from the WoW Forever database of
 [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT, Copyright (c) 2026 AllTheThings WoW Addon).
 

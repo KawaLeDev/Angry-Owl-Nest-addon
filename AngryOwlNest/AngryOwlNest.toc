@@ -5,7 +5,7 @@
 ## Version: 0.13.0
 ## SavedVariables: AngryOwlNestDB
 ## IconTexture: Interface\AddOns\AngryOwlNest\Media\Emblem
-## X-License: MIT
+## X-License: GPL-2.0-or-later
 ## X-Category: Guild
 ## X-Curse-Project-ID: 1864877
 ## X-Website: https://github.com/KawaLeDev/Angry-Owl-Nest-addon
@@ -31,6 +31,7 @@ Data\ProfGuides.lua
 Data\Cooldowns.lua
 Data\Guides.lua
 Data\Sources.lua
+Data\Loot.lua
 Data\Macros.lua
 Data\PetSkills.lua
 
@@ -41,6 +42,7 @@ Modules\Economy.lua
 Modules\Players.lua
 Modules\Export.lua
 Modules\Sources.lua
+Modules\Loot.lua
 Modules\Crafting.lua
 Modules\Banlist.lua
 Modules\Availability.lua
@@ -65,6 +67,7 @@ Modules\News.lua
 Modules\Announce.lua
 Modules\Briefing.lua
 Modules\Guests.lua
+Modules\Reserves.lua
 
 UI\Theme.lua
 UI\Widgets.lua
@@ -93,6 +96,7 @@ UI\Pages\Officers.lua
 UI\Pages\Recruit.lua
 UI\Pages\Calendar.lua
 UI\Pages\EventViews.lua
+UI\Pages\Loot.lua
 UI\Pages\Raid.lua
 UI\Pages\Guides.lua
 UI\Pages\Encyclopedia.lua

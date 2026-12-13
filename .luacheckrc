@@ -1,6 +1,6 @@
 std = "lua51"
 max_line_length = 200
-exclude_files = { "AngryOwlNest/Data/Recipes.lua", "AngryOwlNest/Data/Sources.lua", "AngryOwlNest/Data/PetSkills.lua", "tests/**" }
+exclude_files = { "AngryOwlNest/Data/Recipes.lua", "AngryOwlNest/Data/Sources.lua", "AngryOwlNest/Data/PetSkills.lua", "AngryOwlNest/Data/Loot.lua", "tests/**" }
 globals = { "AngryOwlNestDB", "AngryOwlNest", "SlashCmdList", "UISpecialFrames", "StaticPopupDialogs" }
 read_globals = {
     "SetPortraitTexture", "SetPortraitTextureFromCreatureDisplayID", "EJ_GetNumTiers", "EJ_SelectTier", "EJ_GetInstanceByIndex", "EJ_GetEncounterInfoByIndex", "EJ_GetCreatureInfo", "EJ_GetCurrentTier", "EJ_SelectInstance", "SettingsPanel", "HideUIPanel", "Settings", "InterfaceOptions_AddCategory", "GetChannelList",
@@ -21,7 +21,7 @@ read_globals = {
   "GetTradePlayerItemLink", "ERR_TRADE_COMPLETE", "GetLocale", "ChatEdit_InsertLink", "GetCursorInfo", "ClearCursor",
   "hooksecurefunc", "C_Item", "RaidNotice_AddMessage", "RaidWarningFrame", "ChatTypeInfo", "SendChatMessage", "C_PartyInfo", "GetInventoryItemDurability", "C_UnitAuras", "C_Spell", "GetSpellInfo", "InCombatLockdown", "GetTime", "IsShiftKeyDown", "GetItemInfo", "ChatFrame_OpenChat",
   "C_TooltipInfo", "ENCHANTED_TOOLTIP_LINE", "UnitGUID", "UnitClassification", "UnitHealthMax",
-  "UnitPowerMax", "UnitCreatureType", "UnitCreatureFamily", "UnitIsBossMob", "GetInstanceInfo",
+  "UnitPowerMax", "UnitCreatureType", "UnitCreatureFamily", "UnitIsBossMob", "GetInstanceInfo", "IsInGroup", "GetLootRollItemLink", "GetNumLootItems", "GetLootSlotLink",
   "C_SpellBook", "GetSpellLevelLearned", "GetNumSpellTabs", "GetSpellTabInfo", "GetSpellBookItemInfo",
   "CreateMacro", "EditMacro", "GetMacroIndexByName", "GetNumMacros", "MAX_CHARACTER_MACROS",
   "RAID_CLASS_COLORS", "CLASS_ICON_TCOORDS", "ITEM_QUALITY_COLORS", "LOCALIZED_CLASS_NAMES_MALE",

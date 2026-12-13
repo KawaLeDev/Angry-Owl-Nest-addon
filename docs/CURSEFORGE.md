@@ -13,7 +13,7 @@ who can craft what, raid tools and guides, a spell and macro encyclopedia, a sha
 list, guild bank, farming, donations and guild points.
 **Members have nothing to fill in**: the add-on reads what the game shows and shares it with the guild, silently.
 
-Made by and for the **Angry Owl** guild (Horde, RP-PvP). Free and open source (MIT): any guild can use it.
+Made by and for the **Angry Owl** guild (Horde, RP-PvP). Free and open source (GPL v2 or later): any guild can use it.
 English only.
 
 > **Early access (version 0.10).** The add-on is used every day by its guild and still changes often.
@@ -25,6 +25,10 @@ English only.
 - **Calendar**: post a dungeon, farm run, raid or PvP event in two clicks. Everyone online with the add-on is
   told and reminded 15 minutes before. Sign up in one click with your role, **with any of your characters**.
   Weekly events, events for a tag only (Raiders, PvP...).
+- **Loot reserves**: optional per event, raids and dungeons. The organiser sets 1, 2 or 3 soft reserves per
+  player and hard reserves items (gear, mats, recipes; officers keep a default list per raid). Everyone, friends
+  of the guild included, reserves from the instance's loot list in main spec or off spec. When a reserved item
+  drops, a card shows who reserved it; one click announces it. Lose the roll on your reserve: +1 guild point.
 - **Friend of the guild**: right-click a player outside the guild › Invite as friend of the guild. They click
   the card and sign up for the events opened to friends (a pug for a raid), even if they are in another guild.
 - **Guild recipes and crafters**: every recipe your guildmates know, searchable, crafters online first,
@@ -85,6 +89,8 @@ the diagnostic log.
 
 ## Credits
 
+- Loot tables: [AtlasLoot Classic Forever](https://www.curseforge.com/wow/addons/atlasloot-forever) by Sliccer
+  (GPL v2), a fork of [AtlasLootClassic](https://github.com/Hoizame/AtlasLootClassic) by Hoizame.
 - Recipe catalogue: [GuildOS](https://github.com/danielcosta42/guildos) (MIT).
 - Item sources and hunter pet skills: the WoW: Forever database of
   [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT, Copyright (c) 2026 AllTheThings WoW Addon).

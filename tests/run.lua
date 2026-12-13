@@ -2183,5 +2183,103 @@ section("profession guides: horde trainers, sidebar layout")
     check("big window: full seal", Wn.NavLayout(1400, 7, 2).seal == Wn.SEAL)
 end)()
 
+----------------------------------------------------------------------
+section("loot tables and reserves (D78)")
+----------------------------------------------------------------------
+;(function()
+    local Wr = World.new()
+    local rO = Wr:client("Ana Costa", { rank = 0 })            -- officer, organiser
+    local rB = Wr:client("Bob Doe", { rank = 4 })
+    local rC = Wr:client("Cid Roux", { rank = 4 })
+    local rG = Wr:client("Gus Pug", { inGuild = false })       -- friend of the guild
+    for _, c in ipairs({ rO, rB, rC, rG }) do c.env.date, c.env.time = os.date, os.time end
+    Wr:run(120)
+    local Lo = rO.ns.Loot
+    local insts = Lo.Instances()
+    check("loot tables loaded", #insts >= 30 and insts[1].r == true, #insts)
+    check("forever raids first", Lo.Get("MountHyjal").n == "Hyjal Summit" and Lo.Get("BarrowDeepsRaid").s == 10
+        and Lo.Get("OnyxiasLairNew").s == 40)
+    check("no classic raids", Lo.Get("MoltenCore") == nil and Lo.Get("Naxxramas") == nil)
+    check("item -> boss and instance", (Lo.Text(270227) or ""):find("Faldrim Anvilmar (Hall of Thanes)", 1, true) ~= nil,
+        Lo.Text(270227))
+    local inDm = false
+    for _, w in ipairs(Lo.Where(251362) or {}) do if w.inst.k == "TheDeadmines" and w.boss.n == "Rhahk'Zor" then inDm = true end end
+    check("recipe drop known (Plans: Protector's Gloves, Rhahk'Zor)", inDm)
+    check("title -> instance", Lo.Guess("Hyjal 20 alt run") == "MountHyjal" and Lo.Guess("BRD full") == "BlackrockDepths"
+        and Lo.Guess("Ony 40") == "OnyxiasLairNew" and Lo.Guess("Blackrock Depths") == "BlackrockDepths"
+        and Lo.Guess("farm herbs") == nil)
+    -- Officer: default hard reserves for Hyjal.
+    local mat = 12345                                           -- any item (mats): not in the table
+    check("member cannot save default HR", rB.ns.Reserves.SetDefaultHr("MountHyjal", { 278210 }) == false)
+    check("officer saves default HR", rO.ns.Reserves.SetDefaultHr("MountHyjal", { 278210, mat }) == true)
+    Wr:run(20)
+    check("default HR shared", #rB.ns.Reserves.DefaultHr("MountHyjal") == 2)
+    -- Event with 2 soft reserves, defaults filled in.
+    local now = rO.ns.Util.Now()
+    local key = rO.ns.Events.Post({ kind = "raid", title = "Hyjal 20", at = now + 600, instance = "MountHyjal",
+        reserves = 2, hr = rO.ns.Reserves.DefaultHr("MountHyjal"), guests = true })
+    local plain = rO.ns.Events.Post({ kind = "dungeon", title = "BRD", at = now + 900 })
+    Wr:run(20)
+    local ev = rB.ns.Events.Get(key)
+    check("event carries the loot rules", ev and ev.instance == "MountHyjal" and ev.reserves == 2 and #ev.hr == 2)
+    check("reserves are optional", rB.ns.Reserves.On(rB.ns.Events.Get(plain)) == false)
+    local R_B, R_C = rB.ns.Reserves, rC.ns.Reserves
+    check("HR item cannot be reserved", R_B.SetSpec(key, 278210, "ms") == false)
+    check("reserve main spec", R_B.SetSpec(key, 278203, "ms") == true)
+    check("reserve off spec", R_B.SetSpec(key, 278212, "os") == true)
+    check("third reserve refused", R_B.SetSpec(key, 278204, "ms") == false)
+    check("take one back", R_B.SetSpec(key, 278212, nil) == true and #R_B.Mine(key) == 1)
+    R_B.SetSpec(key, 278212, "os")
+    rB.ns.Events.Answer(key, "yes", "dps")
+    check("Cid reserves the same item, main spec", R_C.SetSpec(key, 278212, "ms") == true)
+    rC.ns.Events.Answer(key, "yes", "heal")
+    Wr:run(20)
+    local who = rO.ns.Reserves.WhoFor(key, 278212)
+    check("organiser sees both, main spec first", #who == 2 and who[1].name == "Cid Roux" and who[2].os[278212] == true, #who)
+    -- The friend of the guild reserves through the panel.
+    local G = rG.ns.Guests
+    G.State().contacts = { "Ana-Costa" }
+    G.Refresh()
+    Wr:run(20)
+    G.AcceptCharter()
+    local ge
+    for _, e in ipairs(G.State().events) do if e.k == key then ge = e end end
+    check("friend sees the loot rules", ge and ge.ins == "MountHyjal" and ge.sr == 2 and #(ge.hr or {}) == 2)
+    check("friend must sign up first", G.Reserve(key, { 278203 }) == false)
+    G.Answer(key, "yes", "tank")
+    Wr:run(20)
+    check("friend reserves", G.Reserve(key, { 278203, 278210, 278509 }) == true)
+    Wr:run(20)
+    local fw = rO.ns.Reserves.WhoFor(key, 278203)
+    local friend
+    for _, w in ipairs(fw) do if w.guest then friend = w end end
+    check("members see the friend's reserve (HR item dropped)", friend ~= nil and #friend.items == 2, #fw)
+    -- Tooltip line and loot help during the event.
+    rO.ns.Util.Now = function() return now + 700 end
+    check("running event found", rO.ns.Reserves.Running() and rO.ns.Reserves.Running().key == key)
+    local line = rO.ns.Reserves.Line(278212)
+    check("tooltip line names reservers", line and line:find("Cid Roux", 1, true) and line:find("Bob Doe (OS)", 1, true), line)
+    check("hard reserved line", select(2, rO.ns.Reserves.Line(mat)) == true)
+    local text = rO.ns.Reserves.AnnounceText(rO.ns.Events.Get(key), 278212, "[Item]")
+    check("announce: main spec wins", text and text:find("main spec", 1, true) ~= nil, text)
+    -- Loot message: Cid gets it, Bob lost -> +1 point (officer's add-on writes it).
+    local who2, id2 = rO.ns.Reserves._OnLootMessage("Cid Roux receives loot: |cffa335ee|Hitem:278212::::::::60:::::|h[Mantle]|h|r.", "Ana Costa")
+    check("loot message read", who2 == "Cid Roux" and id2 == 278212, tostring(who2) .. " " .. tostring(id2))
+    local n = rO.ns.Reserves.RecordLoot(rO.ns.Events.Get(key), 278212, "Cid Roux")
+    check("lost roll recorded", n == 1, n)
+    Wr:run(20)
+    local lost = rB.ns.Reserves.Lost()
+    check("ledger shared", #lost == 1 and lost[1].losers[1] == "Bob Doe")
+    local pb = rB.ns.Points.Of(rB.ns.Players.OfChar("bob doe") and rB.ns.Players.OfChar("bob doe").id or "bob doe")
+    check("+1 point for the lost roll", pb and pb.lostRolls == 1 and pb.fromReserves == 100, pb and pb.fromReserves)
+    check("member cannot record", rB.ns.Reserves.RecordLoot(rB.ns.Events.Get(key), 278212, "Cid Roux") == nil)
+    -- Roll pattern.
+    check("roll pattern", ("Bob rolls 87 (1-100)"):match(rO.ns.Reserves._rollPattern()) == "Bob")
+    -- Organiser turns reserves off: nothing more to reserve.
+    check("organiser edits loot rules", rO.ns.Events.SetLoot(key, { instance = "MountHyjal", reserves = 0, hr = {} }) == true)
+    Wr:run(20)
+    check("off for everyone", rB.ns.Reserves.On(rB.ns.Events.Get(key)) == false)
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

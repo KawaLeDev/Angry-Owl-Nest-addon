@@ -63,6 +63,10 @@ local function fill()
         b:SetDisabled(e.x == true)
     end
     for k, b in pairs(frame.roles) do b:SetBorderColor(mine and mine.r == k and "gold" or "line") end
+    local res = (e.sr or 0) > 0 or #(e.hr or {}) > 0
+    frame.loot:SetShown(res and not e.x)
+    frame.loot.label:SetText((e.sr or 0) > 0 and string.format(L["Reserve loot (%d / %d)"], mine and mine.sr and #mine.sr or 0, e.sr)
+        or L["Loot list (hard reserves)"])
     -- Who signed up (sent by members from 0.9.0-dev95 on; older ones send counts only).
     local people, roles = e.p or {}, { tank = 0, heal = 0, dps = 0 }
     for _, x in ipairs(people) do if not x.m and x.r and roles[x.r] then roles[x.r] = roles[x.r] + 1 end end
@@ -189,9 +193,16 @@ local function build()
         list[#list + 1] = f.roles[k]
     end
     W.Row(list, 270, 26, 6, function(b) b:SetPoint("TOPLEFT", f.answers.yes, "BOTTOMLEFT", 0, -8) end)
+    -- Loot reserves (D78): when the organiser turned them on.
+    f.loot = W.Button(d, L["Reserve loot"], "primary", function()
+        local e = st.selected and find(st.selected)
+        if e and ns.LootPicker then ns.LootPicker.Open(e.k) end
+    end)
+    f.loot:SetSize(270, 26)
+    f.loot:SetPoint("TOPLEFT", f.roles[ns.Events.ROLES[1]], "BOTTOMLEFT", 0, -8)
     -- Who signed up, under the buttons, down to the hint.
     f.count = W.Text(d, "small", "inkMuted")
-    f.count:SetPoint("TOPLEFT", f.roles[ns.Events.ROLES[1]], "BOTTOMLEFT", 0, -14)
+    f.count:SetPoint("TOPLEFT", f.loot, "BOTTOMLEFT", 0, -10)
     f.count:SetPoint("RIGHT")
     local hint = W.Text(d, "small", "inkMuted")
     hint:SetPoint("BOTTOMLEFT")

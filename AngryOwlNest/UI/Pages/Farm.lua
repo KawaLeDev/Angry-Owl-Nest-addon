@@ -157,7 +157,7 @@ local function fillGoal()
     d.who:SetText(string.format(L["Posted by %s, %s"], (ns.Players.CharInfo(g.author) or {}).name or g.author, W.Ago(g.at))
         .. (g.forItem and ("\n" .. string.format(L["For: %s"], coloredName(g.forItem))) or ""))
     -- The officer's note first, then where the game data says it comes from.
-    local src = ns.Sources.Text(g.item, 3)
+    local src = ns.Sources.Text(g.item, 3) or ns.Loot.Text(g.item, 3)
     d.note:SetText((g.note and src) and (g.note .. "\n" .. Theme.Hex("muted", src)) or g.note or src or L["No note."])
     d.count:SetText(string.format("%d / %d", g.have, g.want))
     d.bar:SetValue(g.have / g.want)

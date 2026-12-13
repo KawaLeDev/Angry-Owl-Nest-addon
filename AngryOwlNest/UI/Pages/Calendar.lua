@@ -102,6 +102,13 @@ local function fillDetail()
     d.cancel:SetShown(ev.mine)
     d.cancel.label:SetText(ev.cancelled and L["Restore"] or L["Cancel event"])
     d.whisper:SetShown(not ev.mine)
+    local res = ns.Reserves.On(ev)
+    d.loot:SetShown(res or (ev.mine and not ev.cancelled and (ev.kind == "raid" or ev.kind == "dungeon" or ev.kind == "farm")))
+    if res and (ev.reserves or 0) > 0 then
+        d.loot.label:SetText(string.format(L["Loot & reserves (%d / %d)"], #ns.Reserves.Mine(ev.key), ev.reserves))
+    else
+        d.loot.label:SetText(res and L["Loot & reserves"] or L["Set up loot reserves"])
+    end
     local presence = presenceMode(ev)
     local done = ns.Attendance.Of(ev.key)
     d.hint:SetShown(ev.mine or presence)
@@ -119,7 +126,7 @@ local function fillDetail()
     -- The buttons shown, stacked from the bottom, full width; the list of
     -- people takes the space left above them.
     local top
-    for _, b in ipairs({ d.whisper, d.cancel, d.announce, d.confirm }) do
+    for _, b in ipairs({ d.whisper, d.cancel, d.announce, d.loot, d.confirm }) do
         if b:IsShown() then
             b:ClearAllPoints()
             b:SetHeight(28)
@@ -146,6 +153,7 @@ local function syncForm()
     local f, s = ui.form, st.form
     for k, b in pairs(f.kinds) do b:SetBorderColor(s.kind == k and "gold" or "line") end
     for n, b in pairs(f.sizes) do b:SetBorderColor(s.max == n and "gold" or "line") end
+    for n, b in pairs(f.reserves) do b:SetBorderColor((s.reserves or 0) == n and "gold" or "line") end
     f.weekly:SetBorderColor(s.weekly and "gold" or "line")
     f.weekly.label:SetText((s.weekly and "[x] " or "[  ] ") .. L["Every week"])
     f.guests:SetBorderColor(s.guests and "gold" or "line")
@@ -160,7 +168,7 @@ local function setMode(mode)
     ui.detail:SetShown(mode == "view")
     ui.form:SetShown(mode == "add")
     if mode == "add" then
-        st.form = { kind = nil, day = 0, max = nil, weekly = false, audience = nil, guests = true }
+        st.form = { kind = nil, day = 0, max = nil, weekly = false, audience = nil, guests = true, reserves = 0 }
         ui.form.title:SetText("")
         ui.form.time:SetText("9:00 PM")
         ui.form.note:SetText("")
@@ -187,12 +195,17 @@ end
 local function submit()
     local f, s = ui.form, st.form
     local at = s.exact or E.TimeAt(s.day, f.time:GetText())
+    -- Loot reserves (D78): the instance the title names, with the officers' default hard reserves.
+    local inst = ns.Loot.Guess(f.title:GetText())
     local key, err = E.Post({ kind = s.kind, title = f.title:GetText(), at = at, max = s.max,
-        note = f.note:GetText(), weekly = s.weekly, audience = s.audience, guests = s.guests })
+        note = f.note:GetText(), weekly = s.weekly, audience = s.audience, guests = s.guests,
+        instance = inst, reserves = s.reserves, hr = inst and ns.Reserves.DefaultHr(inst) or nil })
     if not key then f.err:SetText(L[err or "Pick a time."]); return end
     st.selected = key
     setMode("view")
     ui.fill()
+    -- Reserves on: straight to the loot list to check the instance and hard reserves.
+    if (s.reserves or 0) > 0 then ns.Window.Show("raid", "loot", { event = key }) end
 end
 
 ----------------------------------------------------------------------
@@ -524,6 +537,11 @@ local function build(page)
         local ev = E.Get(st.selected)
         if ev then E.Cancel(ev.key, not ev.cancelled) end
     end)
+    d.loot = W.Button(c, L["Loot & reserves"], "primary", function()
+        local ev = E.Get(st.selected)
+        if ev then ns.Window.Show("raid", "loot", { event = ev.key }) end
+    end)
+    d.loot.tooltip = L["The instance's loot list: reserve your items (MS or OS), see who reserved what."]
     d.whisper = W.Button(c, L["Whisper the organiser"], "ghost", function()
         local ev = E.Get(st.selected)
         if ev and ChatFrame_OpenChat then ChatFrame_OpenChat("/w " .. ns.Guild.WhisperName(ev.author) .. " ") end
@@ -640,10 +658,25 @@ local function build(page)
         btns[#btns + 1] = b
     end
     W.Row(btns, INNER, 24, 4, function(b) b:SetPoint("TOPLEFT", ls, "BOTTOMLEFT", 0, -4) end)
+    -- Loot reserves (D78): optional; soft reserves per player. The instance comes
+    -- from the title; hard reserves and the rest on the Loot & reserves page.
+    local lr = label(L["SOFT RESERVES PER PLAYER"], f.sizes[SIZES[1]])
+    f.reserves = {}
+    btns = {}
+    for n = 0, 3 do
+        local b = W.Button(f, n == 0 and L["Off"] or tostring(n), "ghost", function()
+            st.form.reserves = n
+            syncForm()
+        end)
+        b.tooltip = L["Loot reserves are optional. With 1 to 3, each player reserves that many items of the instance (named in the title). Hard reserves: on the Loot & reserves page."]
+        f.reserves[n] = b
+        btns[#btns + 1] = b
+    end
+    W.Row(btns, INNER, 24, 4, function(b) b:SetPoint("TOPLEFT", lr, "BOTTOMLEFT", 0, -4) end)
     -- No "my role" here: posting an event does not sign the organiser up
     -- (Kawa, 2026-12-12); they answer from the event like everyone else.
     f.note = W.Input(f, L["A note (meeting point, level...)"])
-    f.note:SetPoint("TOPLEFT", f.sizes[SIZES[1]], "BOTTOMLEFT", 0, -10)
+    f.note:SetPoint("TOPLEFT", f.reserves[0], "BOTTOMLEFT", 0, -10)
     f.note:SetPoint("RIGHT")
     if f.note.SetMaxLetters then f.note:SetMaxLetters(E.NOTE_MAX) end
     f.err = W.Text(f, "small", "danger")

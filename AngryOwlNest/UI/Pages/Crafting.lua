@@ -152,8 +152,15 @@ local function fillDetail()
     local skill = rec[4] and rec[4] > 0 and string.format(L["skill %d"], rec[4]) or ""
     d.prof:SetText(ns.Professions.LineName(rec[1]) .. (skill ~= "" and ("  -  " .. skill) or ""))
     local makes = rec[2] > 0 and string.format(L["Makes %s x%d"], itemName(rec[2]), rec[3] or 1) or L["An enchant"]
-    local src = ns.Sources.Text(ns.Sources.RecipeItem(id), 2)
-    d.makes:SetText(src and (makes .. "\n" .. Theme.Hex("muted", L["Recipe"] .. ": " .. src)) or makes)
+    local recipeItem = ns.Sources.RecipeItem(id)
+    local src = ns.Sources.Text(recipeItem, 2)
+    -- Where the recipe drops in a dungeon or raid (loot tables, D78).
+    local drop = recipeItem and ns.Loot.Text(recipeItem, 2)
+    if drop and src and src:find((ns.Loot.Where(recipeItem)[1].inst.n), 1, true) then drop = nil end
+    local lines = { makes }
+    if src then lines[#lines + 1] = Theme.Hex("muted", L["Recipe"] .. ": " .. src) end
+    if drop then lines[#lines + 1] = Theme.Hex("muted", L["Drops"] .. ": " .. drop) end
+    d.makes:SetText(table.concat(lines, "\n"))
     d.reagents:SetItems(ns.Crafting.Reagents(id))
     d.cost:SetText(costText(id))
     d.crafters:SetItems(ns.Crafting.CraftersOf(id))

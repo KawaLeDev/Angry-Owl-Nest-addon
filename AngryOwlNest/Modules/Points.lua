@@ -14,6 +14,8 @@
 --                     officers set for that kind of event (Modules/Attendance.lua)
 --   first steps       one point the first time a player does each key thing
 --                     with the add-on (Modules/Firsts.lua)
+--   lost rolls        one point each time someone else got an item the player
+--                     soft reserved (Modules/Reserves.lua, officers' ledger)
 --
 -- Spending points (shop, auctions, roll bonuses) will be officer-written
 -- entries subtracted here; nothing else has to change.
@@ -57,7 +59,7 @@ function Points.Build()
         local pl = byPlayer[id]
         if not pl then
             pl = { id = id, name = p and p.name or fallbackName or charKey, class = p and p.class, points = 0, gifts = 0,
-                fromGifts = 0, fromEvents = 0, fromFirsts = 0, firsts = 0, attended = 0, events = {}, byItem = {}, mine = p and p.mine or false }
+                fromGifts = 0, fromEvents = 0, fromFirsts = 0, firsts = 0, fromReserves = 0, lostRolls = 0, attended = 0, events = {}, byItem = {}, mine = p and p.mine or false }
             byPlayer[id] = pl
             list[#list + 1] = pl
         end
@@ -86,6 +88,23 @@ function Points.Build()
                 pl.firsts = n
                 pl.fromFirsts = n * ns.Firsts.VALUE
                 pl.points = pl.points + pl.fromFirsts
+            end
+        end
+    end
+    if ns.Reserves then
+        for _, e in ipairs(ns.Reserves.Lost()) do
+            local seen = {}
+            for _, name in ipairs(e.losers) do
+                local key = Util.CharKey(name)
+                if key and ns.Guild.IsMember(key) then
+                    local pl = player(key, name)
+                    if not seen[pl.id] then                 -- one player, once per item (alts included)
+                        seen[pl.id] = true
+                        pl.points = pl.points + ns.Reserves.LOST_VALUE
+                        pl.fromReserves = pl.fromReserves + ns.Reserves.LOST_VALUE
+                        pl.lostRolls = pl.lostRolls + 1
+                    end
+                end
             end
         end
     end
@@ -127,7 +146,7 @@ ns.Export.Section("points", function()
         for _, k in ipairs(player and player.chars or { pl.id }) do chars[#chars + 1] = Util.Slug(k) end
         list[#list + 1] = { player = pl.name, characters = chars, points = pl.points / 100, gifts = pl.gifts, rank = pl.rank,
             from_gifts = pl.fromGifts / 100, from_events = pl.fromEvents / 100, events_attended = pl.attended,
-            from_first_steps = pl.fromFirsts / 100 }
+            from_first_steps = pl.fromFirsts / 100, from_lost_rolls = pl.fromReserves / 100, lost_rolls = pl.lostRolls }
     end
     return list
 end)
@@ -137,5 +156,5 @@ function Points:OnEnable()
     Bus.On("Rules.Changed", invalidate)
     Bus.On("Players.Changed", invalidate)
     Bus.On("Attendance.Changed", invalidate)
-    Bus.On("Replica.Changed", function(_, kind) if kind == "first" then invalidate() end end)
+    Bus.On("Replica.Changed", function(_, kind) if kind == "first" or kind == "srl" then invalidate() end end)
 end

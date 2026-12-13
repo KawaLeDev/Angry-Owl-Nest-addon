@@ -144,7 +144,8 @@ local function show()
         string.format(L["Waiting to send: %d"], ns.Transport.Pending()),
         string.format(L["Recipe catalog: build %s"], ns.RecipeData and ns.RecipeData.build or "?"),
         "",
-        L["Credits: recipe catalog GuildOS (MIT), item sources AllTheThings (MIT). Built with Claude Code by Anthropic."],
+        L["Credits: loot tables AtlasLoot Classic Forever by Sliccer, fork of AtlasLootClassic by Hoizame (GPL v2); "]
+            .. L["recipe catalog GuildOS (MIT); item sources AllTheThings (MIT). License: GPL v2 or later. Built with Claude Code by Anthropic."],
     }
     if ns.Transport.readOnly then lines[#lines + 1] = L["This account cannot send addon messages (trial account): read only."] end
     for _, d in ipairs(ui.diags) do d:SetText(table.concat(lines, "\n")) end
