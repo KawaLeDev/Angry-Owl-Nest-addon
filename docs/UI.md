@@ -30,5 +30,5 @@ Change this page first if the direction changes, then redraw.
 1. The direction is decided here, once, with care.
 2. A redraw of a screen only applies this page: cards, icons, gold highlights. No new style per screen.
 3. Redraw a screen only when Kawa asks for that screen (2026-12-13: only the raid and dungeon guides, and the
-   new Crafting > Guides page, use the cards so far).
+   Encyclopedia > Professions and Macros pages, the Officers recruitment page and the Calendar week strip use the cards so far).
 4. Always keep the text detail next to an icon.

@@ -653,3 +653,24 @@ and copyrighted, and Forever moved the skill-up colours, so a copied route would
 Kawa (2026-12-13): docs/UI.md is the art-direction reference (black glass, gold highlights, game icons with
 their words, small gold-bordered cards). Decide there once; redraws only apply it, and only on the screens
 Kawa asks for.
+
+## D77 — Batch 2026-12-13 (v0.13.0)
+Kawa (2026-12-13), one batch:
+- **Encyclopedia > Professions** replaces Crafting > Guides (no shortcut left in Crafting). Recipe colours and
+  WHAT TO CRAFT NOW dropped ("everyone knows"); the add-on no longer reads profession windows for it and frees
+  the old notes. New card TRAINERS (HORDE) per profession and rank (Data/ProfGuides.lua `trainers`), checked
+  against warcrafttavern.com and wow-professions.com Forever pages. Horde only: Alliance zones removed.
+- **Macros**: 55 -> 184 (Data/Macros.lua MORE). Ideas from kami-labs.fr's list (titles only; site is All rights
+  reserved, nothing copied), macros written by us. Spell id 0 = new in Forever: looked up by English name in the
+  player's spellbook (Enc.KnownSpellName). 16-letter macro names must stay unique per class (test).
+- **Officers** section in the left menu (INV_Crown_01): page Officer tools (was Guild > Officers) and
+  Recruitment (UI/Pages/Recruit.lua, fixed text from Kawa's list). The section lands on tools for officers,
+  recruitment for everyone else (Window LANDING may be a function).
+- **Sidebar**: Window.NavLayout (pure, tested): equal buttons, one step, seal shrinks first (168 -> 72), then
+  gaps, then buttons. Cause of the old misalignment: the main stack was anchored to the seal's left edge.
+- **W.IconColumn**: the dark panel ends below the last button.
+- **Calendar**: SHOW: row, Post an event above the event panel, week strip (ns.CalendarStrip, rolling 7 days,
+  3 pills a day + "+N more", raid icon from the title: Onyxia, Barrow Deeps, Hyjal Summit). A month grid with
+  previous / next is proposed, not built.
+- **Guild recipes**: Crafting.MatsCost (Economy.Price; unknown prices listed, never guessed).
+- UNVERIFIED in game: all of the above (look, icons, C_Spell.GetSpellInfo by name on 1.60.1).

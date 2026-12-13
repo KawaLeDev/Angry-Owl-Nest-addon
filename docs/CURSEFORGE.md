@@ -28,16 +28,20 @@ English only.
 - **Friend of the guild**: right-click a player outside the guild › Invite as friend of the guild. They click
   the card and sign up for the events opened to friends (a pug for a raid), even if they are in another guild.
 - **Guild recipes and crafters**: every recipe your guildmates know, searchable, crafters online first,
-  reagents with what is in your bags. Item tooltips show who in the guild can craft it. Place a crafting
+  reagents with what is in your bags and what they cost at the auction house now (Auctionator or TSM prices).
+  Item tooltips show who in the guild can craft it. Place a crafting
   **Order** in one click; the crafter is told.
 - **Item sources**: item tooltips and the Farm page show where an item comes from (dungeon, boss, zone,
   vendor, quest). No drop rates.
 - **Encyclopedia**:
   - **Spells**: every class's spells and levels, read from the game by guild members.
-  - **Macros**: a ready-made macro library; **Make the macro** puts it in your macros, ready to drag to a bar.
+  - **Macros**: a library of about 180 ready-made macros for the nine classes; **Make the macro** puts it in your
+    macros, ready to drag to a bar.
   - **Hunter pets**: every pet skill, its ranks and the beasts that teach it.
   - **Raids** and **Dungeons**: Forever's raid and dungeon guides, boss by boss (strategy, gear, consumables). Members propose
     changes, officers approve them.
+  - **Professions**: where the Horde trainers are for each rank, what WoW Forever changed, and gathering details.
+- **Officers**: officers' tools in one place; members see which officer roles the guild is looking for.
 - **Shared banlist**: report a player with a reason, or import your ignore list in one click. Warning in their
   tooltip and when they join your group, invite you or whisper you.
 - **Kill on sight**: put an enemy on the list (right-click, or `/nest kos` on your target). When anyone in the

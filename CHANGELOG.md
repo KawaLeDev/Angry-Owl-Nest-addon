@@ -1,3 +1,24 @@
+# Angry Owl Nest 0.13.0
+
+## New
+- **Encyclopedia > Professions** (moved from Crafting > Guides): for each profession, where the **Horde
+  trainers** are for each rank (Orgrimmar first, map coordinates), your next trainer step, what WoW Forever
+  changed, and the gathering and fishing details. Recipe colours and the "what to craft now" list are gone.
+- **Encyclopedia > Macros**: 184 macros instead of 55 (new groups: Leveling, Tank, PvP, Totems, Forms), drawn
+  as gold cards with spell icons. Spells new in WoW Forever (Victory Rush, Penance, Riptide, Wild Growth) work
+  when your character knows them.
+- **Officers** in the left menu (crown): officers get their tools; everyone else sees the officer roles the
+  guild is looking for (PvP, roleplay, craft officers, raid leaders).
+- **Guild > Calendar**: a week strip at the top (today and the next 6 days), each day with its events as small
+  icons with raid size and time (dragon head for Onyxia, own icons for Barrow Deeps and Hyjal Summit); click a
+  day to jump to it. Clear **SHOW:** filters with icons; **Post an event** on the right.
+- **Crafting > Guild recipes**: what all the reagents cost at the auction house now (Auctionator, TSM or typed
+  prices), and which reagents have no known price.
+
+## Changed
+- Left menu: every button the same size and centred; the guild seal shrinks on small windows, nothing overlaps.
+- Profession, class and recipe columns end after their last button.
+
 # Angry Owl Nest 0.12.0
 
 ## New
