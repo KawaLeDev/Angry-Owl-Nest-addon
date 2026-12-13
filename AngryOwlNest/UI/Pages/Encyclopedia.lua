@@ -9,6 +9,7 @@
 local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local Enc = ns.Encyclopedia
+local GR = ns.GuideReader
 
 local LIST_W = 300
 
@@ -125,8 +126,11 @@ local function fillMacroDetail()
     mc.none:SetShown(m == nil)
     if not m then return end
     local text, missing = Enc.MacroText(m)
+    d.icon:SetTexture(Enc.MacroIcon(m))
     d.title:SetText(m.t)
-    d.cat:SetText(L[m.c] .. "  ·  " .. string.format(L["%d / %d characters"], #text, Enc.MACRO_MAX))
+    local catIcon = ns.MacroData.CATEGORY_ICONS[m.c]
+    d.cat:SetText((catIcon and (GR.Inline("Interface\\Icons\\" .. catIcon, 14) .. " ") or "") .. string.upper(L[m.c])
+        .. Theme.Hex("muted", "   " .. string.format(L["%d / %d characters"], #text, Enc.MACRO_MAX)))
     d.desc:SetText(L[m.d])
     d.body:SetText(text)
     d.warn:SetText(#missing > 0 and Theme.Hex("danger", L["Not in this game: "] .. table.concat(missing, ", ")) or "")
@@ -140,12 +144,14 @@ local function fillMacros()
         if head ~= last then items[#items + 1] = { header = true, text = head }; last = head end
         items[#items + 1] = m
     end
-    for _, cat in ipairs({ "Core", "Healing", "Control", "Pet", "Utility" }) do
+    local icons = ns.MacroData.CATEGORY_ICONS
+    local function head(cat) return GR.Inline("Interface\\Icons\\" .. (icons[cat] or "INV_Misc_QuestionMark"), 14) .. " " .. string.upper(L[cat]) end
+    for _, cat in ipairs(ns.MacroData.CATEGORIES) do
         for _, m in ipairs(ns.MacroData.macros[mc.class] or {}) do
-            if m.c == cat then add(m, string.upper(L[m.c])) end
+            if m.c == cat then add(m, head(cat)) end
         end
     end
-    for _, m in ipairs(ns.MacroData.macros.ALL) do add(m, L["EVERY CLASS"]) end
+    for _, m in ipairs(ns.MacroData.macros.ALL) do add(m, GR.Inline("Interface\\Icons\\INV_Misc_Book_09", 14) .. " " .. L["EVERY CLASS"]) end
     mc.list:SetItems(items)
     fillMacroDetail()
 end
@@ -159,18 +165,31 @@ local function buildMacros(page)
     mc.list = W.List(left, 26, function(row)
         row.bg = W.Surface(row, "surfaceRaised", "md")
         row.bg:SetAlpha(0)
+        row.icon = row:CreateTexture(nil, "ARTWORK")
+        row.icon:SetSize(18, 18)
+        row.icon:SetPoint("LEFT", 6, 0)
+        row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         row.label = W.Text(row, "body")
-        row.label:SetPoint("LEFT", 8, 0)
-        row.label:SetPoint("RIGHT", -8, 0)
+        row.label:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+        row.label:SetPoint("RIGHT", -6, 0)
         row:SetScript("OnClick", function(self)
             if self.item and not self.item.header then mc.selected = self.item; fillMacros() end
         end)
     end, function(row, it)
         if it.header then
+            row.icon:Hide()
+            row.label:ClearAllPoints()
+            row.label:SetPoint("LEFT", 4, -4)
+            row.label:SetPoint("RIGHT", -6, -4)
             row.label:SetText(Theme.Hex("gold", it.text))
             row.bg:SetAlpha(0)
             return
         end
+        row.icon:Show()
+        row.label:ClearAllPoints()
+        row.label:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+        row.label:SetPoint("RIGHT", -6, 0)
+        row.icon:SetTexture(Enc.MacroIcon(it))
         local _, missing = Enc.MacroText(it)
         row.label:SetText(it.t)
         row.label:SetTextColor(Theme.Color(#missing > 0 and "inkMuted" or "ink"))
@@ -179,9 +198,32 @@ local function buildMacros(page)
     mc.list:SetPoint("TOPLEFT")
     mc.list:SetPoint("BOTTOMRIGHT")
 
-    local panel = W.Panel(page, "surfaceRaised")
+    -- The picked macro: a gold card (docs/UI.md), the rules and sources in a card below it.
+    local rules = CreateFrame("Frame", nil, page)
+    W.Box(rules, "glass", "lineGold", "md")
+    rules:SetPoint("BOTTOMLEFT", left, "BOTTOMRIGHT", 12, 0)
+    rules:SetPoint("BOTTOMRIGHT", -8, 8)
+    rules:SetHeight(96)
+    local ri = rules:CreateTexture(nil, "ARTWORK")
+    ri:SetSize(18, 18)
+    ri:SetPoint("TOPLEFT", 12, -10)
+    ri:SetTexture(GR.CARD_ICON.tips)
+    ri:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    local rh = W.Text(rules, "heading", "gold")
+    rh:SetPoint("LEFT", ri, "RIGHT", 8, 0)
+    rh:SetText(L["WOW FOREVER MACRO RULES"])
+    local rt = W.Text(rules, "small", "ink")
+    rt:SetPoint("TOPLEFT", 12, -34)
+    rt:SetPoint("RIGHT", -12, 0)
+    rt:SetWordWrap(true)
+    rt:SetJustifyH("LEFT")
+    rt:SetText(L["One spell with a global cooldown per press. No rank needed: you cast your best rank (re-drag a spell "
+        .. "from the spellbook after training). 255 characters at most. Shift/Ctrl/Alt pick another spell where the text says so."]
+        .. "\n" .. Theme.Hex("muted", L["Our own macros. Ideas cross-checked with kami-labs.fr (Kami, French, WoW Forever macros) and the game's macro rules."]))
+    local panel = CreateFrame("Frame", nil, page)
+    W.Box(panel, "glass", "lineGold", "md")
     panel:SetPoint("TOPLEFT", left, "TOPRIGHT", 12, 0)
-    panel:SetPoint("BOTTOMRIGHT", -8, 8)
+    panel:SetPoint("BOTTOMRIGHT", rules, "TOPRIGHT", 0, 10)
     mc.none = W.Text(panel, "body", "inkMuted", "CENTER")
     mc.none:SetPoint("CENTER")
     mc.none:SetWidth(380)
@@ -191,15 +233,21 @@ local function buildMacros(page)
     d:SetPoint("TOPLEFT", 16, -14)
     d:SetPoint("BOTTOMRIGHT", -16, 12)
     mc.detail = d
+    d.icon = d:CreateTexture(nil, "ARTWORK")
+    d.icon:SetSize(40, 40)
+    d.icon:SetPoint("TOPLEFT")
+    d.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     d.title = W.Text(d, "display", "gold")
-    d.title:SetPoint("TOPLEFT")
+    d.title:SetPoint("TOPLEFT", d.icon, "TOPRIGHT", 12, 2)
+    d.title:SetPoint("RIGHT")
     d.cat = W.Text(d, "small", "goldPale")
     d.cat:SetPoint("TOPLEFT", d.title, "BOTTOMLEFT", 0, -4)
     d.desc = W.Text(d, "body", "ink")
-    d.desc:SetPoint("TOPLEFT", d.cat, "BOTTOMLEFT", 0, -10)
+    d.desc:SetPoint("TOPLEFT", d.icon, "BOTTOMLEFT", 0, -12)
     d.desc:SetPoint("RIGHT")
     d.desc:SetWordWrap(true)
-    local box = W.Panel(d, "surfaceSunken")
+    local box = CreateFrame("Frame", nil, d)
+    W.Box(box, "surfaceSunken", "line", "md")
     box:SetPoint("TOPLEFT", d.desc, "BOTTOMLEFT", 0, -12)
     box:SetPoint("RIGHT")
     box:SetHeight(130)
@@ -226,11 +274,6 @@ local function buildMacros(page)
     d.status:SetPoint("TOPLEFT", d.make, "BOTTOMLEFT", 0, -8)
     d.status:SetPoint("RIGHT")
     d.status:SetWordWrap(true)
-    local tip = W.Text(d, "small", "inkMuted")
-    tip:SetPoint("BOTTOMLEFT")
-    tip:SetPoint("RIGHT")
-    tip:SetWordWrap(true)
-    tip:SetText(L["WoW Forever: one spell with a global cooldown per press, no rank needed (you cast your best rank), 255 characters at most."])
 end
 
 local function showMacros()

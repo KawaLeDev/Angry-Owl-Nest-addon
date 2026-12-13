@@ -479,7 +479,8 @@ local MORE = {
         M("Siphon Life (mouseover)", "Core", "#showtooltip\n/cast [@mouseover,harm,nodead][] {Siphon Life}",
             "Siphon Life (talent) on the enemy under your cursor."),
         M("Curse by modifier", "Core",
-            "#showtooltip\n/cast [mod:shift,@mouseover,harm,nodead][mod:shift] {Curse of the Elements}; [mod:ctrl,@mouseover,harm,nodead][mod:ctrl] {Curse of Tongues}; [@mouseover,harm,nodead][] {Curse of Agony}",
+            "#showtooltip\n/cast [mod:shift,@mouseover,harm,nodead][mod:shift] {Curse of the Elements}; "
+                .. "[mod:ctrl,@mouseover,harm,nodead][mod:ctrl] {Curse of Tongues}; [@mouseover,harm,nodead][] {Curse of Agony}",
             "Agony; Shift for Elements, Ctrl for Tongues. Cursor first, else your target."),
         M("Pet attack + Immolate", "Leveling", "#showtooltip\n/petattack\n/cast {Immolate}", "Opener: sends the demon and immolates."),
         M("Summon by modifier", "Pet",
