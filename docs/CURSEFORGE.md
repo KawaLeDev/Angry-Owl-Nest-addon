@@ -28,7 +28,10 @@ English only.
 - **Loot reserves**: optional per event, raids and dungeons. The organiser sets 1, 2 or 3 soft reserves per
   player and hard reserves items (gear, mats, recipes; officers keep a default list per raid). Everyone, friends
   of the guild included, reserves from the instance's loot list in main spec or off spec. When a reserved item
-  drops, a card shows who reserved it; one click announces it. Lose the roll on your reserve: +1 guild point.
+  drops, a gold card shows who reserved it. Lose the roll on your reserve: +1 guild point.
+- **Master loot**: the master looter sees every item of the corpses they open, who reserved it, one-click rolls
+  (reservers first, then main spec / off spec) and **Give to** the winner. A **loot history** (who got what, the
+  roll, the boss) is shared with the guild and kept 8 weeks.
 - **Friend of the guild**: right-click a player outside the guild › Invite as friend of the guild. They click
   the card and sign up for the events opened to friends (a pug for a raid), even if they are in another guild.
 - **Guild recipes and crafters**: every recipe your guildmates know, searchable, crafters online first,

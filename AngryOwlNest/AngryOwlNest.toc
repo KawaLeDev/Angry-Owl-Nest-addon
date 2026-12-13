@@ -70,6 +70,7 @@ Modules\Announce.lua
 Modules\Briefing.lua
 Modules\Guests.lua
 Modules\Reserves.lua
+Modules\MasterLoot.lua
 
 UI\Theme.lua
 UI\Widgets.lua
@@ -99,6 +100,7 @@ UI\Pages\Recruit.lua
 UI\Pages\Calendar.lua
 UI\Pages\EventViews.lua
 UI\Pages\Loot.lua
+UI\Pages\MasterLoot.lua
 UI\Pages\Raid.lua
 UI\Pages\Guides.lua
 UI\Pages\Encyclopedia.lua

@@ -191,11 +191,24 @@ For the organiser of a raid or dungeon:
 For everyone (members and friends of the guild):
 1. Open the event, click **Loot & reserves** (friends: **Reserve loot** on their panel).
 2. Click **MS** (main spec) or **OS** (off spec) on the items you want. Click again to take it back.
-3. When a reserved item drops, a card shows who reserved it: the leader clicks it to announce it in the group.
-   Main spec reservers roll first. If you reserved an item and someone else gets it, you earn **+1 guild point**
+3. When a reserved item drops, a gold card shows who reserved it. Main spec reservers roll first. If you reserved an item and someone else gets it, you earn **+1 guild point**
    (an officer must be in the group: their add-on writes it down by itself).
 
 Pugs can reserve only with the add-on (friend of the guild). SR+ is not built yet (shown greyed out).
+
+## Master loot (for the loot master)
+
+1. Group leader: right-click your portrait > **Loot method** > **Master Looter**, and pick the officer.
+2. Open a boss corpse. The items show in **Raid > Master loot** (or click the gold card of a reserved item).
+3. Click an item on the left, then:
+   - only one reserver: **Give to** *name*;
+   - several reservers: **Start roll (reservers)**, wait 30 seconds, then **Give to** *winner*;
+   - nobody reserved it: **MS roll (/roll 100)**; if nobody wants it, **OS roll (/roll 99)**; then **Give to** *winner*;
+   - hard reserved: click the player's name in the list.
+4. Keep the corpse open while you give (the game needs the loot window).
+
+Everything given goes in the **loot history** (bottom of the page), for the whole guild, kept 8 weeks.
+Officers: **Keep: change** (2 to 26 weeks), **Clear history** (click twice).
 
 ## License
 

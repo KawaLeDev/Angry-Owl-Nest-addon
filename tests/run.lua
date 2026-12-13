@@ -2273,6 +2273,65 @@ section("loot tables and reserves (D78)")
     local pb = rB.ns.Points.Of(rB.ns.Players.OfChar("bob doe") and rB.ns.Players.OfChar("bob doe").id or "bob doe")
     check("+1 point for the lost roll", pb and pb.lostRolls == 1 and pb.fromReserves == 100, pb and pb.fromReserves)
     check("member cannot record", rB.ns.Reserves.RecordLoot(rB.ns.Events.Get(key), 278212, "Cid Roux") == nil)
+    -- Master loot panel (D80): Ana is master looter, the corpse holds Hyjal items.
+    local ML, e = rO.ns.MasterLoot, rO.env
+    ML._Reset()
+    local said, given = {}, {}
+    e.IsInRaid = function() return true end
+    e.IsInGroup = function() return true end
+    e.GetLootMethod = function() return "master", nil, 1 end
+    e.UnitIsUnit = function(a, b) return (a == "raid1" and b == "player") or a == b end
+    e.SendChatMessage = function(msg, kind) said[#said + 1] = kind .. ":" .. msg end
+    local corpse = { 278212, 278204, 278212, 999999 }
+    e.GetInstanceInfo = function() return "Hyjal Summit", "raid", 0, "", 20, 0, false, 0 end
+    e.GetNumLootItems = function() return #corpse end
+    e.GetLootSlotLink = function(i) return "|cffa335ee|Hitem:" .. corpse[i] .. "::::::::60:::::|h[X]|h|r" end
+    e.GetLootSlotInfo = function(i) return 1, "X", 1, nil, corpse[i] == 999999 and 1 or 4 end
+    e.GetLootThreshold = function() return 2 end
+    e.GetMasterLootCandidate = function(_, i) return ({ "Ana Costa", "Bob Doe", "Cid Roux" })[i] end
+    e.GiveMasterLoot = function(slot, i) given[#given + 1] = slot .. ":" .. i end
+    check("master looter can run", ML.CanRun() == true)
+    rO:event("LOOT_OPENED")
+    local drops = ML.Drops()
+    check("drops: two copies kept, grey item skipped", #drops == 3, #drops)
+    rO:event("LOOT_OPENED")
+    check("same corpse twice: no new line", #ML.Drops() == 3, #ML.Drops())
+    local d1 = drops[1]
+    check("kind sr", ML.KindOf(278212) == "sr" and ML.KindOf(mat) == "hr" and ML.KindOf(278204) == "free")
+    local cont = ML.Contenders(d1)
+    check("main spec reserver only rolls", cont and cont["cid"] == "Cid Roux" and cont["bob"] == nil)
+    check("free item: MS roll", ML.StartRoll(drops[2], "ms") == true and said[#said]:find("/roll 100", 1, true) ~= nil, said[#said])
+    ML._OnSystem("Bob Doe rolls 40 (1-100)")
+    ML._OnSystem("Cid Roux rolls 77 (1-100)")
+    ML._OnSystem("Cid Roux rolls 99 (1-100)")
+    ML._OnSystem("Gus Pug rolls 95 (1-99)")
+    ML.EndRoll(drops[2])
+    check("best roll wins, first roll counts", drops[2].winner == "Cid Roux" and drops[2].roll == 77, drops[2].winner)
+    check("give to winner", ML.Give(drops[2], "Cid Roux") == true and given[1] == "2:3", given[1])
+    check("cannot give to stranger", ML.Give(drops[2], "Zed Nobody") == false)
+    ML._OnLoot("Cid Roux receives loot: |cffa335ee|Hitem:278204::::::::60:::::|h[X]|h|r.")
+    check("marked given", drops[2].state == "given" and drops[2].winner == "Cid Roux")
+    check("history: member cannot write", rB.ns.MasterLoot.Record({ item = 1, winner = "x" }) == nil)
+    Wr:run(20)
+    local h = rB.ns.MasterLoot.History()
+    check("history shared to members", #h == 1 and h[1].item == 278204 and h[1].winner == "Cid Roux" and h[1].roll == 77
+        and h[1].kind == "ms" and h[1].instance == "Hyjal Summit", #h)
+    local member = rB.ns.MasterLoot
+    rB.env.GetLootMethod = function() return "master", nil, 1 end
+    rB.env.UnitIsUnit = function(a, b) return a == b end
+    check("others cannot run the loot", member.CanRun() == false and member.Give(drops[1], "Bob Doe") == false)
+    check("keep: members cannot change", member.SetKeep(14) == false)
+    check("keep: officer sets 14 days", ML.SetKeep(14) == true)
+    Wr:run(20)
+    check("keep shared", member.Settings().keep == 14)
+    rO.ns.Util.Now = function() return now + 700 + 15 * 86400 end
+    check("old entries hidden after the time kept", #ML.History() == 0)
+    rO.ns.Util.Now = function() return now + 700 end
+    ML.SetKeep(56, true)
+    Wr:run(20)
+    check("clear hides everything", #member.History() == 0)
+    e.GetLootMethod = function() return "group" end
+    e.IsInRaid, e.IsInGroup = function() return false end, function() return false end
     -- Roll pattern.
     check("roll pattern", ("Bob rolls 87 (1-100)"):match(rO.ns.Reserves._rollPattern()) == "Bob")
     -- Organiser turns reserves off: nothing more to reserve.

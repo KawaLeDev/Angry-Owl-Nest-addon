@@ -22,6 +22,7 @@ read_globals = {
   "hooksecurefunc", "C_Item", "RaidNotice_AddMessage", "RaidWarningFrame", "ChatTypeInfo", "SendChatMessage", "C_PartyInfo", "GetInventoryItemDurability", "C_UnitAuras", "C_Spell", "GetSpellInfo", "InCombatLockdown", "GetTime", "IsShiftKeyDown", "GetItemInfo", "ChatFrame_OpenChat",
   "C_TooltipInfo", "ENCHANTED_TOOLTIP_LINE", "UnitGUID", "UnitClassification", "UnitHealthMax",
   "UnitPowerMax", "UnitCreatureType", "UnitCreatureFamily", "UnitIsBossMob", "GetInstanceInfo", "IsInGroup", "GetLootRollItemLink", "GetNumLootItems", "GetLootSlotLink",
+  "GetLootMethod", "UnitIsUnit", "GetMasterLootCandidate", "GiveMasterLoot", "GetLootThreshold", "GetLootSlotInfo", "UnitIsDead",
   "C_SpellBook", "GetSpellLevelLearned", "GetNumSpellTabs", "GetSpellTabInfo", "GetSpellBookItemInfo",
   "CreateMacro", "EditMacro", "GetMacroIndexByName", "GetNumMacros", "MAX_CHARACTER_MACROS",
   "RAID_CLASS_COLORS", "CLASS_ICON_TCOORDS", "ITEM_QUALITY_COLORS", "LOCALIZED_CLASS_NAMES_MALE",

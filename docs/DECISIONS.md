@@ -711,3 +711,16 @@ Kawa (2026-12-13, batch):
   summaries, only source names in game. Same data for everyone: no Replica record, no export section.
   No spell/item hyperlinks yet (the log has no ids; Forever ids differ from retail, so none guessed).
 - **docs/UI.md** rewritten as one rule book: language, colours, fonts, spacing, cards, icons, hyperlinks, behaviour.
+
+## D80 — Master loot panel and loot history (v0.14.0)
+
+Kawa, 2026-12-13: master loot exists on Forever; GuildOS's version was buggy; "propose a solution". Keep a loot
+history for at least a few weeks. Everyone may see the gold card, only the master looter acts.
+- **Raid > Master loot**: tonight's drops (from the corpses the master looter opens), HR / SR / Free, reservers,
+  roll buttons (reservers only, main spec first; or MS /roll 100 then OS /roll 99, as in Gargul / LootReserve),
+  live rolls, **Give to** with `GiveMasterLoot` (in Forever 1.60.1, warcraft.wiki.gg; not protected; unverified).
+- Who runs it: the master looter; with no master loot, the group leader (buttons only, no Give).
+- Gold card (D78) now shows for everyone but is clickable only for that player; the click opens the panel.
+- History: records `lh` (pages) and `lhs` (keep days, clear), officers only, kept 8 weeks by default
+  (officer: 2 / 4 / 8 / 13 / 26 weeks, or clear). Shared to all; export section `loot_history`.
+- SR+ still greyed out (Kawa: not now).

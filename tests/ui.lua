@@ -567,6 +567,17 @@ local okx = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('c
     .. "assert p and p[0]['character']=='tia-fil' and len(p[0]['recipe_ids'])>0; e=d['sections']['events']; assert e and e[0]['kind']=='dungeon' and len(e[0]['going'])==2\"")
 print("export with professions matches the contract: " .. tostring(okx == 0 or okx == true))
 if not (okx == 0 or okx == true) then errors = errors + 1 end
+-- Master loot (D80): a drop shows on the page with its detail, no error.
+do
+    local ML = ns.MasterLoot
+    ML._Reset()
+    ML._AddDrop(278212, "|cffa335ee|Hitem:278212|h[Mantle]|h|r", 4, "Boss")
+    local okML, errML = pcall(ns.Window.Show, "raid", "masterloot", { item = 278212 })
+    local okFill = okML and pcall(ML._Fill)
+    print("master loot page with a drop: " .. tostring(okML and okFill) .. (okML and "" or (" " .. tostring(errML))))
+    if not (okML and okFill) then errors = errors + 1 end
+    ML._Reset()
+end
 -- Guild news (D56): unread news covers the panel when the Nest opens; Close marks it read.
 local posted = ns.News.Post("Raid night", "Bring flasks.\n\nSee you at 9.")
 ns.Store.Account().newsSeen = {}

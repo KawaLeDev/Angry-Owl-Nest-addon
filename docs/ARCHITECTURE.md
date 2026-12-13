@@ -284,6 +284,19 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
   winner, within 3 min) count once. Points: +1 per player in `l` (members only).
 - Friends of the guild: `gq` answers carry `sr` / `so`, kept in the member's `gst`; `gev` events carry `ins`, `sr`, `hr`.
 
+## 11f. Master loot and loot history (D80)
+
+- `Modules/MasterLoot.lua` + `UI/Pages/MasterLoot.lua` (Raid > Master loot). Runs for the master looter
+  (`C_PartyInfo.GetLootMethod`/`GetLootMethod` + `UnitIsUnit`), or the group leader when there is no master loot.
+- Tonight's drops: session only (not saved), filled on LOOT_OPENED from the loot slots (quality >= loot threshold,
+  or reserved); one line per copy. Rolls: chat message on click, `/roll` lines read 30 s (first roll per player,
+  range 1-100 MS / 1-99 OS, SR roll = main spec reservers only). Give = `GiveMasterLoot(slot, candidate)` on
+  click, while the corpse is open (unverified in game).
+- `lh`: officers' history pages `{ u, e = { at, i, b, it, w, r, k } }` written from the loot message by the
+  master looter's add-on (officers only). Own entries past the time kept are dropped when a page is rewritten.
+- `lhs`: officers' settings `{ u, keep (days, default 56), since (cleared at) }`; newest by `Rules.Trusted`.
+- Copies of the same loot (item, winner, within 3 min) count once. Export section `loot_history`.
+
 ## 11d. Bank
 
 - `gbank`: one view of a guild bank tab `{ u, n, m, i }` (tab name, gold in copper, item → count), id

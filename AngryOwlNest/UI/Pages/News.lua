@@ -139,7 +139,7 @@ local function build(page)
         if ok then
             ui.area:SetText("")
             ui.title:SetText("")
-            ui.status:SetText(Theme.Hex("green", L["Posted. Members see it next time they open the Nest."]))
+            ui.status:SetText(Theme.Hex("success", L["Posted. Members see it next time they open the Nest."]))
         else
             ui.status:SetText(Theme.Hex("red", L[err] or err))
         end

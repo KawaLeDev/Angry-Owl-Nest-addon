@@ -29,6 +29,9 @@ Welcome.TIPS = {
       "When an event uses reserves, open Raid > Loot & reserves, pick the event and click MS (main spec) "
         .. "or OS (off spec) on the items you want. Hover an item to see it, shift-click to link it. "
         .. "Lose your roll on a reserved item and you get +1 guild point." },
+    { I .. "INV_Misc_Bag_10_Black", "MASTER LOOT AND LOOT HISTORY",
+      "The master looter opens Raid > Master loot: the items of each corpse, who reserved them, one-click rolls "
+        .. "and Give to. Everyone can read the loot history at the bottom: who got what, kept 8 weeks." },
     { I .. "INV_Misc_Book_09", "ENCYCLOPEDIA",
       "Raid and dungeon guides, spells, macros, hunter pets, profession leveling, "
         .. "and Game Changes: what Blizzard changed in WoW Forever, newest first." },

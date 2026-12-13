@@ -182,7 +182,7 @@ local function makeList(parent, ctxFn)
         local hard = ctx and ctx.hard(it.id)
         local sub
         if hard then
-            sub = Theme.Hex("ember", L["Hard reserved"]) .. Theme.Hex("muted", "  " .. L["(off roll)"])
+            sub = Theme.Hex("danger", L["Hard reserved"]) .. Theme.Hex("muted", "  " .. L["(off roll)"])
         else
             local who = ctx and ctx.who(it.id) or {}
             if #who > 0 then
@@ -294,7 +294,7 @@ local function fill()
             .. (#evs > 1 and Theme.Hex("goldPale", "  " .. L["- change"]) or ""))
         ui.rules:SetText(rules .. (#ev.hr > 0 and ("  -  " .. string.format(L["%d hard reserved"], #ev.hr)) or "")
             .. ((ev.reserves or 0) > 0 and ("  -  " .. Theme.Hex("success", string.format(L["you: %d / %d"], mine, ev.reserves))) or "")
-            .. (ev.instance and ev.instance ~= st.inst and ("  -  " .. Theme.Hex("ember",
+            .. (ev.instance and ev.instance ~= st.inst and ("  -  " .. Theme.Hex("danger",
                 string.format(L["this event is for %s"], (ns.Loot.Get(ev.instance) or {}).n or "?"))) or ""))
     else
         ui.event.label:SetText(#evs > 0 and (L["Event: none (browse only)"] .. Theme.Hex("goldPale", "  " .. L["- pick one"]))
@@ -580,7 +580,7 @@ local function pfill()
     pf.head:SetText(e.t)
     pf.rules:SetText(string.format(L["%d soft reserve(s) each"], e.sr or 0) .. "  -  "
         .. Theme.Hex("success", string.format(L["you: %d / %d"], n, e.sr or 0))
-        .. ((not a or a.s == "no") and ("\n" .. Theme.Hex("ember", L["Sign up first (Yes or Maybe)."])) or ""))
+        .. ((not a or a.s == "no") and ("\n" .. Theme.Hex("danger", L["Sign up first (Yes or Maybe)."])) or ""))
     local extra = {}
     for _, id in ipairs(e.hr or {}) do extra[#extra + 1] = id end
     for _, id in ipairs(a and a.sr or {}) do extra[#extra + 1] = id end

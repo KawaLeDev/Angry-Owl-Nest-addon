@@ -621,9 +621,21 @@ local function offer(itemID, link)
     if shown[k] then return end
     shown[k] = true
     if ns.Toast then
-        local tail = groupChannel() and ("\n" .. ns.L["Click to announce it in the group."]) or ""
+        -- Everyone sees the card; only the master looter (or the leader when
+        -- there is no master looter) can click it: it opens Raid > Master loot
+        -- on the item (Kawa 2026-12-13, D80).
+        local ML = ns.MasterLoot
+        local can = ML and ML.CanRun()
+        local tail = can and ("\n" .. ns.L["Click to hand it out (Master loot)."]) or ""
         ns.Toast.Show(hard and ns.L["Hard reserve"] or ns.L["Soft reserve"], (link or "") .. "\n" .. line .. tail,
-            function() Reserves.Announce(ev, itemID, link or ("item:" .. itemID)) end)
+            can and function()
+                if ML.Drops then
+                    local seen = false
+                    for _, d in ipairs(ML.Drops()) do if d.id == itemID and d.state ~= "given" then seen = true end end
+                    if not seen and ML._AddDrop then ML._AddDrop(itemID, link) end
+                end
+                ns.Window.Show("raid", "masterloot", { item = itemID })
+            end or nil)
     end
 end
 Reserves._Offer = offer

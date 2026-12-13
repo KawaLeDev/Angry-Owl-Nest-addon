@@ -9,9 +9,19 @@
 - **Tips behind the ? button**: a question mark at the top right of the window (next to Feedback) opens the
   add-on tips, as gold cards. New tips: soft reserves, the calendar week strip, Officers, Game Changes and the
   /nest commands. They still open by themselves once, after the guild rules and your week.
+- **Raid > Master loot**, for the master looter: every item from the corpses you open (tonight's drops), with
+  **HR**, **SR** or **Free** and who reserved it. One click posts the roll in the group: **Start roll** (only
+  the reservers, main spec first), or **MS roll** (/roll 100) then **OS roll** (/roll 99) for a free item. The
+  add-on reads the rolls for 30 seconds and shows the best one. **Give to** hands the item to the winner from
+  the open corpse, or click a name in the list (hard reserves).
+- **Loot history**: everything handed out (item, who got it, the roll, SR / HR / MS / OS, boss, raid), shared
+  with the whole guild and kept **8 weeks**. Search by player or item at the bottom of **Raid > Master loot**.
+  Officers can keep it 2 to 26 weeks, or clear it.
 
 ## Changed
 - The **Guild > Welcome** tab is gone (its tips moved behind the ? button).
+- The gold card for a reserved item is shown to everyone, but only the master looter (or the leader when
+  there is no master looter) can click it: it opens **Raid > Master loot** on that item.
 
 # Angry Owl Nest 0.13.0
 
