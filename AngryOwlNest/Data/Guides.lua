@@ -307,7 +307,8 @@ ns.GuideData = {
                     .. "Weapon is up. Everyone out of red circles (Fireball) and spread. One player calls Deep Breath. "
                     .. "Stop damage at 41-44% so the tank is ready when she lands.\n"
                     .. "Phase 3: the tank picks her up with cooldowns, DPS wait a few seconds. Fear Ward before roars, "
-                    .. "stand between the cracks, top everyone up between roars (every ~15 s). Finish before 10 min (Berserk).\nTaunt warning: a taunt in phase 1 turns her; never taunt while the raid is in front of her.\n\n"
+                    .. "stand between the cracks, top everyone up between roars (every ~15 s). Finish before 10 min (Berserk).\n"
+                    .. "Taunt warning: a taunt in phase 1 turns her; never taunt while the raid is in front of her.\n\n"
                     .. "Sources: Umbral Market Onyxia page (game files, kill logs), Ctrl Alt Flex Onyxia guide video "
                     .. "(11 Dec), Kami Labs article and video (10 Dec), timesaver.gg, Warcraft Tavern."),
                 g = T("Tanks: fire resistance. The Drakefire Amulet, worn, gives +15 fire resistance. Others: do not "
