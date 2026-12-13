@@ -275,8 +275,8 @@ ns.GuideData = {
             boss("onyxia", "Onyxia", {
                 dmg = { "fire", "melee", "adds" },
                 o = T("FIGHT DATA (Forever, 13 Dec 2026; game files 1.60.1 + first-kill logs)\n"
-                    .. "- Onyxia HEALTH IS DISPUTED: Wowhead data says ~1.1 million, raid leaders on stream and the "
-                    .. "official forum say ~6 million (6x Classic). Plan for a long fight. No fire immunity. She CAN be "
+                    .. "- Onyxia: about 6 MILLION health (6x Classic; raid leaders on stream, official forum, Kawa). "
+                    .. "Wowhead's 1.1 million looks wrong. Plan for a long fight. No fire immunity. She CAN be "
                     .. "taunted (not in Classic). Melee hits tanks for 5k+, wider cleave than Classic.\n"
                     .. "- BERSERK at 10 min (game files and raid leaders). Xaryu's raid passed 10 min with no Berserk "
                     .. "and the Lair Guards not coming back: Reddit calls it a bug, do not count on it. World first: "
