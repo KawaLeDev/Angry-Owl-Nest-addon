@@ -2281,5 +2281,53 @@ section("loot tables and reserves (D78)")
     check("off for everyone", rB.ns.Reserves.On(rB.ns.Events.Get(key)) == false)
 end)()
 
+----------------------------------------------------------------------
+section("game changes (Encyclopedia > Game Changes)")
+----------------------------------------------------------------------
+;(function()
+    local Wg = World.new()
+    local c = Wg:client("Ana Costa", { rank = 0 })
+    Wg:run(5)
+    local GC = c.ns.GameChanges
+    local log, up = GC.Log(), GC.Upcoming()
+    check("change log bundled", #log >= 40 and #up >= 1 and GC.Updated():match("^%d%d%d%d%-%d%d%-%d%d$") ~= nil, #log)
+    local okRows, prev = true, "9999"
+    local known = {}
+    for _, k in ipairs(GC.KINDS) do known[k] = true end
+    for _, r in ipairs(log) do
+        if not (GC.STATUS[r.s] and type(r.t) == "string" and #r.t > 5 and #(r.src or {}) > 0 and #(r.a or {}) > 0) then okRows = false end
+        for _, tag in ipairs(r.a) do if not known[(GC.Split(tag))] then okRows = false end end
+        if r.d:sub(1, 10) > prev then okRows = false end      -- newest first
+        prev = r.d:sub(1, 10)
+    end
+    check("every row: status, area, text, source, newest first", okRows)
+    check("dates", GC.Date("2026-12-11") == "Dec 11" and GC.Date("2026-10-16..21") == "Oct 16-21", GC.Date("2026-10-16..21"))
+    local live = GC.Filter({ status = "live" })
+    local allLive = #live > 0
+    for _, r in ipairs(live) do if r.s ~= "live" then allLive = false end end
+    check("status filter", allLive)
+    local _, soonLive = GC.Filter({ status = "live" })
+    local _, soonAll = GC.Filter({})
+    check("coming soon only with All or Announced", #soonLive == 0 and #soonAll == #up)
+    local raids = GC.Filter({ kind = "Raid" })
+    check("area filter", #raids > 0 and GC.Matches(raids[1], { kind = "Raid" }))
+    c.ns.Store.Account().chars = { a = { class = "PALADIN" } }
+    local mine = GC.Filter({ kind = "mine" })
+    local onlyMine = #mine > 0
+    for _, r in ipairs(mine) do
+        local fits = false
+        for _, tag in ipairs(r.a) do
+            local k, n = GC.Split(tag)
+            if k == "Class" and (not n or n == "Paladin") then fits = true end
+        end
+        if not fits then onlyMine = false end
+    end
+    check("my classes: Paladin rows and all-class rows only", onlyMine, #mine)
+    check("new since last visit", GC.LastSeen() == nil and not GC.IsNew(log[1], nil)
+        and GC.IsNew({ d = "2026-12-12" }, "2026-12-11") and not GC.IsNew({ d = "2026-12-11" }, "2026-12-11"))
+    GC.MarkSeen()
+    check("visit remembered", GC.LastSeen() == log[1].d:sub(1, 10))
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

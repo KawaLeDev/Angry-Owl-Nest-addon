@@ -1,3 +1,18 @@
+# Angry Owl Nest 0.14.0
+
+## New
+- **Encyclopedia > Game Changes**: what Blizzard changed in WoW Forever since launch, newest first, as short
+  cards with their source. Status buttons on top: **Live**, **Announced** (coming soon, with the date),
+  **Undocumented** (found by players), **Reverted**. Left column: all changes, **My classes** (only the classes
+  of your characters), classes, raids, dungeons, professions, PvP, items, world, system, economy. Changes since
+  your last visit say **NEW**. Updated with each version of the add-on.
+- **Tips behind the ? button**: a question mark at the top right of the window (next to Feedback) opens the
+  add-on tips, as gold cards. New tips: soft reserves, the calendar week strip, Officers, Game Changes and the
+  /nest commands. They still open by themselves once, after the guild rules and your week.
+
+## Changed
+- The **Guild > Welcome** tab is gone (its tips moved behind the ? button).
+
 # Angry Owl Nest 0.13.0
 
 ## New

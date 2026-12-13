@@ -1,34 +1,86 @@
-# Art direction (the reference for every screen)
+# UI rule book (art direction and screen rules)
 
-Decided once here (Kawa, 2026-12-13). Later redraws **apply** this page; they do not invent a new look.
-Change this page first if the direction changes, then redraw.
+The one reference for how every screen looks and behaves. Kawa gave these rules one at a time
+(2026-12-10 to 2026-12-13); this page merges them. Later redraws **apply** this page; they do not
+invent a new look. If the direction changes, change this page first, then redraw.
 
-## The look
-- **Black glass**: dark, slightly see-through backgrounds (`surface` #0a0908, window opacity setting).
-  Gold-glass side panels (`panel`).
-- **Gold for what matters**: titles and key numbers in Owl Gold (#cd9f43); ability names, names to remember
-  and secondary highlights in Pale Gold (#cfb674); borders in Antique Gold (#ab7d2b).
-- **Cards**: small boxes with rounded corners and a thin gold border (`W.Box(f, "glass", "lineGold", "md")`: black at 60 %, never a gold fill).
-  Use them often to separate subjects: one card = one subject (Bosses, Tips, Hotfixes, Gear...).
-  Each card: a game icon + a title in capitals, then the text.
-- **Game icons**: icons from the game itself (`Interface\Icons\...`, class crests, raid marks), never art from a
-  website. Icons make a page quick to read; they never replace the words: the detail stays next to the icon
-  (an icon with its label, or the label in the tooltip). Don't overdo it: one icon per card title, per row,
-  or per fact (damage type, profession, class).
-- **Colour meanings**: green = done / yes, red (danger) = alert only, muted grey = secondary or "not known yet".
-- Fonts: Morpheus for big titles, Friz Quadrata for headings, Arial Narrow for text (all ship with the game).
+## 1. Language and words
+- **English only**: add-on UI, data texts, docs (Kawa 2026-12-10). No translations, no locale switch.
+- Short, plain sentences. Name buttons and pages exactly as the game shows them.
+- Times in 12 h (`8:30 PM`), dates in English (`Dec 11`) (D40). Availability is in server time (D68).
 
-## Reusable pieces
-- `W.Box`, `W.Panel`, `W.Border`: boxes and outlines.
-- `ns.GuideReader.Stack(parent)`: a scrolling column of cards (`:Begin()`, `:Card(icon, title, text)`, `:Finish()`).
-- `ns.GuideReader.Inline(path, size)`: a game icon inside a line of text.
-- `ns.GuideReader.DAMAGE`: damage-type icons (frost snowflake bolt, fireball, arcane, nature, poison, shadow,
-  holy, heavy melee sword, adds, mind control, unknown).
-- `W.IconColumn`: a left column of icon buttons to pick a category (class, profession).
+## 2. Colours (Brand.lua, Theme.lua)
+| Use | Token | Value |
+|---|---|---|
+| Window background, black glass | `surface` | #0a0908, window opacity setting |
+| Cards | `glass` | #0a0908 at **60 %** (never a gold fill) |
+| Card and panel borders | `lineGold` | Antique Gold #ab7d2b at 70 % |
+| Titles, key numbers, primary buttons | `gold` | Owl Gold #cd9f43 |
+| Names to remember, secondary highlights | `goldPale` | Pale Gold #cfb674 |
+| Hover, focus, "picked" | `goldBright` | #fce193 |
+| Body text / secondary text | `ink` / `inkMuted` | #f2ecdd / #a39c8c |
+| Done, yes, live | `success` | #6dba65 |
+| Alerts only | `danger` / `ember` | #e0574c / #9b2c1f |
 
-## Work rule
+- Green = done or yes. Red = alert only. Grey = secondary or "not known yet".
+- Player names in their class colour wherever a class is known.
+
+## 3. Fonts and sizes (Theme.SIZE)
+- Morpheus for big titles (`display` 22), Friz Quadrata for headings (`title` 16, `heading` 13),
+  Arial Narrow for text (`body` 13, `small` 11, `label` 10), `reading` 16 for long texts (charter, news).
+  All ship with the game.
+- Card titles are in CAPITALS, in `heading` gold.
+
+## 4. Layout and spacing
+- Every page keeps a margin: 14 px from the header, 10 px from the sides (`Window.PAGE_INSET`).
+  Pages grow with the window up to 1280 px wide, then stay centred (`Window.PAGE_MAX`).
+- Cards: 12 px inner padding, 10 px between cards (`GuideReader` PAD / GAP).
+- Buttons: 24 px high (34 in the left menu), rounded, same width inside one row.
+- To pick a category (class, profession, instance, area), use **one** pattern: a left column of icon
+  buttons, `W.IconColumn`. Its dark panel ends below the last button.
+- Header, top right, from right to left: close `X`, full screen, `?` (tips), Feedback.
+- The window always fits the screen (`Window.Fit`); `/nest reset` brings it back.
+
+## 5. Cards (the main look)
+- A card = one subject (Bosses, Tips, Hotfixes, Gear, one game change...). Use them to separate content.
+- Look: black glass 60 % + thin gold border + rounded corners: `W.Box(f, "glass", "lineGold", "md")`.
+- Inside: one game icon + a title in capitals, then the text.
+- Build them with `ns.GuideReader.Stack(parent)` (`:Begin()`, `:Card(icon, title, text, color)`, `:Finish()`).
+  The optional `color` tints the title (e.g. status colours), never the box.
+
+## 6. Game icons
+- Only icons from the game itself (`Interface\Icons\...`, class crests, raid marks), never art from a website.
+- Use them where they make information quick to grasp: menu buttons, card titles, category columns,
+  facts (damage type, profession, class, raid in the calendar).
+- **Always keep the words next to the icon** (or in its tooltip). An icon never replaces the text.
+- Don't overdo it: one icon per card title, per row or per fact.
+- Shared sets: `GuideReader.CARD_ICON` (card titles), `GuideReader.DAMAGE` (damage types),
+  `GuideReader.Inline(path, size)` (an icon inside a line of text).
+
+## 7. Hyperlinks (standing rule, Kawa 2026-12-13)
+- Wherever the add-on names an item, spell, recipe or quest, show it as the **game's own link** whenever
+  the id is known: hover = game tooltip, shift-click = link in chat.
+- Hovering an item anywhere shows the game's full tooltip (enchants included).
+- When the id is not known yet (e.g. text summaries), plain text is fine; add ids when we have them.
+
+## 8. Behaviour
+- **Saving** (D64): what the player types or paints sits in a form with one Save-type button
+  (`button:Confirm()` shows "Saved" for 2 s); everything else (toggle, pick, click) saves on the click.
+  Never both. Only exception: My notepad saves as you type.
+- **Members do (almost) nothing** (D29): no manual entries, no sync button. The add-on reads the game.
+- Nothing goes to chat without a click (Blizzard policy).
+- Chosen ghost buttons show it: gold border, bronze fill, bright gold text.
+- Tips for players live behind the `?` button; keep `Welcome.TIPS` true to the code.
+
+## 9. Reusable pieces
+- `W.Box`, `W.Panel`, `W.Border`: boxes and outlines. `W.Button` (`ghost`, `primary`, `nav`).
+- `ns.GuideReader.Stack(parent)`: a scrolling column of cards. `ns.GuideReader.Cards`: raid and dungeon guides.
+- `W.IconColumn`: the left column to pick a category. `W.ClassIcon`: a round class icon.
+
+## 10. Work rule
 1. The direction is decided here, once, with care.
 2. A redraw of a screen only applies this page: cards, icons, gold highlights. No new style per screen.
-3. Redraw a screen only when Kawa asks for that screen (2026-12-13: only the raid and dungeon guides, and the
-   Encyclopedia > Professions and Macros pages, the Officers recruitment page and the Calendar week strip use the cards so far).
+3. Redraw a screen only when Kawa asks for that screen. Card screens so far: raid and dungeon guides,
+   Encyclopedia > Professions, Macros and Game Changes, the tips (`?`), Officers > Recruitment,
+   the Calendar week strip.
 4. Always keep the text detail next to an icon.

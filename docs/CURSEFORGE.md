@@ -45,6 +45,8 @@ English only.
   - **Raids** and **Dungeons**: Forever's raid and dungeon guides, boss by boss (strategy, gear, consumables). Members propose
     changes, officers approve them.
   - **Professions**: where the Horde trainers are for each rank, what WoW Forever changed, and gathering details.
+  - **Game Changes**: every WoW Forever patch note and hotfix since launch in short, plus announced and
+    undocumented changes. Filter by status, area or your own classes.
 - **Officers**: officers' tools in one place; members see which officer roles the guild is looking for.
 - **Shared banlist**: report a player with a reason, or import your ignore list in one click. Warning in their
   tooltip and when they join your group, invite you or whisper you.

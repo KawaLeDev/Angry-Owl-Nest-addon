@@ -1,81 +1,112 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Guild > Welcome
--- Shown once, right after the guild rules and the availability week (and once to members
--- who accepted them before this page existed). Four short tips, in the
--- charter's black and gold. It stays in Guild > Welcome to read again.
+-- Angry Owl Nest - Tips (the "?" button, top right of the window)
+--
+-- A panel of short tips over the page, as gold cards (docs/UI.md). It opens
+-- by itself once, right after the guild rules and the availability week
+-- (setting welcomeSeen), then only from the "?" button. There is no Guild >
+-- Welcome tab any more (Kawa 2026-12-13).
 ----------------------------------------------------------------------
 local _, ns = ...
 local W, L = ns.Widgets, ns.L
 local Welcome = {}
 ns.Welcome = Welcome
 
+local I = "Interface\\Icons\\"
+
 -- Every tip must stay true to the code: check it when a feature changes.
+-- { icon, title, text }
 Welcome.TIPS = {
-    { "Open the Nest",
-      "Type /nest or click the owl on the minimap. Drag the owl to move it." },
-    { "Nothing else to fill in",
+    { I .. "INV_Misc_Book_09", "OPEN THE NEST",
+      "Type /nest or click the owl on the minimap (drag the owl to move it). "
+        .. "The ? at the top right of this window opens these tips again." },
+    { I .. "INV_Misc_Gear_01", "NOTHING ELSE TO FILL IN",
       "The add-on reads your gear and professions by itself and shares them with the guild. "
         .. "Log in each of your characters once so they all appear. Opening a profession window refreshes your recipes at once." },
-    { "Open the guild bank now and then",
-      "Each visit shares its stock, so everyone sees what the guild owns." },
-    { "Right-click a player",
-      "Report to the banlist, or Add to kill on sight for an enemy. Something wrong? Type /nest log and send it to an officer." },
+    { I .. "INV_Shirt_GuildTabard_01", "GUILD CALENDAR",
+      "Guild > Calendar: the strip at the top shows the next 7 days with the raid icon, size and time. "
+        .. "Click an event to sign up, with any of your characters." },
+    { I .. "INV_Misc_Head_Dragon_01", "SOFT RESERVES",
+      "When an event uses reserves, open Raid > Loot & reserves, pick the event and click MS (main spec) "
+        .. "or OS (off spec) on the items you want. Hover an item to see it, shift-click to link it. "
+        .. "Lose your roll on a reserved item and you get +1 guild point." },
+    { I .. "INV_Misc_Book_09", "ENCYCLOPEDIA",
+      "Raid and dungeon guides, spells, macros, hunter pets, profession leveling, "
+        .. "and Game Changes: what Blizzard changed in WoW Forever, newest first." },
+    { I .. "INV_Crown_01", "OFFICERS",
+      "The crown in the left menu. Officers find their tools there; members see who to ask for PvP, roleplay, crafting and raids." },
+    { I .. "INV_Misc_Coin_01", "GUILD POINTS",
+      "Each starter step done for the first time (post an event, sign up to one, open the guild bank, tag yourself...) "
+        .. "gives +1 guild point, for the Shop. Open the guild bank now and then: each visit shares its stock with everyone." },
+    { I .. "Spell_Holy_Silence", "RIGHT-CLICK A PLAYER",
+      "Report a player to the banlist, or add an enemy to kill on sight. "
+        .. "Invite a player outside the guild to our events with \"Invite as friend of the guild\"." },
+    { I .. "INV_Misc_Note_01", "COMMANDS",
+      "/nest opens the window. /nest options: the add-on in Esc > Options > AddOns. /nest event: post an event. "
+        .. "/nest check: pre-raid check. /nest invite Name: invite a friend of the guild. "
+        .. "/nest reset: the window back to its size. /nest log: something wrong? Send it to an officer." },
 }
 
 function Welcome.Seen()
     return ns.Store.Settings().welcomeSeen == true
 end
 
--- The window opens here once: after the rules, before anything else.
+-- Opens by itself once: after the rules and the week, before anything else.
 function Welcome.Due()
     return not Welcome.Seen() and not (ns.Window.Gate and ns.Window.Gate())
 end
 
-local function build(page)
-    local r = CreateFrame("Frame", nil, page)
-    r:SetPoint("TOPLEFT", 40, -6)
-    r:SetPoint("BOTTOMRIGHT", -40, 10)
-    local owl = r:CreateTexture(nil, "ARTWORK")
-    owl:SetTexture(ns.Brand.emblem)
-    owl:SetSize(56, 56)
-    owl:SetPoint("TOP")
-    local title = W.Text(r, "display", "gold", "CENTER")
-    title:SetPoint("TOP", owl, "BOTTOM", 0, -4)
-    title:SetText(L["Welcome to the Nest"])
-    local banner = W.Text(r, "small", "goldPale", "CENTER")
-    banner:SetPoint("TOP", title, "BOTTOM", 0, -4)
-    banner:SetPoint("LEFT")
-    banner:SetPoint("RIGHT")
-    banner:SetText(L["Four things to know, and the add-on does the rest."])
-    local rule = W.Rule(r, "gold")
-    rule:SetPoint("TOP", banner, "BOTTOM", 0, -10)
-    rule:SetWidth(420)
-
-    local go = W.Button(r, L["Enter the Nest"], "primary", function()
-        ns.Window.Show("guild", "roster")
-    end)
-    go:SetSize(240, 34)
-    go:SetPoint("BOTTOM")
-
-    local box = CreateFrame("Frame", nil, r)
-    W.Box(box, "surface", "goldDeep", "md")
-    box:SetPoint("TOP", rule, "BOTTOM", 0, -12)
-    box:SetPoint("LEFT", 60, 0)
-    box:SetPoint("RIGHT", -60, 0)
-    box:SetPoint("BOTTOM", go, "TOP", 0, 14)
-    local lines = {}
-    for i, tip in ipairs(Welcome.TIPS) do
-        lines[#lines + 1] = ns.Theme.Hex("gold", i .. ".  " .. L[tip[1]]) .. "\n" .. L[tip[2]]
-    end
-    local text = W.ScrollText(box, "body", "CENTER")
-    text:SetPoint("TOPLEFT", 28, -20)
-    text:SetPoint("BOTTOMRIGHT", -40, 20)
-    text:SetText(table.concat(lines, "\n\n"))
+local panel
+local function build(parent)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetPoint("TOPLEFT", 10, -8)
+    f:SetPoint("BOTTOMRIGHT", -10, 8)
+    f:SetFrameLevel((parent:GetFrameLevel() or 1) + 40)
+    f:EnableMouse(true)                         -- the page underneath cannot be clicked
+    if f.EnableMouseWheel then f:EnableMouseWheel(true) end
+    W.Box(f, "surface", "gold", "lg")
+    local icon = f:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(28, 28)
+    icon:SetPoint("TOPLEFT", 24, -18)
+    icon:SetTexture(I .. "INV_Misc_QuestionMark")
+    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    local title = W.Text(f, "display", "gold")
+    title:SetPoint("LEFT", icon, "RIGHT", 10, 0)
+    title:SetText(L["Tips"])
+    local close = W.Button(f, L["Close"], "primary", function() Welcome.Hide() end)
+    close:SetSize(140, 30)
+    close:SetPoint("TOPRIGHT", -20, -16)
+    local rule = W.Rule(f, "gold")
+    rule:SetPoint("TOPLEFT", 20, -58)
+    rule:SetPoint("TOPRIGHT", -20, -58)
+    f.stack = ns.GuideReader.Stack(f)
+    f.stack:SetPoint("TOPLEFT", 24, -70)
+    f.stack:SetPoint("BOTTOMRIGHT", -30, 16)
+    f:Hide()
+    return f
 end
 
-local function show()
+local function render()
+    local st = panel.stack
+    st:Begin()
+    for _, tip in ipairs(Welcome.TIPS) do st:Card(tip[1], L[tip[2]], L[tip[3]]) end
+    st:Finish()
+end
+
+function Welcome.Shown() return panel ~= nil and panel:IsShown() end
+
+function Welcome.Show()
+    local parent = ns.Window.Content and ns.Window.Content()
+    if not parent then return end
+    panel = panel or build(parent)
     ns.Store.Settings().welcomeSeen = true
+    panel:Show()
+    render()
 end
 
-ns.Window.AddPage({ section = "guild", key = "welcome", title = "Welcome", order = 1,
-    build = build, show = show })
+function Welcome.Hide()
+    if panel then panel:Hide() end
+end
+
+function Welcome.Toggle()
+    if Welcome.Shown() then Welcome.Hide() else Welcome.Show() end
+end

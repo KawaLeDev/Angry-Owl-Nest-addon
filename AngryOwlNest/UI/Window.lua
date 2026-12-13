@@ -296,10 +296,22 @@ local function build()
     fic:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     full.label:SetText("")
     f.fullButton = full
+    -- The game's question mark: the add-on tips (Kawa 2026-12-13, replaces Guild > Welcome).
+    local help = W.Button(header, "", "ghost", function() if ns.Welcome then ns.Welcome.Toggle() end end)
+    help:SetSize(26, 26)
+    help:SetPoint("RIGHT", full, "LEFT", -6, 0)
+    help.tooltip = L["Tips: how the add-on works"]
+    local hic = help:CreateTexture(nil, "ARTWORK")
+    hic:SetSize(18, 18)
+    hic:SetPoint("CENTER")
+    hic:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+    hic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    help.label:SetText("")
+    f.helpButton = help
     -- Ideas and problems go to the officers (Settings > Feedback).
     local idea = W.Button(header, L["Feedback"], "ghost", function() Window.Show("settings", "feedback") end)
     idea:SetSize(96, 26)
-    idea:SetPoint("RIGHT", full, "LEFT", -8, 0)
+    idea:SetPoint("RIGHT", help, "LEFT", -8, 0)
     idea.tooltip = L["An idea or a problem with the add-on? Tell the officers."]
 
     local content = CreateFrame("Frame", nil, f)
@@ -422,7 +434,10 @@ end
 function Window.Next()
     local gs, gp = Window.Gate()
     if gs then Window.Show(gs, gp)
-    elseif ns.Welcome and ns.Welcome.Due() then Window.Show("guild", "welcome") end
+    elseif ns.Welcome and ns.Welcome.Due() then
+        Window.Show("guild")
+        ns.Welcome.Show()                    -- the tips, once
+    end
 end
 
 -- A section's landing page, when it is not its first tab (Kawa 2026-12-11:
@@ -452,6 +467,7 @@ function Window.Show(sectionKey, pageKey, args)
         sectionKey, pageKey, args = gs, gp, nil
     end
     if not frame then frame = build() end
+    if ns.Welcome then ns.Welcome.Hide() end     -- the tips close when a page is picked
     local sf = frame.sections[sectionKey]
     if not sf then return end
     pageKey = pageKey or current.page[sectionKey]
@@ -497,7 +513,8 @@ function Window.Toggle()
     if gs then
         Window.Show(gs, gp)                  -- the rules, then the week, until done
     elseif ns.Welcome and ns.Welcome.Due() then
-        Window.Show("guild", "welcome")      -- then the tips, once
+        Window.Show("guild")                 -- then the tips, once
+        ns.Welcome.Show()
     else
         Window.Show(current.section or "guild")
     end
@@ -526,6 +543,12 @@ end
 function Window._ResetAutoOpen() autoOpened = {} end   -- tests
 
 local function autoOpenSoon() ns.Coalesce("window.autoopen", 1, Window.AutoOpen) end
+
+-- The area under the header (for panels over the page, such as the tips).
+function Window.Content()
+    if not frame then frame = build() end
+    return frame.content
+end
 
 -- "section/page" of what is on screen, or nil.
 function Window.Current()

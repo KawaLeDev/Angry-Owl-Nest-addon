@@ -28,12 +28,12 @@ The add-on is in English only.
 
 | Section | Pages |
 |---|---|
-| **Guild** (opens on News) | Welcome · News · Calendar · Roster · Bank · Charter · Officers · Announcements |
+| **Guild** (opens on News) | News · Calendar · Roster · Bank · Charter · Officers · Announcements |
 | **User** | My availability · My schedule · My characters (with Tags) · My economy · My notepad |
 | **Crafting** | Guild farm · Guild recipes (with crafters) · Orders · Prices |
 | **Raid** | Raid events · Leader panel · Roster rules · Raiding elsewhere |
 | **PvP** | PvP roster · PvP events · Kill on sight (with sightings) |
-| **Encyclopedia** | Spells · Macros · Hunter pets · Raids · Dungeons |
+| **Encyclopedia** | Spells · Macros · Hunter pets · Raids · Dungeons · Professions · Game Changes |
 | **Shop** | Shop · Contribution · Donations |
 | **Banlist** | Banlist · Alliances *(soon)* |
 | **Settings** | sharing, minimap, tooltips, transparency, window size, diagnostics |
@@ -63,7 +63,7 @@ Type `/nest reset`.
   add-on opens on it: one click on **I have read and accept the guild rules**. Officers edit it with
   **Edit the charter**.
 - **First open**: the add-on opens by itself when you log in. 1. accept the guild rules, 2. paint your week in
-  User › My availability (at least one hour) and click **Save**, 3. read the Welcome tips. The rest of the
+  User › My availability (at least one hour) and click **Save**, 3. read the tips (open them again any time with the **?** at the top right of the window). The rest of the
   add-on stays locked until steps 1 and 2 are done.
 - **Saving**: where a page has a **Save** button, nothing is saved until you click it (the button then reads
   **Saved** for 2 seconds). Everywhere else, a click saves at once (toggles, tags, sign-ups, delete **x**).

@@ -113,11 +113,11 @@ do
     for i, def in ipairs(ns.Window.Pages("guild")) do keys[i] = def.key end
     local order = table.concat(keys, ",")
     print("guild tabs: " .. order)
-    if order ~= "welcome,news,calendar,roster,bank,charter,announce" then errors = errors + 1 end
+    if order ~= "news,calendar,roster,bank,charter,announce" then errors = errors + 1 end
     local enc = {}
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
-    if table.concat(enc, ",") ~= "spells,macros,pets,raids,dungeons,professions" then errors = errors + 1 end
+    if table.concat(enc, ",") ~= "spells,macros,pets,raids,dungeons,professions,changes" then errors = errors + 1 end
     -- PvP tabs in Kawa's order (D66): roster, events, kill on sight (with the sightings).
     local pvp = {}
     for i, def in ipairs(ns.Window.Pages("pvp")) do pvp[i] = def.key end
@@ -141,7 +141,7 @@ if ns.Charter.MustSign() then
         if f._kind == "Button" and type(f.label) == "table" and f.label._text == "I have read and accept the guild rules" then click(f) end
     end
 else
-    ns.Window.Show("guild", "welcome")
+    ns.Window.Show("guild")
 end
 -- "I accept" opens the availability week at once (Kawa 2026-12-12).
 local nextIsWeek = ns.Window.Current() == "character/availability"
@@ -172,9 +172,25 @@ for _, f in ipairs(tia.frames) do
     if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Save" and f._shown then click(f) end
 end
 W:run(1)
-local welcomeOk = ns.Window.Current() == "guild/welcome" and ns.Welcome.Seen() and not ns.Welcome.Due()
-print("welcome page after the rules: " .. tostring(welcomeOk))
+local welcomeOk = ns.Welcome.Shown() and ns.Welcome.Seen() and not ns.Welcome.Due()
+print("tips open once after the rules: " .. tostring(welcomeOk))
 if not welcomeOk then errors = errors + 1 end
+-- No Guild > Welcome tab any more; the "?" button opens and closes the tips.
+local welcomeTab = false
+for _, def in ipairs(ns.Window.Pages("guild")) do if def.key == "welcome" then welcomeTab = true end end
+ns.Window.Show("guild", "news")
+local hiddenOnPick = not ns.Welcome.Shown()
+local helpButton
+for _, f in ipairs(tia.frames) do
+    if f._kind == "Button" and f.tooltip == "Tips: how the add-on works" then helpButton = f end
+end
+click(helpButton)
+local helpOpens = ns.Welcome.Shown()
+click(helpButton)
+local helpCloses = not ns.Welcome.Shown()
+print(string.format("no Welcome tab: %s, tips close on a page pick: %s, ? opens: %s, ? closes: %s",
+    tostring(not welcomeTab), tostring(hiddenOnPick), tostring(helpOpens), tostring(helpCloses)))
+if welcomeTab or not (hiddenOnPick and helpOpens and helpCloses) then errors = errors + 1 end
 ns.Window.Show("guild", "news")
 print("unlocked after the week: " .. tostring(ns.Window.Current() == "guild/news" and ns.Window.Gate() == nil))
 if ns.Window.Current() ~= "guild/news" then errors = errors + 1 end
