@@ -285,7 +285,7 @@ ns.GuideData = {
                     .. "BUFFET ~3-4.7k + knockback, front 20 yd. TAIL SWEEP behind, 30 yd. CLEAVE up to 10 in front. "
                     .. "KNOCK AWAY: tank loses 25% threat.\n"
                     .. "- PHASE 2, 65% to 40%, flying. WHELPS: a big pack from both egg caves at takeoff, then small "
-                    .. "packs, each lives 2 min (health unknown). NEW: ONYXIAN LAIR GUARDS, elite, ~470k health: "
+                    .. "packs, each lives 2 min (health unknown). NEW: ONYXIAN LAIR GUARDS, elite, ~500k health: "
                     .. "BLAST NOVA (5 s cast, ~3.1k fire within 12 yd) and IGNITE WEAPON (10 s, every swing splashes "
                     .. "~2.5k fire within 5 yd of the tank). FIREBALL 3 s cast, ~2.7-3k fire, 8 yd splash, aimed at "
                     .. "red circles: a third of all damage taken in the world-first kill. DEEP BREATH 5 s cast, a fire "
