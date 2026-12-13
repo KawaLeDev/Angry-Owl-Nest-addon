@@ -8,11 +8,24 @@
 local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local E = ns.Events
+local GR = ns.GuideReader
 
 local DETAIL_W = 320
 local INNER = DETAIL_W - 24          -- width inside the panel (12 px each side)
 local KIND_COLOR = { dungeon = "gold", farm = "success", raid = "ember", pvp = "danger", other = "goldPale" }
 local SIZES = { 5, 10, 20, 40 }
+local I = "Interface\\Icons\\"
+-- A game icon per event kind (filters, week strip), and per raid when the
+-- title names one (Kawa 2026-12-13: an icon, not the name, in the strip).
+local KIND_ICON = { all = "INV_Misc_Book_09", dungeon = "INV_Misc_Key_13", farm = "Trade_Herbalism",
+    raid = "INV_Misc_Head_Dragon_01", pvp = "Ability_DualWield", other = "INV_Misc_Note_01" }
+local RAID_ICON = {   -- { word in the title, icon, full name }
+    { "onyxia", "INV_Misc_Head_Dragon_Black", "Onyxia's Lair" },
+    { "ony", "INV_Misc_Head_Dragon_Black", "Onyxia's Lair" },
+    { "barrow", "Spell_Shadow_Metamorphosis", "Barrow Deeps" },
+    { "bd", "Spell_Shadow_Metamorphosis", "Barrow Deeps" },
+    { "hyjal", "Spell_Fire_Burnout", "Hyjal Summit" },
+}
 
 local st = { mode = "view", selected = nil, filter = nil, form = {}, absent = {}, as = nil }
 
@@ -23,6 +36,17 @@ end
 local ui = {}
 
 local function kindText(k) return Theme.Hex(KIND_COLOR[k] or "goldPale", L[k]) end
+
+-- The icon of an event: its raid's when the title names one, else its kind's.
+local function eventIcon(ev)
+    if ev.kind == "raid" then
+        local t = " " .. ns.Util.Lower(ev.title or ""):gsub("[^%w]", " ") .. " "
+        for _, r in ipairs(RAID_ICON) do
+            if t:find(" " .. r[1], 1, true) then return I .. r[2], r[3] end
+        end
+    end
+    return I .. (KIND_ICON[ev.kind] or KIND_ICON.other)
+end
 
 -- "Weekly · for Raiders" after the kind, when it applies.
 local function extras(ev)
@@ -188,41 +212,161 @@ local function fillList()
     end
     ui.list:SetItems(items)
     ui.none:SetShown(#items == 0)
+    ui.strip:Fill(E.Shown(), st.filter)
     for k, b in pairs(ui.filters) do b:SetBorderColor((st.filter or "all") == k and "gold" or "line") end
     if st.mode == "view" then fillDetail() end
 end
 ui.fill = fillList
 
+-- A click on a day of the strip: the list scrolls to that day.
+function ui.jumpTo(dayStart)
+    local items = ui.list.items or {}
+    for i, it in ipairs(items) do
+        if not it.header and it.at and it.at >= dayStart and it.at < dayStart + 86400 then
+            ui.list.offset = math.max(0, i - 2)
+            ui.list:Refresh()
+            st.selected = it.key
+            setMode("view")
+            ui.list:Refresh()
+            return
+        end
+    end
+end
+
+----------------------------------------------------------------------
+-- Week strip: 7 day cards side by side; each day lists its events as small
+-- pills (game icon, raid size, time), several a day (10 and 20-player raids
+-- run several times a week). Built as rows of 7 so a month grid with
+-- previous / next can reuse it later (not built: Kawa to decide).
+--   strip = ns.CalendarStrip(parent, onDay); strip:Fill(events, kindFilter)
+----------------------------------------------------------------------
+local PILLS, CELL_H = 3, 86
+function ns.CalendarStrip(parent, onDay)
+    local strip = CreateFrame("Frame", nil, parent)
+    strip:SetHeight(CELL_H)
+    strip.cells = {}
+    for i = 1, 7 do
+        local c = CreateFrame("Button", nil, strip)
+        c.bg = W.Box(c, "glass", "lineGold", "md")
+        c.head = W.Text(c, "label", "goldPale")
+        c.head:SetPoint("TOPLEFT", 6, -5)
+        c.head:SetPoint("RIGHT", -4, 0)
+        c.pills = {}
+        for p = 1, PILLS + 1 do
+            local t = W.Text(c, "small", "ink")
+            t:SetPoint("TOPLEFT", 6, -6 - p * 15)
+            t:SetPoint("RIGHT", -4, 0)
+            t:SetJustifyH("LEFT")
+            c.pills[p] = t
+        end
+        c:SetScript("OnClick", function(self) if self.dayStart then onDay(self.dayStart) end end)
+        c:SetScript("OnEnter", function(self)
+            self:SetBorderColor("gold")
+            if not self.tip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:SetText(self.tip, 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        c:SetScript("OnLeave", function(self)
+            self:SetBorderColor(self.today and "gold" or "lineGold")
+            if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+        end)
+        strip.cells[i] = c
+    end
+    local function layout()
+        local w = strip:GetWidth()
+        if not w or w < 70 then w = 560 end
+        local cw = (w - 6 * 4) / 7
+        for i, c in ipairs(strip.cells) do
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", (i - 1) * (cw + 4), 0)
+            c:SetSize(cw, CELL_H)
+        end
+    end
+    strip:SetScript("OnSizeChanged", layout)
+    layout()
+
+    function strip:Fill(events, kind)
+        local now = ns.Util.Now()
+        local t = date and date("*t", now)
+        local start = t and (now - (t.hour * 3600 + t.min * 60 + t.sec)) or now
+        for i, c in ipairs(self.cells) do
+            local d0 = start + (i - 1) * 86400
+            c.dayStart, c.today = d0, i == 1
+            c.head:SetText((i == 1 and L["Today"] or ns.Util.Day(d0 + 3600, true)):upper())
+            c.head:SetTextColor(Theme.Color(i == 1 and "gold" or "goldPale"))
+            c:SetBorderColor(i == 1 and "gold" or "lineGold")
+            local list, tips = {}, {}
+            for _, ev in ipairs(events) do
+                if ev.at >= d0 and ev.at < d0 + 86400 and not ev.cancelled and (not kind or ev.kind == kind) then
+                    list[#list + 1] = ev
+                end
+            end
+            for p, txt in ipairs(c.pills) do
+                local ev = list[p]
+                if p > PILLS and #list > PILLS then
+                    txt:SetText(Theme.Hex("muted", string.format(L["+%d more"], #list - PILLS)))
+                elseif ev and p <= PILLS then
+                    local icon = eventIcon(ev)
+                    txt:SetText(GR.Inline(icon, 13) .. " " .. Theme.Hex(KIND_COLOR[ev.kind] or "goldPale",
+                        (ev.max and (ev.max .. " - ") or "") .. ns.Util.Clock(ev.at)))
+                else
+                    txt:SetText("")
+                end
+            end
+            for _, ev in ipairs(list) do
+                local _, raid = eventIcon(ev)
+                tips[#tips + 1] = ns.Util.Clock(ev.at) .. "  " .. ev.title .. (raid and raid ~= ev.title and (" (" .. raid .. ")") or "")
+                    .. (ev.max and string.format("  %d/%d", #ev.going, ev.max) or "")
+            end
+            c.tip = #tips > 0 and table.concat(tips, "\n") or nil
+            if #list == 0 then c.pills[1]:SetText(Theme.Hex("muted", "-")) end
+        end
+    end
+    return strip
+end
+
 local function build(page)
     local left = CreateFrame("Frame", nil, page)
     left:SetPoint("TOPLEFT", 8, -4)
     left:SetPoint("BOTTOMRIGHT", -(DETAIL_W + 20), 8)
-    local create = W.Button(left, L["Post an event"], "primary", function() setMode("add") end)
-    create:SetSize(130, 26)
-    create:SetPoint("TOPRIGHT")
-    -- The type filters share the space left of the button, whatever the window size.
+    -- Top line: "SHOW:" and the type filters (game icons) on the left; the
+    -- main action, Post an event, on the right above the event panel.
+    local create = W.Button(page, L["Post an event"], "primary", function() setMode("add") end)
+    create:SetSize(DETAIL_W, 28)
+    create:SetPoint("TOPRIGHT", -8, -4)
+    local show = W.Text(left, "label", "goldPale")
+    show:SetPoint("TOPLEFT", 0, -7)
+    show:SetText(L["SHOW:"])
     local bar = CreateFrame("Frame", nil, left)
-    bar:SetPoint("TOPLEFT")
-    bar:SetPoint("RIGHT", create, "LEFT", -8, 0)
+    bar:SetPoint("TOPLEFT", show, "TOPRIGHT", 8, 7)
+    bar:SetPoint("RIGHT")
     bar:SetHeight(26)
     ui.filters = {}
     local order = {}
     for _, k in ipairs({ "all", "dungeon", "farm", "raid", "pvp" }) do
-        local b = W.Button(bar, k == "all" and L["All"] or L[k], "ghost", function()
+        local b = W.Button(bar, "", "ghost", function()
             st.filter = (k ~= "all") and k or nil
             ui.list.offset = 0
             fillList()
         end)
+        b.label:SetText(GR.Inline(I .. KIND_ICON[k], 14) .. " " .. (k == "all" and L["All"] or L[k]))
+        b.tooltip = k == "all" and L["Show every kind of event."] or string.format(L["Show only %s events."], L[k])
         ui.filters[k] = b
         order[#order + 1] = b
     end
     local function layout()
         local w = bar:GetWidth()
         if not w or w < 50 then w = 300 end
-        W.Row(order, math.floor(w), 26, 4, function(b) b:SetPoint("TOPLEFT", bar, "TOPLEFT") end)
+        W.Row(order, math.floor(math.min(w, 520)), 26, 4, function(b) b:SetPoint("TOPLEFT", bar, "TOPLEFT") end)
     end
     bar:SetScript("OnSizeChanged", layout)
     layout()
+
+    -- The week strip ("frise", Kawa 2026-12-13): today and the next 6 days.
+    ui.strip = ns.CalendarStrip(left, function(dayStart) ui.jumpTo(dayStart) end)
+    ui.strip:SetPoint("TOPLEFT", 0, -34)
+    ui.strip:SetPoint("RIGHT")
 
     ui.list = W.List(left, 40, function(row)
         row.bg = W.Surface(row, "surfaceRaised", "md")
@@ -271,7 +415,7 @@ local function build(page)
         row:SetAlpha(ev.cancelled and 0.55 or 1)
         row.bg:SetAlpha(ev.key == st.selected and 1 or 0)
     end)
-    ui.list:SetPoint("TOPLEFT", 0, -34)
+    ui.list:SetPoint("TOPLEFT", ui.strip, "BOTTOMLEFT", 0, -10)
     ui.list:SetPoint("BOTTOMRIGHT")
     ui.none = W.Text(left, "body", "inkMuted", "CENTER")
     ui.none:SetPoint("CENTER", ui.list, "CENTER")
@@ -280,7 +424,7 @@ local function build(page)
     ui.none:SetText(L["Nothing planned. Post a dungeon or a farm run: everyone online with the add-on is told."])
 
     local panel = W.Panel(page, "surfaceRaised")
-    panel:SetPoint("TOPRIGHT", -8, -4)
+    panel:SetPoint("TOPRIGHT", create, "BOTTOMRIGHT", 0, -6)
     panel:SetPoint("BOTTOMRIGHT", -8, 8)
     panel:SetWidth(DETAIL_W)
 
