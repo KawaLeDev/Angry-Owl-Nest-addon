@@ -15,7 +15,9 @@
 local _, ns = ...
 
 -- Boss pages: { o = text, g = gear, c = consumables }, each { en }.
-local function boss(id, name, t) return { id = id, name = name, o = t } end
+-- t.dmg: what hurts (Guides.DAMAGE keys: frost, fire, arcane, nature, poison, shadow, holy, melee,
+-- adds, charm, unknown), read from the ability names: shown as game icons. t.door: behind the locked door.
+local function boss(id, name, t) return { id = id, name = name, o = t, dmg = t.dmg, door = t.door } end
 local function T(en) return { en = en } end
 -- Text marked "unverified": shown with a warning in the page (date of the notes).
 local UNVERIFIED = "2026-12-10"
@@ -25,20 +27,40 @@ ns.GuideData = {
         id = "barrow-deeps", kind = "raid", size = 10, level = "60", unverified = UNVERIFIED,
         name = T("Barrow Deeps"),
         where = T("Under Mount Hyjal"),
-        o = T("10 players, level 60, 8 bosses, no attunement. Illidan's old prison under Mount Hyjal. Entrances: "
-            .. "Mount Hyjal, Winterspring, the bottom of Blackmaw Hold (Azshara).\n\n"
-            .. "THE LOCKED DOOR: the first 5 bosses (Chillhowl, Elder Tangleclaw, Khalith, Well of Sorrow, Amethrax) "
-            .. "each drop a shard. With enough reputation with The Watchers, the 5 shards make the Brooch of the "
-            .. "Wardens, which opens Vord'anaar Prison: Del'lynar Songwood, Ravus and Darlissa, Sonya Darkhallow.\n\n"
-            .. "Starter group: 2 tanks, 3 healers, 5 DPS. Bring poison and curse removal.\n\n"
-            .. "Before release the first boss was called Deepscar Matriarch; the game says Chillhowl.\n\n"
-            .. "HOTFIX 10 DEC 2026 (Blizzard, all easier): every enemy -25% melee damage. Chillhowl -20% health, "
+        o = T("Illidan's old prison under Mount Hyjal. 10 players, level 60, 8 bosses, no attunement.\n\n"
+            .. "THE LOCKED DOOR\n"
+            .. "The first 5 bosses (Chillhowl, Elder Tangleclaw, Khalith, Well of Sorrow, Amethrax) each drop a "
+            .. "shard. With enough reputation with The Watchers, the 5 shards make the Brooch of the Wardens, which "
+            .. "opens Vord'anaar Prison: Del'lynar Songwood, Ravus and Darlissa, Sonya Darkhallow. Expect more "
+            .. "than a week."),
+        -- Which entrance leads where (wowforever.be layout notes, 12 Dec 2026; other guides do not map it yet).
+        entrances = {
+            { zone = "Winterspring", way = "51.0 47.0",
+              text = "Opens into the frozen cavern in the middle: Chillhowl. Amethrax is further east, among the "
+                .. "purple crystals. (11 Dec hotfix: the two enemies outside this portal are gone.)",
+              bosses = { "chillhowl", "amethrax" } },
+            { zone = "Azshara (Blackmaw Hold)", way = "inside the dungeon",
+              text = "The portal is behind Blackmaw Hold's last boss, Varrox Bleakhoof. It leads into root tunnels "
+                .. "in the south: Elder Tangleclaw waits in a side cave to the east.",
+              bosses = { "elder-tangleclaw" } },
+            { zone = "Mount Hyjal", way = "70.0 62.0",
+              text = "Leads into a fungal hollow with bouncy mushrooms. Khalith's spider lair is on its north side.",
+              bosses = { "khalith-the-dreadspinner" } },
+        },
+        entrancesNote = T("Not placed yet: Well of Sorrow. Behind the locked door: Del'lynar, Ravus and Darlissa, Sonya."),
+        tips = T("- Starter group: 2 tanks, 3 healers, 5 DPS.\n"
+            .. "- Bring poison and curse removal, and DPS who switch targets fast.\n"
+            .. "- Three ways in: pick the entrance next to the boss you want (see Entrances).\n"
+            .. "- Before release the first boss was called Deepscar Matriarch; the game says Chillhowl."),
+        hotfix = T("10 DEC 2026 (Blizzard, all easier): every enemy -25% melee damage. Chillhowl -20% health, "
             .. "Blizzard -10%, Stalagmite Upheaval no longer hits twice. Elder Tangleclaw, his 4 totems and Crushing "
             .. "Waters -20% health. Khalith and Arrax -10% health, Ruinous Blight first hit -10%. Well of Sorrow and "
             .. "Corrupted Tears -20% health, Power Overwhelming -20% per stack. Amethrax: Geode Pulse -10%. Trash: "
-            .. "Deepscar Brute Cleave -40% and hits 3 (was 5), War Stomp and Execute -30%."),
+            .. "Deepscar Brute Cleave -40% and hits 3 (was 5), War Stomp and Execute -30%.\n"
+            .. "11 DEC 2026: the two enemies standing outside the Winterspring portal were removed."),
         bosses = {
             boss("chillhowl", "Chillhowl", {
+                dmg = { "frost", "melee" },
                 o = T("A yeti, one phase, a race (3 to 5 min). Killed on opening night.\n\n"
                     .. "- RIME SLAM on the tank adds a Bitter Cold stack (+2% damage, never falls off): 2 tanks, swap "
                     .. "around 10 stacks.\n"
@@ -52,6 +74,7 @@ ns.GuideData = {
                 g = T("2 tanks (the stacks never fall off)."),
             }),
             boss("elder-tangleclaw", "Elder Tangleclaw", {
+                dmg = { "nature", "fire", "adds" },
                 o = T("A furbolg shaman.\n\n"
                     .. "- He drops 2 RANDOM TOTEMS out of 4. Kill them one by one, right away. Suggested order: fire, "
                     .. "wind, water, earth (raid leader decides).\n"
@@ -62,6 +85,7 @@ ns.GuideData = {
                     .. "- AROUND 30%, ALL 4 TOTEMS AT ONCE: the hardest moment, keep defensives and potions for it."),
             }),
             boss("khalith-the-dreadspinner", "Khalith the Dreadspinner", {
+                dmg = { "poison", "melee" },
                 o = T("Two spiders, one shared health pool. Killed on opening night.\n\n"
                     .. "- Tank only the big one, BROODWEAVER ARRAX, in the middle, without moving it. Defensive on "
                     .. "every DREADFUL PIERCE (every 15-17 s).\n"
@@ -73,6 +97,7 @@ ns.GuideData = {
                 c = T("Nature Protection Potions."),
             }),
             boss("well-of-sorrow", "Well of Sorrow", {
+                dmg = { "frost", "poison", "adds" },
                 o = T("A corrupted moonwell. Killed on opening night.\n\n"
                     .. "- POWER OVERWHELMING (half the damage on the first kill): the well's energy makes spells free "
                     .. "and gives haste, but every 3 s a stack deals Frost damage to you and players within 8 yd. "
@@ -81,6 +106,7 @@ ns.GuideData = {
                     .. "- Mid-fight, adds that leave a poison pool when they die: kill them in a corner."),
             }),
             boss("amethrax", "Amethrax", {
+                dmg = { "melee", "unknown" },
                 o = T("Amethyst crystals. Cycle: Geode Pulse x2, Amethyst Expulsion, Crystal Breaker x3, repeat.\n\n"
                     .. "- GEODE PULSE: circles burst around the purple gems, do not stand near a gem. Heal the raid up "
                     .. "between the two.\n"
@@ -91,14 +117,17 @@ ns.GuideData = {
                 g = T("2 tanks."),
             }),
             boss("del-lynar-songwood", "Del'lynar Songwood", {
+                dmg = { "arcane" }, door = true,
                 o = T("Behind the locked door. Not seen yet. From the game files: arcane runes, an orb, images that "
                     .. "cannot be damaged, Time Stop."),
             }),
             boss("ravus-and-darlissa", "Ravus and Darlissa", {
+                dmg = { "charm", "unknown" }, door = true,
                 o = T("Behind the locked door. Not seen yet. From the game files: shared health, they charm players and "
                     .. "enrage at seven devotees."),
             }),
             boss("sonya-darkhallow", "Sonya Darkhallow", {
+                dmg = { "shadow", "melee" }, door = true,
                 o = T("Last boss, behind the locked door. Not seen yet. From the game files: Fan of Knives, Shadowstep, "
                     .. "shadow pools and waves."),
             }),
@@ -109,17 +138,33 @@ ns.GuideData = {
         name = T("Hyjal Summit"),
         where = T("Peak of Mount Hyjal, near Nordrassil"),
         o = T("20 players, level 60, 13 bosses, no attunement. NOT the Burning Crusade raid: old TBC guides do not "
-            .. "apply.\n\nLAYOUT: Bandalar (the guardian) first. Then three paths in any order (Verdant Labyrinth, "
-            .. "Undergrove, Southern Peaks, per a quest); all three open the end. The last boss is probably The Wild "
-            .. "King (not confirmed).\n\nGroup: 2-3 tanks, 4-5 healers.\n\n"
-            .. "HOTFIX 10 DEC 2026 (Blizzard, all easier): every enemy -25% melee damage. Bandalar and his treants "
+            .. "apply.\n\n"
+            .. "LAYOUT\n"
+            .. "Bandalar (the guardian) first. Then three paths in any order (Verdant Labyrinth, Undergrove, "
+            .. "Southern Peaks, per a quest); all three open the end. The last boss is probably The Wild King (not "
+            .. "confirmed)."),
+        entrancesTitle = "PATHS",
+        entrances = {
+            { zone = "The summit", text = "Everyone starts here: Bandalar, the Summit Guardian.", bosses = { "bandalar" } },
+            { zone = "Southern Peaks", text = "Anara Chillwind, the priestess.", bosses = { "anara-chillwind" } },
+            { zone = "Verdant Labyrinth and Undergrove", text = "Which boss stands on which of these two paths is "
+                .. "not published yet." },
+        },
+        tips = T("- Group: 2-3 tanks, 4-5 healers.\n"
+            .. "- Magic dispels everywhere (Bandalar, Kathris, Anara).\n"
+            .. "- Shamans help a lot at the end: Tremor, Grounding and Nature Resistance totems for The Wild King."),
+        hotfix = T("10 DEC 2026 (Blizzard, all easier): every enemy -25% melee damage. Bandalar and his treants "
             .. "-20% health, Thorns aura -15%. Ancient of Decay -20% health, Mycosis -20%. Anara Chillwind -20% "
             .. "health. Elder Minderel and Ala'ro -10% health, Moonfire -10%. Old Gloomlurker: Horrors -25% health, "
             .. "Gruesome Wail -10%. Gharalis: Boiling Scream -10% hit, -20% over time. Time-Lost Battalion attacks "
             .. "-10%. The Wild King: Dreamfall -10%, and Dreamfall/Convoke now always cast. Trash Snow Giant: "
-            .. "Frost Nova -50%, Frostbolt Volley hits 10 (was 15) but +20% damage."),
+            .. "Frost Nova -50%, Frostbolt Volley hits 10 (was 15) but +20% damage.\n"
+            .. "11 DEC 2026, ANARA CHILLWIND: Singularity and Starfall -35% damage and can now be resisted; Starfall "
+            .. "starts 2 s later; Lunar Mark 7 s longer cooldown, hits 5 (was 6), -4% damage; Lunar Fire 2 s shorter "
+            .. "cooldown; Lunar Venting -35%."),
         bosses = {
             boss("bandalar", "Bandalar", {
+                dmg = { "nature", "melee", "adds" },
                 o = T("Summit Guardian, a centaur. Killed on opening night (3 to 6 min).\n\n"
                     .. "A 60 s cycle: FORCE OF NATURE (6 elite treants, first ~20 s after the pull), ~25 s later "
                     .. "ENTANGLING ROOTS (~5 players, magic, dispel), then HEAVEN'S WRATH.\n"
@@ -133,17 +178,21 @@ ns.GuideData = {
                 g = T("2-3 tanks (boss + treants), 4-5 healers. Magic dispels."),
             }),
             boss("ancient-of-decay", "Ancient of Decay", {
+                dmg = { "nature", "melee" },
                 o = T("Killed on opening night; no published tactic yet.\n\n- MYCOSIS: almost half the damage, kills "
                     .. "players.\n- MARKED FOR DETONATION: a marked player will explode, move away from the raid.\n"
                     .. "- Also: Rotting Breath, Putrid Strike, Spore Explosion."),
             }),
             boss("time-lost-battalion", "Time-Lost Battalion", {
+                dmg = { "melee", "adds" },
                 o = T("A group of enemies. No data yet. TIME-LOST ARROW: physical shots at 50 yd, stay spread."),
             }),
             boss("sylvestris-dusksong", "Sylvestris Dusksong", {
+                dmg = { "nature", "unknown" },
                 o = T("No data yet. Shares her health with \"Stormwraith\". Elune's Grace, Stormcharged."),
             }),
             boss("old-gloomlurker", "Old Gloomlurker", {
+                dmg = { "adds", "unknown" },
                 o = T("Killed on opening night.\n\n"
                     .. "- UNNERVING MIST: you only see up close. Whoever sees the add first marks it.\n"
                     .. "- BESEECH THE MISTS (~every 44 s): a MIST-FORGOTTEN HORROR (~75,000 HP) appears away from the "
@@ -152,6 +201,7 @@ ns.GuideData = {
                     .. "- Tank: boss in the middle, not moving. 1-2 healers stay with him, the rest follow the raid."),
             }),
             boss("gharalis-the-abyssal", "Gharalis the Abyssal", {
+                dmg = { "poison", "adds" },
                 o = T("Killed on opening night.\n\n"
                     .. "- ROTTING SPIT (~every 17 s): a purple pool, step out.\n"
                     .. "- BOILING SCREAM: damage on the whole raid for 30 s, raid healing.\n"
@@ -159,6 +209,7 @@ ns.GuideData = {
                     .. "him again. Two tanks trade. Mind the water at the island's edge."),
             }),
             boss("kathris-the-haunted", "Kathris the Haunted", {
+                dmg = { "shadow" },
                 o = T("- SHRIEK (~every 10 s): interrupt it, rotate 3 to 5 interrupters.\n"
                     .. "- SHROUDING BOLT on the tank stacks: tank swap.\n"
                     .. "- HAUNT: channel on the whole raid, keep raid healing cooldowns.\n"
@@ -167,6 +218,7 @@ ns.GuideData = {
                     .. "fears the raid. Gather them in one spot, stun, AoE."),
             }),
             boss("anara-chillwind", "Anara Chillwind", {
+                dmg = { "arcane", "fire" },
                 o = T("A priestess (Southern Peaks). Lunar and Umbral phases. 2 tanks, dispels are essential.\n\n"
                     .. "- LUNAR / UMBRAL MARK: the marked player steps out, gets dispelled, comes back. A star (slows) "
                     .. "or a BLACK HOLE (death on contact, stays all fight) is left there: drop it far from the raid.\n"
@@ -175,18 +227,23 @@ ns.GuideData = {
                     .. "- SINGULARITY (late in the fight): the top killer, run outward."),
             }),
             boss("elder-minderel", "Elder Minderel", {
+                dmg = { "arcane", "frost" },
                 o = T("No data yet. Can be frozen in ice, then weak to fire (Crystallize)."),
             }),
             boss("tracker-stillwind", "Tracker Stillwind", {
+                dmg = { "melee" },
                 o = T("No data yet. A hunter switching between bow and blades. Heal SERRATED BARB at once."),
             }),
             boss("council-of-thorns", "Council of Thorns", {
+                dmg = { "nature" },
                 o = T("Killed, no published tactic yet. Four druids at the same time."),
             }),
             boss("nythus-the-dreambound", "Nythus the Dreambound", {
+                dmg = { "unknown" },
                 o = T("No data yet. The Emerald Dream drains him; when he wakes he takes double damage."),
             }),
             boss("the-wild-king", "The Wild King", {
+                dmg = { "nature", "melee", "adds" },
                 o = T("Valdrus Blackthorne, the last boss. About 8 min for a trained raid. Source: conquestcapped.com "
                     .. "guide (10 Dec 2026), not confirmed by a kill log.\n\n"
                     .. "- PHASE 1, animal forms: Spider wraps ~5 players in SILKEN TOMBS (stack, AoE them free). Thunder "
@@ -206,11 +263,17 @@ ns.GuideData = {
         name = T("Onyxia's Lair"),
         where = T("Dustwallow Marsh (52, 77)"),
         o = T("40 players, level 60, one boss in three phases. Every raider needs the Drakefire Amulet in their bags "
-            .. "(faction attunement chain, not account-wide).\n\nGroup: 2-3 tanks (one for Onyxia, one or two for the "
-            .. "whelps), 8-12 healers, more ranged than melee.\n\nBefore her: four Onyxian Warders, one at a time, at "
-            .. "range (their Fire Nova hits hard in Forever)."),
+            .. "(faction attunement chain, not account-wide)."),
+        entrances = {
+            { zone = "Dustwallow Marsh", way = "52, 77", text = "Wyrmbog, south of Theramore. Before her: four "
+                .. "Onyxian Warders.", bosses = { "onyxia" } },
+        },
+        tips = T("- Group: 2-3 tanks (one for Onyxia, one or two for the whelps), 8-12 healers, more ranged than "
+            .. "melee.\n"
+            .. "- The four Onyxian Warders: one at a time, at range (their Fire Nova hits hard in Forever)."),
         bosses = {
             boss("onyxia", "Onyxia", {
+                dmg = { "fire", "melee", "adds" },
                 o = T("FIGHT DATA (Forever, 12 Dec 2026)\n"
                     .. "- Onyxia: about 1.1 million health (40 players, Wowhead Forever data). Blizzard: \"much tougher\" "
                     .. "than Classic. No fire immunity (Forever raid bosses have none). BERSERK enrage, timer unknown.\n"

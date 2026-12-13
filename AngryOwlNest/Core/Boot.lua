@@ -144,8 +144,13 @@ commands.invite = function(rest)
     if ns.Guests and rest ~= "" then ns.Guests.Invite(rest) end
 end
 
+-- /nest options: the add-on's entry in Esc > Options > AddOns (UI/Options.lua).
+commands.options = function()
+    if not (ns.Options and ns.Options.Open()) then ns.Print(L["Esc > Options > AddOns > Angry Owl Nest."]) end
+end
+
 commands.help = function()
-    ns.Print("/nest, /nest event, /nest friend, /nest invite [%s], /nest check, /nest boss, /nest macros, "
+    ns.Print("/nest, /nest options, /nest event, /nest friend, /nest invite [%s], /nest check, /nest boss, /nest macros, "
         .. "/nest ban [%s], /nest kos [%s], /nest status, /nest log, /nest sync, /nest reset, /nest debug", L["name"], L["name"], L["name"])
 end
 

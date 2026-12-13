@@ -1,11 +1,12 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - Settings section
 -- What this character shares, the minimap button, item tooltips, and a
--- short diagnostic.
+-- short diagnostic. The same page is drawn in the game's own options
+-- (Esc > Options > AddOns > Angry Owl Nest, UI/Options.lua).
 ----------------------------------------------------------------------
 local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
-local ui = {}
+local ui = { diags = {} }
 
 local function toggle(parent, text, get, set)
     local b = CreateFrame("Button", nil, parent)
@@ -117,7 +118,7 @@ local function build(page)
     diag:SetWidth(290)
     diag:SetWordWrap(true)
     diag:SetJustifyV("TOP")
-    ui.diag = diag
+    ui.diags[#ui.diags + 1] = diag
     local sync = W.Button(left, L["Sync now"], "ghost", function() SlashCmdList.ANGRYOWLNEST("sync") end)
     sync:SetWidth(140)
     sync:SetPoint("BOTTOMLEFT", 0, 0)
@@ -144,8 +145,11 @@ local function show()
         string.format(L["Recipe catalog: build %s"], ns.RecipeData and ns.RecipeData.build or "?"),
     }
     if ns.Transport.readOnly then lines[#lines + 1] = L["This account cannot send addon messages (trial account): read only."] end
-    ui.diag:SetText(table.concat(lines, "\n"))
+    for _, d in ipairs(ui.diags) do d:SetText(table.concat(lines, "\n")) end
 end
+
+-- For the game's options panel (UI/Options.lua): the same page, same saves.
+ns.SettingsPage = { Build = build, Refresh = function() W.Safe(show)() end }
 
 ns.Window.AddPage({ section = "settings", key = "general", title = "Settings", order = 10, build = build, show = show })
 

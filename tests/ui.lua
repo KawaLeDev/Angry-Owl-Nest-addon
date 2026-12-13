@@ -479,6 +479,42 @@ print("guides: page saved by an officer: " .. tostring(onyx and onyx.at ~= nil))
 if not (onyx and onyx.at) then errors = errors + 1 end
 ns.Window.Show("encyclopedia", "dungeons")
 clickAll("Proposals (0)")
+-- Guide cards (D72): Barrow Deeps shows its bosses as tiles; a tile opens the boss page.
+do
+    clickAll("Cancel")
+    ns.Window.Show("encyclopedia", "raids", { page = "barrow-deeps" })
+    local tiles, chill = 0, nil
+    for _, f in ipairs(tia.frames) do
+        if type(f.boss) == "table" and f._shown then
+            tiles = tiles + 1
+            if f.boss.id == "barrow-deeps/chillhowl" then chill = f end
+        end
+    end
+    if chill then click(chill) end
+    local opened = chill ~= nil
+    local boss = ns.Guides.Get("barrow-deeps/chillhowl")
+    local dmg = ns.GuideReader.DamageText(boss.dmg, true)
+    local secs = ns.GuideReader.Sections("Intro line.\n\nFIGHT DATA (Forever, 12 Dec 2026)\n- a\nTACTICS\nPhase 1: go.", "THE FIGHT")
+    local ok = tiles >= 8 and opened and dmg:find("Frost", 1, true) ~= nil and #secs == 3
+        and secs[2].title == "FIGHT DATA (Forever, 12 Dec 2026)" and secs[3].body == "Phase 1: go."
+        and ns.Guides.Get("barrow-deeps").entrances[1].zone == "Winterspring"
+    print(string.format("guide cards: %d boss tiles, boss opened, damage icons, %d text boxes: %s", tiles, #secs, tostring(ok)))
+    if not ok then errors = errors + 1 end
+    ns.GuideReader.ShowWindow("hyjal-summit/anara-chillwind")
+    local gw = env.AngryOwlNestGuides ~= nil
+    print("guides window (friends): " .. tostring(gw))
+    if not gw then errors = errors + 1 end
+    -- Esc > Options > AddOns: the Settings page in the game's options.
+    local cat
+    env.Settings = { RegisterCanvasLayoutCategory = function(frame, name) cat = { frame = frame, name = name } return cat end,
+        RegisterAddOnCategory = function() end }
+    local reg = ns.Options.Register()
+    local sc = cat and rawget(cat.frame, "_scripts")
+    if sc and sc.OnShow then sc.OnShow(cat.frame) end
+    local optOk = reg and cat and cat.name == "Angry Owl Nest"
+    print("options panel registered and drawn: " .. tostring(optOk))
+    if not optOk then errors = errors + 1 end
+end
 
 -- /nest log opens the copy window with the log.
 env.SlashCmdList.ANGRYOWLNEST("log")

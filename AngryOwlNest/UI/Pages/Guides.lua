@@ -3,7 +3,8 @@
 -- (one "Guides" page until Kawa split it, 2026-12-11; Raid > Guides before D54).
 -- Two pages made by the same code: each lists only its own kind.
 -- Left: raids (or dungeons), click one to see its bosses, with a search.
--- Right: the page (facts or strategy, gear, consumables). Members propose a
+-- Right: the page in boxes (UI/GuideReader.lua, D72): bosses with pictures and
+-- damage icons, entrances, the text, tips, hotfixes, gear, consumables. Members propose a
 -- change; officers edit directly, add a boss or a dungeon, and review the
 -- members' proposals.
 ----------------------------------------------------------------------
@@ -34,46 +35,6 @@ end
 ----------------------------------------------------------------------
 -- Reading
 ----------------------------------------------------------------------
-local function pageText(p)
-    local parts = {}
-    if p.o then parts[#parts + 1] = p.o
-    elseif p.kind == "boss" then parts[#parts + 1] = Theme.Hex("muted", L["No strategy yet. You can propose one: it is checked by an officer first."])
-    else parts[#parts + 1] = Theme.Hex("muted", L["Nothing written yet. You can propose a text."]) end
-    if p.kind ~= "boss" and #p.bosses > 0 then
-        local names = {}
-        for i, b in ipairs(p.bosses) do names[i] = i .. ". " .. b.name end
-        parts[#parts + 1] = Theme.Hex("gold", L["BOSSES"]) .. "\n" .. table.concat(names, "\n")
-    end
-    if p.kind == "boss" and ns.BossHealth then
-        -- Its real health, noted by a guildmate who targeted it (Modules/BossHealth.lua).
-        local B = ns.BossHealth
-        local b = B.Of(p.name)
-        if b then
-            local lines = { string.format(L["Health %s"], B.Format(b.hp))
-                .. (b.mp and b.mp > 0 and ("   " .. string.format(L["Mana %s"], B.Format(b.mp))) or "") }
-            local what = {}
-            if b.type then what[#what + 1] = b.type end
-            if b.family then what[#what + 1] = b.family end
-            if b.level then what[#what + 1] = b.level == -1 and L["level ??"] or string.format(L["level %d"], b.level) end
-            if #what > 0 then lines[#lines + 1] = table.concat(what, ", ") end
-            if #b.spells > 0 then
-                local names = {}
-                for i, id in ipairs(b.spells) do names[i] = B.SpellName(id) end
-                lines[#lines + 1] = L["Seen casting: "] .. table.concat(names, ", ")
-            end
-            lines[#lines + 1] = Theme.Hex("muted", string.format(L["Noted by %s, %s."],
-                (ns.Players.CharInfo(b.by) or {}).name or b.by, W.Ago(b.at)))
-            parts[#parts + 1] = Theme.Hex("gold", L["WHAT THE GAME SHOWS"]) .. "\n" .. table.concat(lines, "\n")
-        else
-            parts[#parts + 1] = Theme.Hex("gold", L["WHAT THE GAME SHOWS"]) .. "\n"
-                .. Theme.Hex("muted", L["Not seen yet: target the boss out of combat and the add-on notes it."])
-        end
-    end
-    if p.g then parts[#parts + 1] = Theme.Hex("gold", L["GEAR"]) .. "\n" .. p.g end
-    if p.c then parts[#parts + 1] = Theme.Hex("gold", L["CONSUMABLES"]) .. "\n" .. p.c end
-    return table.concat(parts, "\n\n")
-end
-
 local setMode   -- defined below
 
 local function fillRead()
@@ -91,9 +52,10 @@ local function fillRead()
     r.by:SetText(p.at and Theme.Hex("muted", string.format(L["Written by %s, %s"],
         (ns.Players.CharInfo(p.by) or {}).name or p.by, W.Ago(p.at)))
         or (p.builtin and Theme.Hex("muted", L["Text shipped with the add-on."]) or ""))
-    local warn = p.unverified and (Theme.Hex("ember", L["UNVERIFIED: notes gathered from the first kills and the game files ("]
-        .. p.unverified .. L["). Check in game; propose a fix if it is wrong."]) .. "\n\n") or ""
-    r.body:SetText(warn .. pageText(p))
+    local warn = p.unverified and (L["Notes gathered from the first kills and the game files ("]
+        .. p.unverified .. L["). Check in game; propose a fix if it is wrong."]) or nil
+    r.body.warning = warn
+    r.body:Render(p, warn)
     local officer = G.CanEdit()
     r.edit.label:SetText(officer and L["Edit"] or L["Propose a change"])
     r.addBoss:SetShown(p.kind ~= "boss")
@@ -300,7 +262,14 @@ local function build(page)
         setMode("read")
     end)
     W.Row({ r.edit, r.addBoss, r.review, r.remove }, 460, 28, 6, function(b) b:SetPoint("BOTTOMLEFT") end)
-    r.body = W.ScrollText(c, "body")
+    -- The page as boxes (UI/GuideReader.lua); a click on a boss opens its page.
+    r.body = ns.GuideReader.Cards(c, function(id)
+        local p = G.Get(id)
+        if not p then return end
+        if p.kind ~= "boss" then st.open[p.id] = true end
+        st.selected = id
+        setMode("read")
+    end)
     r.body:SetPoint("TOPLEFT", r.by, "BOTTOMLEFT", 0, -12)
     r.body:SetPoint("RIGHT", -22, 0)
     r.body:SetPoint("BOTTOM", r.edit, "TOP", 0, 12)

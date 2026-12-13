@@ -74,19 +74,25 @@ end
 --   byId = { [id] = page },
 -- }
 -- page = { id, kind, name, where, size, level, o, g, c, bosses = {page}, parent,
---          by (officer key) / at (time) when the guild changed it, builtin }
+--          by (officer key) / at (time) when the guild changed it, builtin,
+--          shipped only: tips, hotfix, entrances, entrancesTitle, entrancesNote (instances),
+--          dmg, door, slug (bosses) }
 function Guides.Build()
     local instances, byId = {}, {}
     for _, inst in ipairs(ns.GuideData or {}) do
         local page = { id = inst.id, kind = inst.kind, name = pick(inst.name), where = pick(inst.where),
             size = inst.size, level = inst.level, o = pick(inst.o), new = inst.new, bosses = {}, builtin = true,
-            unverified = inst.unverified }
+            unverified = inst.unverified,
+            -- Shipped extras the guild's edits never replace (D72): tips, hotfixes, entrances.
+            tips = pick(inst.tips), hotfix = pick(inst.hotfix), entrances = inst.entrances,
+            entrancesTitle = inst.entrancesTitle, entrancesNote = pick(inst.entrancesNote) }
         instances[#instances + 1] = page
         byId[page.id] = page
         for _, b in ipairs(inst.bosses or {}) do
             local t = b.o or {}
             local bp = { id = inst.id .. "/" .. b.id, kind = "boss", name = b.name, parent = page,
-                o = pick(t.o), g = pick(t.g), c = pick(t.c), builtin = true, unverified = inst.unverified }
+                o = pick(t.o), g = pick(t.g), c = pick(t.c), builtin = true, unverified = inst.unverified,
+                dmg = b.dmg, door = b.door, slug = b.id }
             page.bosses[#page.bosses + 1] = bp
             byId[bp.id] = bp
         end

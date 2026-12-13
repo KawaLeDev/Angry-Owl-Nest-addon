@@ -1,0 +1,573 @@
+----------------------------------------------------------------------
+-- Angry Owl Nest - Raid and dungeon guides, as cards (D72, Kawa 2026-12-13)
+--
+-- One reader for Encyclopedia > Raids / Dungeons and for friends of the
+-- guild (their own Guides window, opened from the Friend panel):
+--
+--   instance page:  BOSSES (portrait, name, damage icons, locked door),
+--                   ENTRANCES (which way in leads to which boss), the text
+--                   split into boxes at its CAPITAL headings, TIPS,
+--                   HOTFIXES, GEAR, CONSUMABLES
+--   boss page:      a head box (portrait, damage icons with their words),
+--                   the fight in boxes, WHAT THE GAME SHOWS, GEAR, CONSUMABLES
+--
+-- Pictures come from the game itself, never from a website:
+--   1. a guildmate targeted the boss (Modules/BossHealth.lua keeps its npc
+--      id): a 3D portrait (PlayerModel:SetCreature)
+--   2. else the game's Dungeon Journal, if this client has the boss
+--      (EJ_GetCreatureInfo: portrait image or creature display)
+--   3. else a raid skull
+-- Damage icons are spell icons of the game (frost = Frostbolt...), each with
+-- its word next to it (icons are quick to read, the words keep the detail).
+-- Unverified on Forever 1.60.1: the Dungeon Journal's content, SetCreature
+-- on a boss nobody has seen yet. Everything falls back quietly.
+----------------------------------------------------------------------
+local _, ns = ...
+local Theme, W, L = ns.Theme, ns.Widgets, ns.L
+local GuideReader = {}
+ns.GuideReader = GuideReader
+
+local ICON = "Interface\\Icons\\"
+GuideReader.DAMAGE = {
+    frost   = { icon = ICON .. "Spell_Frost_FrostBolt02", label = "Frost" },
+    fire    = { icon = ICON .. "Spell_Fire_FlameBolt", label = "Fire" },
+    arcane  = { icon = ICON .. "Spell_Nature_StarFall", label = "Arcane" },
+    nature  = { icon = ICON .. "Spell_Nature_Lightning", label = "Nature" },
+    poison  = { icon = ICON .. "Spell_Nature_CorrosiveBreath", label = "Poison" },
+    shadow  = { icon = ICON .. "Spell_Shadow_ShadowBolt", label = "Shadow" },
+    holy    = { icon = ICON .. "Spell_Holy_HolyBolt", label = "Holy" },
+    melee   = { icon = ICON .. "INV_Sword_04", label = "Heavy melee" },
+    adds    = { icon = ICON .. "Spell_Shadow_RaiseDead", label = "Adds" },
+    charm   = { icon = ICON .. "Spell_Shadow_Charm", label = "Mind control" },
+    unknown = { icon = ICON .. "INV_Misc_QuestionMark", label = "More not known yet" },
+}
+GuideReader.CARD_ICON = {
+    bosses = ICON .. "INV_Misc_Bone_HumanSkull_01",
+    entrances = ICON .. "INV_Misc_Map_01",
+    text = ICON .. "INV_Misc_Book_09",
+    tips = ICON .. "INV_Misc_Note_01",
+    hotfix = ICON .. "Trade_Engineering",
+    gear = ICON .. "INV_Chest_Plate06",
+    consumables = ICON .. "INV_Potion_24",
+    game = ICON .. "INV_Misc_Spyglass_03",
+    warning = ICON .. "INV_Misc_QuestionMark",
+    door = ICON .. "INV_Misc_Key_03",
+}
+local SKULL = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
+
+-- "|T...|t": a game icon inside a line of text, its border trimmed.
+function GuideReader.Inline(path, size)
+    size = size or 16
+    return "|T" .. path .. ":" .. size .. ":" .. size .. ":0:0:64:64:5:59:5:59|t"
+end
+
+-- Damage icons, with or without their words: "[icon] Frost  [icon] Heavy melee".
+function GuideReader.DamageText(list, words, size)
+    local out = {}
+    for _, k in ipairs(list or {}) do
+        local d = GuideReader.DAMAGE[k]
+        if d then out[#out + 1] = GuideReader.Inline(d.icon, size) .. (words and (" " .. L[d.label]) or "") end
+    end
+    return table.concat(out, words and "    " or " ")
+end
+
+-- Ability names written in CAPITALS stand out in pale gold.
+function GuideReader.Highlight(text)
+    return (text:gsub("(%u%u[%u%d '%-/]*%u)", function(w) return Theme.Hex("goldPale", w) end))
+end
+
+-- A text cut into boxes: a short line in capitals opens a new box with that
+-- title ("THE LOCKED DOOR", "TACTICS"); what comes first gets `firstTitle`.
+function GuideReader.Sections(text, firstTitle)
+    local out, cur = {}, { title = firstTitle, lines = {} }
+    local function push()
+        local body = table.concat(cur.lines, "\n"):match("^%s*(.-)%s*$")
+        if body ~= "" then out[#out + 1] = { title = cur.title, body = body } end
+    end
+    for line in ((text or "") .. "\n"):gmatch("(.-)\n") do
+        local first = line:match("^(%S+)")
+        local heading = #line <= 48 and first and #first >= 3 and not line:find("^%s*%-")
+            and not first:find("%l") and first:find("%u") and not line:find("[%.:]%s*$")
+        if heading then
+            push()
+            cur = { title = line, lines = {} }
+        else
+            cur.lines[#cur.lines + 1] = line
+        end
+    end
+    push()
+    return out
+end
+
+----------------------------------------------------------------------
+-- Boss pictures
+----------------------------------------------------------------------
+local journal                          -- [lower-case name] = { icon, display }, built once
+
+local function journalLookup(name)
+    if journal == nil then
+        journal = {}
+        if not (EJ_GetNumTiers and EJ_SelectTier and EJ_GetInstanceByIndex and EJ_GetEncounterInfoByIndex
+            and EJ_GetCreatureInfo) then return nil end
+        if InCombatLockdown and InCombatLockdown() then journal = nil return nil end
+        pcall(function()
+            local before = EJ_GetCurrentTier and EJ_GetCurrentTier()
+            for tier = 1, math.min(EJ_GetNumTiers() or 0, 20) do
+                EJ_SelectTier(tier)
+                for _, raid in ipairs({ true, false }) do
+                    for i = 1, 80 do
+                        local instanceID = EJ_GetInstanceByIndex(i, raid)
+                        if not instanceID then break end
+                        if EJ_SelectInstance then EJ_SelectInstance(instanceID) end
+                        for j = 1, 30 do
+                            local ename, _, encounterID = EJ_GetEncounterInfoByIndex(j, instanceID)
+                            if not ename then break end
+                            local _, _, _, display, icon = EJ_GetCreatureInfo(1, encounterID)
+                            if type(ename) == "string" then
+                                journal[ns.Util.Lower(ename)] = { icon = icon, display = display }
+                            end
+                        end
+                    end
+                end
+            end
+            if before then EJ_SelectTier(before) end
+        end)
+    end
+    return journal and journal[ns.Util.Lower(name or "")]
+end
+GuideReader._ResetJournal = function() journal = nil end
+
+-- A square boss picture. :SetBoss(page) picks the best source it can.
+function GuideReader.Portrait(parent, size)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(size, size)
+    W.Box(f, "surfaceSunken", "goldDeep", "sm")
+    local tex = f:CreateTexture(nil, "ARTWORK")
+    tex:SetPoint("TOPLEFT", 2, -2)
+    tex:SetPoint("BOTTOMRIGHT", -2, 2)
+    f.tex = tex
+    local model
+    function f:SetBoss(p)
+        local name = p and p.name
+        local seen = name and ns.BossHealth and ns.BossHealth.Of(name)
+        if model then model:Hide() end
+        tex:Show()
+        tex:SetTexCoord(0, 1, 0, 1)
+        -- 1. Seen by a guildmate: its 3D head.
+        if seen and seen.npc then
+            if not model then
+                local ok, m = pcall(CreateFrame, "PlayerModel", nil, f)
+                if ok and m then
+                    model = m
+                    model:SetPoint("TOPLEFT", 2, -2)
+                    model:SetPoint("BOTTOMRIGHT", -2, 2)
+                    if model.SetScript then
+                        pcall(model.SetScript, model, "OnModelLoaded", function() tex:Hide() end)
+                    end
+                end
+            end
+            if model and model.SetCreature and pcall(model.SetCreature, model, seen.npc) then
+                if model.SetPortraitZoom then pcall(model.SetPortraitZoom, model, 1) end
+                model:Show()
+            end
+        end
+        -- 2. The game's Dungeon Journal.
+        local ej = name and journalLookup(name)
+        if ej and ej.icon then
+            tex:SetTexture(ej.icon)
+            return
+        elseif ej and ej.display and SetPortraitTextureFromCreatureDisplayID then
+            if pcall(SetPortraitTextureFromCreatureDisplayID, tex, ej.display) then return end
+        end
+        -- 3. A raid skull.
+        tex:SetTexture(SKULL)
+    end
+    return f
+end
+
+----------------------------------------------------------------------
+-- The cards view
+----------------------------------------------------------------------
+local GAP = 10
+local PAD = 12
+
+-- view = GuideReader.Cards(parent, onPick): a scroll frame; view:Render(page)
+-- draws a guide page, onPick(id) opens another one (a boss, its instance).
+function GuideReader.Cards(parent, onPick)
+    local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
+    local child = CreateFrame("Frame", nil, scroll)
+    child:SetSize(10, 10)
+    scroll:SetScrollChild(child)
+    local pools = { card = {}, tile = {} }
+    local used = { card = 0, tile = 0 }
+    local current
+
+    local function width()
+        local w = (scroll:GetWidth() or 0) - 22
+        return w > 100 and w or 600
+    end
+
+    local function newCard()
+        local c = CreateFrame("Frame", nil, child)
+        c.box = W.Box(c, "surface", "lineGold", "md")
+        c.icon = c:CreateTexture(nil, "ARTWORK")
+        c.icon:SetSize(20, 20)
+        c.icon:SetPoint("TOPLEFT", PAD, -PAD + 2)
+        c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        c.head = W.Text(c, "heading", "gold")
+        c.head:SetPoint("LEFT", c.icon, "RIGHT", 8, 0)
+        c.head:SetPoint("RIGHT", -PAD, 0)
+        c.body = W.Text(c, "body", "ink")
+        c.body:SetWordWrap(true)
+        c.body:SetJustifyV("TOP")
+        if c.body.SetSpacing then c.body:SetSpacing(3) end
+        return c
+    end
+
+    -- A box: icon + title, then text (or room for tiles: extraH).
+    local function card(y, icon, title, text, extraH, color)
+        used.card = used.card + 1
+        local c = pools.card[used.card]
+        if not c then c = newCard(); pools.card[used.card] = c end
+        local w = width()
+        c:ClearAllPoints()
+        c:SetPoint("TOPLEFT", 0, -y)
+        c:SetWidth(w)
+        c.icon:SetTexture(icon)
+        c.head:SetText(title or "")
+        c.head:SetTextColor(Theme.Color(color or "gold"))
+        c.body:ClearAllPoints()
+        c.body:SetPoint("TOPLEFT", PAD, -(PAD + 26))
+        c.body:SetWidth(w - 2 * PAD)
+        c.body:SetText(text or "")
+        local th = (text and text ~= "") and (c.body:GetStringHeight() or 0) or 0
+        local h = PAD + 26 + th + (extraH or 0) + PAD
+        c:SetHeight(h)
+        c:Show()
+        return c, y + h + GAP
+    end
+
+    local function newTile()
+        local t = CreateFrame("Button", nil, child)
+        t.bg = W.Box(t, "surfaceRaised", "line", "md")
+        t.pic = GuideReader.Portrait(t, 44)
+        t.pic:SetPoint("LEFT", 6, 0)
+        t.name = W.Text(t, "body", "ink")
+        t.name:SetPoint("TOPLEFT", t.pic, "TOPRIGHT", 8, -2)
+        t.name:SetPoint("RIGHT", -6, 0)
+        t.dmg = W.Text(t, "small", "inkMuted")
+        t.dmg:SetPoint("BOTTOMLEFT", t.pic, "BOTTOMRIGHT", 8, 2)
+        t.dmg:SetPoint("RIGHT", -6, 0)
+        t:SetScript("OnEnter", function(self)
+            if self.SetBorderColor then self:SetBorderColor("gold") end
+            if GameTooltip and self.boss then
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetText(self.boss.name)
+                GameTooltip:AddLine(GuideReader.DamageText(self.boss.dmg, true, 14), 1, 1, 1)
+                if self.boss.door then GameTooltip:AddLine(L["Behind the locked door"], 0.8, 0.7, 0.45) end
+                GameTooltip:Show()
+            end
+        end)
+        t:SetScript("OnLeave", function(self)
+            if self.SetBorderColor then self:SetBorderColor("line") end
+            if GameTooltip then GameTooltip:Hide() end
+        end)
+        t:SetScript("OnClick", W.Safe(function(self) if self.boss and onPick then onPick(self.boss.id) end end))
+        t.SetBorderColor = function(self, color) if self.bg and self.bg.SetBorderColor then self.bg:SetBorderColor(color) end end
+        return t
+    end
+
+    local function tile(x, y, w, h, i, b)
+        used.tile = used.tile + 1
+        local t = pools.tile[used.tile]
+        if not t then t = newTile(); pools.tile[used.tile] = t end
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", x, -y)
+        t:SetSize(w, h)
+        t.boss = b
+        t.name:SetText(i .. ". " .. b.name .. (b.door and ("  " .. GuideReader.Inline(GuideReader.CARD_ICON.door, 12)) or ""))
+        t.name:SetTextColor(Theme.Color(b.o and "ink" or "inkMuted"))
+        t.dmg:SetText(GuideReader.DamageText(b.dmg, false, 16))
+        t.pic:SetBoss(b)
+        t:Show()
+    end
+
+    local function bossGrid(y, p)
+        local w = width()
+        local inner = w - 2 * PAD
+        local cols = math.max(1, math.floor((inner + 8) / 228))
+        local tw = math.floor((inner - (cols - 1) * 8) / cols)
+        local rows = math.ceil(#p.bosses / cols)
+        local th = 58
+        local c, nextY = card(y, GuideReader.CARD_ICON.bosses, string.format(L["BOSSES (%d)"], #p.bosses),
+            nil, rows * th + (rows - 1) * 8 - 8)
+        local _ = c
+        for i, b in ipairs(p.bosses) do
+            local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+            tile(PAD + col * (tw + 8), y + PAD + 26 + row * (th + 8), tw, th, i, b)
+        end
+        return nextY
+    end
+
+    local function bossName(inst, slug)
+        for _, b in ipairs(inst.bosses) do
+            if b.slug == slug or b.id == inst.id .. "/" .. slug then return b.name end
+        end
+        return slug
+    end
+
+    local function entrancesText(p)
+        local parts = {}
+        for _, e in ipairs(p.entrances) do
+            local line = GuideReader.Inline(GuideReader.CARD_ICON.entrances, 14) .. " " .. Theme.Hex("gold", e.zone)
+                .. (e.way and Theme.Hex("muted", "   " .. (e.way:find("%d") and ("/way " .. e.way) or e.way)) or "")
+            if e.text then line = line .. "\n" .. e.text end
+            if e.bosses and #e.bosses > 0 then
+                local names = {}
+                for i, slug in ipairs(e.bosses) do names[i] = Theme.Hex("goldPale", bossName(p, slug)) end
+                line = line .. "\n" .. L["Leads to: "] .. table.concat(names, ", ")
+            end
+            parts[#parts + 1] = line
+        end
+        if p.entrancesNote then parts[#parts + 1] = Theme.Hex("muted", p.entrancesNote) end
+        return table.concat(parts, "\n\n")
+    end
+
+    local function textCards(y, text, firstTitle)
+        for _, sec in ipairs(GuideReader.Sections(text, firstTitle)) do
+            local _
+            _, y = card(y, GuideReader.CARD_ICON.text, sec.title, GuideReader.Highlight(sec.body))
+        end
+        return y
+    end
+
+    local function gameCard(y, p)
+        local B = ns.BossHealth
+        local b = B and B.Of(p.name)
+        local text
+        if b then
+            local lines = { string.format(L["Health %s"], B.Format(b.hp))
+                .. (b.mp and b.mp > 0 and ("   " .. string.format(L["Mana %s"], B.Format(b.mp))) or "") }
+            local what = {}
+            if b.type then what[#what + 1] = b.type end
+            if b.family then what[#what + 1] = b.family end
+            if b.level then what[#what + 1] = b.level == -1 and L["level ??"] or string.format(L["level %d"], b.level) end
+            if #what > 0 then lines[#lines + 1] = table.concat(what, ", ") end
+            if #b.spells > 0 then
+                local names = {}
+                for i, id in ipairs(b.spells) do names[i] = B.SpellName(id) end
+                lines[#lines + 1] = L["Seen casting: "] .. table.concat(names, ", ")
+            end
+            lines[#lines + 1] = Theme.Hex("muted", string.format(L["Noted by %s, %s."],
+                (ns.Players.CharInfo(b.by) or {}).name or b.by, W.Ago(b.at)))
+            text = table.concat(lines, "\n")
+        else
+            text = Theme.Hex("muted", L["Not seen yet: target the boss out of combat and the add-on notes it."])
+        end
+        local _, ny = card(y, GuideReader.CARD_ICON.game, L["WHAT THE GAME SHOWS"], text)
+        return ny
+    end
+
+    -- The head box of a boss page: picture, damage icons with words, door, way back.
+    local head = CreateFrame("Frame", nil, child)
+    head.box = W.Box(head, "surface", "lineGold", "md")
+    head.pic = GuideReader.Portrait(head, 72)
+    head.pic:SetPoint("TOPLEFT", PAD, -PAD)
+    head.dmg = W.Text(head, "body", "ink")
+    head.dmg:SetPoint("TOPLEFT", head.pic, "TOPRIGHT", 14, -4)
+    head.dmg:SetPoint("RIGHT", -PAD, 0)
+    head.dmg:SetWordWrap(true)
+    head.note = W.Text(head, "small", "inkMuted")
+    head.note:SetPoint("TOPLEFT", head.dmg, "BOTTOMLEFT", 0, -8)
+    head.note:SetPoint("RIGHT", -PAD, 0)
+    head.note:SetWordWrap(true)
+    head.back = W.Button(head, "", "ghost", function() if current and current.parent and onPick then onPick(current.parent.id) end end)
+    head.back:SetSize(200, 24)
+    head.back:SetPoint("BOTTOMLEFT", head.pic, "BOTTOMRIGHT", 14, 0)
+    head:Hide()
+
+    function scroll:Render(p, warning)
+        current = p
+        used.card, used.tile = 0, 0
+        head:Hide()
+        local y = 0
+        if p then
+            if warning then
+                local _
+                _, y = card(y, GuideReader.CARD_ICON.warning, L["UNVERIFIED"], warning, nil, "danger")
+            end
+            if p.kind == "boss" then
+                head:ClearAllPoints()
+                head:SetPoint("TOPLEFT", 0, -y)
+                head:SetWidth(width())
+                head:SetHeight(72 + 2 * PAD)
+                head.pic:SetBoss(p)
+                head.dmg:SetText(p.dmg and #p.dmg > 0 and GuideReader.DamageText(p.dmg, true, 22)
+                    or Theme.Hex("muted", L["Damage types not noted yet."]))
+                head.note:SetText((p.door and (GuideReader.Inline(GuideReader.CARD_ICON.door, 14) .. " "
+                    .. L["Behind the locked door"] .. "   ") or "")
+                    .. (p.dmg and #p.dmg > 0 and Theme.Hex("muted", L["Read from the ability names: check in game."]) or ""))
+                head.back.label:SetText(p.parent and (L["Back to "] .. p.parent.name) or "")
+                head.back:SetShown(p.parent ~= nil)
+                head:Show()
+                y = y + 72 + 2 * PAD + GAP
+                if p.o then
+                    y = textCards(y, p.o, L["THE FIGHT"])
+                else
+                    local _
+                    _, y = card(y, GuideReader.CARD_ICON.text, L["THE FIGHT"],
+                        Theme.Hex("muted", L["No strategy yet. You can propose one: it is checked by an officer first."]))
+                end
+                y = gameCard(y, p)
+            else
+                if #p.bosses > 0 then y = bossGrid(y, p) end
+                if p.entrances and #p.entrances > 0 then
+                    local _
+                    _, y = card(y, GuideReader.CARD_ICON.entrances,
+                        L[p.entrancesTitle or "ENTRANCES"], entrancesText(p))
+                end
+                if p.o then
+                    y = textCards(y, p.o, L["OVERVIEW"])
+                elseif #p.bosses == 0 then
+                    local _
+                    _, y = card(y, GuideReader.CARD_ICON.text, L["OVERVIEW"],
+                        Theme.Hex("muted", L["Nothing written yet. You can propose a text."]))
+                end
+                if p.tips then
+                    local _
+                    _, y = card(y, GuideReader.CARD_ICON.tips, L["TIPS"], GuideReader.Highlight(p.tips))
+                end
+                if p.hotfix then
+                    local _
+                    _, y = card(y, GuideReader.CARD_ICON.hotfix, L["HOTFIXES"], GuideReader.Highlight(p.hotfix))
+                end
+            end
+            if p.g then
+                local _
+                _, y = card(y, GuideReader.CARD_ICON.gear, L["GEAR"], p.g)
+            end
+            if p.c then
+                local _
+                _, y = card(y, GuideReader.CARD_ICON.consumables, L["CONSUMABLES"], p.c)
+            end
+        end
+        for i = used.card + 1, #pools.card do pools.card[i]:Hide() end
+        for i = used.tile + 1, #pools.tile do pools.tile[i]:Hide() end
+        child:SetWidth(width())
+        child:SetHeight(math.max(10, y))
+        local bar = scroll.ScrollBar
+        if type(bar) == "table" and bar.SetShown then bar:SetShown(y > (scroll:GetHeight() or 0)) end
+        if self.SetVerticalScroll then self:SetVerticalScroll(0) end
+    end
+
+    scroll:SetScript("OnSizeChanged", function(self)
+        if current then
+            local keep = self.GetVerticalScroll and self:GetVerticalScroll()
+            self:Render(current, self.warning)
+            if keep and self.SetVerticalScroll then self:SetVerticalScroll(keep) end
+        end
+    end)
+    return scroll
+end
+
+----------------------------------------------------------------------
+-- Friends of the guild: the guides in a window of their own (Kawa,
+-- 2026-12-13). Reading only: the shipped guides (and, for a player in
+-- another guild, their own guild's notes).
+----------------------------------------------------------------------
+local win
+local function buildWindow()
+    local f = CreateFrame("Frame", "AngryOwlNestGuides", UIParent)
+    f:SetSize(980, 640)
+    f:SetFrameStrata("HIGH")
+    f:SetToplevel(true)
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+    f:SetPoint("CENTER")
+    W.Surface(f, "surface", "lg")
+    W.Border(f, "goldDeep", "lg")
+    table.insert(UISpecialFrames, "AngryOwlNestGuides")
+    local title = W.Text(f, "display", "gold")
+    title:SetPoint("TOPLEFT", 16, -12)
+    title:SetText(L["Raid and dungeon guides"])
+    local close = W.Button(f, "X", "ghost", function() f:Hide() end)
+    close:SetSize(26, 26)
+    close:SetPoint("TOPRIGHT", -10, -10)
+
+    local st = { open = {} }
+    f.st = st
+    local list
+    local function fill()
+        local items = {}
+        for _, kind in ipairs({ "raid", "dungeon" }) do
+            items[#items + 1] = { header = true, text = kind == "raid" and L["RAIDS"] or L["DUNGEONS"] }
+            for _, inst in ipairs(ns.Guides.Instances()) do
+                if inst.kind == kind then
+                    items[#items + 1] = inst
+                    if st.open[inst.id] then for _, b in ipairs(inst.bosses) do items[#items + 1] = b end end
+                end
+            end
+        end
+        list:SetItems(items)
+        local p = st.selected and ns.Guides.Get(st.selected)
+        f.title2:SetText(p and p.name or "")
+        local warn = p and p.unverified and (L["Notes gathered from the first kills and the game files ("]
+            .. p.unverified .. L["). Check in game."]) or nil
+        f.cards.warning = warn
+        f.cards:Render(p, warn)
+        f.empty:SetShown(p == nil)
+    end
+    f.Fill = fill
+    local function pick(id)
+        local p = ns.Guides.Get(id)
+        if not p then return end
+        if p.kind ~= "boss" then st.open[p.id] = true end
+        st.selected = id
+        fill()
+    end
+    list = W.List(f, 24, function(row)
+        row.label = W.Text(row, "body")
+        row.label:SetPoint("LEFT", 6, 0)
+        row.label:SetPoint("RIGHT", -6, 0)
+        row:SetScript("OnClick", function(self)
+            local it = self.item
+            if not it or it.header then return end
+            if it.kind ~= "boss" then st.open[it.id] = not (st.selected == it.id and st.open[it.id]) end
+            st.selected = it.id
+            fill()
+        end)
+    end, function(row, it)
+        if it.header then
+            row.label:SetText(Theme.Hex("gold", it.text))
+        elseif it.kind == "boss" then
+            row.label:SetText("     " .. it.name)
+        else
+            row.label:SetText((st.open[it.id] and "- " or "+ ") .. it.name)
+        end
+        row.label:SetTextColor(Theme.Color(it.id and it.id == st.selected and "goldBright" or "ink"))
+    end)
+    list:SetPoint("TOPLEFT", 16, -52)
+    list:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", 246, 16)
+    f.title2 = W.Text(f, "title", "gold")
+    f.title2:SetPoint("TOPLEFT", list, "TOPRIGHT", 16, 0)
+    f.cards = GuideReader.Cards(f, pick)
+    f.cards:SetPoint("TOPLEFT", f.title2, "BOTTOMLEFT", 0, -10)
+    f.cards:SetPoint("BOTTOMRIGHT", -32, 16)
+    f.empty = W.Text(f, "body", "inkMuted", "CENTER")
+    f.empty:SetPoint("CENTER", f.cards, "CENTER")
+    f.empty:SetText(L["Pick a raid or a dungeon on the left."])
+    f:SetScript("OnShow", fill)
+    f:Hide()
+    return f
+end
+
+function GuideReader.ShowWindow(id)
+    if not win then win = buildWindow() end
+    if id then win.st.selected = id end
+    win:Show()
+    win.Fill()
+end

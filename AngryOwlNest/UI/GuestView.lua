@@ -124,6 +124,11 @@ local function build()
     local refresh = W.Button(f, L["Refresh"], "ghost", function() ns.Guests.Refresh(); fill() end)
     refresh:SetSize(90, 24)
     refresh:SetPoint("LEFT", connect, "RIGHT", 8, 0)
+    -- The raid and dungeon guides, readable by friends too (Kawa, 2026-12-13).
+    local guides = W.Button(f, L["Guides"], "ghost", function() ns.GuideReader.ShowWindow() end)
+    guides:SetSize(110, 24)
+    guides:SetPoint("LEFT", refresh, "RIGHT", 8, 0)
+    guides.tooltip = L["Raid and dungeon guides: bosses, entrances, tips."]
     f.status = W.Text(f, "small", "inkMuted")
     f.status:SetPoint("TOPLEFT", f.contact, "BOTTOMLEFT", 0, -6)
     f.status:SetPoint("RIGHT", -16, 0)
