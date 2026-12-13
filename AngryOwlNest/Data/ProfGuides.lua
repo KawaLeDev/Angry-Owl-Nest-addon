@@ -96,6 +96,16 @@ ns.ProfGuideData = {
                 .. "- 245-275, SMALL THORIUM: Un'Goro Crater, Felwood, Blasted Lands.\n"
                 .. "- 275-300, RICH THORIUM: Un'Goro Crater, Eastern Plaguelands, Winterspring, Burning Steppes; "
                 .. "Heavy Thorium on Mount Hyjal at 300." },
+            { "ROUTE HINTS", "Our own short hints from Classic knowledge: unverified on Forever, and Forever has "
+                .. "fewer veins, so expect gaps.\n"
+                .. "- Veins sit on hillsides, cliff bases and in caves, rarely on open flat ground: follow the zone "
+                .. "edges and duck into every cave.\n"
+                .. "- ELWYNN: loop the hills at the zone edge; Fargodeep and Jasperlode mines are full of Copper.\n"
+                .. "- DUROTAR: follow the cliffs and rocky ridges around the zone, coast side included.\n"
+                .. "- ARATHI, DESOLACE, HINTERLANDS: one big loop along the outer edge, back through the middle.\n"
+                .. "- TANARIS: circle along the mountains at the desert's edges; skip the open dunes.\n"
+                .. "- UN'GORO: run round the crater along its cliff wall; the middle is mostly empty of ore.\n"
+                .. "- Make a loop you can repeat: veins respawn while you go round." },
         },
         [182] = {
             { "HERBALISM SKILL BY HERB", "Same numbers as Classic (classicwowforever.com read the 1.60.1 client):\n"
@@ -126,6 +136,16 @@ ns.ProfGuideData = {
                 .. "- 205-230, FIREBLOOM, PURPLE LOTUS: Tanaris, Searing Gorge.\n"
                 .. "- 230-270, SUNGRASS, GHOST MUSHROOM, GOLDEN SANSAM: The Hinterlands.\n"
                 .. "- 270-300, DREAMFOIL, MOUNTAIN SILVERSAGE, PLAGUEBLOOM: Felwood." },
+            { "ROUTE HINTS", "Our own short hints from Classic knowledge: unverified on Forever.\n"
+                .. "- Low herbs (Peacebloom, Silverleaf, Earthroot) grow along roads and open fields: follow the "
+                .. "roads in a loop.\n"
+                .. "- KINGSBLOOD, LIFEROOT, STRANGLEKELP: near water: follow rivers, lake shores and coasts.\n"
+                .. "- GOLDTHORN, MOUNTAIN SILVERSAGE: on hillsides and mountain slopes.\n"
+                .. "- PURPLE LOTUS: near ruins (troll ruins in The Hinterlands).\n"
+                .. "- GHOST MUSHROOM: in caves (The Hinterlands' troll caves).\n"
+                .. "- FELWOOD: run up and down the road, south to north and back; Plaguebloom grows in the corrupted "
+                .. "parts.\n"
+                .. "- Make a loop you can repeat: herbs respawn while you go round." },
         },
         [393] = {
             { "SKINNING SKILL BY CREATURE LEVEL", "Classic formula, used by Forever guides (neverff.com); not "
