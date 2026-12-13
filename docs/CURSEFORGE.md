@@ -85,6 +85,7 @@ the diagnostic log.
 - Item sources and hunter pet skills: the WoW: Forever database of
   [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT, Copyright (c) 2026 AllTheThings WoW Addon).
 - Spells are read from the game itself. Macros and guides are written by the guild.
+- Built with [Claude Code](https://claude.com/claude-code) by Anthropic.
 
 **WoW: Forever only** (interface 16001).
 Source code, ideas and bug reports: https://github.com/KawaLeDev/Angry-Owl-Nest-addon

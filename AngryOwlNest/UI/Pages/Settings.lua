@@ -143,6 +143,8 @@ local function show()
         string.format(L["Messages: %d received, %d accepted, %d refused"], st.received, st.accepted, dropped),
         string.format(L["Waiting to send: %d"], ns.Transport.Pending()),
         string.format(L["Recipe catalog: build %s"], ns.RecipeData and ns.RecipeData.build or "?"),
+        "",
+        L["Credits: recipe catalog GuildOS (MIT), item sources AllTheThings (MIT). Built with Claude Code by Anthropic."],
     }
     if ns.Transport.readOnly then lines[#lines + 1] = L["This account cannot send addon messages (trial account): read only."] end
     for _, d in ipairs(ui.diags) do d:SetText(table.concat(lines, "\n")) end
