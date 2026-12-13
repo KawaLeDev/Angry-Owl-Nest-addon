@@ -2,7 +2,7 @@
 ## Title: |cffcd9f43Angry Owl Nest|r
 ## Notes: The Angry Owl guild hub: guild recipes, calendar, banlist, guild farm and donations, points, availability.
 ## Author: Angry Owl
-## Version: 0.12.0
+## Version: 0.13.0
 ## SavedVariables: AngryOwlNestDB
 ## IconTexture: Interface\AddOns\AngryOwlNest\Media\Emblem
 ## X-License: MIT
