@@ -14,6 +14,14 @@
 -- A record is the author's own word. A copy that did not come from its
 -- author is kept as unconfirmed, unless an officer vouches for it; a
 -- confirmed copy is never replaced by an unconfirmed one.
+-- Forgery guards (developer review of v0.19.0, findings 1-3):
+--   * a relayed copy of one of MY records is never stored unless an officer
+--     vouches for it (I am the source of my own records), and never sent on;
+--   * kinds whose author must be an officer (CONFIRMED_ONLY) are only read
+--     from confirmed copies: a record "by an officer" sent by someone else
+--     counts once the officer (or another officer) confirms it;
+--   * a record whose own stamp `u` is in the future is refused (it would win
+--     every "newest" choice for ever).
 ----------------------------------------------------------------------
 local _, ns = ...
 local Util, Schema, Bus, Guild, Store = ns.Util, ns.Schema, ns.Bus, ns.Guild, ns.Store
@@ -27,6 +35,17 @@ Replica.GET_MAX = 24
 Replica.PULL_LOCK = 30          -- seconds one kind is pulled from one peer at a time
 Replica.HELLO_KINDS = 32          -- kinds in a hello's `k`; more go in `k2` (D56)
 Replica.REPLY_JITTER = { 2, 8 } -- seconds before answering a hello
+Replica.CONFIRMED_ONLY = {
+    rules = true, banmod = true, spend = true, lh = true, lhs = true, srl = true, hrd = true, news = true,
+    annc = true, att = true, don = true, charter = true, fchart = true, guide = true, guidemod = true,
+    kosmod = true, shop = true, farm = true,
+}
+
+-- A record's own stamp (field u) must not be in the future.
+local function stampOk(data)
+    return type(data) ~= "table" or type(data.u) ~= "number" or Util.StampOk(data.u)
+end
+Replica._StampOk = stampOk
 
 local kinds = {}
 local kindOrder = {}
@@ -97,6 +116,7 @@ end
 -- newer (field u). Returns true when it did.
 function Replica.TakeBack(t, key, data)
     local mine = t[key]
+    if not stampOk(data) then return false end
     if type(mine) == "table" and (mine.u or 0) >= (data.u or 0) then return false end
     t[key] = data
     return true
@@ -111,24 +131,26 @@ end
 -- players, D84) can hide records; EachRaw sees them all.
 local filter
 function Replica.SetFilter(fn) filter = fn end
-function Replica.EachRaw(kind)
+local function each(kind, useFilter)
     local b = bucket(kind) or {}
-    return pairs(b)
-end
-function Replica.Each(kind)
-    local b = bucket(kind) or {}
-    if not filter then return pairs(b) end
+    local strict = Replica.CONFIRMED_ONLY[kind]
+    if not strict and not (useFilter and filter) then return pairs(b) end
     local id
     return function()
         local rec
         repeat
             id, rec = next(b, id)
             if id == nil then return nil end
-            local ok, keep = pcall(filter, kind, rec)
-            if not ok or keep then return id, rec end
+            if not strict or rec.c then
+                if not (useFilter and filter) then return id, rec end
+                local ok, keep = pcall(filter, kind, rec)
+                if not ok or keep then return id, rec end
+            end
         until false
     end
 end
+function Replica.EachRaw(kind) return each(kind, false) end
+function Replica.Each(kind) return each(kind, true) end
 
 -- Count and digest of what we hold of `kind`.
 function Replica.Digest(kind)
@@ -150,6 +172,9 @@ function Replica.Put(kind, id, author, rev, data, confirmed, via)
     if not (def and b) then return false end
     if type(id) ~= "string" or not def.idOk(id, author) then return false end
     if ns.Rules and ns.Rules.StopStoring and ns.Rules.StopStoring(kind) then return false end   -- my access is revoked (D85)
+    -- My own records come from me, or from an officer who vouches for them (restore after a lost SavedVariables).
+    if not confirmed and author == ns.Transport.MyKey() then return false end
+    if not stampOk(data) then return false end
     local old = b[id]
     if old then
         if old.a ~= author then return false end
@@ -298,7 +323,7 @@ local function onGet(msg)
     local iAmOfficer = Guild.IsOfficer(ns.Transport.MyKey())
     for _, id in ipairs(msg.data.ids) do
         local rec = b[id]
-        if rec then
+        if rec and not (rec.a == ns.Transport.MyKey() and not rec.c) then
             ns.Protocol.Send("rec", { k = kind, id = id, r = rec.r, x = rec.d }, {
                 channel = "WHISPER", target = msg.replyTo, priority = "bulk",
                 author = rec.a, stamp = rec.r, vouch = iAmOfficer and rec.c or nil,
@@ -385,6 +410,8 @@ function Replica.CheckStored()
                 local ok = type(id) == "string" and type(rec) == "table" and type(rec.a) == "string"
                     and Util.Int(rec.r, 0) and def.idOk(id, rec.a)
                 local clean = ok and Schema.Validate(def.schema, rec.d)
+                if clean and not stampOk(clean) then clean = nil end
+                if clean and rec.a == ns.Transport.MyKey() and rec.c ~= true then clean = nil end
                 if clean then
                     rec.d, rec.c = clean, rec.c == true
                 else

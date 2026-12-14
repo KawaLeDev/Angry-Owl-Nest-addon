@@ -219,7 +219,7 @@ local function buildRevoked()
         end
     end
     for _, rec in Replica.EachRaw("ban") do
-        if Guild.IsOfficer(rec.a) then
+        if rec.c and Guild.IsOfficer(rec.a) then        -- only the officer's own (confirmed) reports
             for _, e in ipairs(rec.d.e or {}) do
                 local lk = Util.Lower(e.n or "")
                 if lk ~= "" and not (cleared[lk] and e.at <= cleared[lk]) then

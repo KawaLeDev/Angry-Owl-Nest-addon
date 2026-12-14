@@ -2487,5 +2487,44 @@ section("revoked access (D84)")
     check("friend told: access removed, no events", G.Revoked() and #G.State().events == 0)
 end)()
 
+section("forgery: records named after someone else (dev review v0.19.0, #1-#3)")
+;(function()
+    local Wf = World.new()
+    local o  = Wf:client("Ana Costa", { rank = 0 })   -- officer who edits the rules
+    local o2 = Wf:client("Eve Noir",  { rank = 0 })   -- officer who never edited them
+    local m  = Wf:client("Bob Doe",   { rank = 4 })   -- member with a modified add-on
+    local c  = Wf:client("Cid Roux",  { rank = 4 })   -- innocent member
+    Wf:run(120)
+    o.ns.Rules.Edit(function(r) r.pts = r.pts or {}; r.pts.gold = 100 end)
+    Wf:run(60)
+    -- 1. Rules "by Eve", sent by Bob: never confirmed, never read, nobody revoked.
+    m.ns.Protocol.Send("rec", { k = "rules", id = "eve noir", r = Wf.now + 600,
+        x = { u = Wf.now + 5, rv = { "cid roux" } } }, { author = "eve noir" })
+    Wf:run(180)
+    local got = c.ns.Replica.Get("rules", "eve noir")
+    check("forged officer rules not laundered into confirmed", not (got and got.c))
+    check("the author does not keep a forged copy of her own record", o2.ns.Replica.Get("rules", "eve noir") == nil)
+    check("forged revoke has no effect", c.ns.Rules.MeRevoked() == false)
+    check("real rules still read", c.ns.Rules.Get().pts.gold == 100)
+    -- 2. A stamp far in the future is refused (it would win every "newest" choice for ever).
+    local R = c.ns.Replica
+    local t = { x = { u = 5 } }
+    check("future stamp refused", R._StampOk({ u = 2 ^ 40 - 1 }) == false and R._StampOk({ u = c.ns.Util.Now() }) == true
+        and R.TakeBack(t, "x", { u = 2 ^ 40 - 1 }) == false and t.x.u == 5)
+    check("officer can still edit the rules", o.ns.Rules.Edit(function(r) r.pts.gold = 90 end) == true)
+    Wf:run(60)
+    check("the officer's new rules win", c.ns.Rules.Get().pts.gold == 90)
+    -- 3. A donation page "by Ana" sent by Bob: no points from it, not taken into Ana's ledger.
+    m.ns.Protocol.Send("rec", { k = "don", id = "ana costa#2", r = Wf.now + 2,
+        x = { u = Wf.now, e = {} } }, { author = "ana costa" })
+    Wf:run(400)
+    local don = c.ns.Replica.Get("don", "ana costa#2")
+    check("forged donation page not confirmed", not (don and don.c))
+    check("forged copy of my own page never stored", o.ns.Replica.Get("don", "ana costa#2") == nil)
+    local read = false
+    for id in c.ns.Replica.Each("don") do if id == "ana costa#2" then read = true end end
+    check("unconfirmed officer-only records are not read", not read)
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

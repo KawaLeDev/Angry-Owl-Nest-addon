@@ -28,8 +28,8 @@ The add-on is in English only.
 
 | Menu | Pages |
 |---|---|
-| **Guild** (opens on Home) | Home · Calendar · Roster · Friends of the guild · Bank · Guild farm · Charter · Banlist · Recruitment |
-| **User** | My availability · My characters (with Tags) · My economy · My notepad · My settings (sharing, menus I use, window...) · Feedback |
+| **Guild** | News · Calendar · Roster · Friends of the guild · Bank · Guild farm · Charter · Banlist · Recruitment |
+| **User** (the window opens on My hub) | My hub · My availability · My characters (with Tags) · My economy · My notepad · My settings (sharing, menus I use, window...) · Feedback |
 | **PvE** | Loot & reserves · Master loot · Leader panel *(leaders and officers)* |
 | **PvP** | PvP roster · Kill on sight (with sightings) |
 | **Crafting** | Guild recipes (with crafters) · Orders · Prices |
@@ -65,10 +65,10 @@ Type `/nest reset`.
   - **Import my ignore list** (Banlist page): one click adds your whole in-game ignore list, signed by you.
 - **Charter** (Guild › Charter): the guild rules, the raid roster rules and Raiding elsewhere. You accept the
   guild rules **once**: one click on **I have read and accept the guild rules**. When officers change them
-  later, Home shows a card to read them again (nothing is locked). Officers edit them with **Edit the charter**.
+  later, User › My hub shows a card to read them again (nothing is locked). Officers edit them with **Edit the charter**.
 - **First open**: the add-on opens by itself when you log in, on the guild rules. Accept them, read the tips
   (the **?** at the top right opens them again), and you're in. Your usual week (User › My availability) is
-  not forced: Home and a gold dot on **User** remind you until you fill it (+1 feather).
+  not forced: My hub and a gold dot on **User** remind you until you fill it (+1 feather).
 - **Saving**: where a page has a **Save** button, nothing is saved until you click it (the button then reads
   **Saved** for 2 seconds). Everywhere else, a click saves at once (toggles, tags, sign-ups, delete **x**).
   My notepad saves as you type.

@@ -131,5 +131,5 @@ invent a new look. If the direction changes, change this page first, then redraw
 2. A redraw of a screen only applies this page: cards, icons, gold highlights. No new style per screen.
 3. Redraw a screen only when Kawa asks for that screen. Card screens so far: raid and dungeon guides,
    Encyclopedia > Professions, Macros (drill-down), Hunter pets (family cards, Kawa likes it as is) and Game Changes, the tips (`?`), Guild > Recruitment,
-   the Calendar month, Guild > Home (For you cards).
+   the Calendar month, User > My hub (For you cards).
 4. Always keep the text detail next to an icon.

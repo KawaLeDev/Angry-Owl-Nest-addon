@@ -835,3 +835,15 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
 - Next batch (Kawa 2026-12-14, NOT built, wait for Kawa's go): apply the two new docs/UI.md rules (the whole
   picked path linked by the gold thread, column after column, no break; every group of information in a card). Guild > Bank items in a card,
   compacted into 2-3 columns of icon + item name (hyperlinked), not hover-only squares: names readable at a glance.
+- 0.20.0 security (dev review v0.19.0 #1-#3, /mnt/project-files/reviews/fresh-review-v0.19.0-dev.md): Replica.Put
+  refuses an unconfirmed copy of MY record (only my own or an officer's vouch, for D51 restore); onGet never sends
+  an unconfirmed copy of my record; `Replica.CONFIRMED_ONLY` kinds (rules, banmod, spend, lh, lhs, srl, hrd, news,
+  annc, att, don, charter, fchart, guide, guidemod, kosmod, shop, farm) are read from confirmed copies only
+  (Each and EachRaw); revoke reads only confirmed officer `ban` records; officer event edits (`ed`) only from
+  confirmed records; a record whose `u` is in the future (Util.StampOk) is refused on receipt, at load and in
+  TakeBack. Tests: run.lua "forgery" section (fails on the old code). Other review items (#4-#10) left for later.
+- 0.20.0 UI: page column -> page's first W.IconColumn linked by `Window.LinkPage` (frame.pageThread; columns with
+  `inner = true` are linked by their page). Encyclopedia Raids/Dungeons = instance IconColumn + boss IconColumn +
+  guide card. Bank items in a card, 1-3 columns (CELL_W 250). Guild > Home split: User > My hub (`character/hub`,
+  window landing) + Guild > News. Calendar form strip `f.avail` (Availability.Heat in server time, mapped to local
+  hours). `Reserves.CARRY_WEEKLY = true` (set false to make players reserve again each week).

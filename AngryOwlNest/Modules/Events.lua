@@ -427,7 +427,7 @@ function Events.Build()
     -- Officers' edits of other people's events: the newest per event.
     local edits = {}
     for _, rec in Replica.Each("evt") do
-        if Guild.IsOfficer(rec.a) then
+        if rec.c and Guild.IsOfficer(rec.a) then        -- confirmed copies only (forgery guard)
             for _, x in ipairs(rec.d.ed or {}) do
                 if not edits[x.k] or x.u > edits[x.k].u then edits[x.k] = x end
             end

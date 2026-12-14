@@ -1,3 +1,26 @@
+# Angry Owl Nest 0.20.0
+
+## Fixed
+- **Security**: a member with a modified add-on could send data in an officer's name (rules, access removal,
+  feathers, attendance, donations) and other add-ons accepted it. Now officer data only counts when it really
+  comes from an officer, a copy of your own data sent back by someone else is never kept, and data dated in the
+  future is refused.
+
+## Changed
+- **User > My hub** (was Guild > Home): your next event, events waiting for your answer, your reserves and your
+  feathers. The window now opens here. **Guild > News** shows the guild news.
+- **The gold thread** now links the whole path you clicked: left menu, page, then every column of the page
+  (for example Encyclopedia > Macros > Warlock > Core).
+- **Encyclopedia > Raids and Dungeons**: pick a raid in the first column, its bosses appear in a second column,
+  and the guide opens in a gold card on the right.
+- **Guild > Bank**: the items sit in a gold card, in 1 to 3 columns (icon, name, count) depending on the window
+  width. Hover an item to see where it is; shift-click to link it in chat.
+- **Calendar > Post an event**: a bar shows who can play on the chosen day, hour by hour (the guild's usual
+  weeks). Brighter = more players. Click an hour to start the event then.
+- **Weekly events**: your soft reserves carry over to the next week. You can still change them each week until
+  the reserves are locked.
+- **Encyclopedia > Changelog**: Feast of Winter Veil (Dec 15 - Jan 2) added.
+
 # Angry Owl Nest 0.19.0
 
 ## New
