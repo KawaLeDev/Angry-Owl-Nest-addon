@@ -520,6 +520,17 @@ function GuideReader.Stack(parent)
         y = y + h + GAP
         return c
     end
+    -- A frame of the page's own (a form...) in the flow, full width: it scrolls
+    -- with the cards and never covers them (docs/UI.md 4).
+    function scroll:Place(f, h)
+        f:SetParent(child)
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT", 0, -y)
+        f:SetWidth(width())
+        f:SetHeight(h)
+        f:Show()
+        y = y + h + GAP
+    end
     function scroll:Finish()
         for i = used + 1, #pool do pool[i]:Hide() end
         child:SetWidth(width())

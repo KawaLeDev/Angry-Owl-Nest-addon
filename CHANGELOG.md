@@ -1,6 +1,20 @@
 # Angry Owl Nest 0.19.0
 
+## New
+- **Edit an event** (Calendar > an event > **Edit event**): change the day, time, group size, raid, reserves or
+  text after posting. The organiser and every officer can; everyone sees the change.
+- **Lock reserves** (PvE > Loot & reserves, or Master loot): the organiser or an officer locks the reserves
+  when the raid starts, and nobody can change them any more. The **first boss pull locks them by itself**.
+  **Unlock reserves** opens them again.
+- **Reserves left**: leave the reserve page with reserves still free and a small card reminds you
+  ("Click to reserve now, or later"). It never blocks you.
+
 ## Changed
+- **Guild > Recruitment**: **PvE officer** first, then PvP, Craft and Roleplay officer. The Apply card now
+  comes after the cards and scrolls with them: on a small window it no longer covers "What we ask".
+- **Loot & reserves**: the event bar lists **My reserves**. Browsing another raid or dungeon shows its loot
+  only, without your reserves or the MS / OS buttons (you reserve on the event's own raid).
+- The guild seal at the top left is about 10% smaller.
 - **Points > Guild points**: the point values (gold, items, events) are no longer shown. A **Work in progress**
   card says the guild wants to reward everyone who helps it (farming, helping members, crafting,
   attunements...) and asks for ideas: **Suggest an idea** sends yours to the officers.
@@ -14,6 +28,9 @@
   main's name (roster, sign-ups, "alt of").
 
 ## Fixed
+- **Soft reserves**: clicking your **MS** or **OS** again now takes the reserve back, so you can pick another
+  item. Before, the second click kept it.
+- **Calendar**: a weekly event now shows on every week of the month (up to 8 weeks ahead), not only once.
 - **Encyclopedia**: its page column now shows full buttons (icon and name: Raids, Dungeons, Macros...) like
   every other menu, instead of icons only.
 - **Texts stay inside their cards** when you resize the window (Kill on sight, Bank, Calendar, Shop and the

@@ -9,24 +9,25 @@ local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local GR = ns.GuideReader
 local I = "Interface\\Icons\\"
 
--- Each role: icon, title, what the officer does. Kawa's list.
+-- Each role: icon, title, what the officer does. Kawa's list, in Kawa's order (2026-12-14).
 local ROLES = {
+    { "INV_Misc_Head_Dragon_01", "PVE OFFICER", "Leads raids and dungeons: prepares the group, explains the fights, "
+        .. "calls the pulls." },
     { "INV_Sword_27", "PVP OFFICER", "Leads our world PvP and battlegrounds: calls the groups, keeps the kill on sight "
         .. "list alive, and gets the PvP players together." },
-    { "INV_Misc_Book_11", "ROLEPLAY OFFICER", "Brings the guild's story to life: roleplay events, gatherings and the "
-        .. "guild's lore, and welcomes players who love roleplay." },
     { "Trade_BlackSmithing", "CRAFT OFFICER", "Looks after professions and the guild farm: who crafts what, "
         .. "consumables for raids, and help to level professions." },
-    { "INV_Misc_Head_Dragon_01", "RAID OFFICERS (SEVERAL)", "Lead raids: prepare the group, explain the fights, "
-        .. "call the pulls. We want several, so raids can run on more nights." },
+    { "INV_Misc_Book_11", "ROLEPLAY OFFICER", "Brings the guild's story to life: roleplay events, gatherings and the "
+        .. "guild's lore, and welcomes players who love roleplay." },
 }
 
 local ui = { role = nil }
 
 -- Apply (Kawa 2026-12-14): pick a role, write a few lines, send. It goes to
 -- the officers like an idea (Settings > Feedback), so nothing new to sync.
-local APPLY_ROLES = { { "PvP officer", "PVP OFFICER" }, { "Roleplay officer", "ROLEPLAY OFFICER" },
-    { "Craft officer", "CRAFT OFFICER" }, { "Raid officer", "RAID OFFICERS (SEVERAL)" } }
+local APPLY_ROLES = { { "PvE officer", "PVE OFFICER" }, { "PvP officer", "PVP OFFICER" },
+    { "Craft officer", "CRAFT OFFICER" }, { "Roleplay officer", "ROLEPLAY OFFICER" } }
+local APPLY_H = 150
 local PREFIX = "Application (%s): "
 local function syncApply()
     for _, b in ipairs(ui.roleBtns or {}) do b:SetBorderColor(b.role == ui.role and "gold" or "line") end
@@ -48,21 +49,20 @@ local function fill()
     local s = ui.stack
     s:Begin()
     s:Card(I .. "INV_Crown_01", L["WE ARE LOOKING FOR OFFICERS"],
-        L["Angry Owl grows, and the officers need help. Interested in one of these roles? Apply with the box "
-            .. "at the bottom: the officers read it in the add-on."])
+        L["Angry Owl grows, and the officers need help. Interested in one of these roles? Apply in the last "
+            .. "card: the officers read it in the add-on."])
     for _, r in ipairs(ROLES) do s:Card(I .. r[1], L[r[2]], L[r[3]]) end
     s:Card(GR.CARD_ICON.tips, L["WHAT WE ASK"], Theme.Hex("goldPale", L["Be there regularly, be fair, and keep "
         .. "the guild's charter. No experience needed: the officers will show you how it works."]))
+    s:Place(ui.card, APPLY_H)          -- the Apply card flows last (never docked over the cards)
     s:Finish()
 end
 
 local function build(page)
-    -- Apply card, docked at the bottom.
+    -- Apply card: placed in the flow, after the cards (fill).
     local card = CreateFrame("Frame", nil, page)
     W.Box(card, "glass", "lineGold", "md")
-    card:SetPoint("BOTTOMLEFT", 40, 8)
-    card:SetPoint("BOTTOMRIGHT", -60, 8)
-    card:SetHeight(150)
+    ui.card = card
     local h = W.Text(card, "heading", "gold")
     h:SetPoint("TOPLEFT", 12, -10)
     h:SetText(L["APPLY"])
@@ -89,7 +89,8 @@ local function build(page)
     syncApply()
     ui.stack = GR.Stack(page)
     ui.stack:SetPoint("TOPLEFT", 40, -4)
-    ui.stack:SetPoint("BOTTOMRIGHT", card, "TOPRIGHT", 0, 10)
+    ui.stack:SetPoint("BOTTOMRIGHT", -20, 8)
+    ui.stack:HookScript("OnSizeChanged", function() ns.Coalesce("recruit.fit", 0.1, fill) end)
 end
 
 -- A Guild page since D86: the Officers menu is for officers only.

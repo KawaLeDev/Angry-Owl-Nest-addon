@@ -26,7 +26,7 @@ ns.Window = Window
 -- (24 hours x 26 px + labels) must still fit at the smallest size.
 Window.WIDTH, Window.HEIGHT = 1120, 620
 Window.SIDEBAR = 184     -- 160 px buttons + 12 px each side (W.NAV_W, Kawa 2026-12-14: slightly narrower)
-Window.SEAL = 168        -- the full guild seal, top of the sidebar
+Window.SEAL = 150        -- the full guild seal, top of the sidebar (Kawa 2026-12-14: about 10% smaller than 168)
 Window.HEADER = 56
 Window.NAV_STEP = 48     -- from one sidebar section button to the next (34 high + 14 apart)
 Window.THREAD_GAP = 20   -- room for the gold thread between the left menu and the page column

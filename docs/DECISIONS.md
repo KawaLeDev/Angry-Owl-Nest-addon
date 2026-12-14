@@ -808,3 +808,21 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
   1200, pages packed left. Rule written in docs/UI.md 4.
 - 0.19.0: Calendar day cells place events from the cell size (`placeEvents`): 1 event = centred icon (16-40 px)
   + short name (instance name, else title without "Kind : "); several = icon + name lines, then "+N".
+- 0.19.0 soft reserves (Kawa 2026-12-14): the MS/OS re-click bug was `cur == spec and nil or spec` (always spec
+  in Lua); fixed in Loot.lua. Reserve buttons and "Other items" only on the event's own instance; event bar lists
+  My reserves. Leaving the page (new page `leave` call in Window.Show / window OnHide) with reserves left shows a
+  Toast once per event, never a block.
+- 0.19.0 reserve lock: event field `lk` = the locked occurrence's start (optional; older builds ignore it and keep
+  reserves open). Reserves.Set/SetSpec/Toggle refuse while `Reserves.Locked(ev)`. Locked by the organiser or an
+  officer (Loot event bar, Master loot), or at ENCOUNTER_START during the running event: the organiser's/officer's
+  client writes `lk`; every member's client also locks its own reserves locally (`g.srPulled`). Guests get `lk`
+  in the guest event list. ENCOUNTER_START on Forever 1.60.1: modern client, unverified in game.
+- 0.19.0 event editing (Kawa 2026-12-14): `Events.Edit(key, o)`; the author rewrites the event (`eu` stamp); an
+  officer publishes `ed` entries in their own evt record (key, u, changed fields, `clr` for cleared ones). Build
+  applies the newest officer edit when newer than the author's `eu`; the author's next edit bakes it in. Only
+  officers' `ed` entries count. Calendar detail: Edit event (prefilled form, Save). Group size still follows the
+  picked instance (Data/Loot.lua: Onyxia 40, Hyjal 20, Barrow Deeps 10, dungeons 5).
+- 0.19.0: weekly events show on every week in the month grid and list (`Events.OccursIn`); sign-ups stay per
+  occurrence (the current week).
+- 0.19.0: Recruitment roles PvE, PvP, Craft, Roleplay officer (singular); Apply card in the scroll flow.
+  `Window.SEAL` 168 -> 150.

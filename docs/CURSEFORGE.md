@@ -26,11 +26,12 @@ English only.
 - **Calendar**: a month view with each event's icon on its day (Onyxia's head for Onyxia...). Post a dungeon,
   farm run, raid or PvP event in a few clicks: pick a day, set the time with arrows. Everyone online with the add-on is
   told and reminded 15 minutes before. Sign up in one click with your role, **with any of your characters**.
-  Weekly events, events for a tag only (Raiders, PvP...).
+  Weekly events, events for a tag only (Raiders, PvP...). The organiser and the officers can edit an event later.
 - **Loot reserves**: optional per event, raids and dungeons. The organiser sets 1, 2 or 3 soft reserves per
   player and hard reserves items (gear, mats, recipes; officers keep a default list per raid). Everyone, friends
   of the guild included, reserves from the instance's loot list in main spec or off spec. When a reserved item
-  drops, a gold card shows who reserved it. Lose the roll on your reserve: +1 guild point.
+  drops, a gold card shows who reserved it. Lose the roll on your reserve: +1 guild point. Reserves lock
+  when the raid starts (the organiser's button, or the first boss pull by itself).
 - **Master loot**: the master looter sees every item of the corpses they open, who reserved it, one-click rolls
   (reservers first, then main spec / off spec) and **Give to** the winner. A **loot history** (who got what, the
   roll, the boss) is shared with the guild and kept 8 weeks.
