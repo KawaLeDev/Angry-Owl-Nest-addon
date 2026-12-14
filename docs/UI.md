@@ -50,7 +50,11 @@ invent a new look. If the direction changes, change this page first, then redraw
   button of column 1 to the picked button of column 2, column 3 = small item cards. Clicking an item card
   opens its detail card **right under that card** (text, Copy...), the next cards move down; a second
   click closes it. Never dock a detail box to the bottom of the window (tried, Kawa: a mistake).
-- **Sub-tab bars** (the tabs at the top of a section, `W.TabBar`): drawn like the left menu buttons (dark
+- **Cascading navigation** (direction approved by Kawa 2026-12-14, built step by step, see
+  docs/analysis/07-cascading-navigation.md): left menu -> column of pages -> categories -> cards, at most 3
+  columns visible, older levels in a gold clickable breadcrumb. Columns have fixed widths and a fixed top-left
+  anchor; only the last column reflows on resize (calm resizing). The left menu stays anchored at the top.
+- Until step 2 of that plan ships: **Sub-tab bars** (the tabs at the top of a section, `W.TabBar`): drawn like the left menu buttons (dark
   box, gold outline and text when picked), 10 px apart, **centred** over the page. Hidden tabs leave no gap.
 - A page only an officer may use is **hidden** for others (`visible` in `Window.AddPage`), never greyed.
 - Header, top right, from right to left: close `X`, full screen, `?` (tips), Feedback.

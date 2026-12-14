@@ -64,12 +64,10 @@ function Window.NavLayout(height, nMain, nBottom)
     end
     local step = bh + gap
     local bottomY = Window.NAV_FOOT                    -- the last bottom button's lower edge
-    local bottomTop = bottomY + nBottom * bh + (nBottom - 1) * gap   -- from the side's bottom
-    local mainH = nMain * bh + (nMain - 1) * gap
     local zoneTop = top + seal + sealGap               -- from the side's top
-    local zoneH = height - zoneTop - bottomTop
-    local mainY = zoneTop + math.max(0, math.floor((zoneH - mainH) / 2))
-    if zoneH - mainH < 2 * gap then mainY = zoneTop end
+    -- Anchored right under the seal: the buttons stay put when the window is
+    -- resized (Kawa 2026-12-14: centred, they drifted and felt stiff).
+    local mainY = zoneTop
     return { seal = seal, bh = bh, step = step, mainY = mainY, bottomY = bottomY }
 end
 

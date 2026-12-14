@@ -258,7 +258,8 @@ end
 -- row of the picked macro, the rows after it move down.
 local function layoutMacros()
     local box = mc.cardsBox
-    local w = (mc.scroll:GetWidth() or 0) - 24
+    -- Calm resizing: the cards keep a fixed top-left anchor and at most 3 per row.
+    local w = math.min((mc.scroll:GetWidth() or 0) - 24, 3 * 280 + 2 * MGAP)
     if w < CARD_MIN_W then w = CARD_MIN_W end
     box:SetWidth(w)
     local cols = math.max(1, math.floor((w + MGAP) / (CARD_MIN_W + MGAP)))
