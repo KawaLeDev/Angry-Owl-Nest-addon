@@ -5,6 +5,14 @@
   card says the guild wants to reward everyone who helps it (farming, helping members, crafting,
   attunements...) and asks for ideas: **Suggest an idea** sends yours to the officers.
 
+- **Guild farm** moves to the **Guild** menu: it is what the guild needs to progress, not only a reward.
+- **User > My characters and My economy**: everything sits in one gold card again, anchored on the left;
+  on a wide window the tabs (Summary, Tags, Professions, Gear) and buttons no longer drift to the right.
+- **My nickname** (User > My characters): type what the guild should call you and click **Save**. It shows
+  next to your characters in the roster and in event sign-ups, on every member's add-on.
+- **Make this my main character** now says what it does: the guild sees all your characters under your
+  main's name (roster, sign-ups, "alt of").
+
 ## Fixed
 - **Encyclopedia**: its page column now shows full buttons (icon and name: Raids, Dungeons, Macros...) like
   every other menu, instead of icons only.

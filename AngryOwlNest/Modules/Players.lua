@@ -113,6 +113,11 @@ function Players.Build()
         end
         local m = Players.CharInfo(p.main)
         p.name, p.class, p.level = m.name, m.class, m.level
+        -- The nickname: mine from my account, else the newest one their characters carry (the main's first).
+        p.nick = (p.mine and ns.Characters.Nick()) or m.nick
+        if not p.nick then
+            for _, key in ipairs(p.chars) do p.nick = p.nick or Players.CharInfo(key).nick end
+        end
         -- Tags per character: the newest word on each of the player's characters,
         -- from its own record or from a linked character's list (ct). p.tags =
         -- every tag of any of them (the roster filter, event audiences).
@@ -158,6 +163,7 @@ function Players.CharInfo(key)
         info.class = info.class or d.class
         info.level = math.max(info.level or 0, d.lvl or 0)
         info.il, info.gold, info.gear, info.race, info.main = d.il, d.g, d.gear, d.race, d.main
+        info.nick = d.nick
         info.version = d.v
         info.tags = d.tags
         info.confirmed = rec.c

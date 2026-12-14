@@ -679,7 +679,9 @@ local function build(page)
         local x = p.who
         local ev = E.Get(st.selected)
         local absent = ev and st.absent[ev.key] and st.absent[ev.key][x.key]
-        row.name:SetText((absent and Theme.Hex("muted", x.name .. "  " .. L["(absent)"]) or Theme.ClassText(x.class, x.name))
+        local pl = not x.guest and ns.Players.OfChar(x.key)
+        local nick = pl and pl.nick and Theme.Hex("goldPale", "  " .. pl.nick) or ""
+        row.name:SetText((absent and Theme.Hex("muted", x.name .. "  " .. L["(absent)"]) or (Theme.ClassText(x.class, x.name) .. nick))
             .. (x.guest and Theme.Hex("goldPale", "  " .. L["(friend)"])
                 or (x.online and "" or Theme.Hex("muted", "  " .. L["(offline)"]))))
         row.role:SetText((x.role and L[x.role] or "") .. (p.status == "maybe" and ("  " .. L["maybe"]) or ""))

@@ -16,6 +16,7 @@ local PlayerView = {}
 ns.PlayerView = PlayerView
 
 local LIST_W = 250
+local SHEET_MAX = 1000     -- the player card never gets wider than this
 local ALL_TABS = {
     { key = "summary", text = "Summary" },
     { key = "tags", text = "Tags", only = "tagging" },   -- my characters only (was User > Profile, D62)
@@ -162,7 +163,7 @@ function PlayerView.Create(page, opts)
             end)
         end, function(row, p)
             row.icon:SetClass(p.class)
-            row.name:SetText(Theme.ClassText(p.class, p.name or p.id))
+            row.name:SetText(Theme.ClassText(p.class, p.name or p.id) .. (p.nick and Theme.Hex("goldPale", "  " .. p.nick) or ""))
             local n = #p.chars
             local tags = ns.Characters.TagText(p.tags)
             row.sub:SetText(tags ~= "" and Theme.Hex("goldPale", tags)
@@ -183,18 +184,58 @@ function PlayerView.Create(page, opts)
     local fillChips          -- the character cards (below), also redrawn on tab change
 
     local function sheetArea(host)
+        -- One gold card holds the player (Kawa 2026-12-14: no card, and on a wide
+        -- window the tabs and buttons drifted right). Anchored top-left, at most
+        -- SHEET_MAX wide, so nothing runs away on resize.
         local right = CreateFrame("Frame", nil, host)
-        right:SetPoint("TOPLEFT", LEFT, -12)
-        right:SetPoint("BOTTOMRIGHT", -16, 12)
+        right:SetPoint("TOPLEFT", LEFT, -8)
+        right:SetPoint("BOTTOM", 0, 8)
+        local function width()
+            local w = (host:GetWidth() or 0) - LEFT - 8
+            right:SetWidth(math.max(300, math.min(SHEET_MAX, w)))
+        end
+        host:HookScript("OnSizeChanged", width)
+        width()
+        W.Box(right, "glass", "lineGold", "md")
+        local inner = CreateFrame("Frame", nil, right)
+        inner:SetPoint("TOPLEFT", 14, -12)
+        inner:SetPoint("BOTTOMRIGHT", -14, 12)
+        right = inner
 
         ui.title = W.Text(right, "title", "gold")
         ui.title:SetPoint("TOPLEFT", 0, 0)
         ui.subtitle = W.Text(right, "small", "inkMuted")
         ui.subtitle:SetPoint("TOPLEFT", ui.title, "BOTTOMLEFT", 0, -4)
 
+        -- My nickname (Kawa 2026-12-14): what the guild calls me, shown with my characters.
+        local chipsTop = ui.subtitle
+        if opts.mine then
+            local nl = W.Text(right, "label", "goldPale")
+            nl:SetPoint("TOPLEFT", ui.subtitle, "BOTTOMLEFT", 0, -12)
+            nl:SetText(L["MY NICKNAME"])
+            ui.nick = W.Input(right, L["What the guild calls you"], 200)
+            ui.nick:SetPoint("LEFT", nl, "RIGHT", 10, 0)
+            if ui.nick.SetMaxLetters then ui.nick:SetMaxLetters(ns.Characters.NICK_MAX) end
+            local save
+            save = W.Button(right, L["Save"], "primary", function()
+                ns.Characters.SetNick(ui.nick:GetText())
+                save:Confirm()
+                if ui.nick.ClearFocus then ui.nick:ClearFocus() end
+                ui.showPlayer()
+            end)
+            save:SetSize(80, 24)
+            save:SetPoint("LEFT", ui.nick, "RIGHT", 8, 0)
+            local nh = W.Text(right, "small", "inkMuted")
+            nh:SetPoint("LEFT", save, "RIGHT", 10, 0)
+            nh:SetPoint("RIGHT")
+            nh:SetJustifyH("LEFT")
+            nh:SetText(L["Shown next to your characters in the roster and sign-ups."])
+            chipsTop = nl
+        end
+
         -- Character cards (portrait, name, level, tags), wrapped on rows
         local chips = CreateFrame("Frame", nil, right)
-        chips:SetPoint("TOPLEFT", ui.subtitle, "BOTTOMLEFT", 0, -10)
+        chips:SetPoint("TOPLEFT", chipsTop, "BOTTOMLEFT", 0, -12)
         chips:SetPoint("RIGHT")
         chips:SetHeight(CARD_H)
         chips.buttons = {}
@@ -212,7 +253,7 @@ function PlayerView.Create(page, opts)
             if state.player then fillChips(state.player) end
             for k, t in pairs(tabs) do t.frame:SetShown(k == key) end
             if tabs[key] then tabs[key].fill() end
-        end)
+        end, "left")
         bar:SetPoint("TOPLEFT", chips, "BOTTOMLEFT", 0, -10)
         bar:SetPoint("RIGHT")
         ui.selectTab = select
@@ -354,6 +395,14 @@ function PlayerView.Create(page, opts)
         end)
         f.main:SetWidth(240)
         f.main:SetPoint("TOPLEFT", 0, -5 * 44 - 12)
+        -- What it is for (Kawa asked): the guild sees all your characters under this one's name.
+        f.main.tooltip = L["The guild sees all your characters under your main character's name (roster, sign-ups, \"alt of\")."]
+        f.mainHint = W.Text(f, "small", "inkMuted")
+        f.mainHint:SetPoint("LEFT", f.main, "RIGHT", 10, 0)
+        f.mainHint:SetWidth(320)
+        f.mainHint:SetWordWrap(true)
+        f.mainHint:SetJustifyH("LEFT")
+        f.mainHint:SetText(L["The guild sees all your characters under your main's name."])
         f.note = W.Text(f, "small", "inkMuted")
         f.note:SetPoint("TOPLEFT", f.main, "BOTTOMLEFT", 0, -12)
         f.note:SetWidth(560)
@@ -690,7 +739,9 @@ function PlayerView.Create(page, opts)
         local p = state.player
         if not p then return end
         local main = ns.Players.CharInfo(p.main)
-        ui.title:SetText(Theme.ClassText(main.class, main.name))
+        ui.title:SetText(p.nick and (Theme.Hex("gold", p.nick) .. "   " .. Theme.ClassText(main.class, main.name))
+            or Theme.ClassText(main.class, main.name))
+        if ui.nick and not ui.nick:HasFocus() then ui.nick:SetText(ns.Characters.Nick() or "") end
         local n = #p.chars
         ui.subtitle:SetText(string.format(n > 1 and L["Player - %d characters - %s"] or L["Player - %d character - %s"], n,
             p.online and Theme.Hex("success", L["online"]) or L["offline"]))

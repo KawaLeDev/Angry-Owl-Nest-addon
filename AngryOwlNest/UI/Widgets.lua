@@ -245,7 +245,8 @@ end
 -- and centred over the page (docs/UI.md, Kawa 2026-12-14). Hidden tabs
 -- (t:Hide()) leave no gap: call bar:Layout() after showing or hiding one.
 W.TAB_GAP = 10                       -- = W.NAV_GAP
-function W.TabBar(parent, items, onSelect)
+-- align = "left" keeps the tabs at the left edge (inside a card); default: centred.
+function W.TabBar(parent, items, onSelect, align)
     local bar = CreateFrame("Frame", nil, parent)
     bar:SetHeight(W.NAV_H + 2)
     local tabs, order = {}, {}
@@ -277,7 +278,7 @@ function W.TabBar(parent, items, onSelect)
         local cut = (w > 100 and total + gaps > w) and math.ceil((total + gaps - w) / #vis) or 0
         local used = gaps
         for _, k in ipairs(vis) do used = used + math.max(60, natural[k] - cut) end
-        local x = (w > used) and math.floor((w - used) / 2) or 0
+        local x = (align ~= "left" and w > used) and math.floor((w - used) / 2) or 0
         for _, k in ipairs(vis) do
             local t = tabs[k]
             local tw = math.max(60, natural[k] - cut)

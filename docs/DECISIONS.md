@@ -797,3 +797,10 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
 - 0.19.0 (Kawa 2026-12-14): Guild points page no longer shows the point values (Kawa never chose "1 gold = 1
   point"); a Work in progress card asks members for ideas on rewarding help (button -> Settings > Feedback).
   Officers can still set values in Officer tools; defaults unchanged (changing them would move everyone's points).
+- 0.19.0 (Kawa 2026-12-14): Guild farm back in Guild (`guild/farm`), not Points. PlayerView (My characters,
+  My economy, Roster): the player sits in one gold card, top-left, max 1000 px (`SHEET_MAX`); its tab bar is
+  left-aligned (`W.TabBar(..., "left")`). "Make this my main character" kept (it names the player for the
+  guild: roster, sign-ups, "alt of") with a one-line hint.
+- 0.19.0: nickname. `char.nick` (optional, Text 24, account-wide `acct.nick`, `Characters.SetNick`), `p.nick` in
+  Players (mine first, else the main's, else any character's). Shown on My characters (box + Save), roster rows,
+  PlayerView title and Calendar sign-up rows. Not in the export yet.

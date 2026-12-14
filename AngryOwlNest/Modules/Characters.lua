@@ -37,6 +37,7 @@ Characters.SCHEMA = S.Obj({
     gear = S.Opt(S.Map(S.Int(1, 19), Characters.GEAR, 19)),
     alts = S.List(KEY, 24),
     main = S.Opt(KEY),
+    nick = S.Opt(S.Text(24)),               -- what the guild calls this player (D86, 0.19.0)
     v = S.Opt(S.Str(16, "^[%w%.%-]+$")),    -- add-on version (officers see who should update)
     tags = S.Opt(S.List(S.Tag(), 16)),      -- THIS character's tags (Characters.TAGS); before 0.9: the player's
     -- The tags of every character of the account in this guild (key -> tags), so a
@@ -173,6 +174,7 @@ function Characters.Snapshot()
     end
     if any then rec.ct = ct end
     if type(acct.main) == "string" and (acct.main == who.key or acct.chars[acct.main]) then rec.main = acct.main end
+    if type(acct.nick) == "string" and acct.nick ~= "" then rec.nick = acct.nick end
     return rec
 end
 
@@ -282,6 +284,20 @@ function Characters.ToggleTag(tag, key)
     end
     if not had then out[#out + 1] = tag end
     tagStore()[key] = clean(out)
+    Characters.Update()
+    return true
+end
+
+-- The nickname the guild calls me (one per account, shared on every character).
+Characters.NICK_MAX = 24
+function Characters.Nick()
+    local n = Store.Account().nick
+    return type(n) == "string" and n ~= "" and n or nil
+end
+function Characters.SetNick(text)
+    local n = tostring(text or ""):gsub("|", ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if #n > Characters.NICK_MAX then n = n:sub(1, Characters.NICK_MAX) end
+    Store.Account().nick = n ~= "" and n or nil
     Characters.Update()
     return true
 end

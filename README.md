@@ -28,17 +28,18 @@ The add-on is in English only.
 
 | Menu | Pages |
 |---|---|
-| **Guild** (opens on Home) | Home · Calendar · Roster · Friends of the guild · Bank · Charter · Banlist · Recruitment |
+| **Guild** (opens on Home) | Home · Calendar · Roster · Friends of the guild · Bank · Guild farm · Charter · Banlist · Recruitment |
 | **User** | My availability · My characters (with Tags) · My economy · My notepad |
 | **PvE** | Loot & reserves · Master loot · Leader panel *(leaders and officers)* |
 | **PvP** | PvP roster · Kill on sight (with sightings) |
 | **Crafting** | Guild recipes (with crafters) · Orders · Prices |
-| **Points** | Guild points · Reward shop · Guild farm · Donations |
+| **Points** | Guild points · Reward shop · Donations |
 | **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Pets · Changelog |
 | **Officers** *(officers only)* | Officer tools · Announcements · Access |
 | **Settings** | Settings (sharing, menus I use, window...) · Feedback |
 
 The pages of a menu are in a column next to the left menu, linked to it by a thin gold line.
+Your **nickname** (User › My characters › My nickname) shows next to your characters in the roster and sign-ups.
 Never use a menu? **Settings › Menus I use** hides it (Guild, User and Settings always stay).
 
 Drag the window to move it; drag the bottom-right corner to make it bigger (double-click the corner: normal

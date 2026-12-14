@@ -114,7 +114,7 @@ do
     for i, def in ipairs(ns.Window.Pages("guild")) do keys[i] = def.key end
     local order = table.concat(keys, ",")
     print("guild tabs: " .. order)
-    if order ~= "news,calendar,roster,friends,bank,charter,banlist,recruit" then errors = errors + 1 end
+    if order ~= "news,calendar,roster,friends,bank,farm,charter,banlist,recruit" then errors = errors + 1 end
     local enc = {}
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
@@ -719,6 +719,16 @@ do
     if not (onyIcon and before == want and farRefused) then errors = errors + 1 end
     clickAll("Cancel")
     ns.Events.Cancel(key)
+end
+-- Nickname (Kawa 2026-12-14): set on My characters, carried by the player, shared with the guild.
+do
+    ns.Characters.SetNick("  Kawa the Owl  ")
+    W:run(30)
+    local me = ns.Players.OfChar(ns.Transport.MyKey())
+    local seen = bob.ns.Players.OfChar("tia fil")
+    print(string.format("nickname: mine %s, Bob sees %s", tostring(me and me.nick), tostring(seen and seen.nick)))
+    if not (me and me.nick == "Kawa the Owl" and seen and seen.nick == "Kawa the Owl") then errors = errors + 1 end
+    ns.Window.Show("character", "mine")
 end
 -- Home: the For you cards.
 do

@@ -11,7 +11,7 @@ less to take in, favour removing over adding). One release.
 | PvE | Loot & reserves, Master loot, Leader panel (leaders and officers only) |
 | PvP | PvP roster, Kill on sight |
 | Crafting | Guild recipes, Orders, Prices |
-| Points (was Shop) | Guild points (was Contribution), Reward shop, Guild farm, Donations |
+| Points (was Shop) | Guild points (was Contribution), Reward shop, Donations (Guild farm moved to Guild in 0.19.0) |
 | Encyclopedia | unchanged |
 | Officers (officers only) | Officer tools, Announcements, Access |
 | Settings (bottom) | Settings, Feedback |

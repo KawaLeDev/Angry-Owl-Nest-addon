@@ -51,7 +51,7 @@ Window.SECTIONS = {
 Window.PAGE_ICON = {
     ["guild/news"] = "INV_Misc_Note_01", ["guild/calendar"] = "INV_Misc_PocketWatch_01",
     ["guild/roster"] = "INV_Shirt_GuildTabard_01", ["guild/friends"] = "INV_Misc_GroupNeedMore",
-    ["guild/bank"] = "INV_Misc_Bag_10_Black", ["guild/charter"] = "INV_Scroll_03",
+    ["guild/bank"] = "INV_Misc_Bag_10_Black", ["guild/farm"] = "Trade_Herbalism", ["guild/charter"] = "INV_Scroll_03",
     ["guild/banlist"] = "Spell_Holy_Silence", ["guild/recruit"] = "INV_Crown_01",
     ["character/availability"] = "INV_Misc_PocketWatch_02", ["character/mine"] = "INV_Misc_Head_Human_01",
     ["character/passive"] = "INV_Misc_Coin_02", ["character/notepad"] = "INV_Misc_Note_06",
@@ -59,7 +59,7 @@ Window.PAGE_ICON = {
     ["pvp/roster"] = "Ability_DualWield", ["pvp/kos"] = "Ability_Rogue_Ambush",
     ["crafting/recipes"] = "Trade_BlackSmithing", ["crafting/orders"] = "INV_Misc_Note_02", ["crafting/prices"] = "INV_Misc_Coin_04",
     ["shop/shop"] = "INV_Misc_Coin_01", ["shop/contribution"] = "INV_Misc_Gem_Pearl_04",
-    ["shop/farm"] = "Trade_Herbalism", ["shop/donations"] = "INV_Box_01",
+    ["shop/donations"] = "INV_Box_01",
     ["encyclopedia/raids"] = "INV_Misc_Head_Dragon_Black", ["encyclopedia/dungeons"] = "INV_Misc_Key_13",
     ["encyclopedia/macros"] = "INV_Misc_Note_05", ["encyclopedia/spells"] = "INV_Misc_Book_11",
     ["encyclopedia/professions"] = "Trade_Engineering", ["encyclopedia/pets"] = "Ability_Hunter_BeastCall",
