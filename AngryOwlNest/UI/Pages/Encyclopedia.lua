@@ -666,9 +666,99 @@ local function buildPets(page)
     hint:SetText(L["Hover a skill for its effect. Shift-click to link it."])
 end
 
+----------------------------------------------------------------------
+-- Class quests (Kawa 2026-12-14): class mount quest lines (Felsteed,
+-- Dreadsteed, Warhorse, Charger). A column of quest lines on the left, the
+-- picked line in a gold card: steps (quests as game links, your faction
+-- first), materials (item links) and gold. Data/ClassQuests.lua.
+----------------------------------------------------------------------
+local cq = { key = nil }
+
+local function questLine(key)
+    for _, q in ipairs(ns.ClassQuestData) do if q.key == key then return q end end
+end
+
+local function order0(mine) return mine == "Alliance" and "Alliance" or "Horde" end
+
+local function classQuestText(q)
+    local mine = UnitFactionGroup and UnitFactionGroup("player")
+    local order = { order0(mine), order0(mine) == "Alliance" and "Horde" or "Alliance" }
+    local lines = { Theme.ClassText(q.class, className(q.class)) .. Theme.Hex("muted", "  " .. string.format(L["level %d"], q.lvl))
+        .. "   " .. L["Reward:"] .. " " .. W.SpellLink(q.spell, q.name)
+        .. (q.hspell and (Theme.Hex("muted", " " .. L["(Alliance)"] .. ", ") .. W.SpellLink(q.hspell, q.hname or q.name) .. Theme.Hex("muted", " " .. L["(Undead)"])) or "") }
+    lines[#lines + 1] = ""
+    local hasFaction = false
+    for _, st in ipairs(q.steps) do if st.faction then hasFaction = true end end
+    lines[#lines + 1] = Theme.Hex("gold", hasFaction and string.format(L["%s STEPS"], order0(mine):upper()) or L["STEPS"])
+
+    local n = 0
+    local function add(st)
+        n = n + 1
+        lines[#lines + 1] = n .. ". " .. W.LinkText(st.text, q.lvl)
+    end
+    for _, st in ipairs(q.steps) do if st.faction == nil or st.faction == order[1] then add(st) end end
+    local other = false
+    for _, st in ipairs(q.steps) do if st.faction == order[2] then other = true end end
+    if other then
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = Theme.Hex("gold", string.format(L["%s STEPS"], order[2]:upper()))
+        n = 0
+        for _, st in ipairs(q.steps) do if st.faction == order[2] then add(st) end end
+    end
+    if q.mats then
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = Theme.Hex("gold", L["MATERIALS"])
+        for _, m in ipairs(q.mats) do lines[#lines + 1] = "  " .. m[2] .. " x " .. W.ItemLink(m[1], m[3]) end
+    end
+    if q.gold_note then
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = Theme.Hex("gold", L["GOLD"]) .. "  " .. q.gold_note
+    end
+    return table.concat(lines, "\n")
+end
+
+local function fillClassQuests()
+    local items = {}
+    for _, q in ipairs(ns.ClassQuestData) do
+        items[#items + 1] = { key = q.key, name = q.name, icon = spellIcon(q.spell), count = q.lvl,
+            tip = className(q.class) .. ", " .. string.format(L["level %d"], q.lvl) }
+    end
+    cq.key = cq.key or items[1].key
+    cq.col:Fill(items, cq.key)
+    local q = questLine(cq.key)
+    cq.icon:SetTexture(spellIcon(q.spell))
+    cq.title:SetText(q.name)
+    cq.body:SetText(classQuestText(q))
+end
+
+local function buildClassQuests(page)
+    cq.col = W.IconColumn(page, function(key) cq.key = key; fillClassQuests() end)
+    cq.col:SetPoint("TOPLEFT", 0, 0)
+    cq.col:SetPoint("BOTTOMLEFT", 0, 0)
+    local panel = CreateFrame("Frame", nil, page)
+    W.Box(panel, "glass", "lineGold", "md")
+    panel:SetPoint("TOPLEFT", cq.col, "TOPRIGHT", 12, 0)
+    panel:SetPoint("BOTTOMRIGHT", -8, 8)
+    cq.icon = panel:CreateTexture(nil, "ARTWORK")
+    cq.icon:SetSize(36, 36)
+    cq.icon:SetPoint("TOPLEFT", 16, -14)
+    cq.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    cq.title = W.Text(panel, "display", "gold")
+    cq.title:SetPoint("LEFT", cq.icon, "RIGHT", 10, 0)
+    local src = W.Text(panel, "small", "inkMuted", "RIGHT")
+    src:SetPoint("TOPRIGHT", -16, -16)
+    src:SetText(L["Hover a quest, spell or item for its tooltip. Data: AllTheThings (MIT), WoW Forever."])
+    cq.body = W.ScrollText(panel, "body")
+    cq.body:SetPoint("TOPLEFT", cq.icon, "BOTTOMLEFT", 0, -12)
+    cq.body:SetPoint("BOTTOMRIGHT", -30, 12)
+    cq.body:EnableLinks()
+end
+
 ns.Window.AddPage({ section = "encyclopedia", key = "spells", title = "Spells", order = 40,
     build = buildSpells, show = showSpells })
 ns.Window.AddPage({ section = "encyclopedia", key = "macros", title = "Macros", order = 30,
     build = buildMacros, show = showMacros })
 ns.Window.AddPage({ section = "encyclopedia", key = "pets", title = "Pets", order = 60,
     build = buildPets, show = fillPets })
+ns.Window.AddPage({ section = "encyclopedia", key = "classquests", title = "Class quests", order = 62,
+    build = buildClassQuests, show = fillClassQuests })

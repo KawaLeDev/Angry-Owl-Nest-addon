@@ -1940,6 +1940,21 @@ do
     check("link text makes quest and item links", W.LinkText("{q:1795:The Binding} {i:22244:Box of Souls}", 30):find("|Hquest:1795:30|h", 1, true) ~= nil
         and W.LinkText("{i:22244:Box of Souls}"):find("Hitem:22244", 1, true) ~= nil)
     end)()
+    -- Class quests: every link token is well formed, mount spells set, mats are item ids
+    ;(function()
+    local cqd = eA.ns.ClassQuestData
+    check("four class quest lines", #cqd == 4, #cqd)
+    for _, q in ipairs(cqd) do
+        if not (q.spell and q.spell > 0 and q.lvl and #q.steps > 0) then check("class quest fields: " .. q.key, false) end
+        for _, st in ipairs(q.steps) do
+            local _, opened = st.text:gsub("{", "")
+            local _, tokens = st.text:gsub("{[qis]:%d+:[^}]+}", "")
+            if opened ~= tokens then check("bad link token in " .. q.key, false, st.text) end
+            if st.faction and st.faction ~= "Horde" and st.faction ~= "Alliance" then check("faction name in " .. q.key, false) end
+        end
+        for _, m in ipairs(q.mats or {}) do if not (m[1] > 0 and m[2] > 0 and m[3]) then check("mat in " .. q.key, false) end end
+    end
+    end)()
 end
 
 ----------------------------------------------------------------------

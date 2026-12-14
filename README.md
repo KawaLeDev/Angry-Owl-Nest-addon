@@ -30,7 +30,7 @@ The add-on is in English only.
 |---|---|
 | **Me** (the window opens on My hub) | My hub · My loot & reserves · My characters (with Tags) · My availability · My feathers · *Other:* My notepad · My settings |
 | **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Guild farm · Guild recipes · Orders · Donations |
-| **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Pets · Changelog |
+| **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Pets · Class quests · Changelog |
 | **Officers** *(officers only)* | Inbox (applications and ideas) · Officer tools · Announcements · Access |
 
 Simple rule: **Me** is about you, **Guild** is what you do with the guild.
@@ -82,6 +82,7 @@ Type `/nest reset`.
 - **Macros** (Encyclopedia): pick a class in the left column, pick a macro. **Make the macro** puts it in your character's macros
   (Esc › Macros), ready to drag to a bar. **Copy** shows it for Ctrl+C. Spell names follow your game's language.
 - **Pets** (Encyclopedia): hunter pet skills, their ranks and the beasts that teach them; warlock demons, how to get each one, their skills and Grimoires.
+- **Class quests** (Encyclopedia): Felsteed, Dreadsteed, Warhorse and Charger (Undead paladin lines too), step by step with materials.
 - **Raids** and **Dungeons** (Encyclopedia): Forever's raid and dungeon guides, readable in game. Click a raid: its overview and
   bosses; click a boss: strategy, gear and consumables.
   - A member clicks **Propose a change**: an officer checks it, fixes it if needed, and approves it

@@ -901,3 +901,12 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - New widgets: `W.ItemLink`, `W.QuestLink`, `W.LinkText`.
 - Next: Encyclopedia "Class quests" (Felsteed, Dreadsteed, Warhorse, Charger incl. the Forever-only Forsaken
   paladin lines: A Paladin's Steed and the Danitha Morr Charger chain in Tirisfal).
+
+## D90. Encyclopedia > Class quests (Kawa 2026-12-14, 0.23.0)
+- New page `encyclopedia/classquests` (order 62, after Pets): IconColumn of quest lines (mount spell icon, level),
+  gold card on the right: reward spell link(s), steps with your faction first then the other faction, materials
+  (item links x count), gold. Data/ClassQuests.lua (hand-written from AllTheThings' MIT Forever db, cross-checked
+  with conquestcapped + icy-veins Forever guides). `hspell`/`hname` = the Undead paladin mount spell.
+- Lines: Felsteed (4490), Dreadsteed (7562-7631, ritual kit), Warhorse (1661; Undead 97022 -> 94971, spell 1279399),
+  Charger (7637-7647; Undead 97174-97185, Summon Forsaken Charger 1296534).
+- Kept by topic (Kawa: guides listed by topic, any class browsable from any character). Mage scrolls can join later.

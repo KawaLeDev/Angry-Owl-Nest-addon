@@ -175,7 +175,7 @@ do
     local enc = {}
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
-    if table.concat(enc, ",") ~= "raids,dungeons,macros,spells,professions,pets,changes" then errors = errors + 1 end
+    if table.concat(enc, ",") ~= "raids,dungeons,macros,spells,professions,pets,classquests,changes" then errors = errors + 1 end
     -- PvP, Crafting, Feathers menus gone (D87): their pages moved or parked.
     for _, gone in ipairs({ "pvp", "raid", "crafting", "shop" }) do
         if #ns.Window.Pages(gone) > 0 then print("menu still has pages: " .. gone); errors = errors + 1 end
@@ -1002,6 +1002,28 @@ do
     local ok = body ~= nil and body:find("Hquest:1485", 1, true) ~= nil and body:find("Hspell:3110", 1, true) ~= nil
         and body:find("Hitem:16302", 1, true) ~= nil and body:find("comes with the demon", 1, true) ~= nil
     print("pets: warlock demon card with quest, spell and grimoire links: " .. tostring(ok))
+    if not ok or os.getenv("SHOW") then print(body) end
+    if not ok then errors = errors + 1 end
+end
+-- Encyclopedia > Class quests: the Charger card shows both factions' steps (Forsaken Charger
+-- included), the materials as item links, and the reward as a spell link.
+do
+    ns.Window.Show("encyclopedia", "classquests")
+    W:run(1)
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and f.key == "charger" then click(f) end
+    end
+    W:run(1)
+    local body
+    for _, f in ipairs(tia.frames) do
+        for _, fs in ipairs(rawget(f, "_strings") or {}) do
+            local t = rawget(fs, "_text")
+            if type(t) == "string" and t:find("MATERIALS", 1, true) and t:find("Hquest:97185", 1, true) then body = t end
+        end
+    end
+    local ok = body ~= nil and body:find("Hquest:7647", 1, true) ~= nil and body:find("Hspell:1296534", 1, true) ~= nil
+        and body:find("Hitem:12360", 1, true) ~= nil
+    print("class quests: charger card with both factions, mats and reward links: " .. tostring(ok))
     if not ok or os.getenv("SHOW") then print(body) end
     if not ok then errors = errors + 1 end
 end

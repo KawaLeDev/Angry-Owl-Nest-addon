@@ -1,3 +1,11 @@
+# Angry Owl Nest 0.23.0
+
+## New
+- **Encyclopedia > Class quests**: the class mount quest lines, step by step. **Felsteed** and **Dreadsteed**
+  (warlock), **Warhorse** and **Charger** (paladin), including the Undead paladin lines that are new on Forever
+  (Danitha Morr in Tirisfal, Forsaken Charger). Your faction's steps come first. Every quest, item and reward is a
+  game link: hover it for the tooltip. Materials and gold are listed.
+
 # Angry Owl Nest 0.22.0
 
 ## New
