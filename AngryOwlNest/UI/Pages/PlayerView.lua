@@ -23,7 +23,7 @@ local ALL_TABS = {
     { key = "professions", text = "Professions" },
     { key = "economy", text = "Economy" },
     { key = "gear", text = "Gear" },
-    { key = "contribution", text = "Contribution" },
+    -- "Contribution" tab hidden until the guild bank module exists (review 2026-12-14).
 }
 
 ----------------------------------------------------------------------

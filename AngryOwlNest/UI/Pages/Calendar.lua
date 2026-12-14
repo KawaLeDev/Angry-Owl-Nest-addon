@@ -180,7 +180,14 @@ end
 ----------------------------------------------------------------------
 local function syncForm()
     local f, s = ui.form, st.form
-    for k, b in pairs(f.kinds) do b:SetBorderColor(s.kind == k and "gold" or "line") end
+    local me = ns.Transport.MyKey()
+    for k, b in pairs(f.kinds) do
+        b:SetBorderColor(s.kind == k and "gold" or "line")
+        -- A kind the officers closed: greyed with the reason, not refused at Post (review 2026-12-14).
+        local may = not me or ns.Rules.MayPost(k, me)
+        b:SetDisabled(not may)
+        b.tooltip = (not may) and L["Only officers can post this kind of event."] or nil
+    end
     for n, b in pairs(f.sizes) do b:SetBorderColor(s.max == n and "gold" or "line") end
     for n, b in pairs(f.reserves) do b:SetBorderColor((s.reserves or 0) == n and "gold" or "line") end
     local pick = s.kind == "raid" or s.kind == "dungeon"

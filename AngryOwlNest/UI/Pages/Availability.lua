@@ -129,6 +129,7 @@ local function build(page)
     local export = W.Button(top, L["Export (JSON)"], "ghost", function() showExport(page) end)
     export:SetWidth(130)
     export:SetPoint("RIGHT")
+    ui.export = export
     ui.info = W.Text(top, "small", "inkMuted", "RIGHT")
     ui.info:SetPoint("RIGHT", export, "LEFT", -12, 0)
 
@@ -273,6 +274,7 @@ function ui.updateClocks()
 end
 
 local function show()
+    if ui.export then ui.export:SetShown(ns.Guild.IsOfficer(ns.Transport.MyKey())) end   -- technical: officers only
     ui.updateClocks()
     if not st.dirty then resetDraft() end
     redraw()

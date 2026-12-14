@@ -56,8 +56,7 @@ Charter.DEFAULT = {
         .. "No insults, no harassment, no discrimination.\n"
         .. "2. Help each other: help newer players and share what you know.\n"
         .. "3. Guild loot is shared by the rules the officers announce.\n"
-        .. "4. A problem with someone? Talk to an officer, not in public.\n\n"
-        .. "(Starting text: officers rewrite it in Guild > Charter.)",
+        .. "4. A problem with someone? Talk to an officer, not in public.",
     r = "RAID ROSTER RULES\n\n"
         .. "Building a raid roster takes time and energy, and the officers and raid leaders who organize it "
         .. "give their free time to do so. Please respect that.\n\n"
@@ -69,8 +68,7 @@ Charter.DEFAULT = {
         .. "You join our events as a guest. Thank you for coming!\n"
         .. "- Be on time and ready when you sign up.\n"
         .. "- Loot follows the rules the raid leader announces.\n"
-        .. "- Be respectful with everyone.\n\n"
-        .. "(Starting text: officers rewrite it in Guild > Charter.)",
+        .. "- Be respectful with everyone.",
 }
 
 -- The wire refuses line breaks inside a text (Schema Text turns them into

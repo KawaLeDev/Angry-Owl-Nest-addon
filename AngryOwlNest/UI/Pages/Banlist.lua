@@ -76,6 +76,8 @@ end
 -- Building
 ----------------------------------------------------------------------
 local function fillList()
+    -- Officers only (new-player review 2026-12-14: one click published a whole ignore list).
+    if ui.import then ui.import:SetShown(ns.Guild.IsOfficer(ns.Transport.MyKey())) end
     local list = B.List(st.text)
     ui.list:SetItems(list)
     ui.count:SetText(string.format(#list > 1 and L["%d names"] or L["%d name"], #list))
@@ -119,6 +121,7 @@ local function build(page)
     import.tooltip = L["Adds everyone on your game ignore list to the guild banlist, signed by you (reason: Other). You can withdraw any of them later."]
     import.result = W.Text(left, "label", "goldPale", "RIGHT")
     import.result:SetPoint("RIGHT", import, "LEFT", -8, 0)
+    ui.import = import
 
     ui.list = W.List(left, 36, function(row)
         row.bg = W.Surface(row, "surfaceRaised", "md")

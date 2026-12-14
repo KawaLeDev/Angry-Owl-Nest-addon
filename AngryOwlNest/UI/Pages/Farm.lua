@@ -432,6 +432,7 @@ local function donMode(mode, name)
 end
 
 local function fillDonations()
+    if dui.export then dui.export:SetShown(ns.Guild.IsOfficer(ns.Transport.MyKey())) end   -- technical: officers only
     local donors = F.Donors()
     dui.list:SetItems(donors)
     dui.none:SetShown(#donors == 0)
@@ -454,6 +455,7 @@ local function buildDonations(page)
     local export = W.Button(left, L["Export (JSON)"], "ghost", function() showExport(page) end)
     export:SetWidth(130)
     export:SetPoint("RIGHT", dui.add, "LEFT", -8, 0)
+    dui.export = export
     dui.total = W.Text(left, "small", "inkMuted")
     dui.total:SetPoint("TOPLEFT", 0, -6)
 

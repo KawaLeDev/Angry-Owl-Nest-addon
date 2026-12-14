@@ -24,7 +24,13 @@
 - PvP roster and Kill on sight (nobody plays PvP in the guild yet), Guild bank, Prices (price add-ons like
   Auctionator already do it), My economy and Rewards (until the shop opens). They can come back later.
 
-## Fixed
+## Fixed (new-player review)
+- Calendar: a kind of event the officers closed is greyed with the reason, instead of refusing it at Post.
+- Guild > Banlist: "Import my ignore list" is for officers only (one click published a whole ignore list).
+- "Export (JSON)" buttons (My availability, Donations) are for officers only.
+- The unfinished "Contribution" tab is gone from character sheets; the starting guild rules no longer end with a
+  note for officers.
+- Tips and messages name the new menus (Me, Guild).
 - After a reinstall, your own data (first steps, accepted rules) sometimes did not come back from the guild.
 
 # Angry Owl Nest 0.20.0

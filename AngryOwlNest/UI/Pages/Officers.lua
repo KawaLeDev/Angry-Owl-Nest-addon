@@ -13,7 +13,7 @@ local P, R = ns.Points, ns.Rules
 local DETAIL_W = 310
 local OFFICER_TIPS = "Guild > Guild farm: post what to farm.\n"
     .. "Feathers > Donations: record gifts (after a trade to you, the add-on asks).\n"
-    .. "Guild > Banlist: clear a name for the whole guild.\nSettings: export everything for the Discord bot."
+    .. "Guild > Banlist: clear a name for the whole guild.\nMe > My settings: export everything for the Discord bot."
 
 local function itemName(id)
     if id == ns.Farm.GOLD then return L["Gold"], "Interface\\Icons\\INV_Misc_Coin_01" end
