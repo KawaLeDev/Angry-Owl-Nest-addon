@@ -460,7 +460,7 @@ end
 
 -- Guild points (contribution): a guild currency earned by giving and by coming
 -- to guild events; not PvP honor. Lives in the Guild section.
-ns.Window.AddPage({ section = "character", key = "contribution", title = "My feathers", order = 8,      -- first: what you have (D86)
+ns.Window.AddPage({ section = "character", key = "contribution", title = "My feathers", order = 5,      -- first: what you have (D86)
     build = buildPoints, show = fillPoints })
 ns.Window.AddPage({ section = "officers", key = "tools", title = "Officer tools", order = 30,
     visible = function() return ns.Rules.CanEdit() end,      -- hidden, not greyed, for members (Kawa 2026-12-14)

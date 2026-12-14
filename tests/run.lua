@@ -2269,6 +2269,8 @@ section("profession guides: horde trainers, sidebar layout")
         check("sidebar fits at height " .. h, mainBottom <= bottomTop and L_.seal >= Wn.SEAL_MIN
             and L_.seal <= Wn.SEAL and L_.mainY >= 10 + L_.seal
             and L_.cardTop - L_.seal - Wn.SEAL_GAP == Wn.SEAL_GAP and L_.mainY - L_.cardTop == Wn.NAV_CARD_PAD)
+        local L4 = Wn.NavLayout(h, 4, 0)    -- the card ends right after the last button
+        check("menu card ends after the last button at height " .. h, L4.cardTop + L4.cardH == L4.mainY + 3 * L4.step + L4.bh + Wn.NAV_CARD_PAD)
     end
     check("big window: full seal", Wn.NavLayout(1400, 7, 2).seal == Wn.SEAL)
 end)()

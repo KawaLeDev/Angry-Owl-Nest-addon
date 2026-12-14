@@ -39,7 +39,7 @@ Window.THREAD_GAP = 20   -- room for the gold thread between the left menu and t
 -- Old menus (PvE "raid", PvP, Crafting, Feathers "shop") are gone: their pages
 -- moved (Window.MOVED) or are parked (def.parked, code kept).
 Window.SECTIONS = {
-    { key = "character", icon = "INV_Misc_Head_Human_01", title = "Me", core = true },     -- opens on My hub
+    { key = "character", icon = "INV_Misc_Head_Human_01", title = "My panel", core = true },     -- opens on My hub
     { key = "guild", icon = "INV_Shirt_GuildTabard_01", title = "Guild", core = true },     -- opens on News
     { key = "encyclopedia", icon = "INV_Misc_Book_09", title = "Encyclopedia" },
     { key = "officers", icon = "INV_Crown_01", title = "Officers", core = true },  -- officers only (pages hidden for others)
@@ -56,7 +56,7 @@ Window.MOVED = {
 
 -- The labelled groups of a page column, in order (D87, Kawa's idea): a page
 -- with def.group sits under that gold label; no group = top, no label.
-Window.GROUPS = { "Home", "People", "Raid leading", "Craft", "Notes & settings" }
+Window.GROUPS = { "Home", "People", "Raid leading", "Craft" }
 
 -- One game icon per page, for the page column (icon + word, docs/UI.md 6).
 Window.PAGE_ICON = {
@@ -141,7 +141,9 @@ function Window.NavLayout(height, nMain, nBottom)
     -- resized (Kawa 2026-12-14: centred, they drifted and felt stiff).
     local mainY = zoneTop + cp
     return { seal = seal, bh = bh, step = step, mainY = mainY, bottomY = bottomY,
-        cardTop = zoneTop, cardBottom = bottomY - cp }
+        cardTop = zoneTop, cardBottom = bottomY - cp,
+        -- The card ends right after the last menu button (Kawa 2026-12-14), not at the window's bottom.
+        cardH = nMain > 0 and (cp + (nMain - 1) * step + bh + cp) or 0 }
 end
 
 function Window.LayoutNav(f, height)
@@ -163,7 +165,13 @@ function Window.LayoutNav(f, height)
     if f.navCard then
         f.navCard:ClearAllPoints()
         f.navCard:SetPoint("TOPLEFT", f.side, "TOPLEFT", 12 - Window.NAV_CARD_PAD, -L_.cardTop)
-        f.navCard:SetPoint("BOTTOMRIGHT", f.side, "BOTTOMRIGHT", -(12 - Window.NAV_CARD_PAD), L_.cardBottom)
+        f.navCard:SetPoint("TOPRIGHT", f.side, "TOPRIGHT", -(12 - Window.NAV_CARD_PAD), -L_.cardTop)
+        if #bottoms > 0 then        -- a bottom group: the card reaches it
+            f.navCard:SetPoint("BOTTOM", f.side, "BOTTOM", 0, L_.cardBottom)
+        else
+            f.navCard:SetHeight(L_.cardH)
+        end
+        f.navCard:SetShown(#mains > 0)
     end
     for i, b in ipairs(mains) do
         b:ClearAllPoints()

@@ -17,7 +17,7 @@ local I = "Interface\\Icons\\"
 -- { icon, title, text }
 Welcome.TIPS = {
     { I .. "INV_Misc_Book_09", "OPEN THE NEST",
-      "Type /nest or click the owl on the minimap. It opens on Me > My hub: your next event, what waits "
+      "Type /nest or click the owl on the minimap. It opens on My panel > My hub: your next event, what waits "
         .. "for your answer, your reserves and feathers. The ? at the top right opens these tips again." },
     { I .. "INV_Misc_Gear_01", "NOTHING ELSE TO FILL IN",
       "The add-on reads your gear and professions by itself and shares them with the guild. "
@@ -26,14 +26,14 @@ Welcome.TIPS = {
       "Guild > Calendar shows the month, with each raid's icon on its day. Click an event to sign up, "
         .. "with any of your characters. Mine shows only the events you go to." },
     { I .. "INV_Misc_Bag_09", "SOFT RESERVES",
-      "When an event uses reserves, open Me > My loot & reserves and click MS (main spec) or OS (off spec) "
+      "When an event uses reserves, open My panel > My loot & reserves and click MS (main spec) or OS (off spec) "
         .. "on the items you want. Lose your roll on a reserved item and you get +1 feather." },
     { I .. "INV_Misc_Coin_01", "FEATHERS",
       "Coming to events, giving to the guild and your first steps in the add-on earn feathers. "
-        .. "See them in Me > My feathers." },
+        .. "See them in My panel > My feathers." },
     { I .. "INV_Misc_Gear_01", "A SMALLER ADD-ON",
       "Two menus do it all: Me is about you, Guild is what you do with the guild. "
-        .. "Never read guides? Me > My settings > Menus I use hides the Encyclopedia." },
+        .. "Never read guides? My panel > My settings > Menus I use hides the Encyclopedia." },
     { I .. "Spell_Holy_Silence", "RIGHT-CLICK A PLAYER",
       "Report a player to the banlist. "
         .. "Invite a player outside the guild to our events with \"Invite as friend of the guild\"." },

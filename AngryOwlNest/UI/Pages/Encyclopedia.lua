@@ -116,59 +116,6 @@ local function showSpells()
 end
 
 ----------------------------------------------------------------------
--- Card grid (Kawa 2026-12-14): small gold-bordered cards that fill the
--- width, as many per row as fit, scrolling by rows. Used by Macros and
--- Hunter pets. grid = CardGrid(parent, cardH, minW, make(card), fill(card, item), onClick(item))
-----------------------------------------------------------------------
-local GAP = 6
-local function CardGrid(parent, cardH, minW, make, fillCard, onClick)
-    local g = { items = {}, cols = 1, cw = minW }
-    g.list = W.List(parent, cardH + GAP, function(row) row.cards = {} end, function(row, group)
-        for i = 1, math.max(g.cols, #row.cards) do
-            local c = row.cards[i]
-            if not c and i <= g.cols then
-                c = CreateFrame("Button", nil, row)
-                W.Box(c, "glass", "line", "md")
-                make(c)
-                c:SetScript("OnEnter", function(self) self:SetBorderColor("gold") end)
-                c:SetScript("OnLeave", function(self) self:SetBorderColor(self.picked and "gold" or "line") end)
-                c:SetScript("OnClick", function(self) if self.item then onClick(self.item) end end)
-                row.cards[i] = c
-            end
-            if c then
-                local it = i <= g.cols and group[i] or nil
-                c.item = it
-                c:SetShown(it ~= nil)
-                if it then
-                    c:ClearAllPoints()
-                    c:SetSize(g.cw, cardH)
-                    c:SetPoint("TOPLEFT", (i - 1) * (g.cw + GAP), 0)
-                    c.picked = fillCard(c, it) == true
-                    c:SetBorderColor(c.picked and "gold" or "line")
-                end
-            end
-        end
-    end)
-    local function regroup()
-        local w = (g.list:GetWidth() or 0) - 6
-        if w < minW then w = minW end
-        g.cols = math.max(1, math.floor((w + GAP) / (minW + GAP)))
-        g.cw = math.floor((w - GAP * (g.cols - 1)) / g.cols)
-        local rows = {}
-        for i, it in ipairs(g.items) do
-            if (i - 1) % g.cols == 0 then rows[#rows + 1] = {} end
-            local last = rows[#rows]
-            last[#last + 1] = it
-        end
-        g.list:SetItems(rows)
-    end
-    g.list:HookScript("OnSizeChanged", regroup)
-    function g:SetItems(items) self.items = items or {}; regroup() end
-    function g:Redraw() regroup() end
-    return g
-end
-
-----------------------------------------------------------------------
 -- Drill-down columns (docs/UI.md, Kawa 2026-12-14): column 1 picks (class,
 -- pet family), column 2 lists what it holds (macro categories, pet skills),
 -- a thin gold thread links the two picks, column 3 shows the items.
@@ -423,7 +370,7 @@ local function showMacros()
 end
 
 ----------------------------------------------------------------------
--- Hunter pets (redesign, Kawa 2026-12-14): every pet family as a card with
+-- Hunter pets (Kawa 2026-12-14, drill-down since 0.24.0): every pet family as a button with
 -- its game icon; click one: the skills it can learn (spell icons), the ranks
 -- and which beasts of that family teach them. "Skills" shows the old view,
 -- one skill and every beast that teaches it.
@@ -560,92 +507,125 @@ local function fillPetDetail()
     pt.body:SetText(text or "")
 end
 
+-- Drill-down (docs/UI.md 4, Kawa 2026-12-14): column 1 = Hunter pets / Hunter pet
+-- skills / Warlock demons, column 2 = one column of menu-size buttons (scrolls),
+-- the gold thread between the two picks, then the gold card.
+local PET_MODES = {
+    { key = "families", name = "Hunter pets", icon = "Interface\\Icons\\Ability_Hunter_BeastTaming" },
+    { key = "skills", name = "Hunter pet skills", icon = "Interface\\Icons\\Ability_Hunter_BeastTraining" },
+    { key = "demons", name = "Warlock demons", icon = "Interface\\Icons\\Spell_Shadow_SummonImp" },
+}
+
+local function petPicked(it)
+    if it.spell then return it == pt.demon elseif it.skills then return it == pt.family end
+    return it == pt.skill
+end
+
+-- The thread from the picked mode to the picked row, while that row is in view.
+local function linkPets()
+    local row
+    for _, r in ipairs(pt.list.rows) do
+        if r:IsShown() and r.item and petPicked(r.item) then row = r.btn end
+    end
+    pt.thread:Link(pickedButton(pt.modeCol, pt.mode), row)
+end
+
 local function fillPets()
-    for k, b in pairs(pt.modes) do b:SetBorderColor(k == pt.mode and "gold" or "line") end
+    local modes = {}
+    for _, m in ipairs(PET_MODES) do modes[#modes + 1] = { key = m.key, name = L[m.name], icon = m.icon } end
+    pt.modeCol:Fill(modes, pt.mode)
+    local items
     if pt.mode == "demons" then
-        local ds = Enc.Demons()
-        pt.demon = pt.demon or ds[1]
-        pt.grid:SetItems(ds)
+        items = Enc.Demons()
+        pt.demon = pt.demon or items[1]
     elseif pt.mode == "families" then
-        local fams = buildFamilies()
-        pt.family = pt.family or fams[1]
-        pt.grid:SetItems(fams)
+        items = buildFamilies()
+        pt.family = pt.family or items[1]
     else
-        pt.grid:SetItems(Enc.PetSkills(pt.text))
+        items = Enc.PetSkills(pt.text)
+        pt.skill = pt.skill or items[1]
     end
     pt.search:SetShown(pt.mode == "skills")
+    pt.listCard:ClearAllPoints()       -- under the search box when it shows
+    pt.listCard:SetPoint("TOPLEFT", pt.modeCol, "TOPRIGHT", THREAD_GAP, pt.mode == "skills" and -36 or 0)
+    pt.listCard:SetPoint("BOTTOMLEFT", pt.modeCol, "BOTTOMRIGHT", THREAD_GAP, 0)
+    pt.listCard:SetWidth(COL2_W)
+    pt.list:SetItems(items)
     fillPetDetail()
+    linkPets()
 end
 
 local function buildPets(page)
-    -- Families | Skills
-    pt.modes = {}
-    local prev
-    for _, m in ipairs({ { "families", L["Hunter pets"] }, { "skills", L["Hunter pet skills"] }, { "demons", L["Warlock demons"] } }) do
-        local b = W.Button(page, m[2], "ghost", function() pt.mode = m[1]; fillPets() end)
-        b:SetSize(150, 26)
-        if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 16, -8) end
-        pt.modes[m[1]] = b
-        prev = b
-    end
-    pt.search = W.Input(page, L["Skill, beast, family or zone"], 260)
-    pt.search:SetPoint("LEFT", prev, "RIGHT", 12, 0)
-    pt.search:SetScript("OnTextChanged", function(self) pt.text = self:GetText() or ""; if pt.mode == "skills" then fillPets() end end)
+    pt.thread = GoldThread(page)
+    pt.modeCol = W.IconColumn(page, function(key) pt.mode = key; fillPets() end)
+    pt.modeCol:SetPoint("TOPLEFT", 8, -4)
+    pt.modeCol:SetPoint("BOTTOMLEFT", 8, 8)
     local src = W.Text(page, "label", "inkMuted", "RIGHT")
-    src:SetPoint("TOPRIGHT", -16, -14)
+    src:SetPoint("BOTTOMRIGHT", -16, 12)
     src:SetText(L["Data: AllTheThings (MIT), WoW Forever."])
     pt.src = src
+    -- Search (Hunter pet skills only): above column 2.
+    pt.search = W.Input(page, L["Skill, beast, family or zone"], COL2_W)
+    pt.search:SetPoint("TOPLEFT", pt.modeCol, "TOPRIGHT", THREAD_GAP, 0)
+    pt.search:SetScript("OnTextChanged", function(self) pt.text = self:GetText() or ""; if pt.mode == "skills" then fillPets() end end)
 
-    -- Left: the cards. Right: the family or skill picked.
-    -- Kawa 2026-12-14: two columns of buttons the size of the menu buttons
-    -- (W.NAV_W x W.NAV_H), not big cards.
-    local left = CreateFrame("Frame", nil, page)
-    left:SetPoint("TOPLEFT", 16, -44)
-    left:SetPoint("BOTTOMLEFT", 16, 8)
-    left:SetWidth(2 * W.NAV_W + GAP + 14)
-    pt.grid = CardGrid(left, W.NAV_H, W.NAV_W, function(c)
-        c.icon = c:CreateTexture(nil, "ARTWORK")
-        c.icon:SetSize(22, 22)
-        c.icon:SetPoint("LEFT", 6, 0)
-        c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        c.sub = W.Text(c, "small", "inkMuted", "RIGHT")
-        c.sub:SetPoint("RIGHT", -6, 0)
-        c.name = W.Text(c, "body")
-        c.name:SetPoint("LEFT", c.icon, "RIGHT", 6, 0)
-        c.name:SetPoint("RIGHT", c.sub, "LEFT", -4, 0)
-        c.name:SetJustifyH("LEFT")
-        c.name:SetWordWrap(false)
-    end, function(c, it)
-        if it.spell then         -- a warlock demon
-            c.icon:SetTexture(demonIcon(it))
-            c.name:SetText(it.name)
-            c.sub:SetText(tostring(it.lvl))
-            c.tooltip = string.format(L["Warlock level %d"], it.lvl)
-            return it == pt.demon
+    -- Column 2: one column of menu-size buttons in a dark panel, scrolling.
+    local STEP = W.NAV_H + W.NAV_GAP
+    pt.listCard = W.Panel(page, "surfaceSunken")
+    pt.list = W.List(pt.listCard, STEP, function(row)
+        row.btn = W.Button(row, "", "nav", function(self)
+            local it = self.item
+            if not it then return end
+            if it.spell then pt.demon = it elseif it.skills then pt.family = it else pt.skill = it end
+            pt.list:Refresh()
+            fillPetDetail()
+        end)
+        row.btn:SetPoint("TOPLEFT", 0, 0)
+        row.btn:SetSize(W.NAV_W, W.NAV_H)
+        local b = row.btn
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetSize(22, 22)
+        b.icon:SetPoint("LEFT", 8, 0)
+        b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        b.label:ClearAllPoints()
+        b.label:SetPoint("LEFT", b.icon, "RIGHT", 8, 0)
+        b.label:SetPoint("RIGHT", -24, 0)
+        b.label:SetJustifyH("LEFT")
+        b.count = W.Text(b, "small", "inkMuted", "RIGHT")
+        b.count:SetPoint("RIGHT", -8, 0)
+    end, function(row, it)
+        local b = row.btn
+        b.item = it
+        if it.spell then             -- a warlock demon
+            b.icon:SetTexture(demonIcon(it))
+            b.label:SetText(it.name)
+            b.count:SetText(tostring(it.lvl))
+            b.tooltip = string.format(L["Warlock level %d"], it.lvl)
+        elseif it.skills then        -- a family
+            b.icon:SetTexture(familyIcon(it.name))
+            b.label:SetText(it.name)
+            b.count:SetText(tostring(#it.skills))
+            b.tooltip = string.format(L["%d skills"], #it.skills)
+        else                         -- a skill
+            b.icon:SetTexture(spellIcon(it.r[1] and it.r[1].id))
+            b.label:SetText(it.n)
+            b.count:SetText(tostring(#it.r))
+            b.tooltip = string.format(L["%d ranks"], #it.r)
         end
-        if it.skills then        -- a family
-            c.icon:SetTexture(familyIcon(it.name))
-            c.name:SetText(it.name)
-            c.sub:SetText(tostring(#it.skills))
-            c.tooltip = string.format(L["%d skills"], #it.skills)
-            return it == pt.family
-        end
-        c.icon:SetTexture(spellIcon(it.r[1] and it.r[1].id))
-        c.name:SetText(it.n)
-        c.sub:SetText(tostring(#it.r))
-        c.tooltip = string.format(L["%d ranks"], #it.r)
-        return it == pt.skill
-    end, function(it)
-        if it.spell then pt.demon = it elseif it.skills then pt.family = it else pt.skill = it end
-        pt.grid:Redraw()
-        fillPetDetail()
+        b:SetSelected(petPicked(it))
     end)
-    pt.grid.list:SetAllPoints()
-
+    pt.list:SetPoint("TOPLEFT", 10, -10)
+    pt.list:SetPoint("BOTTOMRIGHT", -4, 10)
+    -- Re-draw the thread after a scroll or a pick (rows move).
+    local refresh = pt.list.Refresh
+    function pt.list:Refresh(...)
+        refresh(self, ...)
+        if pt.thread then linkPets() end
+    end
     local panel = CreateFrame("Frame", nil, page)
     W.Box(panel, "glass", "lineGold", "md")
-    panel:SetPoint("TOPLEFT", left, "TOPRIGHT", 12, 0)
-    panel:SetPoint("BOTTOMRIGHT", -8, 8)
+    panel:SetPoint("TOPLEFT", pt.modeCol, "TOPRIGHT", THREAD_GAP + COL2_W + 12, 0)
+    panel:SetPoint("BOTTOMRIGHT", -8, 30)        -- the data credit sits under it
     pt.none = W.Text(panel, "body", "inkMuted", "CENTER")
     pt.none:SetPoint("CENTER")
     W.FitWidth(pt.none, 380)

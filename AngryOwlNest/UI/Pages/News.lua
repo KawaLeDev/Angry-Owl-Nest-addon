@@ -98,8 +98,8 @@ end)
 ----------------------------------------------------------------------
 -- User > My hub (was Guild > Home, D86; moved 2026-12-14): where the window opens.
 -- Guild > News: the guild news.
--- Left: FOR YOU, a few gold cards that answer "what do I do now?" (my next
--- event, events waiting for my answer, my reserves, my week, my points);
+-- Left: TO DO, a few gold cards that answer "what do I do now?" (next event,
+-- events waiting for my answer, reserves left to pick, my week to fill in);
 -- each card opens the page that deals with it. Right: the guild news.
 -- Officers: "Write the news" swaps the news for the editor.
 ----------------------------------------------------------------------
@@ -120,16 +120,17 @@ function NewsView.ForYou()
         end
     end
     if nextEv then
-        out[#out + 1] = { I .. "INV_Misc_PocketWatch_01", L["MY NEXT EVENT"],
+        out[#out + 1] = { I .. "INV_Misc_PocketWatch_01", L["NEXT EVENT"],
             nextEv.title .. "\n" .. Theme.Hex("gold", E.When(nextEv.at))
                 .. Theme.Hex("muted", string.format("   %d%s", #nextEv.going, nextEv.max and ("/" .. nextEv.max) or "")),
             function() ns.Window.Show("guild", "calendar", { event = nextEv.key }) end }
+        -- Only when something is left to do (Kawa 2026-12-14: the hub is not a copy of the pages).
         local res = ns.Reserves.On(nextEv) and (nextEv.reserves or 0) > 0
-        if res then
-            local n = #ns.Reserves.Mine(nextEv.key)
-            out[#out + 1] = { I .. "INV_Misc_Bag_09", L["MY RESERVES"],
+        local n = res and #ns.Reserves.Mine(nextEv.key) or 0
+        if res and n < nextEv.reserves then
+            out[#out + 1] = { I .. "INV_Misc_Bag_09", L["RESERVES TO PICK"],
                 string.format(L["%d of %d items reserved for %s"], n, nextEv.reserves, nextEv.title)
-                    .. (n < nextEv.reserves and ("\n" .. Theme.Hex("goldBright", L["Pick your items"])) or ""),
+                    .. "\n" .. Theme.Hex("goldBright", L["Pick your items"]),
                 function() ns.Window.Show("character", "loot", { event = nextEv.key }) end }
         end
     end
@@ -152,16 +153,11 @@ function NewsView.ForYou()
             function() ns.Window.Show("guild", "charter") end })
     end
     if ns.Guild.InGuild() and not ns.Availability.Filled() then
-        out[#out + 1] = { I .. "INV_Misc_PocketWatch_02", L["MY USUAL WEEK"],
+        out[#out + 1] = { I .. "INV_Misc_PocketWatch_02", L["FILL IN YOUR WEEK"],
             L["Paint the hours you usually play (1 minute, +1 feather): officers plan raids on them."],
             function() ns.Window.Show("character", "availability") end }
     end
-    local me = ns.Players.OfChar(ns.Transport.MyKey() or "")
-    if me then
-        out[#out + 1] = { I .. "INV_Misc_Coin_01", L["MY FEATHERS"],
-            string.format(L["%s feathers (Me > My feathers)"], ns.Points.Format(ns.Shop.Balance(me.id))),
-            function() ns.Window.Show("character", "contribution") end }
-    end
+    -- No feathers card: My feathers is one click away in the same column.
     return out
 end
 
@@ -227,7 +223,7 @@ local function buildHub(page)
     ui.forYou = fy
     ui.forYouHead = W.Text(fy, "title", "gold")
     ui.forYouHead:SetPoint("TOPLEFT")
-    ui.forYouHead:SetText(L["For you"])
+    ui.forYouHead:SetText(L["To do"])
     ns.Bus.On("News.Changed", function() if page:IsShown() then fillHub() end end)
     ns.Bus.On("Events.Changed", function() if page:IsShown() then fillHub() end end)
 end

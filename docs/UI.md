@@ -13,14 +13,17 @@ invent a new look. If the direction changes, change this page first, then redraw
 ## 0b. Menus and navigation (design research, Kawa 2026-12-14)
 Taken from interface design references (NN/g, Unity, UX Collective; notes in project file
 reviews/hud-menu-design-advice.md). They decide where a page goes and what it shows.
-1. **Few top menus that never overlap.** Each menu name fits only one kind of thing: Me (mine), Guild (ours),
+1. **Few top menus that never overlap.** Each menu name fits only one kind of thing: My panel (mine), Guild (ours),
    Encyclopedia (reference), Officers (officers only). A page that fits two menus is a sign to rethink.
 2. **Flat, not deep.** Any page at most 3 clicks from the left menu. A long page column is split into small
    groups under gold labels (Home, People, Raid leading, Craft...).
-3. **Specific names.** A label says what is inside ("Loot & reserves", "Notes & settings"), never "Other",
-   "Misc" or "Tools".
-4. **Most used first.** Order by importance and how often it changes. The window opens on Me > My hub, which
-   only shows what needs action now.
+3. **Specific names.** A label says what is inside ("Loot & reserves"), never "Other", "Misc" or "Tools".
+   A menu name is a clear noun ("My panel", Kawa 2026-12-14: never a bare "Me"). No group label for a
+   group that does not belong together (Notepad is not a setting).
+4. **Most used first.** Order by importance and how often it changes. My panel: My hub, My availability,
+   My characters, then the rest. The window opens on My panel > My hub: a short **To do** list (rules changed,
+   events to answer, next event, reserves left to pick, week to fill in). It never copies a page of the same
+   column (no feathers card: My feathers is one click away).
 5. **Show information where it is used.** Details go in a tooltip on hover; numbers only for those who act on
    them (e.g. message counts only for officers). A parked feature leaves no button, toggle or text behind.
 6. **Every click answers at once**: highlight, gold thread, "Saved", toast.
@@ -60,6 +63,9 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
   through every column to the last one, one gold link from the picked button of each column to the picked
   button of the next (1-2-3-4...), with no break, however many columns. The player always sees the full tree
   path. Encyclopedia > Macros: the thread goes on from the category to the open macro card.
+  Encyclopedia > Pets: column 1 Hunter pets / Hunter pet skills / Warlock demons, column 2 one column of
+  menu-size buttons (scrolls; the thread follows the picked one while it is in view), then the gold card.
+  Never a 2-column grid of buttons.
 - **The thread is thin and rounded** (Kawa 2026-12-14): 1 px, as thin as a card or button border
   (`W.THREAD_W`); where it turns, the corner is rounded like the borders (a quarter of `Media/Ring8.tga`, 8 px
   radius, smaller when the columns are close; square when Rounded corners is off).
@@ -89,9 +95,10 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
   One page only, or a first-open step: no column.
 - A page only an officer may use is **hidden** for others (`visible` in `Window.AddPage`), never greyed.
 - **Left menu** (Kawa 2026-12-14): the guild seal on top, then the menu buttons inside a black card with the thin
-  gold line (`f.navCard`, buttons 8 px inside it). The space above the seal equals the space between the seal and
-  that card (`Window.SEAL_GAP`, 12 px).
-- Header, top right, from right to left: close `X`, full screen, `?` (tips), gear (Me > My settings), Feedback.
+  gold line (`f.navCard`, buttons 8 px inside it). The card ends 8 px after the last button, never at the
+  window's bottom. The space above the seal equals the space between the seal and that card
+  (`Window.SEAL_GAP`, 12 px).
+- Header, top right, from right to left: close `X`, full screen, `?` (tips), gear (My panel > My settings), Feedback.
   No Settings button in the left menu (Kawa 2026-12-14).
 - **Text always wraps inside its card** (Kawa 2026-12-14): a wrapped text is anchored LEFT and RIGHT to its
   card, or sized with `W.FitWidth(text, maxWidth)` (never wider than its parent, re-measured on resize).
@@ -103,9 +110,9 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
   overlapping. Only a thin action bar may sit at the bottom, and only when nothing can slide under it.
 - **Anchor to the left**: cards, columns and tab bars pack from the left (next to the previous column); only
   the last area takes the extra width. Pages stop growing at `Window.PAGE_MAX` (1200 px), packed on the left.
-- **Few menus** (D87): Me, Guild, Encyclopedia for members, plus Officers for officers. A page for officers or
+- **Few menus** (D87): My panel, Guild, Encyclopedia for members, plus Officers for officers. A page for officers or
   leaders only is hidden; a menu with nothing for the player is hidden; members hide menus they never use in
-  Me > My settings > Menus I use. Parked pages (`def.parked`) are gone from every menu.
+  My panel > My settings > Menus I use. Parked pages (`def.parked`) are gone from every menu.
 - **Calendar**: a month grid of black glass day cells; each event shows as its game icon (the raid's own icon
   first), details in the tooltip and in the list card under the month.
 - **Pickers instead of typing**: dates and times use < > buttons (and the mouse wheel), never a text box.
@@ -158,5 +165,5 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
 2. A redraw of a screen only applies this page: cards, icons, gold highlights. No new style per screen.
 3. Redraw a screen only when Kawa asks for that screen. Card screens so far: raid and dungeon guides,
    Encyclopedia > Professions, Macros (drill-down), Hunter pets (family cards, Kawa likes it as is) and Game Changes, the tips (`?`), Guild > Recruitment,
-   the Calendar month, Me > My hub (For you cards), Me > My settings (one card per group).
+   the Calendar month, My panel > My hub (To do cards), My panel > My settings (one card per group).
 4. Always keep the text detail next to an icon.

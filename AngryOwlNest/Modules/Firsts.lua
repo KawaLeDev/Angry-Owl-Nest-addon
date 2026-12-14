@@ -27,7 +27,7 @@ Firsts.VALUE = 100          -- hundredths of a point: one point per step
 Firsts.STEPS = {
     { id = "charter", text = "Accept the guild rules",
       check = function() return ns.Charter.Accepted("g") end },
-    { id = "avail", text = "Fill in your availability (Me > My availability)",
+    { id = "avail", text = "Fill in your availability (My panel > My availability)",
       check = function() return (ns.Availability.Mine().u or 0) > 0 end },
     { id = "recipes", text = "Open a profession window: your recipes reach the guild",
       check = function()
@@ -41,7 +41,7 @@ Firsts.STEPS = {
           end
           return false
       end },
-    { id = "tags", text = "Tag yourself: raider, crafter... (Me > My characters > Tags)",
+    { id = "tags", text = "Tag yourself: raider, crafter... (My panel > My characters > Tags)",
       check = function() return #ns.Characters.AllTags() > 0 end },
     { id = "event", text = "Post an event (Guild > Calendar)" },
     { id = "join", text = "Sign up to someone's event" },

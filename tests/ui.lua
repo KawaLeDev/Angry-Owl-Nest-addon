@@ -167,11 +167,11 @@ do
     if order ~= "news,calendar,charter,roster,friends,recruit,banlist,check,masterloot,farm,recipes,orders,donations" then
         errors = errors + 1
     end
-    -- Me (D87): hub first, then loot & reserves.
+    -- My panel (Kawa 2026-12-14): hub, availability, characters first.
     local me = {}
     for i, def in ipairs(ns.Window.Pages("character")) do me[i] = def.key end
     print("me tabs: " .. table.concat(me, ","))
-    if table.concat(me, ",") ~= "hub,loot,mine,availability,contribution,notepad,settings,feedback" then errors = errors + 1 end
+    if table.concat(me, ",") ~= "hub,availability,mine,loot,contribution,notepad,settings,feedback" then errors = errors + 1 end
     local enc = {}
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
@@ -206,7 +206,7 @@ local notGated = ns.Window.Gate() == nil and not ns.Availability.Filled()
 print("I accept lets the member in, week not forced: " .. tostring(notGated))
 if not notGated then errors = errors + 1 end
 local weekCard = false
-for _, c in ipairs(ns.NewsView.ForYou()) do if c[2] == "MY USUAL WEEK" then weekCard = true end end
+for _, c in ipairs(ns.NewsView.ForYou()) do if c[2] == "FILL IN YOUR WEEK" then weekCard = true end end
 print("home asks for the week: " .. tostring(weekCard))
 if not weekCard then errors = errors + 1 end
 W:run(1)

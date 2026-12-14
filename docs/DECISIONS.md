@@ -910,3 +910,16 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Lines: Felsteed (4490), Dreadsteed (7562-7631, ritual kit), Warhorse (1661; Undead 97022 -> 94971, spell 1279399),
   Charger (7637-7647; Undead 97174-97185, Summon Forsaken Charger 1296534).
 - Kept by topic (Kawa: guides listed by topic, any class browsable from any character). Mage scrolls can join later.
+
+## D91. Kawa's v0.23.0 feedback (Kawa 2026-12-14, 0.24.0)
+- Liked: thin rounded gold thread, compact left menu, Guild groups.
+- Left menu card ends 8 px after the last button (`NavLayout().cardH`), not at the window bottom.
+- "Me" renamed **My panel** (key `character` unchanged). Order: My hub, My availability, My characters, My loot &
+  reserves, My feathers, My notepad, My settings. Group "Notes & settings" removed (Notepad is not a setting).
+- My hub = **To do**: rules changed, events to answer, next event, reserves left to pick (only while some are
+  left), week to fill in. No feathers card (it copied My feathers in the same column).
+- Encyclopedia > Pets: drill-down. Column 1 = W.IconColumn (Hunter pets, Hunter pet skills, Warlock demons, linked
+  to the page column), column 2 = one scrolling column of nav-size buttons in a dark panel (search above it for
+  skills), gold thread col 1 -> picked row while in view, gold card. The 2-column CardGrid is gone.
+- Not built: Spells split by talent tree. The shared spell record (`book`) has no tree; adding one changes the
+  shared format (schema field + migration), about 1-2 h. Offered to Kawa.

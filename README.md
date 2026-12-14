@@ -28,16 +28,16 @@ The add-on is in English only.
 
 | Menu | Pages |
 |---|---|
-| **Me** (the window opens on My hub) | My hub · My loot & reserves · My characters (with Tags) · My availability · My feathers · *Other:* My notepad · My settings |
+| **My panel** (the window opens on My hub) | My hub · My availability · My characters (with Tags) · My loot & reserves · My feathers · My notepad · My settings |
 | **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Guild farm · Guild recipes · Orders · Donations |
 | **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Pets · Class quests · Changelog |
 | **Officers** *(officers only)* | Inbox (applications and ideas) · Officer tools · Announcements · Access |
 
-Simple rule: **Me** is about you, **Guild** is what you do with the guild.
+Simple rule: **My panel** is about you, **Guild** is what you do with the guild.
 The pages of a menu are in a column next to the left menu, linked to it by a thin gold line.
 The **Feedback** button at the top sends an idea to the officers.
-Your **nickname** (Me › My characters › My nickname) shows next to your characters in the roster and sign-ups.
-Never use the Encyclopedia? **Me › My settings › Menus I use** hides it. The gear button at the top right also
+Your **nickname** (My panel › My characters › My nickname) shows next to your characters in the roster and sign-ups.
+Never use the Encyclopedia? **My panel › My settings › Menus I use** hides it. The gear button at the top right also
 opens **My settings**.
 
 Drag the window to move it; drag the bottom-right corner to make it bigger (double-click the corner: normal

@@ -559,7 +559,7 @@ local function show(_, args)
     fill()
 end
 
-ns.Window.AddPage({ section = "character", key = "loot", title = "My loot & reserves", order = 2, build = build, show = show, leave = leave })
+ns.Window.AddPage({ section = "character", key = "loot", title = "My loot & reserves", order = 4, build = build, show = show, leave = leave })
 
 local function redraw()
     if ns.Window.Current and ns.Window.Current() == "character/loot" then ns.Coalesce("loot.page", 0.3, ns.Window.Redraw) end
