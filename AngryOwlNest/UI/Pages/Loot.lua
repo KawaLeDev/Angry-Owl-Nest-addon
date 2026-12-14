@@ -314,7 +314,7 @@ local function fill()
                 string.format(L["this event is for %s"], (ns.Loot.Get(ev.instance) or {}).n or "?"))) or "")
             .. (locked and ("  -  " .. LOCK_ICON .. Theme.Hex("danger", L["LOCKED"])) or "")
             .. (#names > 0 and ("\n" .. Theme.Hex("muted", L["My reserves: "]) .. table.concat(names, ", ")) or ""))
-        ui.lock:SetShown(ev.mine == true and R.On(ev))
+        ui.lock:SetShown(ns.Events.CanEdit(ev) and R.On(ev))
         ui.lock.label:SetText(locked and L["Unlock reserves"] or L["Lock reserves"])
     else
         ui.event.label:SetText(#evs > 0 and (L["Event: none (browse only)"] .. Theme.Hex("goldPale", "  " .. L["- pick one"]))

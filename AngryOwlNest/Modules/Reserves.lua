@@ -132,7 +132,7 @@ end
 -- The organiser locks or unlocks an event's reserves.
 function Reserves.SetLock(key, on)
     local ev = ns.Events.Get(key)
-    if not (ev and ev.mine) then return false, "Only the organiser can lock the reserves." end
+    if not ns.Events.CanEdit(ev) then return false, "Only the organiser or an officer can lock the reserves." end
     local g = guildStore()
     if not on and g and type(g.srPulled) == "table" then g.srPulled[key] = nil end
     local ok = ns.Events.SetLock(key, on)
@@ -149,7 +149,7 @@ function Reserves._OnPull()
     if type(g.srPulled) ~= "table" then g.srPulled = {} end
     for k in pairs(g.srPulled) do if not ns.Events.Get(k) then g.srPulled[k] = nil end end
     g.srPulled[ev.key] = ev.at
-    if ev.mine then ns.Events.SetLock(ev.key, true) end
+    if ns.Events.CanEdit(ev) then ns.Events.SetLock(ev.key, true) end
     if (ev.reserves or 0) > 0 then ns.Print(string.format(ns.L["Reserves locked for %s: first boss pull."], ev.title)) end
     invalidate()
 end

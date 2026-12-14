@@ -248,7 +248,7 @@ local function fill()
     ui.event:SetText(ev and (string.format(L["Event: %s"], ev.title)
         .. (locked and ("  -  " .. Theme.Hex("danger", L["reserves LOCKED"])) or ("  -  " .. Theme.Hex("muted", L["reserves open"]))))
         or Theme.Hex("muted", L["No event with reserves running: every item is a free roll."]))
-    ui.lock:SetShown(ev ~= nil and ev.mine == true)
+    ui.lock:SetShown(ns.Events.CanEdit(ev))
     ui.lock.label:SetText(locked and L["Unlock reserves"] or L["Lock reserves"])
     -- Drops.
     local rows = {}

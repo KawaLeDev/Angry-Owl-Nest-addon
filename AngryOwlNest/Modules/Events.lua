@@ -86,8 +86,21 @@ local EVENT = S.Obj({
     srp = S.Opt(S.Bool()),                       -- SR+ (bonus per lost roll): kept for later, never written yet
     lk = S.Opt(STAMP),                           -- reserves locked for the occurrence starting then (0.19.0 on;
                                                  -- older builds drop it and keep reserves open)
+    eu = S.Opt(STAMP),                           -- last edited by the author (0.19.0 on)
 })
-Events.SCHEMA = S.Obj({ u = STAMP, e = S.List(EVENT, 32) })     -- we write at most MAX_OPEN
+-- An officer's edit of someone else's event (0.19.0 on; older builds drop it
+-- and show the author's version). The newest edit wins, the author's or an officer's.
+local EDIT = S.Obj({
+    k = S.Str(80, "^[^#]+#%d+$"),                -- the event's key
+    u = STAMP,                                   -- when edited
+    t = S.Opt(S.Text(Events.TITLE_MAX)), at = S.Opt(STAMP), d = S.Opt(S.Int(0, 24 * 60)),
+    n = S.Opt(S.Text(Events.NOTE_MAX)), max = S.Opt(S.Int(1, 40)), x = S.Opt(S.Bool()), w = S.Opt(S.Bool()),
+    ins = S.Opt(S.Str(40, "^[%w':]+$")), sr = S.Opt(S.Int(0, 3)), hr = S.Opt(S.List(S.Int(1, 2 ^ 31 - 1), 48)),
+    lk = S.Opt(STAMP), aud = S.Opt(S.Tag()), g = S.Opt(S.Bool()),
+    clr = S.Opt(S.List(S.Tag(), 8)),             -- fields taken off (an optional field set back to none)
+})
+Events.EDIT_FIELDS = { "t", "at", "d", "n", "max", "x", "w", "ins", "sr", "hr", "lk", "aud", "g" }
+Events.SCHEMA = S.Obj({ u = STAMP, e = S.List(EVENT, 32), ed = S.Opt(S.List(EDIT, 16)) })   -- we write at most MAX_OPEN
 -- o: the occurrence answered (start time), for weekly events; older versions leave it out.
 -- c: the character who comes, when the player signs up an alt (0.9.0-dev44 on; older
 -- builds drop it and show the character who sent the record).
@@ -223,35 +236,129 @@ function Events.SetLoot(key, o)
     return false
 end
 
--- The author locks (or unlocks) the reserves of an event's next occurrence.
-function Events.SetLock(key, on)
+----------------------------------------------------------------------
+-- Editing an event after posting (Kawa 2026-12-14): its author and every
+-- officer. The author rewrites the event; an officer publishes an edit in
+-- their own record ("ed"), and the newest change wins.
+----------------------------------------------------------------------
+-- An event with an officer's edit applied (when newer than the author's last change).
+function Events._Edited(e, x)
+    if not x or x.u <= (e.eu or e.id) then return e end
+    local out = {}
+    for k, v in pairs(e) do out[k] = v end
+    for _, f in ipairs(Events.EDIT_FIELDS) do if x[f] ~= nil then out[f] = x[f] end end
+    for _, f in ipairs(x.clr or {}) do out[f] = nil end
+    out.eu = x.u
+    return out
+end
+
+function Events.CanEdit(ev)
+    if not ev then return false end
+    if ev.mine then return true end
     local me = ns.Transport.MyKey()
+    return me ~= nil and Guild.IsOfficer(me)
+end
+
+-- o: any of title, at, duration, note, max, weekly, cancelled, instance,
+-- reserves, hr, lock (true/false). Fields left out stay as they are.
+-- Returns true, or false and an error key.
+function Events.Edit(key, o)
+    local me = ns.Transport.MyKey()
+    local mine = me ~= nil and type(key) == "string" and key:sub(1, #me + 1) == me .. "#"
+    local ev = Events.Get(key) or (mine and {} or nil)
+    if not (mine or Events.CanEdit(ev)) then return false, "Only the organiser or an officer can change this event." end
     local g = guildData()
-    if not (me and g) then return false end
+    if not g then return false, "Not in a guild" end
     local now = Util.Now()
-    for _, e in ipairs(g.events.e) do
-        if me .. "#" .. e.id == key then
-            local at = Events.Occurrence(e, now)
-            if on then e.lk = at else e.lk = nil end
-            publishMine(g)
-            return true
-        end
+    local x = {}
+    local clr = {}
+    if o.title ~= nil then
+        local t = Util.CleanText(o.title, Events.TITLE_MAX)
+        if t == "" then return false, "Give it a title." end
+        x.t = t
     end
-    return false
+    if o.at ~= nil then
+        local at = tonumber(o.at)
+        if not at or at > now + 60 * 24 * 3600 then return false, "Pick a time." end
+        x.at = math.floor(at)
+    end
+    if o.duration ~= nil then x.d = tonumber(o.duration) and math.floor(tonumber(o.duration)) or nil end
+    if o.note ~= nil then
+        local n = Util.CleanText(o.note, Events.NOTE_MAX)
+        if n ~= "" then x.n = n else clr[#clr + 1] = "n" end
+    end
+    if o.max ~= nil then
+        local m = tonumber(o.max)
+        if m and m >= 1 then x.max = math.min(40, math.floor(m)) else clr[#clr + 1] = "max" end
+    end
+    if o.weekly ~= nil then x.w = o.weekly and true or false end
+    if o.cancelled ~= nil then x.x = o.cancelled and true or false end
+    if o.guests ~= nil then x.g = o.guests and true or false end
+    if o.audience ~= nil then
+        if o.audience and isIn(ns.Characters.TAGS, o.audience) then x.aud = o.audience else clr[#clr + 1] = "aud" end
+    end
+    if o.instance ~= nil or o.reserves ~= nil or o.hr ~= nil then
+        local loot = {}
+        Events._SetLoot(loot, { instance = o.instance == nil and ev.instance or o.instance or nil,
+            reserves = o.reserves == nil and ev.reserves or o.reserves, hr = o.hr == nil and ev.hr or o.hr or {} })
+        x.ins, x.sr, x.hr = loot.ins, loot.sr or 0, loot.hr or {}
+        if not loot.ins then clr[#clr + 1] = "ins" end
+    end
+    if o.lock ~= nil then
+        if o.lock and ev.at then x.lk = ev.at elseif not o.lock then clr[#clr + 1] = "lk" end
+    end
+    if mine then
+        for i, e0 in ipairs(g.events.e) do
+            if me .. "#" .. e0.id == key then
+                -- An officer's newer edit is kept: it becomes part of my event.
+                local e = Events._Edited(e0, ensure().edits[key])
+                g.events.e[i] = e
+                for _, f in ipairs(Events.EDIT_FIELDS) do if x[f] ~= nil then e[f] = x[f] end end
+                for _, f in ipairs(clr) do e[f] = nil end
+                if e.x == false then e.x = nil end
+                if e.w == false then e.w = nil end
+                if e.sr == 0 then e.sr = nil end
+                if e.hr and #e.hr == 0 then e.hr = nil end
+                e.eu = now
+                publishMine(g)
+                return true
+            end
+        end
+        return false, "This event is no longer listed."
+    end
+    -- An officer's edit: kept with the earlier ones for the same event (newest values win).
+    local ed = g.events.ed or {}
+    local old
+    for i = #ed, 1, -1 do
+        if ed[i].k == key then old = ed[i]; table.remove(ed, i) end
+    end
+    local merged = { k = key, u = math.max(now, (old and old.u or 0) + 1) }
+    for _, f in ipairs(Events.EDIT_FIELDS) do
+        if x[f] ~= nil then merged[f] = x[f] elseif old and old[f] ~= nil then merged[f] = old[f] end
+    end
+    local gone = {}
+    for _, f in ipairs(clr) do gone[f] = true; merged[f] = nil end
+    for _, f in ipairs(old and old.clr or {}) do if x[f] == nil then gone[f] = true end end
+    local list = {}
+    for f in pairs(gone) do list[#list + 1] = f end
+    table.sort(list)
+    merged.clr = #list > 0 and list or nil
+    ed[#ed + 1] = merged
+    -- Keep edits of events still listed, at most 16.
+    for i = #ed, 1, -1 do if not Events.Get(ed[i].k) then table.remove(ed, i) end end
+    while #ed > 16 do table.remove(ed, 1) end
+    g.events.ed = #ed > 0 and ed or nil
+    publishMine(g)
+    return true
+end
+
+-- Lock (or unlock) the reserves of an event's current occurrence.
+function Events.SetLock(key, on)
+    return Events.Edit(key, { lock = on and true or false })
 end
 
 function Events.Cancel(key, cancelled)
-    local me = ns.Transport.MyKey()
-    local g = guildData()
-    if not (me and g) then return false end
-    for _, e in ipairs(g.events.e) do
-        if me .. "#" .. e.id == key then
-            e.x = cancelled ~= false or nil
-            publishMine(g)
-            return true
-        end
-    end
-    return false
+    return Events.Edit(key, { cancelled = cancelled ~= false })
 end
 
 -- The characters I can sign up: the one logged in first, then this account's
@@ -317,9 +424,19 @@ function Events.Build()
     local now = Util.Now()
     local list, byKey = {}, {}
     local me = ns.Transport.MyKey()
+    -- Officers' edits of other people's events: the newest per event.
+    local edits = {}
+    for _, rec in Replica.Each("evt") do
+        if Guild.IsOfficer(rec.a) then
+            for _, x in ipairs(rec.d.ed or {}) do
+                if not edits[x.k] or x.u > edits[x.k].u then edits[x.k] = x end
+            end
+        end
+    end
     for author, rec in Replica.Each("evt") do
         if Guild.IsMember(rec.a) then
-            for _, e in ipairs(rec.d.e) do
+            for _, e0 in ipairs(rec.d.e) do
+                local e = Events._Edited(e0, edits[author .. "#" .. e0.id])
                 local kind = isIn(Events.KINDS, e.k) and e.k or "other"
                 local at = Events.Occurrence(e, now)
                 if ns.Rules.MayPost(kind, rec.a) and at + Events.KEEP >= now then
@@ -415,7 +532,7 @@ function Events.Build()
         if a.at ~= b.at then return a.at < b.at end
         return a.key < b.key
     end)
-    cache = { list = list, byKey = byKey, at = now }
+    cache = { list = list, byKey = byKey, at = now, edits = edits }
     return cache
 end
 

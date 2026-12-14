@@ -102,7 +102,8 @@ local function fillDetail()
     for _, x in ipairs(ev.maybe) do people[#people + 1] = { who = x, status = "maybe" } end
     d.people:SetItems(people)
     d.announce:SetShown(ev.mine and not ev.cancelled)
-    d.cancel:SetShown(ev.mine)
+    d.cancel:SetShown(E.CanEdit(ev))
+    d.edit:SetShown(E.CanEdit(ev) and not ev.cancelled)
     d.cancel.label:SetText(ev.cancelled and L["Restore"] or L["Cancel event"])
     d.whisper:SetShown(not ev.mine)
     local res = ns.Reserves.On(ev)
@@ -129,7 +130,7 @@ local function fillDetail()
     -- The buttons shown, stacked from the bottom, full width; the list of
     -- people takes the space left above them.
     local top
-    for _, b in ipairs({ d.whisper, d.cancel, d.announce, d.loot, d.confirm }) do
+    for _, b in ipairs({ d.whisper, d.cancel, d.edit, d.announce, d.loot, d.confirm }) do
         if b:IsShown() then
             b:ClearAllPoints()
             b:SetHeight(28)
@@ -194,6 +195,7 @@ local function setMode(mode)
         if st.day then day = math.floor((st.day - ns.Util.DayStart(ns.Util.Now())) / 86400 + 0.5) end
         if day < 0 or day > E.PLAN_DAYS then day = 0 end
         st.form = { kind = nil, day = day, min = 21 * 60, max = nil, weekly = false, audience = nil, guests = true, reserves = 0 }
+        if ui.form.ok then ui.form.ok.label:SetText(L["Post"]) end
         ui.form.title:SetText("")
         ui.form.note:SetText("")
         ui.form.err:SetText("")
@@ -212,9 +214,41 @@ local function stepTime(n)
     syncForm()
 end
 
+-- Edit an event (Kawa 2026-12-14): the posting form, filled with the event; Save changes it.
+function ui.editEvent(ev)
+    setMode("add")
+    local s = st.form
+    local now = ns.Util.Now()
+    local t = date and date("*t", ev.at)
+    s.kind, s.editing = ev.kind, ev.key
+    s.day = math.max(0, math.floor((ns.Util.DayStart(ev.at) - ns.Util.DayStart(now)) / 86400 + 0.5))
+    s.min = t and (t.hour * 60 + t.min) or s.min
+    s.max, s.weekly, s.audience, s.guests = ev.max, ev.weekly, ev.audience, ev.guests
+    s.instance, s.reserves = ev.instance, ev.reserves or 0
+    ui.form.title:SetText(ev.title)
+    ui.form.note:SetText(ev.note or "")
+    ui.form.ok.label:SetText(L["Save"])
+    syncForm()
+end
+
 local function submit()
     local f, s = ui.form, st.form
     local at = s.exact or E.TimeAt(s.day, string.format("%d:%02d", math.floor(s.min / 60), s.min % 60))
+    if s.editing then
+        local ev = E.Get(s.editing)
+        if not ev then setMode("view"); return end
+        local inst = s.instance or ns.Loot.Guess(f.title:GetText())
+        local hr = ev.hr
+        if inst ~= ev.instance then hr = inst and ns.Reserves.DefaultHr(inst) or {} end
+        local ok, err = E.Edit(ev.key, { title = f.title:GetText(), at = at, max = s.max or false, note = f.note:GetText(),
+            weekly = s.weekly, audience = s.audience or false, guests = s.guests,
+            instance = inst or false, reserves = s.reserves or 0, hr = hr })
+        if not ok then f.err:SetText(L[err or "Pick a time."]); return end
+        st.selected, st.day = ev.key, ns.Util.DayStart(at)
+        setMode("view")
+        ui.fill()
+        return
+    end
     -- Loot reserves (D78): the instance the title names, with the officers' default hard reserves.
     -- The instance picked in the form, else the one the title names.
     local inst = s.instance or ns.Loot.Guess(f.title:GetText())
@@ -701,6 +735,11 @@ local function build(page)
         local ev = E.Get(st.selected)
         if ev then E.Cancel(ev.key, not ev.cancelled) end
     end)
+    d.edit = W.Button(c, L["Edit event"], "ghost", function()
+        local ev = E.Get(st.selected)
+        if ev then ui.editEvent(ev) end
+    end)
+    d.edit.tooltip = L["Change the day, time, size, instance or text. The organiser and the officers can."]
     d.loot = W.Button(c, L["Loot & reserves"], "primary", function()
         local ev = E.Get(st.selected)
         if ev then ns.Window.Show("raid", "loot", { event = ev.key }) end
@@ -933,6 +972,7 @@ local function build(page)
     f.err:SetWordWrap(true)
     local cancel = W.Button(f, L["Cancel"], "ghost", function() setMode("view") end)
     local ok = W.Button(f, L["Post"], "primary", submit)
+    f.ok = ok
     W.Row({ cancel, ok }, INNER, 30, 8, function(b) b:SetPoint("BOTTOMLEFT") end)
 end
 

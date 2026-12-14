@@ -736,6 +736,25 @@ do
     if days < 3 then errors = errors + 1 end
     ns.Events.Cancel(key)
 end
+-- Edit an event: the form opens filled; Save keeps the day and changes the title.
+do
+    local now = ns.Util.Now()
+    local key = ns.Events.Post({ kind = "raid", title = "Edit me", at = now + 2 * 86400, max = 40, instance = "OnyxiasLairNew" })
+    W:run(2)
+    ns.Window.Show("guild", "calendar", { event = key })
+    clickAll("Edit event")
+    local titleBox
+    for _, f in ipairs(tia.frames) do if f._kind == "EditBox" and f._text == "Edit me" then titleBox = f end end
+    if titleBox then titleBox._text = "Edited" end
+    clickAll("Save")
+    W:run(2)
+    local ev = ns.Events.Get(key)
+    local sameDay = ev and ns.Util.DayStart(ev.at) == ns.Util.DayStart(now + 2 * 86400)
+    print(string.format("edit event: form filled %s, title %s, same day %s", tostring(titleBox ~= nil), tostring(ev and ev.title), tostring(sameDay)))
+    if not (titleBox and ev and ev.title == "Edited" and sameDay) then errors = errors + 1 end
+    ns.Events.Cancel(key)
+    W:run(30)
+end
 -- Nickname (Kawa 2026-12-14): set on My characters, carried by the player, shared with the guild.
 do
     ns.Characters.SetNick("  Kawa the Owl  ")
