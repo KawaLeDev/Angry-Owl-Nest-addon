@@ -403,12 +403,12 @@ local function buildRecipes(page)
     d.makes = W.Text(c, "small", "goldPale")
     d.makes:SetPoint("TOPLEFT", d.icon, "BOTTOMLEFT", 0, -10)
     d.makes:SetPoint("RIGHT", -96, 0)
-    -- One click: order it from the guild's crafters (Crafting > Orders).
+    -- One click: order it from the guild's crafters (Guild > Orders).
     d.order = W.Button(c, L["Order"], "primary", function(self)
         if not R.selected then return end
         local key, err = ns.Orders.Place(R.selected, 1)
         if key then
-            ns.Print(string.format(L["Ordered: %s. Change the quantity in Crafting > Orders."], ns.Crafting.RecipeName(R.selected)))
+            ns.Print(string.format(L["Ordered: %s. Change the quantity in Guild > Orders."], ns.Crafting.RecipeName(R.selected)))
             self.label:SetText(L["Ordered"])
         else
             ns.Print(L[err])

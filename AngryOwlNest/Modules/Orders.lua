@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Crafting orders (Crafting > Orders)
+-- Angry Owl Nest - Crafting orders (Guild > Orders)
 --
 -- A member orders an item in one click from a recipe page (quantity 1, can
 -- be changed). The guild's crafters who know the recipe see it and are told
@@ -217,7 +217,7 @@ local function notify()
     for _, o in ipairs(Orders.All()) do
         if o.canCraft and not o.mine and not o.status and not told[o.key .. "new"] then
             told[o.key .. "new"] = true
-            ns.Print(string.format(ns.L["New order: %s wants %s x%d (Crafting > Orders)."], o.byName, item(o), o.qty))
+            ns.Print(string.format(ns.L["New order: %s wants %s x%d (Guild > Orders)."], o.byName, item(o), o.qty))
         elseif o.mine and o.status and o.crafter ~= myKey() and not told[o.key .. o.status .. (o.answeredAt or 0)] then
             told[o.key .. o.status .. (o.answeredAt or 0)] = true
             ns.Print(string.format(o.status == "done" and ns.L["%s made your %s."] or ns.L["%s is making your %s."],

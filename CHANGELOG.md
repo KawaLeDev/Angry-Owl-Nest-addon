@@ -1,3 +1,32 @@
+# Angry Owl Nest 0.21.0
+
+## Changed
+- **3 menus instead of 7**: **Me** (everything about you) and **Guild** (everything you do with the guild),
+  plus the Encyclopedia. The window opens on **Me > My hub**.
+  - **Me**: My hub, My loot & reserves, My characters, My availability, My feathers, My notepad, My settings.
+  - **Guild**, in small gold groups: **Home** (News, Calendar, Charter), **People** (Roster, Friends of the guild,
+    Recruitment, Banlist), **Raid leading** (Leader panel, Master loot), **Craft** (Guild farm, Guild recipes,
+    Orders, Donations).
+- **Every member can post raid events** now (it was officers only). Officers can close a kind of event again in
+  Officers > Officer tools.
+- **Leader panel and Master loot are for every member**: they work as soon as you lead the group or the loot.
+- **Calendar**: the event card is only as tall as what it shows, the buttons sit right under the answers, and the
+  list of who comes has its own small card below that scrolls (40 players fit). After **Post**, the event shows a
+  green tick **Online** and a message confirms the guild sees it.
+- **Encyclopedia > Pets**: families and skills are small buttons, two per row. Every skill and every rank is a
+  real game link: hover it to see what it does, shift-click to put it in chat.
+
+## New
+- **Officers > Inbox**: officer applications (from Guild > Recruitment) and ideas (the Feedback button), in two
+  cards. A gold dot shows when something new arrives.
+
+## Removed for now
+- PvP roster and Kill on sight (nobody plays PvP in the guild yet), Guild bank, Prices (price add-ons like
+  Auctionator already do it), My economy and Rewards (until the shop opens). They can come back later.
+
+## Fixed
+- After a reinstall, your own data (first steps, accepted rules) sometimes did not come back from the guild.
+
 # Angry Owl Nest 0.20.0
 
 ## Fixed

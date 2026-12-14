@@ -159,7 +159,7 @@ function NewsView.ForYou()
     local me = ns.Players.OfChar(ns.Transport.MyKey() or "")
     if me then
         out[#out + 1] = { I .. "INV_Misc_Coin_01", L["MY FEATHERS"],
-            string.format(L["%s feathers to spend in Feathers > Rewards"], ns.Points.Format(ns.Shop.Balance(me.id))),
+            string.format(L["%s feathers (Me > My feathers)"], ns.Points.Format(ns.Shop.Balance(me.id))),
             function() ns.Window.Show("character", "contribution") end }
     end
     return out

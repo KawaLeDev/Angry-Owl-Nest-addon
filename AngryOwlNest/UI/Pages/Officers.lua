@@ -90,7 +90,7 @@ local function buildPoints(page)
     local idea = W.Button(wip, L["Suggest an idea"], "primary", function() ns.Window.Show("character", "feedback") end)
     idea:SetSize(140, 26)
     idea:SetPoint("RIGHT", -12, 0)
-    idea.tooltip = L["Your idea goes to the officers (User > Feedback)."]
+    idea.tooltip = L["Your idea goes to the officers (Officers > Inbox)."]
     local wx = W.Text(wip, "small", "ink")
     wx:SetPoint("TOPLEFT", wt, "BOTTOMLEFT", 0, -3)
     wx:SetPoint("RIGHT", idea, "LEFT", -10, 0)
@@ -129,7 +129,7 @@ local function buildPoints(page)
     pui.none:SetPoint("CENTER", pui.list, "CENTER")
     W.FitWidth(pui.none, 380)
     pui.none:SetWordWrap(true)
-    pui.none:SetText(L["No feathers yet. They come from gifts (Feathers > Donations) and confirmed event attendance (Guild > Calendar)."])
+    pui.none:SetText(L["No feathers yet. They come from gifts (Guild > Donations) and confirmed event attendance (Guild > Calendar)."])
 
     local panel = W.Panel(page, "surfaceRaised")
     panel:SetPoint("TOPRIGHT", -8, -4)

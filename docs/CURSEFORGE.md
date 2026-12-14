@@ -2,7 +2,7 @@
 
 To paste into the project description (CurseForge accepts Markdown). Everything below the line is the page text.
 Keep it true to the code: moderators check that the description matches the add-on.
-Last rewrite: 2026-12-14 (v0.19.0), short and friendly for players (Kawa's ask). The full feature list is in README.md.
+Last rewrite: 2026-12-14 (v0.21.0: kill on sight parked), short and friendly for players (Kawa's ask). The full feature list is in README.md.
 
 ---
 
@@ -21,18 +21,17 @@ You have nothing to fill in: the add-on reads what the game shows and shares it 
 - 💎 **Reserve your loot.** Pick the item you want before the raid. When it drops, everyone sees who reserved it.
   Lost the roll? You still earn a feather.
 - 📖 **Find your guide.** Raid and dungeon guides boss by boss, ready-made macros for every class
-  (one click puts it in your macros), spells, hunter pets, profession trainers, and every WoW: Forever patch note in short.
+  (one click puts it in your macros), spells, hunter pets (hover a skill to see what it does), profession trainers, and every WoW: Forever patch note in short.
 - 🔨 **Get it crafted.** See every recipe your guild knows and who is online to make it. Place an order in one click.
-- ⚔️ **Hunt your enemies.** Put a player on the kill-on-sight list: when a guildmate spots them, the whole guild knows where.
 - 🛡️ **Stay safe.** A shared banlist warns you when a known scammer or ninja looter joins your group or whispers you.
 - 🪶 **Earn feathers.** Help the guild, come to events, give to the guild: feathers reward you.
 - 🗓️ **Say when you play.** Paint your usual week once; your officers see the best time to raid.
 
-Never use a menu? Hide it (User › My settings). The add-on stays as small as you want.
+Never use a menu? Hide it (Me › My settings). The add-on stays as small as you want.
 
 ## For raid leaders and officers
 
-One-click buff, flask and food check, loot rolls and **Give to** the winner, a loot history,
+Any member can post a raid and lead it: one-click buff, flask and food check, loot rolls and **Give to** the winner, a loot history,
 event and reserve settings, guild news and rules, and ready-made recruitment messages.
 
 ## Good to know

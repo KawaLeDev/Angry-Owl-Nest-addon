@@ -619,7 +619,7 @@ function PlayerView.Create(page, opts)
         end
         f.rows:SetItems(e.rows)
         f.more:SetItems(e.missing)
-        f.note:SetText(L["Prices: Auctionator or TSM when installed, else Crafting > Prices. AH cut 5% included. * to be confirmed in game."])
+        f.note:SetText(L["Prices: Auctionator or TSM when installed. AH cut 5% included. * to be confirmed in game."])
     end
 
     local function buildGear(f)
