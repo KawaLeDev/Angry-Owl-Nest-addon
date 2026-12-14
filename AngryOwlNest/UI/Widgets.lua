@@ -784,6 +784,35 @@ function W.SpellLink(id, name)
     return string.format("|cff71d5ff|Hspell:%d:0|h[%s]|h|r", id, game or name or ("Spell " .. id))
 end
 
+-- An item as an in-game link (hover = the item's tooltip, shift-click = chat).
+-- Uses the game's own link once the item is cached; `name` is the fallback.
+function W.ItemLink(id, name)
+    id = tonumber(id)
+    if not id or id <= 0 then return name or "?" end
+    local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    if get then
+        local ok, game, link = pcall(get, id)
+        if ok and type(link) == "string" and type(game) == "string" then return link end
+    end
+    return string.format("|cffffffff|Hitem:%d|h[%s]|h|r", id, name or ("Item " .. id))
+end
+
+-- A quest as an in-game link, in quest yellow (hover = the game's quest tooltip).
+function W.QuestLink(id, name, level)
+    id = tonumber(id)
+    if not id or id <= 0 then return name or "?" end
+    return string.format("|cffffff00|Hquest:%d:%d|h[%s]|h|r", id, tonumber(level) or 0, name or ("Quest " .. id))
+end
+
+-- Text with {q:ID:Name} {i:ID:Name} {s:ID:Name} tokens -> quest, item, spell links.
+function W.LinkText(text, level)
+    return (tostring(text or ""):gsub("{([qis]):(%d+):([^}]*)}", function(kind, id, name)
+        if kind == "q" then return W.QuestLink(id, name, level) end
+        if kind == "i" then return W.ItemLink(id, name) end
+        return W.SpellLink(id, name)
+    end))
+end
+
 -- A multi-line input that scrolls. :GetText(), :SetText(text), .box (the EditBox).
 function W.TextArea(parent, maxLetters)
     local frame = W.Panel(parent, "surfaceSunken")

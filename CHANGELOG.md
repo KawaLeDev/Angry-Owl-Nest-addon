@@ -1,5 +1,10 @@
 # Angry Owl Nest 0.22.0
 
+## New
+- **Encyclopedia > Pets > Warlock demons**: Imp, Voidwalker, Succubus, Incubus, Felhunter, Infernal and Doomguard.
+  Click a demon: how to get it (the quests are game links, Horde and Alliance), then every skill and every rank,
+  the warlock level, and the Grimoire that teaches it (game links: hover for the tooltip, shift-click for chat).
+
 ## Changed
 - **Cleaner screens**: every list now sits in its own small gold-bordered card (14 pages tidied).
 - **Left menu**: the buttons sit in a black card with a thin gold border; the guild seal has the same space above

@@ -980,6 +980,31 @@ print("friend panel: sign-up list rows shown: " .. listed)
 local guestOk = env.AngryOwlNestGuest ~= nil and ga ~= nil and ga.s == "yes" and ga.r == "heal" and listed == 3
 print("friend panel: built and answered: " .. tostring(guestOk))
 if not guestOk then errors = errors + 1 end
+-- Encyclopedia > Pets > Warlock demons: the Imp card shows how to get it, its skills as spell
+-- links and the Grimoires as item links.
+do
+    ns.Window.Show("encyclopedia", "pets")
+    W:run(1)
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Warlock demons" then click(f) end
+    end
+    W:run(1)
+    local body
+    local seen = 0
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Warlock demons" then seen = seen + 1 end
+        for _, fs in ipairs(rawget(f, "_strings") or {}) do
+            local t = rawget(fs, "_text")
+            if type(t) == "string" and t:find("HOW TO GET IT", 1, true) then body = t end
+        end
+    end
+    if seen == 0 then print("pets: no Warlock demons button") end
+    local ok = body ~= nil and body:find("Hquest:1485", 1, true) ~= nil and body:find("Hspell:3110", 1, true) ~= nil
+        and body:find("Hitem:16302", 1, true) ~= nil and body:find("comes with the demon", 1, true) ~= nil
+    print("pets: warlock demon card with quest, spell and grimoire links: " .. tostring(ok))
+    if not ok or os.getenv("SHOW") then print(body) end
+    if not ok then errors = errors + 1 end
+end
 SlashCmdList = env.SlashCmdList
 env.SlashCmdList.ANGRYOWLNEST("status")
 W:run(2)

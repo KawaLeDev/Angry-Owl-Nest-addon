@@ -494,9 +494,47 @@ local function skillText(ranks, name)
     return table.concat(parts, "\n\n")
 end
 
+-- Warlock demons (Kawa 2026-12-14): same layout as the hunter pets. A demon:
+-- how to get it (quest links), then every skill, every rank as a spell link,
+-- the warlock level and the Grimoire (item link) that teaches it.
+local function demonIcon(d)
+    return spellIcon(d.spell)
+end
+
+local function demonText(d)
+    local lines = { W.SpellLink(d.spell, d.name) .. Theme.Hex("muted", "  " .. string.format(L["warlock level %d"], d.lvl)) }
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = Theme.Hex("gold", L["HOW TO GET IT"])
+    for _, h in ipairs(d.how) do lines[#lines + 1] = W.LinkText(h, d.lvl) end
+    if #d.skillList > 0 then
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = Theme.Hex("gold", L["SKILLS"])
+        for _, sk in ipairs(d.skillList) do
+            local first = sk.r[1] and sk.r[1].id
+            lines[#lines + 1] = ""
+            lines[#lines + 1] = GR.Inline(spellIcon(first), 18) .. " " .. W.SpellLink(first, sk.n)
+            for _, r in ipairs(sk.r) do
+                local label = r.rank > 0 and (sk.n .. " " .. string.format(L["Rank %d"], r.rank)) or sk.n
+                local how = r.item > 0
+                    and (Theme.Hex("muted", string.format(L["warlock level %d"], r.lvl) .. ", ") .. W.ItemLink(r.item, "Grimoire of " .. sk.n .. (r.rank > 0 and (" (Rank " .. r.rank .. ")") or "")))
+                    or Theme.Hex("muted", L["comes with the demon"])
+                lines[#lines + 1] = "  " .. W.SpellLink(r.id, label) .. "  " .. how
+            end
+        end
+        local faction = UnitFactionGroup and UnitFactionGroup("player")
+        local where = ns.DemonTrainers[faction] or (ns.DemonTrainers.Horde .. "; " .. ns.DemonTrainers.Alliance)
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = Theme.Hex("muted", string.format(L["Grimoires are sold by Demon Trainers: %s. Use one while the demon is out to teach it."], where))
+    end
+    return table.concat(lines, "\n")
+end
+
 local function fillPetDetail()
     local text, title, icon = nil, "", nil
-    if pt.mode == "families" then
+    if pt.mode == "demons" then
+        local d = pt.demon
+        if d then title, icon, text = d.name, demonIcon(d), demonText(d) end
+    elseif pt.mode == "families" then
         local f = pt.family
         if f then
             title, icon = f.name, familyIcon(f.name)
@@ -513,6 +551,8 @@ local function fillPetDetail()
         local first = pt.skill.r[1] and pt.skill.r[1].id
         text = GR.Inline(spellIcon(first), 18) .. " " .. W.SpellLink(first, pt.skill.n) .. "\n" .. skillText(pt.skill.r, pt.skill.n)
     end
+    pt.none:SetText(pt.mode == "demons" and L["Pick a demon: how to get it, then every skill and rank, the warlock level and the Grimoire that teaches it."]
+        or L["Pick a pet family: the skills it can learn, their ranks, and which beasts teach them (levels, zone). Tame one, use the skill, then teach it at the Beast Training."])
     pt.none:SetShown(text == nil)
     pt.title:SetText(title)
     pt.icon:SetShown(icon ~= nil)
@@ -522,7 +562,11 @@ end
 
 local function fillPets()
     for k, b in pairs(pt.modes) do b:SetBorderColor(k == pt.mode and "gold" or "line") end
-    if pt.mode == "families" then
+    if pt.mode == "demons" then
+        local ds = Enc.Demons()
+        pt.demon = pt.demon or ds[1]
+        pt.grid:SetItems(ds)
+    elseif pt.mode == "families" then
         local fams = buildFamilies()
         pt.family = pt.family or fams[1]
         pt.grid:SetItems(fams)
@@ -537,9 +581,9 @@ local function buildPets(page)
     -- Families | Skills
     pt.modes = {}
     local prev
-    for _, m in ipairs({ { "families", L["Pet families"] }, { "skills", L["Pet skills"] } }) do
+    for _, m in ipairs({ { "families", L["Hunter pets"] }, { "skills", L["Hunter pet skills"] }, { "demons", L["Warlock demons"] } }) do
         local b = W.Button(page, m[2], "ghost", function() pt.mode = m[1]; fillPets() end)
-        b:SetSize(140, 26)
+        b:SetSize(150, 26)
         if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 16, -8) end
         pt.modes[m[1]] = b
         prev = b
@@ -550,6 +594,7 @@ local function buildPets(page)
     local src = W.Text(page, "label", "inkMuted", "RIGHT")
     src:SetPoint("TOPRIGHT", -16, -14)
     src:SetText(L["Data: AllTheThings (MIT), WoW Forever."])
+    pt.src = src
 
     -- Left: the cards. Right: the family or skill picked.
     -- Kawa 2026-12-14: two columns of buttons the size of the menu buttons
@@ -571,6 +616,13 @@ local function buildPets(page)
         c.name:SetJustifyH("LEFT")
         c.name:SetWordWrap(false)
     end, function(c, it)
+        if it.spell then         -- a warlock demon
+            c.icon:SetTexture(demonIcon(it))
+            c.name:SetText(it.name)
+            c.sub:SetText(tostring(it.lvl))
+            c.tooltip = string.format(L["Warlock level %d"], it.lvl)
+            return it == pt.demon
+        end
         if it.skills then        -- a family
             c.icon:SetTexture(familyIcon(it.name))
             c.name:SetText(it.name)
@@ -584,7 +636,7 @@ local function buildPets(page)
         c.tooltip = string.format(L["%d ranks"], #it.r)
         return it == pt.skill
     end, function(it)
-        if it.skills then pt.family = it else pt.skill = it end
+        if it.spell then pt.demon = it elseif it.skills then pt.family = it else pt.skill = it end
         pt.grid:Redraw()
         fillPetDetail()
     end)

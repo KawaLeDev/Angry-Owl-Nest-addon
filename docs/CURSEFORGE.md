@@ -21,7 +21,7 @@ You have nothing to fill in: the add-on reads what the game shows and shares it 
 - 💎 **Reserve your loot.** Pick the item you want before the raid. When it drops, everyone sees who reserved it.
   Lost the roll? You still earn a feather.
 - 📖 **Find your guide.** Raid and dungeon guides boss by boss, ready-made macros for every class
-  (one click puts it in your macros), spells, hunter pets (hover a skill to see what it does), profession trainers, and every WoW: Forever patch note in short.
+  (one click puts it in your macros), spells, hunter pets and warlock demons (hover a skill to see what it does), profession trainers, and every WoW: Forever patch note in short.
 - 🔨 **Get it crafted.** See every recipe your guild knows and who is online to make it. Place an order in one click.
 - 🛡️ **Stay safe.** A shared banlist warns you when a known scammer or ninja looter joins your group or whispers you.
 - 🪶 **Earn feathers.** Help the guild, come to events, give to the guild: feathers reward you.

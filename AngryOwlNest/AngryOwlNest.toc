@@ -34,6 +34,8 @@ Data\Sources.lua
 Data\Loot.lua
 Data\Macros.lua
 Data\PetSkills.lua
+Data\DemonSkills.lua
+Data\Demons.lua
 Data\GameChanges.lua
 
 Modules\Characters.lua

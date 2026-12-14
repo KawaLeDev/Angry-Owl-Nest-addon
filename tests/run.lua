@@ -1912,6 +1912,34 @@ do
     local bite
     for _, sk in ipairs(pets) do if sk.n == "Bite" then bite = sk end end
     check("bite rank 1 at level 10, taught by beasts", bite and bite.r[1].rank == 1 and bite.r[1].lvl == 10 and #bite.r[1].b > 0)
+    -- Warlock demons (AllTheThings MIT data + hand-written how-to-get)
+    ;(function()
+    local demons = E.Demons()
+    check("seven demons", #demons == 7, #demons)
+    local by = {}
+    for _, d in ipairs(demons) do by[d.key] = d end
+    check("incubus shares the succubus skills", #by.incubus.skillList == 4 and by.incubus.skillList == by.succubus.skillList)
+    check("infernal and doomguard have no skills", #by.infernal.skillList == 0 and #by.doomguard.skillList == 0)
+    local fb
+    for _, sk in ipairs(by.imp.skillList) do if sk.n == "Firebolt" then fb = sk end end
+    check("firebolt rank 1 comes with the imp, rank 7 at 58", fb and fb.r[1].item == 0 and fb.r[#fb.r].rank == 7 and fb.r[#fb.r].lvl == 58)
+    for _, d in ipairs(demons) do
+        for _, sk in ipairs(d.skillList) do
+            for i, r in ipairs(sk.r) do
+                if r.rank > 0 and r.rank ~= i then check("ranks in order: " .. sk.n, false) end
+                if r.item > 0 and r.lvl == 0 then check("grimoire has a level: " .. sk.n, false) end
+            end
+        end
+        for _, h in ipairs(d.how) do
+            local _, opened = h:gsub("{", "")
+            local _, tokens = h:gsub("{[qis]:%d+:[^}]+}", "")
+            if opened ~= tokens then check("bad link token in " .. d.key, false, h) end
+        end
+    end
+    local W = eA.ns.Widgets
+    check("link text makes quest and item links", W.LinkText("{q:1795:The Binding} {i:22244:Box of Souls}", 30):find("|Hquest:1795:30|h", 1, true) ~= nil
+        and W.LinkText("{i:22244:Box of Souls}"):find("Hitem:22244", 1, true) ~= nil)
+    end)()
 end
 
 ----------------------------------------------------------------------

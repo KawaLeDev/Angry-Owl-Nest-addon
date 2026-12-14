@@ -281,6 +281,22 @@ function Enc.PetSkills(text)
     return out
 end
 
+----------------------------------------------------------------------
+-- Warlock demons (Data/Demons.lua + Data/DemonSkills.lua, AllTheThings' MIT Forever data)
+----------------------------------------------------------------------
+-- The demons in summon order, each with .skillList = its skills (rank lists).
+function Enc.Demons()
+    if Enc.demons then return Enc.demons end
+    local by = {}
+    for _, sk in ipairs(ns.DemonSkillData.skills) do
+        by[sk.d] = by[sk.d] or {}
+        table.insert(by[sk.d], sk)
+    end
+    for _, d in ipairs(ns.DemonData) do d.skillList = by[d.skills or d.key] or {} end
+    Enc.demons = ns.DemonData
+    return Enc.demons
+end
+
 function Enc:OnEnable()
     local function later() ns.Coalesce("encyclopedia.share", 30, function() ns.OutOfCombat(Enc.Share) end) end
     ns.After(Enc.SHARE_DELAY + math.random(0, 60), function() ns.OutOfCombat(Enc.Share) end)   -- spread: two players of a class logging in together rarely both share
