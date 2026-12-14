@@ -18,6 +18,7 @@
   every other menu, instead of icons only.
 - **Texts stay inside their cards** when you resize the window (Kill on sight, Bank, Calendar, Shop and the
   other empty-page messages): they wrap to the card's width instead of a fixed width.
+- **Guild > Charter > Raiding elsewhere**: the form card keeps its place and size when the window gets taller.
 - **Full screen**: pages stay right next to their column of page buttons; no more gap in the middle when the
   window is very wide.
 

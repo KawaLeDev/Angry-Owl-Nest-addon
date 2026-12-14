@@ -228,9 +228,9 @@ end
 local function buildAway(page)
     aw.dayN = 7
     local form = W.Panel(page, "surfaceRaised")
+    -- Top-left, its own height: a taller window does not move it (Kawa 2026-12-14).
     form:SetPoint("TOPLEFT", 8, -4)
-    form:SetPoint("BOTTOMLEFT", 8, 8)
-    form:SetWidth(FORM_W)
+    form:SetSize(FORM_W, 270)
     local inner = FORM_W - 24
     local h = W.Text(form, "title", "gold")
     h:SetPoint("TOPLEFT", 12, -12)

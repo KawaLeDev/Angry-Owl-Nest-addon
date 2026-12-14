@@ -67,6 +67,8 @@ invent a new look. If the direction changes, change this page first, then redraw
 - **Text always wraps inside its card** (Kawa 2026-12-14): a wrapped text is anchored LEFT and RIGHT to its
   card, or sized with `W.FitWidth(text, maxWidth)` (never wider than its parent, re-measured on resize).
   Never a bare fixed `SetWidth` on a wrapped text.
+- **Anchor top-left**: a card or form keeps its top-left place and its own height when the window grows; only
+  lists and scroll areas take the extra height. Never anchor a form card to the bottom of the page.
 - **Anchor to the left**: cards, columns and tab bars pack from the left (next to the previous column); only
   the last area takes the extra width. Pages stop growing at `Window.PAGE_MAX` (1200 px), packed on the left.
 - **Fewer menus** (D86): 7 for members. A page for officers or leaders only is hidden; a menu with nothing for
