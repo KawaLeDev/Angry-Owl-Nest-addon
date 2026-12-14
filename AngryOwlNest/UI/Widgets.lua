@@ -128,7 +128,7 @@ end
 function W.Button(parent, text, kind, onClick)
     kind = kind or "ghost"
     local b = CreateFrame("Button", nil, parent)
-    b:SetHeight(kind == "nav" and 34 or 24)
+    b:SetHeight(kind == "nav" and W.NAV_H or 24)
     -- Every button is a rounded box. Nav buttons (the sidebar): dark box, white
     -- centred text; hovered or selected, the outline and the text turn gold.
     local bg = W.Box(b, (kind == "primary" and "gold") or (kind == "nav" and "surface") or "surfaceRaised",
@@ -244,10 +244,10 @@ end
 -- Tabs look like the sidebar buttons (dark box, gold when picked), spaced
 -- and centred over the page (docs/UI.md, Kawa 2026-12-14). Hidden tabs
 -- (t:Hide()) leave no gap: call bar:Layout() after showing or hiding one.
-W.TAB_GAP = 10
+W.TAB_GAP = 10                       -- = W.NAV_GAP
 function W.TabBar(parent, items, onSelect)
     local bar = CreateFrame("Frame", nil, parent)
-    bar:SetHeight(32)
+    bar:SetHeight(W.NAV_H + 2)
     local tabs, order = {}, {}
     local function select(key)
         for k, t in pairs(tabs) do t:SetSelected(k == key) end
@@ -257,7 +257,7 @@ function W.TabBar(parent, items, onSelect)
     local natural = {}
     for _, item in ipairs(items) do
         local t = W.Button(bar, item.text, "nav", function() select(item.key) end)
-        t:SetHeight(30)
+        t:SetHeight(W.NAV_H)
         natural[item.key] = math.max(90, math.floor((t.label:GetStringWidth() or 60) + 40))
         t:SetWidth(natural[item.key])
         tabs[item.key] = t
@@ -375,9 +375,12 @@ end
 --   item = { key, name, icon (texture path or file id), coords = { l, r, t, b }
 --            (default: trims the icon border), count (small number on the right),
 --            tip (hover text under the name), dim (greyed: nothing in it yet) }
-W.ICON_COLUMN_W = 172
+-- One size for every navigation button (Kawa 2026-12-14, docs/UI.md): left menu,
+-- category columns and tabs: 160 x 32, "heading" text, 10 px apart.
+W.NAV_W, W.NAV_H, W.NAV_GAP = 160, 32, 10
+W.ICON_COLUMN_W = W.NAV_W + 20       -- 10 px margin each side
 function W.IconColumn(parent, onPick, width)
-    local STEP, H = 46, 34      -- from one button to the next; button height
+    local STEP, H = W.NAV_H + W.NAV_GAP, W.NAV_H      -- from one button to the next; button height
     -- The frame callers anchor fills the page height; the dark panel inside
     -- it ends just below the last button (Kawa 2026-12-13).
     local box = CreateFrame("Frame", nil, parent)

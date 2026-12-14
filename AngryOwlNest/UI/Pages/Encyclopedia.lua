@@ -170,7 +170,7 @@ end
 -- pet family), column 2 lists what it holds (macro categories, pet skills),
 -- a thin gold thread links the two picks, column 3 shows the items.
 ----------------------------------------------------------------------
-local COL2_W = 190
+local COL2_W = W.ICON_COLUMN_W          -- same size as every nav column (docs/UI.md)
 local THREAD_GAP = 26                -- room between the columns for the thread
 
 -- A thin gold elbow line from the picked button of column 1 to the picked

@@ -23,7 +23,7 @@ local Window = ns:Module("Window", { deps = { "Players", "Economy", "Crafting" }
 ns.Window = Window
 
 Window.WIDTH, Window.HEIGHT = 980, 620
-Window.SIDEBAR = 196
+Window.SIDEBAR = 184     -- 160 px buttons + 12 px each side (W.NAV_W, Kawa 2026-12-14: slightly narrower)
 Window.SEAL = 168        -- the full guild seal, top of the sidebar
 Window.HEADER = 56
 Window.NAV_STEP = 48     -- from one sidebar section button to the next (34 high + 14 apart)
@@ -53,7 +53,7 @@ Window.SEAL_MIN, Window.NAV_FOOT = 72, 28
 function Window.NavLayout(height, nMain, nBottom)
     local n = nMain + nBottom
     local top, sealGap = 10, 8
-    local bh, gap = 34, 10
+    local bh, gap = W.NAV_H, W.NAV_GAP
     local function need(h, g) return n * h + (n - 1) * g + g end     -- one extra gap between the groups
     local free = height - Window.NAV_FOOT - top - sealGap
     local seal = math.max(Window.SEAL_MIN, math.min(Window.SEAL, free - need(bh, gap)))

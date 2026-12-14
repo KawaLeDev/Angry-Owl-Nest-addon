@@ -41,7 +41,10 @@ invent a new look. If the direction changes, change this page first, then redraw
 - Every page keeps a margin: 14 px from the header, 10 px from the sides (`Window.PAGE_INSET`).
   Pages grow with the window up to 1280 px wide, then stay centred (`Window.PAGE_MAX`).
 - Cards: 12 px inner padding, 10 px between cards (`GuideReader` PAD / GAP).
-- Buttons: 24 px high (34 in the left menu), rounded, same width inside one row.
+- Buttons: 24 px high, rounded, same width inside one row.
+- **Navigation buttons, one size everywhere** (Kawa 2026-12-14): left menu, category columns
+  (`W.IconColumn`) and tabs are `nav` buttons **160 x 32 px**, `heading` text, **10 px** apart
+  (`W.NAV_W`, `W.NAV_H`, `W.NAV_GAP`). Left menu 184 px wide, a category column 180 px.
 - To pick a category (class, profession, instance, area), use **one** pattern: a left column of icon
   buttons, `W.IconColumn`. Its dark panel ends below the last button.
 - **Drill-down columns** for any hierarchy (Kawa 2026-12-14, first on Encyclopedia > Macros):

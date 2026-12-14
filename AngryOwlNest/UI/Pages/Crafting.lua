@@ -9,7 +9,7 @@
 local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 
-local PROF_W, DETAIL_W = 172, 300
+local PROF_W, DETAIL_W = W.ICON_COLUMN_W, 300
 ----------------------------------------------------------------------
 -- Helpers
 ----------------------------------------------------------------------
