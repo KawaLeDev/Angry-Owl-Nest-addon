@@ -47,7 +47,10 @@ Replica.Kind("rules", { schema = Rules.SCHEMA, max = 50 })
 
 Rules.DEFAULTS = {
     pts = { gold = 100, item = 0, items = {}, bonus = 100, event = {} },
-    perm = { raid = "officers" },           -- any other kind: everyone
+    -- Who may post each kind of event: everyone by default (Kawa 2026-12-14:
+    -- a raid officer whose rank lacks the in-game officer box was blocked).
+    -- Officers can still set a kind to "officers" in Officer tools.
+    perm = {},
 }
 
 local current                          -- { data, author, at } or false

@@ -51,6 +51,7 @@ local kinds = {}
 local kindOrder = {}
 local pullLock = {}             -- [kind] = expires at
 local repliedTo = {}            -- [senderKey] = time we last answered their hello
+local officerHello = {}         -- [kind] = an officer whose hello the pull lock skipped
 
 local clock = function() return (GetTime and GetTime()) or 0 end
 Replica._SetClock = function(fn) clock = fn end
@@ -268,6 +269,9 @@ local function onHello(msg)
                 if (pullLock[kind] or 0) <= now then
                     pullLock[kind] = now + Replica.PULL_LOCK
                     ns.Protocol.Send("invq", { k = kind }, { channel = "WHISPER", target = msg.replyTo })
+                elseif Guild.IsOfficer(msg.senderKey) then
+                    -- Kept: only an officer can give my own records back (onRecord).
+                    officerHello[kind] = msg.replyTo
                 end
             elseif theirs.n == 0 and n > 0 then
                 differs = true
@@ -378,6 +382,12 @@ local function onRecord(msg)
     local stored = Replica.Put(kind, id, msg.author, rev, clean, msg.confirmed,
         msg.senderKey ~= msg.author and msg.senderKey or nil)
     if stored and not msg.confirmed then confirmWithAuthor(msg.author, kind, id) end
+    -- My own record from a non-officer is refused (security, 0.20.0): after a
+    -- reinstall, ask an officer whose hello the pull lock skipped instead.
+    if not stored and not msg.confirmed and msg.author == ns.Transport.MyKey() and officerHello[kind] then
+        ns.Protocol.Send("invq", { k = kind }, { channel = "WHISPER", target = officerHello[kind] })
+        officerHello[kind] = nil
+    end
 end
 
 function Replica:OnInitialize()
@@ -451,5 +461,6 @@ end
 function Replica._Reset()
     for k in pairs(pullLock) do pullLock[k] = nil end
     for k in pairs(repliedTo) do repliedTo[k] = nil end
+    for k in pairs(officerHello) do officerHello[k] = nil end
     for k in pairs(answered) do answered[k] = nil end
 end

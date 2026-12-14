@@ -132,14 +132,10 @@ local function addMenus()
             -- Enemy player: offer the guild kill list (PvP > Kill on sight).
             local enemy = tag == "MENU_UNIT_ENEMY_PLAYER"
                 or (context and context.unit and Tooltips.IsEnemy(context.unit)) or false
+            -- Enemy: nothing (Kawa 2026-12-12: the banlist is for our side; the
+            -- kill list is parked since 0.21.0, D87).
+            if enemy then return end
             root:CreateDivider()
-            -- Enemy: kill list only (Kawa 2026-12-12: the banlist is for our side).
-            if enemy then
-                root:CreateButton(ns.L["Add to kill on sight"], function()
-                    ns.Window.Show("pvp", "kos", { add = name })
-                end)
-                return
-            end
             root:CreateButton(ns.L["Report to the banlist"], function()
                 ns.Window.Show("guild", "banlist", { add = name })
             end)

@@ -353,5 +353,5 @@ local function showPage(_, args)
     fillPage()
 end
 
-ns.Window.AddPage({ section = "guild", key = "charter", title = "Charter", order = 6,
+ns.Window.AddPage({ section = "guild", key = "charter", title = "Charter", order = 4, group = "Home",
     build = buildPage, show = showPage })

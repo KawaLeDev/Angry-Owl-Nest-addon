@@ -489,10 +489,10 @@ local function show(_, args)
     fill()
 end
 
-ns.Window.AddPage({ section = "raid", key = "masterloot", title = "Master loot", order = 6, build = build, show = show })
+ns.Window.AddPage({ section = "guild", key = "masterloot", title = "Master loot", order = 21, group = "Raid leading", build = build, show = show })
 
 local function redraw()
-    if ns.Window.Current and ns.Window.Current() == "raid/masterloot" then ns.Coalesce("masterloot.page", 0.3, fill) end
+    if ns.Window.Current and ns.Window.Current() == "guild/masterloot" then ns.Coalesce("masterloot.page", 0.3, fill) end
 end
 ns.Bus.On("MasterLoot.Drops", redraw)
 ns.Bus.On("MasterLoot.Changed", redraw)

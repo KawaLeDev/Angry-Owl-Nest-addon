@@ -99,6 +99,7 @@ UI\Pages\Farm.lua
 UI\Pages\Officers.lua
 UI\Pages\Recruit.lua
 UI\Pages\Access.lua
+UI\Pages\Inbox.lua
 UI\Pages\Calendar.lua
 UI\Pages\Loot.lua
 UI\Pages\MasterLoot.lua

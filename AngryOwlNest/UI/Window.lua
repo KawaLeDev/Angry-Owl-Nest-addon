@@ -31,20 +31,32 @@ Window.HEADER = 56
 Window.NAV_STEP = 48     -- from one sidebar section button to the next (34 high + 14 apart)
 Window.THREAD_GAP = 20   -- room for the gold thread between the left menu and the page column
 
--- The left menu (D86, review 2026-12-14: 10 buttons -> 7 for members).
--- core = always shown; the others can be hidden in Settings > Menus I use.
+-- The left menu (D87, Kawa 2026-12-14: 7 menus -> 3 for members).
+-- Rule a player gets at first glance: Me = about you, Guild = with the guild.
+-- core = always shown; the others can be hidden in My settings > Menus I use.
 -- A menu with no page the player may open (Officers for members) is hidden.
 -- compact = its page column shows icons only (its pages have columns of their own).
+-- Old menus (PvE "raid", PvP, Crafting, Feathers "shop") are gone: their pages
+-- moved (Window.MOVED) or are parked (def.parked, code kept).
 Window.SECTIONS = {
-    { key = "guild", icon = "INV_Shirt_GuildTabard_01", title = "Guild", core = true },   -- opens on News
-    { key = "character", icon = "INV_Misc_Head_Human_01", title = "User", core = true },   -- availability, characters
-    { key = "raid", icon = "INV_Misc_Head_Dragon_01", title = "PvE" },        -- key kept ("Raid" before 0.16)
-    { key = "pvp", icon = "Ability_DualWield", title = "PvP" },
-    { key = "crafting", icon = "Trade_BlackSmithing", title = "Crafting" },
-    { key = "shop", icon = "INV_Misc_Coin_01", title = "Feathers" },          -- the guild currency (Kawa 2026-12-14): earn, give, spend (key kept)
+    { key = "character", icon = "INV_Misc_Head_Human_01", title = "Me", core = true },     -- opens on My hub
+    { key = "guild", icon = "INV_Shirt_GuildTabard_01", title = "Guild", core = true },     -- opens on News
     { key = "encyclopedia", icon = "INV_Misc_Book_09", title = "Encyclopedia" },
     { key = "officers", icon = "INV_Crown_01", title = "Officers", core = true },  -- officers only (pages hidden for others)
 }
+
+-- Pages that moved to another menu in 0.21.0 (D87): old ids still open them.
+Window.MOVED = {
+    ["raid/loot"] = "character/loot", ["shop/contribution"] = "character/contribution",
+    ["shop/shop"] = "character/contribution",
+    ["raid/masterloot"] = "guild/masterloot", ["raid/check"] = "guild/check",
+    ["crafting/recipes"] = "guild/recipes", ["crafting/orders"] = "guild/orders",
+    ["shop/donations"] = "guild/donations",
+}
+
+-- The labelled groups of a page column, in order (D87, Kawa's idea): a page
+-- with def.group sits under that gold label; no group = top, no label.
+Window.GROUPS = { "Home", "People", "Raid leading", "Craft", "Other" }
 
 -- One game icon per page, for the page column (icon + word, docs/UI.md 6).
 Window.PAGE_ICON = {
@@ -52,18 +64,20 @@ Window.PAGE_ICON = {
     ["guild/roster"] = "INV_Shirt_GuildTabard_01", ["guild/friends"] = "INV_Misc_GroupNeedMore",
     ["guild/bank"] = "INV_Misc_Bag_10_Black", ["guild/farm"] = "Trade_Herbalism", ["guild/charter"] = "INV_Scroll_03",
     ["guild/banlist"] = "Spell_Holy_Silence", ["guild/recruit"] = "INV_Crown_01",
+    ["guild/check"] = "Ability_Warrior_BattleShout", ["guild/masterloot"] = "INV_Misc_Bag_10_Black",
+    ["guild/recipes"] = "Trade_BlackSmithing", ["guild/orders"] = "INV_Misc_Note_02", ["guild/donations"] = "INV_Box_01",
+    ["character/hub"] = "INV_Misc_Rune_01", ["character/loot"] = "INV_Misc_Bag_09",
     ["character/availability"] = "INV_Misc_PocketWatch_02", ["character/mine"] = "INV_Misc_Head_Human_01",
-    ["character/passive"] = "INV_Misc_Coin_02", ["character/notepad"] = "INV_Misc_Note_06",
-    ["raid/loot"] = "INV_Misc_Bag_09", ["raid/masterloot"] = "INV_Misc_Bag_10_Black", ["raid/check"] = "Ability_Warrior_BattleShout",
+    ["character/contribution"] = "INV_Misc_Gem_Pearl_04", ["character/passive"] = "INV_Misc_Coin_02",
+    ["character/notepad"] = "INV_Misc_Note_06",
     ["pvp/roster"] = "Ability_DualWield", ["pvp/kos"] = "Ability_Rogue_Ambush",
-    ["crafting/recipes"] = "Trade_BlackSmithing", ["crafting/orders"] = "INV_Misc_Note_02", ["crafting/prices"] = "INV_Misc_Coin_04",
-    ["shop/shop"] = "INV_Misc_Coin_01", ["shop/contribution"] = "INV_Misc_Gem_Pearl_04",
-    ["shop/donations"] = "INV_Box_01",
+    ["crafting/prices"] = "INV_Misc_Coin_04", ["shop/shop"] = "INV_Misc_Coin_01",
     ["encyclopedia/raids"] = "INV_Misc_Head_Dragon_Black", ["encyclopedia/dungeons"] = "INV_Misc_Key_13",
     ["encyclopedia/macros"] = "INV_Misc_Note_05", ["encyclopedia/spells"] = "INV_Misc_Book_11",
     ["encyclopedia/professions"] = "Trade_Engineering", ["encyclopedia/pets"] = "Ability_Hunter_BeastCall",
     ["encyclopedia/changes"] = "INV_Scroll_05",
     ["officers/tools"] = "INV_Crown_01", ["officers/announce"] = "Spell_Holy_Resurrection", ["officers/access"] = "INV_Misc_Key_03",
+    ["officers/inbox"] = "INV_Letter_15",
     ["character/settings"] = "INV_Misc_Gear_01", ["character/feedback"] = "INV_Letter_15",
 }
 Window.PAGE_COL = 204          -- the page column: a nav button (160) + 12 px each side + 20 px for the gold thread
@@ -75,6 +89,8 @@ Window.DOTS = {
     ["character/availability"] = function() return ns.Guild.InGuild() and not ns.Availability.Filled() end,
     guild = function() return ns.Charter.MustSign() == false and ns.Guild.InGuild() and not ns.Charter.Accepted("g") end,
     ["guild/charter"] = function() return ns.Guild.InGuild() and not ns.Charter.Accepted("g") end,
+    officers = function() return ns.Inbox.Unread() end,          -- new idea or application (D87)
+    ["officers/inbox"] = function() return ns.Inbox.Unread() end,
 }
 local function dotOn(key)
     local fn = Window.DOTS[key]
@@ -159,8 +175,13 @@ function Window.RefreshNav()
     if frame then Window.LayoutNav(frame) end
 end
 
+-- def.parked = true: the page is set aside (D87: PvP roster, Kill on sight,
+-- Bank, Prices, My economy, Rewards); its code stays, one line brings it back.
+-- def.inColumn = false: reachable (header button, links) but no column button.
+-- def.group: the gold label it sits under (Window.GROUPS).
 function Window.AddPage(def)
     assert(def.section and def.key and def.title, "AddPage needs section, key and title")
+    if def.parked then return end
     pages[def.section] = pages[def.section] or {}
     local list = pages[def.section]
     list[#list + 1] = def
@@ -196,15 +217,30 @@ function Window.SectionShown(sectionKey)
 end
 
 -- The page column: one nav button per visible page, top-down, no gaps.
+Window.GROUP_LABEL_H = 20
 local function layoutColumn(sf, sectionKey)
     if not sf.col then return end
     local y, n = 10, 0
     local compact = sf.compact
+    local lastGroup
+    for _, lbl in pairs(sf.col.labels) do lbl:Hide() end
     for _, def in ipairs(pages[sectionKey] or {}) do
         local b = sf.col.buttons[def.key]
-        local on = visible(def) and not def.soon
+        local on = visible(def) and not def.soon and def.inColumn ~= false
         b:SetShown(on)
         if not compact then dot(b, dotOn(sectionKey .. "/" .. def.key)) end
+        -- A gold label above the first shown page of each group (D87).
+        if on and def.group ~= lastGroup then
+            local lbl = def.group and not compact and sf.col.labels[def.group]
+            if lbl then
+                if n > 0 then y = y + 6 end
+                lbl:ClearAllPoints()
+                lbl:SetPoint("TOPLEFT", sf.col, "TOPLEFT", 14, -y)
+                lbl:Show()
+                y = y + Window.GROUP_LABEL_H
+            end
+            lastGroup = def.group
+        end
         if on then
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", sf.col, "TOPLEFT", compact and 4 or 12, -y)
@@ -266,8 +302,14 @@ local function buildSectionFrame(f, section)
         col.panel = W.Panel(col, "surfaceSunken")
         col.panel:SetPoint("TOPLEFT")
         col.panel:SetPoint("TOPRIGHT")
-        col.buttons = {}
+        col.buttons, col.labels = {}, {}
         for _, def in ipairs(list) do
+            if def.group and not col.labels[def.group] then
+                local lbl = W.Text(col.panel, "label", "gold")
+                lbl:SetText(string.upper(L[def.group]))
+                lbl:Hide()
+                col.labels[def.group] = lbl
+            end
             local b = W.Button(col.panel, section.compact and "" or L[def.title], "nav",
                 function() Window.Show(section.key, def.key) end)
             b.key = def.key
@@ -652,6 +694,8 @@ function Window.Show(sectionKey, pageKey, args)
         return
     end
     if revokedNow() then Window.ShowRevoked(); return end
+    local moved = pageKey and Window.MOVED[tostring(sectionKey) .. "/" .. pageKey]
+    if moved then sectionKey, pageKey = moved:match("^(.-)/(.+)$") end
     -- Every other page waits for the step, the step's own section included
     -- (a click on Guild must not land on the news while the rules wait).
     local gs, gp = Window.Gate()
@@ -659,8 +703,9 @@ function Window.Show(sectionKey, pageKey, args)
         sectionKey, pageKey, args = gs, gp, nil
     end
     if not frame then frame = build() end
-    -- A menu with nothing for this player (Officers for a member): Home instead.
-    if not firstOpen(sectionKey) then sectionKey, pageKey, args = "guild", nil, nil end
+    -- A menu with nothing for this player (Officers for a member, a parked
+    -- page): My hub instead.
+    if not firstOpen(sectionKey) then sectionKey, pageKey, args = "character", "hub", nil end
     if ns.Welcome then ns.Welcome.Hide() end     -- the tips close when a page is picked
     local sf = frame.sections[sectionKey]
     if not sf then return end

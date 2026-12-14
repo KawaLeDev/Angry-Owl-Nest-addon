@@ -676,7 +676,7 @@ local function offer(itemID, link)
                     for _, d in ipairs(ML.Drops()) do if d.id == itemID and d.state ~= "given" then seen = true end end
                     if not seen and ML._AddDrop then ML._AddDrop(itemID, link) end
                 end
-                ns.Window.Show("raid", "masterloot", { item = itemID })
+                ns.Window.Show("guild", "masterloot", { item = itemID })
             end or nil)
     end
 end

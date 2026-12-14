@@ -77,14 +77,41 @@ end
 ----------------------------------------------------------------------
 -- Detail
 ----------------------------------------------------------------------
+-- The right card sizes to what it shows (Kawa 2026-12-14: it was stretched to
+-- the window bottom, Post and the buttons pinned there). `last` = its lowest
+-- shown element. The sign-up card takes the room left under it.
+local function fitPanel(last, withPeople)
+    local panel, people = ui.panel, ui.peopleCard
+    panel:ClearAllPoints()
+    panel:SetPoint("TOPRIGHT", ui.create, "BOTTOMRIGHT", 0, -6)
+    panel:SetPoint("BOTTOMRIGHT", ui.page, "BOTTOMRIGHT", -8, 8)
+    panel:SetWidth(DETAIL_W)
+    people:SetShown(false)
+    ui.fitToken = (ui.fitToken or 0) + 1
+    local token = ui.fitToken
+    ns.After(0, function()          -- positions are known once the frame is laid out
+        if token ~= ui.fitToken then return end
+        local top, bottom, floor = panel:GetTop(), last and last:GetBottom(), ui.page:GetBottom()
+        if not (top and bottom and floor and top > bottom) then return end
+        local room = top - floor - 8
+        local h = math.min(room, top - bottom + 14)
+        panel:ClearAllPoints()
+        panel:SetPoint("TOPRIGHT", ui.create, "BOTTOMRIGHT", 0, -6)
+        panel:SetSize(DETAIL_W, h)
+        people:SetShown(withPeople and room - h > 90)
+    end)
+end
+
 local function fillDetail()
     local d = ui.detail
     local ev = st.selected and E.Get(st.selected)
     d.empty:SetShown(not ev)
     d.content:SetShown(ev ~= nil)
-    if not ev then return end
+    if not ev then ui.peopleCard:Hide(); return end
     d.kind:SetText(kindText(ev.kind) .. extras(ev) .. (ev.cancelled and Theme.Hex("danger", "  " .. L["(cancelled)"]) or ""))
-    d.title:SetText(ev.title)
+    -- Just posted by me: a green tick, so the organiser knows it is live.
+    d.title:SetText(ev.title .. ((st.published == ev.key and not ev.cancelled)
+        and ("  " .. Theme.Hex("success", "|TInterface\\RaidFrame\\ReadyCheck-Ready:16|t " .. L["Online"])) or ""))
     d.when:SetText(E.When(ev.at) .. (ev.duration and string.format(L[", about %d min"], ev.duration) or ""))
     d.by:SetText(string.format(L["Posted by %s"], (ns.Players.CharInfo(ev.author) or {}).name or ev.author))
     d.note:SetText(ev.note or "")
@@ -127,27 +154,25 @@ local function fillDetail()
     if done then
         d.done:SetText(Theme.Hex("success", string.format(L["Attendance confirmed: %d players"], #done.present)))
     end
-    -- The buttons shown, stacked from the bottom, full width; the list of
-    -- people takes the space left above them.
-    local top
-    for _, b in ipairs({ d.whisper, d.cancel, d.edit, d.announce, d.loot, d.confirm }) do
+    -- The buttons shown, stacked under the answers, full width; the card
+    -- ends with them. Who comes is in its own card below (scrolls, 40 fit).
+    local last = d.roles[E.ROLES[1]]
+    for _, b in ipairs({ d.confirm, d.loot, d.announce, d.edit, d.cancel, d.whisper }) do
         if b:IsShown() then
             b:ClearAllPoints()
             b:SetHeight(28)
-            if top then b:SetPoint("BOTTOMLEFT", top, "TOPLEFT", 0, 6) else b:SetPoint("BOTTOMLEFT") end
+            b:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, last == d.roles[E.ROLES[1]] and -12 or -6)
             b:SetPoint("RIGHT", d.c, "RIGHT")
-            top = b
+            last = b
         end
     end
     d.done:ClearAllPoints()
-    if top then d.done:SetPoint("BOTTOMLEFT", top, "TOPLEFT", 0, 6) else d.done:SetPoint("BOTTOMLEFT") end
-    d.done:SetPoint("RIGHT", d.c, "RIGHT")
-    d.people:ClearAllPoints()
-    d.people:SetPoint("TOPLEFT", d.hint, "BOTTOMLEFT", 0, -6)
-    d.people:SetPoint("RIGHT", d.c, "RIGHT")
-    if done then d.people:SetPoint("BOTTOM", d.done, "TOP", 0, 6)
-    elseif top then d.people:SetPoint("BOTTOM", top, "TOP", 0, 10)
-    else d.people:SetPoint("BOTTOM", d.c, "BOTTOM") end
+    if done then
+        d.done:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -6)
+        d.done:SetPoint("RIGHT", d.c, "RIGHT")
+        last = d.done
+    end
+    fitPanel(last, true)
 end
 
 ----------------------------------------------------------------------
@@ -228,8 +253,10 @@ local function setMode(mode)
         ui.form.note:SetText("")
         ui.form.err:SetText("")
         syncForm()
+        fitPanel(ui.form.ok, false)
     else
         fillDetail()
+        if not (st.selected and E.Get(st.selected)) then fitPanel(nil, false) end
     end
 end
 
@@ -272,7 +299,7 @@ local function submit()
             weekly = s.weekly, audience = s.audience or false, guests = s.guests,
             instance = inst or false, reserves = s.reserves or 0, hr = hr })
         if not ok then f.err:SetText(L[err or "Pick a time."]); return end
-        st.selected, st.day = ev.key, ns.Util.DayStart(at)
+        st.selected, st.day, st.published = ev.key, ns.Util.DayStart(at), ev.key
         setMode("view")
         ui.fill()
         return
@@ -285,10 +312,15 @@ local function submit()
         instance = inst, reserves = s.reserves, hr = inst and ns.Reserves.DefaultHr(inst) or nil })
     if not key then f.err:SetText(L[err or "Pick a time."]); return end
     st.selected = key
+    st.published = key           -- the detail shows "Online" in green (Kawa: was it posted?)
     setMode("view")
     ui.fill()
+    if ns.Toast and ns.Toast.Show then
+        ns.Toast.Show(L["Event online"], string.format(L["%s is posted: the guild sees it now."], f.title:GetText()),
+            function() ns.Window.Show("guild", "calendar", { event = key }) end)
+    end
     -- Reserves on: straight to the loot list to check the instance and hard reserves.
-    if (s.reserves or 0) > 0 then ns.Window.Show("raid", "loot", { event = key }) end
+    if (s.reserves or 0) > 0 then ns.Window.Show("character", "loot", { event = key }) end
 end
 
 ----------------------------------------------------------------------
@@ -665,6 +697,13 @@ local function build(page)
     panel:SetPoint("TOPRIGHT", create, "BOTTOMRIGHT", 0, -6)
     panel:SetPoint("BOTTOMRIGHT", -8, 8)
     panel:SetWidth(DETAIL_W)
+    ui.panel, ui.create, ui.page = panel, create, page
+    -- Who comes: a small card under the event card, its list scrolls (40 fit).
+    local pc = W.Panel(page, "surfaceRaised")
+    pc:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", 0, -8)
+    pc:SetPoint("BOTTOMRIGHT", -8, 8)
+    pc:Hide()
+    ui.peopleCard = pc
 
     -- Detail
     local d = CreateFrame("Frame", nil, panel)
@@ -738,9 +777,9 @@ local function build(page)
         btns[#btns + 1] = b
     end
     W.Row(btns, INNER, 24, 6, function(b) b:SetPoint("TOPLEFT", d.answers[E.STATUS[1]], "BOTTOMLEFT", 0, -6) end)
-    d.count = W.Text(c, "heading", "gold")
-    d.count:SetPoint("TOPLEFT", d.roles[E.ROLES[1]], "BOTTOMLEFT", 0, -12)
-    d.hint = W.Text(c, "small", "inkMuted")
+    d.count = W.Text(pc, "heading", "gold")
+    d.count:SetPoint("TOPLEFT", 12, -10)
+    d.hint = W.Text(pc, "small", "inkMuted")
     d.hint:SetPoint("TOPLEFT", d.count, "BOTTOMLEFT", 0, -2)
     d.hint:SetText(L["Click a name to invite them."])
     d.announce = W.Button(c, L["Announce in guild chat"], "primary", function()
@@ -770,14 +809,14 @@ local function build(page)
     d.edit.tooltip = L["Change the day, time, size, instance or text. The organiser and the officers can."]
     d.loot = W.Button(c, L["Loot & reserves"], "primary", function()
         local ev = E.Get(st.selected)
-        if ev then ns.Window.Show("raid", "loot", { event = ev.key }) end
+        if ev then ns.Window.Show("character", "loot", { event = ev.key }) end
     end)
     d.loot.tooltip = L["The instance's loot list: reserve your items (MS or OS), see who reserved what."]
     d.whisper = W.Button(c, L["Whisper the organiser"], "ghost", function()
         local ev = E.Get(st.selected)
         if ev and ChatFrame_OpenChat then ChatFrame_OpenChat("/w " .. ns.Guild.WhisperName(ev.author) .. " ") end
     end)
-    d.people = W.List(c, 22, function(row)
+    d.people = W.List(pc, 22, function(row)
         row.name = W.Text(row, "body")
         row.name:SetPoint("LEFT", 2, 0)
         row.role = W.Text(row, "small", "inkMuted", "RIGHT")
@@ -808,6 +847,8 @@ local function build(page)
                 or (x.online and "" or Theme.Hex("muted", "  " .. L["(offline)"]))))
         row.role:SetText((x.role and L[x.role] or "") .. (p.status == "maybe" and ("  " .. L["maybe"]) or ""))
     end)
+    d.people:SetPoint("TOPLEFT", d.hint, "BOTTOMLEFT", 0, -6)
+    d.people:SetPoint("BOTTOMRIGHT", -12, 10)
     d.c = c
 
     -- Form
@@ -1042,7 +1083,8 @@ local function build(page)
     local cancel = W.Button(f, L["Cancel"], "ghost", function() setMode("view") end)
     local ok = W.Button(f, L["Post"], "primary", submit)
     f.ok = ok
-    W.Row({ cancel, ok }, INNER, 30, 8, function(b) b:SetPoint("BOTTOMLEFT") end)
+    -- In the flow under the note, never pinned to the window bottom (Kawa 2026-12-14).
+    W.Row({ cancel, ok }, INNER, 30, 8, function(b) b:SetPoint("TOPLEFT", f.err, "BOTTOMLEFT", 0, -8) end)
 end
 
 local function show(_, args)
@@ -1063,7 +1105,7 @@ local function show(_, args)
     fillList()
 end
 
-ns.Window.AddPage({ section = "guild", key = "calendar", title = "Calendar", order = 3, build = build, show = show })
+ns.Window.AddPage({ section = "guild", key = "calendar", title = "Calendar", order = 3, group = "Home", build = build, show = show })
 ns.Bus.On("Attendance.Changed", function()
     if ns.Window.Current and ns.Window.Current() == "guild/calendar" then ns.Window.Redraw() end
 end)

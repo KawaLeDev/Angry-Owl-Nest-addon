@@ -478,7 +478,7 @@ local function buildRecipes(page)
     d.crafters:SetPoint("BOTTOMRIGHT")
 end
 
-ns.Window.AddPage({ section = "crafting", key = "recipes", title = "Guild recipes", order = 10,
+ns.Window.AddPage({ section = "guild", key = "recipes", title = "Guild recipes", order = 31, group = "Craft",
     build = buildRecipes, show = function() fillRecipes() end })
 
 -- Reagent and item names the game had not loaded yet: redraw when they arrive.

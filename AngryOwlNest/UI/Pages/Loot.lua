@@ -536,7 +536,7 @@ local function leave()
     st.nudged = ev.key
     if ns.Toast then
         ns.Toast.Show(L["Soft reserve"], string.format(L["You have %d reserve(s) left for %s. Click to reserve now, or later."], left, ev.title),
-            function() ns.Window.Show("raid", "loot", { event = ev.key }) end)
+            function() ns.Window.Show("character", "loot", { event = ev.key }) end)
     end
 end
 
@@ -556,10 +556,10 @@ local function show(_, args)
     fill()
 end
 
-ns.Window.AddPage({ section = "raid", key = "loot", title = "Loot & reserves", order = 5, build = build, show = show, leave = leave })
+ns.Window.AddPage({ section = "character", key = "loot", title = "My loot & reserves", order = 2, build = build, show = show, leave = leave })
 
 local function redraw()
-    if ns.Window.Current and ns.Window.Current() == "raid/loot" then ns.Coalesce("loot.page", 0.3, ns.Window.Redraw) end
+    if ns.Window.Current and ns.Window.Current() == "character/loot" then ns.Coalesce("loot.page", 0.3, ns.Window.Redraw) end
 end
 ns.Bus.On("Reserves.Changed", redraw)
 ns.Bus.On("Events.Changed", redraw)

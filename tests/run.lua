@@ -790,7 +790,12 @@ local EB, EC = eB.ns.Events, eC.ns.Events
 local notes = 0
 eC.ns.Print = function() notes = notes + 1 end
 local now11 = eB.ns.Util.Now()
-check("member cannot post a raid", EB.Post({ kind = "raid", title = "MC", at = now11 + 3600 }) == nil)
+-- 0.21.0: raids open to every member by default (Kawa 2026-12-14).
+do
+    local mc = EB.Post({ kind = "raid", title = "MC", at = now11 + 3600 })
+    check("member can post a raid by default", mc ~= nil)
+    if mc then EB.Cancel(mc) end
+end
 check("title needed", EB.Post({ kind = "dungeon", title = "  ", at = now11 }) == nil)
 local key = EB.Post({ kind = "dungeon", title = "BRD |cffff0000full|r", at = now11 + 1200, max = 5, role = "tank",
     note = "on part du Bastion" })
@@ -819,6 +824,9 @@ W11:run(30)
 check("member sees the far event", eB.ns.Events.Get(far) ~= nil)
 check("form plans up to 8 weeks", eA.ns.Events.PLAN_DAYS >= 56)
 check("cancel the far event", eA.ns.Events.Cancel(far) == true)
+-- Raids are open to everyone by default (0.21.0); an officer can close them.
+check("officer closes raids to officers", eA.ns.Rules.Edit(function(c) c.perm.raid = "officers" end) == true)
+W11:run(30)
 -- A member forges a raid in their own record: not shown (not allowed for raids).
 eB.ns.Replica.Publish("evt", { u = now11 + 500, e = { { id = now11 + 1, k = "raid", t = "Fake raid", at = now11 + 999 } } })
 W11:run(30)
@@ -2159,8 +2167,9 @@ do
         return out
     end
     local KOS = m.ns.L["Add to kill on sight"]
-    check("kill list entry on a Horde player (target frame)", labels("MENU_UNIT_PLAYER", "Horde")[KOS] == true)
-    check("kill list entry from the enemy menu", labels("MENU_UNIT_ENEMY_PLAYER", "Horde")[KOS] == true)
+    -- Kill on sight is parked since 0.21.0 (D87): no entry on enemies either.
+    check("no kill list entry on a Horde player (parked)", labels("MENU_UNIT_PLAYER", "Horde")[KOS] == nil)
+    check("no kill list entry from the enemy menu (parked)", labels("MENU_UNIT_ENEMY_PLAYER", "Horde")[KOS] == nil)
     check("no kill list entry on a friendly player", labels("MENU_UNIT_PLAYER", nil)[KOS] == nil)
     check("no banlist entry on an enemy (kill list instead)",
         labels("MENU_UNIT_PLAYER", "Horde")[m.ns.L["Report to the banlist"]] == nil)

@@ -116,16 +116,22 @@ do
     for i, def in ipairs(ns.Window.Pages("guild")) do keys[i] = def.key end
     local order = table.concat(keys, ",")
     print("guild tabs: " .. order)
-    if order ~= "news,calendar,roster,friends,bank,farm,charter,banlist,recruit" then errors = errors + 1 end
+    if order ~= "news,calendar,charter,roster,friends,recruit,banlist,check,masterloot,farm,recipes,orders,donations" then
+        errors = errors + 1
+    end
+    -- Me (D87): hub first, then loot & reserves.
+    local me = {}
+    for i, def in ipairs(ns.Window.Pages("character")) do me[i] = def.key end
+    print("me tabs: " .. table.concat(me, ","))
+    if table.concat(me, ",") ~= "hub,loot,mine,availability,contribution,notepad,settings,feedback" then errors = errors + 1 end
     local enc = {}
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
     if table.concat(enc, ",") ~= "raids,dungeons,macros,spells,professions,pets,changes" then errors = errors + 1 end
-    -- PvP tabs in Kawa's order (D66): roster, events, kill on sight (with the sightings).
-    local pvp = {}
-    for i, def in ipairs(ns.Window.Pages("pvp")) do pvp[i] = def.key end
-    print("pvp tabs: " .. table.concat(pvp, ","))
-    if table.concat(pvp, ",") ~= "roster,kos" then errors = errors + 1 end
+    -- PvP, Crafting, Feathers menus gone (D87): their pages moved or parked.
+    for _, gone in ipairs({ "pvp", "raid", "crafting", "shop" }) do
+        if #ns.Window.Pages(gone) > 0 then print("menu still has pages: " .. gone); errors = errors + 1 end
+    end
 end
 -- First open (D64): at login the window opens by itself on the rules; even a
 -- click on the Guild section stays on them.
@@ -216,7 +222,7 @@ for _, f in ipairs(tia.frames) do
         click(f, "LeftButton"); rows = (rows or 0) + 1
     end
 end
-ns.Window.Show("crafting", "recipes")
+ns.Window.Show("guild", "recipes")
 ns.Window.Show("guild", "roster", { char = "bob doe" })
 ns.Window.Redraw()
 W:run(2)
@@ -251,7 +257,7 @@ for _, t in ipairs(ns.Characters.Tags()) do if t == "raider" then hasRaider = tr
 print(string.format("my characters: Tags sheet %s, Raider toggled %s", tostring(tagsTab ~= nil), tostring(hadRaider ~= hasRaider)))
 if not (tagsTab and hadRaider ~= hasRaider) then errors = errors + 1 end
 -- Crafting > Guild recipes: profession buttons, the crafters on the right, the filters.
-ns.Window.Show("crafting", "recipes")
+ns.Window.Show("guild", "recipes")
 W:run(1)
 click(button("Tailoring"))
 local crewRow
@@ -437,30 +443,15 @@ if ony then ns.Events.Cancel(ony.key) end
 
 -- Shop: Tia (officer) adds a reward with the form, Bob asks, Tia delivers.
 ns.Farm.Record("Bob Doe", 0, 200000)              -- Bob: 20 gold, 20 points
-ns.Window.Show("shop", "shop")
-clickAll("Add a reward")
-local nameBox, priceBox
-for _, f in ipairs(tia.frames) do
-    if f._kind == "EditBox" then
-        local hint = rawget(f, "placeholder")
-        if hint == "e.g. Flask of the Titans, a crafted epic, a roll bonus" then nameBox = f end
-        if hint == "50" then priceBox = f end
-    end
-end
-local offerKey
-if nameBox and priceBox then
-    nameBox:SetText("Flask of the Titans")
-    priceBox:SetText("12,5")
-    clickAll("Add")
-    for _, o in ipairs(ns.Shop.Offers()) do if o.title == "Flask of the Titans" then offerKey = o.key end end
-end
+-- Rewards page parked since 0.21.0 (D87): the shop module itself still works.
+local offerKey = ns.Shop.AddOffer({ title = "Flask of the Titans", price = 1250 })
 W:run(30)
 if offerKey then bob.ns.Shop.Ask(offerKey, "merci") end
 W:run(30)
-ns.Window.Show("shop", "shop")
-ns.Window.Redraw()
-W:run(1)
-clickAll("Delivered")
+do
+    local o = ns.Shop.Get(offerKey)
+    for _, a in ipairs(o and o.asks or {}) do ns.Shop.Deliver(a.key, o.key) end
+end
 W:run(5)
 local bobBal = ns.Shop.Balance(ns.Players.OfChar("bob doe").id)
 print(string.format("shop: reward added %s, delivered, Bob's balance %s", tostring(offerKey ~= nil), tostring(bobBal)))
@@ -490,7 +481,7 @@ print(string.format("bank: banker named %s, stock seen %d", tostring(ns.Rules.Is
 if not (ns.Rules.IsBanker("bob doe") and ns.Bank.Count(2589) == 33) then errors = errors + 1 end
 
 -- Roster rules: an officer clicks "Edit the roster rules" and lands in the charter editor.
-ns.Window.Show("raid", "roster")
+ns.Window.Show("guild", "charter")
 clickAll("Edit the roster rules")
 local inEditor = ns.Window.Current() == "guild/charter"
 print("roster rules: edit button opens the charter editor: " .. tostring(inEditor))
@@ -506,7 +497,7 @@ W:run(1)
 local fOk = friendBox ~= nil and ns.Charter.Friend().t == "Friends: be on time." and not ns.Charter.MustSign()
 print("charter editor: friends' rules saved, members not asked again: " .. tostring(fOk))
 if not fOk then errors = errors + 1 end
-ns.Window.Show("raid", "roster")
+ns.Window.Show("guild", "charter")
 clickAll("Edit the roster rules")
 clickAll("Cancel")
 -- Who accepted the charter: on Guild > Officers, for officers.
@@ -658,23 +649,24 @@ do
     local member = {}
     for _, sec in ipairs(ns.Window.SECTIONS) do if ns.Window.SectionShown(sec.key) then member[#member + 1] = sec.key end end
     local leaderHidden, announceHidden = true, true
-    for _, def in ipairs(ns.Window.Pages("raid")) do if def.key == "check" and ns.Window.PageVisible(def) then leaderHidden = false end end
+    for _, def in ipairs(ns.Window.Pages("guild")) do if def.key == "check" and ns.Window.PageVisible(def) then leaderHidden = false end end
     for _, def in ipairs(ns.Window.Pages("officers")) do if def.key == "announce" and ns.Window.PageVisible(def) then announceHidden = false end end
     ns.Window.Show("officers", "tools")                 -- nothing for a member there: Home
-    local toHome = ns.Window.Current() == "guild/news"
+    local toHome = ns.Window.Current() == "character/hub"
     ns.Guild.IsOfficer = isOff
-    -- Settings > Menus I use: untick PvP.
+    -- Settings > Menus I use: untick Encyclopedia.
     clickAll("Settings")
-    ns.Store.Settings().hiddenMenus = { pvp = true }
+    ns.Store.Settings().hiddenMenus = { encyclopedia = true }
     ns.Window.RefreshNav()
-    local pvpHidden = not ns.Window.SectionShown("pvp") and ns.Window.SectionShown("guild")
+    local pvpHidden = not ns.Window.SectionShown("encyclopedia") and ns.Window.SectionShown("guild")
     ns.Store.Settings().hiddenMenus = nil
     ns.Window.RefreshNav()
-    print(string.format("menus: officer %s | member %s | leader panel hidden %s, announcements hidden %s, officers -> home %s, PvP hidden %s",
-        officerSees, table.concat(member, ","), tostring(leaderHidden), tostring(announceHidden), tostring(toHome), tostring(pvpHidden)))
-    if officerSees ~= "guild,character,raid,pvp,crafting,shop,encyclopedia,officers"
-        or table.concat(member, ",") ~= "guild,character,raid,pvp,crafting,shop,encyclopedia"
-        or not (leaderHidden and announceHidden and toHome and pvpHidden) then errors = errors + 1 end
+    print(string.format("menus: officer %s | member %s | leader panel shown %s, announcements hidden %s, officers -> My hub %s, Encyclopedia hidden %s",
+        officerSees, table.concat(member, ","), tostring(not leaderHidden), tostring(announceHidden), tostring(toHome), tostring(pvpHidden)))
+    -- D87: Me, Guild, Encyclopedia (+ Officers); the Leader panel is for every member.
+    if officerSees ~= "character,guild,encyclopedia,officers"
+        or table.concat(member, ",") ~= "character,guild,encyclopedia"
+        or not (not leaderHidden and announceHidden and toHome and pvpHidden) then errors = errors + 1 end
 end
 -- The rules are signed once: when officers change them, members are told on Home, not blocked.
 do

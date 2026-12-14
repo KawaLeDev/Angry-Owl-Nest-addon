@@ -392,7 +392,7 @@ local function buildFarm(page)
     ok:SetPoint("BOTTOMRIGHT")
 end
 
-ns.Window.AddPage({ section = "guild", key = "farm", title = "Guild farm", order = 5.5,  -- what the guild needs to progress (Kawa 2026-12-14)
+ns.Window.AddPage({ section = "guild", key = "farm", title = "Guild farm", order = 30, group = "Craft",  -- what the guild needs to progress (Kawa 2026-12-14)
     build = buildFarm, show = function() if fs.mode ~= "add" then farmMode("view") end; fillFarm() end })
 
 ----------------------------------------------------------------------
@@ -603,14 +603,14 @@ local function buildDonations(page)
     ok:SetPoint("BOTTOMRIGHT")
 end
 
-ns.Window.AddPage({ section = "shop", key = "donations", title = "Donations", order = 40,
+ns.Window.AddPage({ section = "guild", key = "donations", title = "Donations", order = 33, group = "Craft",
     build = buildDonations, show = function() if ds.mode ~= "add" then donMode("view") end; fillDonations() end })
 
 ns.Bus.On("Farm.Changed", function()
     local cur = ns.Window.Current and ns.Window.Current()
-    if cur == "guild/farm" or cur == "shop/donations" then ns.Window.Redraw() end
+    if cur == "guild/farm" or cur == "guild/donations" then ns.Window.Redraw() end
 end)
 ns.Bus.On("GET_ITEM_INFO_RECEIVED", function()
     local cur = ns.Window.Current and ns.Window.Current()
-    if cur == "guild/farm" or cur == "shop/donations" then ns.Coalesce("farm.items", 0.5, ns.Window.Redraw) end
+    if cur == "guild/farm" or cur == "guild/donations" then ns.Coalesce("farm.items", 0.5, ns.Window.Redraw) end
 end)

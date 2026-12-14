@@ -135,7 +135,7 @@ local function build(page)
     ui.noneMine:SetPoint("CENTER", ui.mine, "CENTER")
     ui.noneMine:SetText(L["No order."])
 
-    ns.Bus.On("Orders.Changed", function() if ns.Window.Current() == "crafting/orders" then fill() end end)
+    ns.Bus.On("Orders.Changed", function() if ns.Window.Current() == "guild/orders" then fill() end end)
 end
 
-ns.Window.AddPage({ section = "crafting", key = "orders", title = "Orders", order = 30, build = build, show = fill })
+ns.Window.AddPage({ section = "guild", key = "orders", title = "Orders", order = 32, group = "Craft", build = build, show = fill })

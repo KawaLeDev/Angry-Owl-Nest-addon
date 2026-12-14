@@ -205,4 +205,5 @@ local function show(_, args)
     fill()
 end
 
-ns.Window.AddPage({ section = "pvp", key = "kos", title = "Kill on sight", order = 30, build = build, show = show })
+ns.Window.AddPage({ section = "pvp", key = "kos", title = "Kill on sight", order = 30, parked = true,  -- D87
+    build = build, show = show })

@@ -278,7 +278,7 @@ local function show()
     redraw()
 end
 
-ns.Window.AddPage({ section = "character", key = "availability", title = "My availability", order = 5, build = build, show = show })
+ns.Window.AddPage({ section = "character", key = "availability", title = "My availability", order = 6, build = build, show = show })
 ns.Bus.On("Availability.Changed", function()
     if ns.Window.Current and ns.Window.Current() == "character/availability" then ns.Window.Redraw() end
 end)

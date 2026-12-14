@@ -32,7 +32,7 @@ local function build()
     f.text:SetJustifyV("TOP")
     f:SetScript("OnClick", function(self)
         self:Hide()
-        if self.onClick then self.onClick() elseif ns.Window then ns.Window.Show("shop", "shop") end
+        if self.onClick then self.onClick() elseif ns.Window then ns.Window.Show("character", "contribution") end
     end)
     f:Hide()
     return f

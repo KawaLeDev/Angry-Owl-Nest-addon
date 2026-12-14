@@ -847,3 +847,25 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
   guide card. Bank items in a card, 1-3 columns (CELL_W 250). Guild > Home split: User > My hub (`character/hub`,
   window landing) + Guild > News. Calendar form strip `f.avail` (Availability.Heat in server time, mapped to local
   hours). `Reserves.CARRY_WEEKLY = true` (set false to make players reserve again each week).
+
+## D87. Three menus: Me, Guild, Encyclopedia (Kawa 2026-12-14, 0.21.0)
+- Rule a player gets at first glance: **Me** = about you (section key `character`), **Guild** = with the guild
+  (key `guild`). Officers stays (officers only). PvE, PvP, Crafting and Feathers menus are gone.
+- Me: My hub, My loot & reserves (`character/loot`), My characters, My availability, My feathers
+  (`character/contribution`), then "Other": My notepad, My settings. Feedback page (`character/feedback`) has no
+  column button (`inColumn = false`): the header Feedback button opens it.
+- Guild page column in gold-labelled groups (`def.group`, `Window.GROUPS`): Home (News, Calendar, Charter), People
+  (Roster, Friends of the guild, Recruitment, Banlist), Raid leading (Leader panel, Master loot: every member sees
+  them, buttons work when you lead or loot), Craft (Guild farm, Guild recipes, Orders, Donations).
+- Parked (`def.parked = true`, code kept, one line brings a page back): PvP roster, Kill on sight (incl. right-click
+  entry and /nest kos), Guild bank, Prices (Auctionator/TSM already feed costs), My economy, Rewards (until the
+  shop exists). `Window.MOVED` maps old page ids (raid/loot...) to the new ones; a parked or hidden page opens My hub.
+- Raid events: everyone may post every kind by default (`Rules.DEFAULTS.perm = {}`): a raid officer whose rank
+  lacks the in-game officer box was blocked. Officers can still set a kind to "officers" in Officer tools.
+- Officers > Inbox (UI/Pages/Inbox.lua): applications (Recruitment, text "Application (role): ...") and ideas in
+  two cards, gold dot while unread (`Settings().inboxSeen`).
+- Calendar right card sizes to its content (measured after layout, `fitPanel`), buttons stacked under the answers;
+  who comes is a separate scrolling card below; after Post/Save the title shows a green tick "Online" and a toast.
+- Replica fix found by the tests: my own records after a reinstall came back only if an officer answered my hello
+  first (the pull lock skipped the officer's hello, and a non-officer's copy is refused since 0.20.0). Now a
+  refused own record re-asks the skipped officer (`officerHello`).

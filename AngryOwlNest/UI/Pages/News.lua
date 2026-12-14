@@ -130,7 +130,7 @@ function NewsView.ForYou()
             out[#out + 1] = { I .. "INV_Misc_Bag_09", L["MY RESERVES"],
                 string.format(L["%d of %d items reserved for %s"], n, nextEv.reserves, nextEv.title)
                     .. (n < nextEv.reserves and ("\n" .. Theme.Hex("goldBright", L["Pick your items"])) or ""),
-                function() ns.Window.Show("raid", "loot", { event = nextEv.key }) end }
+                function() ns.Window.Show("character", "loot", { event = nextEv.key }) end }
         end
     end
     if #toAnswer > 0 then
@@ -160,7 +160,7 @@ function NewsView.ForYou()
     if me then
         out[#out + 1] = { I .. "INV_Misc_Coin_01", L["MY FEATHERS"],
             string.format(L["%s feathers to spend in Feathers > Rewards"], ns.Points.Format(ns.Shop.Balance(me.id))),
-            function() ns.Window.Show("shop", "contribution") end }
+            function() ns.Window.Show("character", "contribution") end }
     end
     return out
 end
@@ -297,5 +297,5 @@ local function build(page)
     ns.Bus.On("News.Changed", function() if page:IsShown() then fill() end end)
 end
 
-ns.Window.AddPage({ section = "guild", key = "news", title = "News", order = 2, build = build, show = fillNews })
+ns.Window.AddPage({ section = "guild", key = "news", title = "News", order = 2, group = "Home", build = build, show = fillNews })
 ns.Window.AddPage({ section = "character", key = "hub", title = "My hub", order = 1, build = buildHub, show = fillHub })

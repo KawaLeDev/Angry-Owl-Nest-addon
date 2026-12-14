@@ -77,4 +77,5 @@ local function build(page)
     ns.Bus.On("Players.Changed", function() if ns.Window.Current() == "pvp/roster" then fill() end end)
 end
 
-ns.Window.AddPage({ section = "pvp", key = "roster", title = "PvP roster", order = 10, build = build, show = fill })
+ns.Window.AddPage({ section = "pvp", key = "roster", title = "PvP roster", order = 10, parked = true,  -- D87
+    build = build, show = fill })

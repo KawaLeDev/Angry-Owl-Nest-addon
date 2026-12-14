@@ -293,7 +293,7 @@ local function show(_, args)
 end
 
 -- A Guild page since D86 (it was its own menu, with a "soon" Alliances tab).
-ns.Window.AddPage({ section = "guild", key = "banlist", title = "Banlist", order = 7, build = build, show = show })
+ns.Window.AddPage({ section = "guild", key = "banlist", title = "Banlist", order = 13, group = "People", build = build, show = show })
 ns.Bus.On("Banlist.Changed", function()
     if ns.Window.Current and ns.Window.Current() == "guild/banlist" then ns.Window.Redraw() end
 end)

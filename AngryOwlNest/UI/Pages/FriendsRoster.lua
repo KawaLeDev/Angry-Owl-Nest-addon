@@ -109,4 +109,4 @@ local function build(page)
     ns.Bus.On("GET_ITEM_INFO_RECEIVED", redraw)
 end
 
-ns.Window.AddPage({ section = "guild", key = "friends", title = "Friends of the guild", order = 4.5, build = build, show = fill })
+ns.Window.AddPage({ section = "guild", key = "friends", title = "Friends of the guild", order = 11, group = "People", build = build, show = fill })

@@ -98,8 +98,8 @@ local function showPrices()
 end
 
 local passive
-ns.Window.AddPage({ section = "character", key = "passive", title = "My economy", order = 15,
+ns.Window.AddPage({ section = "character", key = "passive", title = "My economy", order = 15, parked = true,  -- D87
     build = function(f) passive = ns.PlayerView.Create(f, { mine = true, tabs = { "economy" } }) end,
     show = function(_, args) passive.Show(args) end })
-ns.Window.AddPage({ section = "crafting", key = "prices", title = "Prices", order = 40,
+ns.Window.AddPage({ section = "crafting", key = "prices", title = "Prices", order = 40, parked = true,  -- D87: price add-ons do it
     build = buildPrices, show = showPrices })

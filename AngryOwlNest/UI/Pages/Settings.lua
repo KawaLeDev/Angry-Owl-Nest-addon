@@ -134,7 +134,7 @@ local function build(page)
     ui.officerOnly[#ui.officerOnly + 1] = export
 
     -- Menus I use (D86): a member hides the menus they never open, so the
-    -- add-on stays small for them. Guild, User and Settings always stay.
+    -- add-on stays small for them. Me, Guild and Officers always stay.
     local right = CreateFrame("Frame", nil, page)
     right:SetPoint("TOPLEFT", left, "TOPRIGHT", 40, 0)
     right:SetWidth(300)
@@ -146,7 +146,7 @@ local function build(page)
     hmh:SetPoint("TOPLEFT", hm, "BOTTOMLEFT", 0, -4)
     hmh:SetWidth(300)
     hmh:SetWordWrap(true)
-    hmh:SetText(L["Untick a menu you never use: it leaves the left menu. Guild, User and Settings always stay."])
+    hmh:SetText(L["Untick a menu you never use: it leaves the left menu. Me, Guild and Officers always stay."])
     local prev = hmh
     for _, sec in ipairs(ns.Window.SECTIONS) do
         if not sec.core then
@@ -188,5 +188,5 @@ end
 -- For the game's options panel (UI/Options.lua): the same page, same saves.
 ns.SettingsPage = { Build = build, Refresh = function() W.Safe(show)() end }
 
-ns.Window.AddPage({ section = "character", key = "settings", title = "My settings", order = 40, build = build, show = show })
+ns.Window.AddPage({ section = "character", key = "settings", title = "My settings", order = 40, group = "Other", build = build, show = show })
 

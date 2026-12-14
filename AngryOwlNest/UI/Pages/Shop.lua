@@ -298,7 +298,8 @@ local function show()
     fill()
 end
 
-ns.Window.AddPage({ section = "shop", key = "shop", title = "Rewards", order = 10, build = build, show = show })
+ns.Window.AddPage({ section = "shop", key = "shop", title = "Rewards", order = 10, parked = true,  -- D87: until rewards exist
+    build = build, show = show })
 for _, ev in ipairs({ "Shop.Changed", "Points.Changed" }) do
     ns.Bus.On(ev, function()
         if ns.Window.Current and ns.Window.Current() == "shop/shop" then ns.Window.Redraw() end

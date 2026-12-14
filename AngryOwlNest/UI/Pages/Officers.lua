@@ -454,7 +454,7 @@ end
 
 -- Guild points (contribution): a guild currency earned by giving and by coming
 -- to guild events; not PvP honor. Lives in the Guild section.
-ns.Window.AddPage({ section = "shop", key = "contribution", title = "My feathers", order = 5,      -- first: what you have (D86)
+ns.Window.AddPage({ section = "character", key = "contribution", title = "My feathers", order = 8,      -- first: what you have (D86)
     build = buildPoints, show = fillPoints })
 ns.Window.AddPage({ section = "officers", key = "tools", title = "Officer tools", order = 30,
     visible = function() return ns.Rules.CanEdit() end,      -- hidden, not greyed, for members (Kawa 2026-12-14)
@@ -462,6 +462,6 @@ ns.Window.AddPage({ section = "officers", key = "tools", title = "Officer tools"
 for _, ev in ipairs({ "Points.Changed", "Rules.Changed" }) do
     ns.Bus.On(ev, function()
         local cur = ns.Window.Current and ns.Window.Current()
-        if cur == "shop/contribution" or cur == "officers/tools" then ns.Window.Redraw() end
+        if cur == "character/contribution" or cur == "officers/tools" then ns.Window.Redraw() end
     end)
 end

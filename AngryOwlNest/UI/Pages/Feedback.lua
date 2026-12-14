@@ -85,5 +85,6 @@ local function build(page)
     end)
 end
 
-ns.Window.AddPage({ section = "character", key = "feedback", title = "Feedback", order = 50, build = build,
+ns.Window.AddPage({ section = "character", key = "feedback", title = "Feedback", order = 50, inColumn = false,  -- header button (D87)
+    build = build,
     show = function() ui.status:SetText(""); fill() end })

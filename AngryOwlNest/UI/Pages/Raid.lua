@@ -59,7 +59,8 @@ local function build(page)
     ui.locked:SetPoint("CENTER")
     W.FitWidth(ui.locked, 460)
     ui.locked:SetWordWrap(true)
-    ui.locked:SetText(L["The leader panel is for the raid leader, assistants and officers. Your add-on answers their checks by itself: nothing to do."])
+    ui.locked:SetText(
+        L["Lead a group or a raid (or be an assistant) to use this panel: buffs, flasks, food, repairs, briefing and pull timer. When someone else leads, your add-on answers their checks by itself."])
 
     local body = CreateFrame("Frame", nil, page)
     body:SetAllPoints()
@@ -173,7 +174,7 @@ local function build(page)
     ui.none:SetText(L["Out of combat: run the check. Buffs, flask and food are read on everyone; members with the add-on also send durability and item level."])
 end
 
-local function isOpen() return ns.Window.Current and ns.Window.Current() == "raid/check" end
+local function isOpen() return ns.Window.Current and ns.Window.Current() == "guild/check" end
 
 -- While the page is open: read buffs again every few seconds (out of combat).
 local ticking = false
@@ -183,8 +184,9 @@ local function tick()
     ns.After(REFRESH, tick)
 end
 
-ns.Window.AddPage({ section = "raid", key = "check", title = "Leader panel", order = 10, build = build,
-    visible = function() return RC.IsLeader() end,     -- leaders, assistants, officers (members have nothing to do there)
+ns.Window.AddPage({ section = "guild", key = "check", title = "Leader panel", order = 20, group = "Raid leading", build = build,
+    -- Every member sees it (D87, Kawa: any member may host a raid); the
+    -- buttons wake up when they lead or assist.
     show = function()
         fill()
         if not ticking then ticking = true; ns.After(REFRESH, tick) end
