@@ -29,21 +29,21 @@ The add-on is in English only.
 | Menu | Pages |
 |---|---|
 | **Guild** (opens on Home) | Home · Calendar · Roster · Friends of the guild · Bank · Guild farm · Charter · Banlist · Recruitment |
-| **User** | My availability · My characters (with Tags) · My economy · My notepad |
+| **User** | My availability · My characters (with Tags) · My economy · My notepad · My settings (sharing, menus I use, window...) · Feedback |
 | **PvE** | Loot & reserves · Master loot · Leader panel *(leaders and officers)* |
 | **PvP** | PvP roster · Kill on sight (with sightings) |
 | **Crafting** | Guild recipes (with crafters) · Orders · Prices |
 | **Feathers** | My feathers · Rewards · Donations |
 | **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Pets · Changelog |
 | **Officers** *(officers only)* | Officer tools · Announcements · Access |
-| **Settings** | Settings (sharing, menus I use, window...) · Feedback |
 
 The pages of a menu are in a column next to the left menu, linked to it by a thin gold line.
 Your **nickname** (User › My characters › My nickname) shows next to your characters in the roster and sign-ups.
-Never use a menu? **Settings › Menus I use** hides it (Guild, User and Settings always stay).
+Never use a menu? **User › My settings › Menus I use** hides it (Guild and User always stay). The gear
+button at the top right also opens **My settings**.
 
 Drag the window to move it; drag the bottom-right corner to make it bigger (double-click the corner: normal
-size). To make it smaller: Settings › Window size. The window never gets bigger than your screen. The square
+size). To make it smaller: User › My settings › Window size. The window never gets bigger than your screen. The square
 button left of **X** (top right) makes it full screen; click it again to go back. Window lost or too big?
 Type `/nest reset`.
 

@@ -54,7 +54,7 @@ English only.
   - **Game Changes**: every WoW Forever patch note and hotfix since launch in short, plus announced and
     undocumented changes. Filter by status, area or your own classes.
 - **Recruitment**: which officer roles the guild is looking for, and an Apply box.
-- **Menus I use**: hide the menus you never open, so the add-on stays small for you.
+- **Menus I use** (User > My settings, or the gear button): hide the menus you never open, so the add-on stays small for you.
 - **Shared banlist**: report a player with a reason, or import your ignore list in one click. Warning in their
   tooltip and when they join your group, invite you or whisper you.
 - **Kill on sight**: put an enemy on the list (right-click, or `/nest kos` on your target). When anyone in the

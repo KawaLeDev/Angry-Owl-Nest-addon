@@ -81,9 +81,9 @@ local function build(page)
     ui.mine:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -8)
     ui.mine:SetPoint("BOTTOMRIGHT", -24, 0)
     ns.Bus.On("Feedback.Changed", function()
-        if ns.Window.Current() == "settings/feedback" then fill() end
+        if ns.Window.Current() == "character/feedback" then fill() end
     end)
 end
 
-ns.Window.AddPage({ section = "settings", key = "feedback", title = "Feedback", order = 20, build = build,
+ns.Window.AddPage({ section = "character", key = "feedback", title = "Feedback", order = 50, build = build,
     show = function() ui.status:SetText(""); fill() end })

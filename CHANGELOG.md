@@ -13,6 +13,8 @@
 - **Feathers**: the guild currency is now called **feathers** (it was "guild points"). The **Points** menu is
   now **Feathers**: **My feathers** (was Guild points), **Rewards** (was Reward shop) and **Donations**.
   Nothing is lost: your balance is the same, only the name changes.
+- **Settings** moves into **User**: **User > My settings** and **User > Feedback**. The left menu no longer has a
+  Settings button; a **gear** button at the top right (next to Feedback and ?) opens My settings.
 - **Guild > Recruitment**: **PvE officer** first, then PvP, Craft and Roleplay officer. The Apply card now
   comes after the cards and scrolls with them: on a small window it no longer covers "What we ask".
 - **Loot & reserves**: the event bar lists **My reserves**. Browsing another raid or dungeon shows its loot

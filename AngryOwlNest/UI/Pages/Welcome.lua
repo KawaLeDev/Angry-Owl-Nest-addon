@@ -32,7 +32,7 @@ Welcome.TIPS = {
       "Coming to events, giving to the guild and your first steps in the add-on earn feathers. "
         .. "See them and spend them in the Feathers menu." },
     { I .. "INV_Misc_Gear_01", "A SMALLER ADD-ON",
-      "Never craft or PvP? Settings > Menus I use hides the menus you don't need." },
+      "Never craft or PvP? User > My settings > Menus I use hides the menus you don't need." },
     { I .. "Spell_Holy_Silence", "RIGHT-CLICK A PLAYER",
       "Report a player to the banlist, or add an enemy to kill on sight. "
         .. "Invite a player outside the guild to our events with \"Invite as friend of the guild\"." },

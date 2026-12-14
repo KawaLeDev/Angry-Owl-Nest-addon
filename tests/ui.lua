@@ -672,8 +672,8 @@ do
     ns.Window.RefreshNav()
     print(string.format("menus: officer %s | member %s | leader panel hidden %s, announcements hidden %s, officers -> home %s, PvP hidden %s",
         officerSees, table.concat(member, ","), tostring(leaderHidden), tostring(announceHidden), tostring(toHome), tostring(pvpHidden)))
-    if officerSees ~= "guild,character,raid,pvp,crafting,shop,encyclopedia,officers,settings"
-        or table.concat(member, ",") ~= "guild,character,raid,pvp,crafting,shop,encyclopedia,settings"
+    if officerSees ~= "guild,character,raid,pvp,crafting,shop,encyclopedia,officers"
+        or table.concat(member, ",") ~= "guild,character,raid,pvp,crafting,shop,encyclopedia"
         or not (leaderHidden and announceHidden and toHome and pvpHidden) then errors = errors + 1 end
 end
 -- The rules are signed once: when officers change them, members are told on Home, not blocked.

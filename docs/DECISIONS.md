@@ -829,3 +829,6 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
 - 0.19.0 Feathers (Kawa 2026-12-14): the guild currency is called "feathers" in every player text; menu "Points"
   -> "Feathers" (section key `shop` kept), pages My feathers (`contribution`), Rewards (`shop`), Donations. Code
   names (ns.Points, "Points.Changed", export section "points") unchanged. No sub-categories (Kawa).
+- 0.19.0 (Kawa 2026-12-14): the Settings section is gone from the left menu; pages are `character/settings`
+  ("My settings", order 40) and `character/feedback` (order 50); header gear button (left of ?) opens My settings.
+  PvE/PvP menu structure unchanged: Kawa is still thinking about fewer menus.

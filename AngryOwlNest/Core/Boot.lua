@@ -65,7 +65,7 @@ end
 commands.log = function()
     local W = ns:Get("Window")
     if not (W and ns.Widgets) then return end
-    W.Show("settings")
+    W.Show("character", "settings")
     local lines = {}
     for _, e in ipairs(ns.LogLines()) do
         lines[#lines + 1] = string.format("[%.0f] %s: %s", e.t or 0, e.level, e.msg)

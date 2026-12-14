@@ -63,7 +63,8 @@ invent a new look. If the direction changes, change this page first, then redraw
   menu uses the full column (Kawa 2026-12-14: the icons-only "compact" column of Encyclopedia was confusing).
   One page only, or a first-open step: no column.
 - A page only an officer may use is **hidden** for others (`visible` in `Window.AddPage`), never greyed.
-- Header, top right, from right to left: close `X`, full screen, `?` (tips), Feedback.
+- Header, top right, from right to left: close `X`, full screen, `?` (tips), gear (User > My settings), Feedback.
+  No Settings button in the left menu (Kawa 2026-12-14).
 - **Text always wraps inside its card** (Kawa 2026-12-14): a wrapped text is anchored LEFT and RIGHT to its
   card, or sized with `W.FitWidth(text, maxWidth)` (never wider than its parent, re-measured on resize).
   Never a bare fixed `SetWidth` on a wrapped text.
@@ -75,7 +76,7 @@ invent a new look. If the direction changes, change this page first, then redraw
 - **Anchor to the left**: cards, columns and tab bars pack from the left (next to the previous column); only
   the last area takes the extra width. Pages stop growing at `Window.PAGE_MAX` (1200 px), packed on the left.
 - **Fewer menus** (D86): 7 for members. A page for officers or leaders only is hidden; a menu with nothing for
-  the player is hidden; members hide menus they never use in Settings > Menus I use.
+  the player is hidden; members hide menus they never use in User > My settings > Menus I use.
 - **Calendar**: a month grid of black glass day cells; each event shows as its game icon (the raid's own icon
   first), details in the tooltip and in the list card under the month.
 - **Pickers instead of typing**: dates and times use < > buttons (and the mouse wheel), never a text box.

@@ -87,10 +87,10 @@ local function buildPoints(page)
     local wt = W.Text(wip, "heading", "gold")
     wt:SetPoint("TOPLEFT", wicon, "TOPRIGHT", 10, 0)
     wt:SetText(L["WORK IN PROGRESS"])
-    local idea = W.Button(wip, L["Suggest an idea"], "primary", function() ns.Window.Show("settings", "feedback") end)
+    local idea = W.Button(wip, L["Suggest an idea"], "primary", function() ns.Window.Show("character", "feedback") end)
     idea:SetSize(140, 26)
     idea:SetPoint("RIGHT", -12, 0)
-    idea.tooltip = L["Your idea goes to the officers (Settings > Feedback)."]
+    idea.tooltip = L["Your idea goes to the officers (User > Feedback)."]
     local wx = W.Text(wip, "small", "ink")
     wx:SetPoint("TOPLEFT", wt, "BOTTOMLEFT", 0, -3)
     wx:SetPoint("RIGHT", idea, "LEFT", -10, 0)

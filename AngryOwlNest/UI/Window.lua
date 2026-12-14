@@ -44,7 +44,6 @@ Window.SECTIONS = {
     { key = "shop", icon = "INV_Misc_Coin_01", title = "Feathers" },          -- the guild currency (Kawa 2026-12-14): earn, give, spend (key kept)
     { key = "encyclopedia", icon = "INV_Misc_Book_09", title = "Encyclopedia" },
     { key = "officers", icon = "INV_Crown_01", title = "Officers", core = true },  -- officers only (pages hidden for others)
-    { key = "settings", icon = "INV_Misc_Gear_01", title = "Settings", bottom = true, core = true },
 }
 
 -- One game icon per page, for the page column (icon + word, docs/UI.md 6).
@@ -65,7 +64,7 @@ Window.PAGE_ICON = {
     ["encyclopedia/professions"] = "Trade_Engineering", ["encyclopedia/pets"] = "Ability_Hunter_BeastCall",
     ["encyclopedia/changes"] = "INV_Scroll_05",
     ["officers/tools"] = "INV_Crown_01", ["officers/announce"] = "Spell_Holy_Resurrection", ["officers/access"] = "INV_Misc_Key_03",
-    ["settings/general"] = "INV_Misc_Gear_01", ["settings/feedback"] = "INV_Letter_15",
+    ["character/settings"] = "INV_Misc_Gear_01", ["character/feedback"] = "INV_Letter_15",
 }
 Window.PAGE_COL = 204          -- the page column: a nav button (160) + 12 px each side + 20 px for the gold thread
 Window.PAGE_COL_COMPACT = 64   -- icons only
@@ -440,10 +439,22 @@ local function build()
     hic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     help.label:SetText("")
     f.helpButton = help
-    -- Ideas and problems go to the officers (Settings > Feedback).
-    local idea = W.Button(header, L["Feedback"], "ghost", function() Window.Show("settings", "feedback") end)
+    -- Settings (Kawa 2026-12-14: a gear here; the pages live in User).
+    local gear = W.Button(header, "", "ghost", function() Window.Show("character", "settings") end)
+    gear:SetSize(26, 26)
+    gear:SetPoint("RIGHT", help, "LEFT", -6, 0)
+    gear.tooltip = L["Settings"]
+    local gic = gear:CreateTexture(nil, "ARTWORK")
+    gic:SetSize(18, 18)
+    gic:SetPoint("CENTER")
+    gic:SetTexture("Interface\\Icons\\INV_Misc_Gear_01")
+    gic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    gear.label:SetText("")
+    f.gearButton = gear
+    -- Ideas and problems go to the officers (User > Feedback).
+    local idea = W.Button(header, L["Feedback"], "ghost", function() Window.Show("character", "feedback") end)
     idea:SetSize(96, 26)
-    idea:SetPoint("RIGHT", help, "LEFT", -8, 0)
+    idea:SetPoint("RIGHT", gear, "LEFT", -8, 0)
     idea.tooltip = L["An idea or a problem with the add-on? Tell the officers."]
 
     local content = CreateFrame("Frame", nil, f)
