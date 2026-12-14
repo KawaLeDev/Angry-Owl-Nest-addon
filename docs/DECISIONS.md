@@ -869,3 +869,19 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
 - Replica fix found by the tests: my own records after a reinstall came back only if an officer answered my hello
   first (the pull lock skipped the officer's hello, and a non-officer's copy is refused since 0.20.0). Now a
   refused own record re-asks the skipped officer (`officerHello`).
+
+## D88. Design rules pass, checked by the tests (Kawa 2026-12-14, 0.22.0)
+- docs/UI.md 0b: 7 menu/navigation rules from design research (non-overlapping menus, flat + grouped, specific
+  names, most used first, info where it is used, instant answer, one meaning per colour/icon/word).
+- tests/ui.lua "design audit": opens every page and fails on a `W.List` outside a card (unless its rows are cards
+  or a grid of small cards) or a card anchored only at the bottom. It found 14 lists on the bare page, all now in
+  `W.Card` (Loot, Officer tools, My feathers, Banlist, Charter, Leader panel, Guild farm, Donations, Master loot
+  history, Orders, Guild recipes, Spells, Access, Announcements).
+- My settings: one card per group (Sharing, Interface, Menus I use, About); "Diagnostic" became About: version and
+  credits for all, message counts and Sync/Export for officers only; the parked Kill on sight toggle is gone.
+- Me group "Other" renamed "Notes & settings". "[x]" texts replaced by the game's check box (`W.Tick`).
+  Guild recipes no longer points to the parked My economy.
+- Kawa: gold thread 1 px like the borders (`W.THREAD_W`) with rounded turns (quarter of Ring8.tga); left menu buttons in a black card with the thin gold
+  line (`f.navCard`); equal space above and below the seal (`Window.SEAL_GAP` 12). Macros: thread goes on from the
+  category to the open macro card.
+- Not checkable by the stub: real widths of wrapped texts (too many false alarms), so that rule stays manual.

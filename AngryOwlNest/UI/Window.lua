@@ -56,7 +56,7 @@ Window.MOVED = {
 
 -- The labelled groups of a page column, in order (D87, Kawa's idea): a page
 -- with def.group sits under that gold label; no group = top, no label.
-Window.GROUPS = { "Home", "People", "Raid leading", "Craft", "Other" }
+Window.GROUPS = { "Home", "People", "Raid leading", "Craft", "Notes & settings" }
 
 -- One game icon per page, for the page column (icon + word, docs/UI.md 6).
 Window.PAGE_ICON = {
@@ -118,12 +118,16 @@ local leaving                                   -- a page's "leave" call (set be
 -- bottom y } (pure, tested). Order of give: the seal shrinks to SEAL_MIN, then
 -- the gaps, then the buttons (down to 26 high).
 Window.SEAL_MIN, Window.NAV_FOOT = 72, 28
+-- The menu buttons sit in a black card with the thin gold line, 8 px inside it;
+-- the space above the seal equals the space between the seal and that card
+-- (Kawa 2026-12-14).
+Window.SEAL_GAP, Window.NAV_CARD_PAD = 12, 8
 function Window.NavLayout(height, nMain, nBottom)
     local n = nMain + nBottom
-    local top, sealGap = 10, 8
+    local top, sealGap, cp = Window.SEAL_GAP, Window.SEAL_GAP, Window.NAV_CARD_PAD
     local bh, gap = W.NAV_H, W.NAV_GAP
     local function need(h, g) return n * h + (n - 1) * g + g end     -- one extra gap between the groups
-    local free = height - Window.NAV_FOOT - top - sealGap
+    local free = height - Window.NAV_FOOT - top - sealGap - cp
     local seal = math.max(Window.SEAL_MIN, math.min(Window.SEAL, free - need(bh, gap)))
     local room = free - seal
     if room < need(bh, gap) then
@@ -132,11 +136,12 @@ function Window.NavLayout(height, nMain, nBottom)
     end
     local step = bh + gap
     local bottomY = Window.NAV_FOOT                    -- the last bottom button's lower edge
-    local zoneTop = top + seal + sealGap               -- from the side's top
+    local zoneTop = top + seal + sealGap               -- from the side's top: the card's top edge
     -- Anchored right under the seal: the buttons stay put when the window is
     -- resized (Kawa 2026-12-14: centred, they drifted and felt stiff).
-    local mainY = zoneTop
-    return { seal = seal, bh = bh, step = step, mainY = mainY, bottomY = bottomY }
+    local mainY = zoneTop + cp
+    return { seal = seal, bh = bh, step = step, mainY = mainY, bottomY = bottomY,
+        cardTop = zoneTop, cardBottom = bottomY - cp }
 end
 
 function Window.LayoutNav(f, height)
@@ -155,6 +160,11 @@ function Window.LayoutNav(f, height)
     end
     local L_ = Window.NavLayout(height, #mains, #bottoms)
     f.seal:SetSize(L_.seal, L_.seal)
+    if f.navCard then
+        f.navCard:ClearAllPoints()
+        f.navCard:SetPoint("TOPLEFT", f.side, "TOPLEFT", 12 - Window.NAV_CARD_PAD, -L_.cardTop)
+        f.navCard:SetPoint("BOTTOMRIGHT", f.side, "BOTTOMRIGHT", -(12 - Window.NAV_CARD_PAD), L_.cardBottom)
+    end
     for i, b in ipairs(mains) do
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", f.side, "TOPLEFT", 12, -(L_.mainY + (i - 1) * L_.step))
@@ -434,9 +444,13 @@ local function build()
     sideBg:SetAlpha(0.75)
     local seal = side:CreateTexture(nil, "ARTWORK")
     seal:SetSize(Window.SEAL, Window.SEAL)
-    seal:SetPoint("TOP", 0, -10)
+    seal:SetPoint("TOP", 0, -Window.SEAL_GAP)
     seal:SetTexture(ns.Brand.seal)
     f.seal, f.side = seal, side
+    -- The menu buttons' card (black glass, thin gold line), behind the buttons.
+    local navCard = W.Card(side)
+    if navCard.SetFrameLevel and side.GetFrameLevel then navCard:SetFrameLevel(side:GetFrameLevel() or 1) end
+    f.navCard = navCard
     local foot = W.Text(side, "label", "inkMuted", "CENTER")
     foot:SetPoint("BOTTOM", 0, 9)
     f.foot = foot

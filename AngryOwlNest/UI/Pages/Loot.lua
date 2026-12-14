@@ -345,7 +345,7 @@ local function fill()
     end
     ui.list:SetItems(rowsFor(st.inst, memberCtx(), st.only, extra))
     ui.only:SetBorderColor(st.only and "gold" or "line")
-    ui.only.label:SetText((st.only and "[x] " or "[  ] ") .. L["Reserved only"])
+    ui.only.label:SetText(W.Tick(st.only, L["Reserved only"]))
 end
 
 local function build(page)
@@ -522,9 +522,12 @@ local function build(page)
     credit:SetPoint("BOTTOMRIGHT", ui.title, "BOTTOMRIGHT", 0, 0)
     credit:SetPoint("RIGHT", right, "RIGHT", 0, 0)
     credit:SetText(string.format(L["Loot data: %s (GPL)"], ns.Loot.Source()))
-    ui.list = makeList(right, memberCtx)
-    ui.list:SetPoint("TOPLEFT", ui.title, "BOTTOMLEFT", 0, -8)
-    ui.list:SetPoint("BOTTOMRIGHT")
+    local ui_listCard = W.Card(right)          -- the list sits in a card (docs/UI.md 5)
+    ui.list = makeList(ui_listCard, memberCtx)
+    ui_listCard:SetPoint("TOPLEFT", ui.title, "BOTTOMLEFT", 0, -8)
+    ui_listCard:SetPoint("BOTTOMRIGHT")
+    ui.list:SetPoint("TOPLEFT", 8, -8)
+    ui.list:SetPoint("BOTTOMRIGHT", -8, 8)
 end
 
 -- Leaving the page with reserves left (Kawa 2026-12-14): a gentle card, never a block.

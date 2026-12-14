@@ -202,9 +202,9 @@ local function syncForm()
     else f.title:SetPoint("TOPLEFT", f.firstKind, "BOTTOMLEFT", 0, -8) end
     f.title:SetPoint("RIGHT")
     f.weekly:SetBorderColor(s.weekly and "gold" or "line")
-    f.weekly.label:SetText((s.weekly and "[x] " or "[  ] ") .. L["Every week"])
+    f.weekly.label:SetText(W.Tick(s.weekly, L["Every week"]))
     f.guests:SetBorderColor(s.guests and "gold" or "line")
-    f.guests.label:SetText((s.guests and "[x] " or "[  ] ") .. L["Friends"])
+    f.guests.label:SetText(W.Tick(s.guests, L["Friends"]))
     f.audience.label:SetText(L["For: "] .. (s.audience and ns.Characters.TagLabel(s.audience) or L["everyone"]))
     f.day.label:SetText(s.day == 0 and L["Today"] or (s.day == 1 and L["Tomorrow"]
         or (date and ns.Util.Day(ns.Util.Now() + s.day * 86400, true)

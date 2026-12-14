@@ -185,7 +185,7 @@ costText = function(id)
         parts[#parts + 1] = Theme.Hex("muted", (#c.unknown < n and L["Not counted, no price known: "] or L["No AH price known for these reagents yet: "])
             .. table.concat(names, ", "))
     end
-    parts[#parts + 1] = Theme.Hex("muted", L["Prices: Auctionator or TSM scans, or prices typed in My economy."])
+    parts[#parts + 1] = Theme.Hex("muted", L["Prices: Auctionator or TSM scans."])
     return table.concat(parts, "\n")
 end
 
@@ -273,7 +273,8 @@ local function buildRecipes(page)
         end
     end
 
-    r.list = W.List(mid, 30, function(row)
+    local r_listCard = W.Card(mid)          -- the list sits in a card (docs/UI.md 5)
+    r.list = W.List(r_listCard, 30, function(row)
         row.bg = W.Surface(row, "surfaceRaised", "md")
         row.bg:SetAlpha(0)
         row.icon = row:CreateTexture(nil, "ARTWORK")
@@ -314,8 +315,10 @@ local function buildRecipes(page)
         end
         row.bg:SetAlpha(it.id == R.selected and 1 or 0)
     end)
-    r.list:SetPoint("TOPLEFT", crafterB, "BOTTOMLEFT", 0, -8)
-    r.list:SetPoint("BOTTOMRIGHT")
+    r_listCard:SetPoint("TOPLEFT", crafterB, "BOTTOMLEFT", 0, -8)
+    r_listCard:SetPoint("BOTTOMRIGHT")
+    r.list:SetPoint("TOPLEFT", 8, -8)
+    r.list:SetPoint("BOTTOMRIGHT", -8, 8)
 
     -- Detail
     local d = W.Panel(page, "surfaceRaised")

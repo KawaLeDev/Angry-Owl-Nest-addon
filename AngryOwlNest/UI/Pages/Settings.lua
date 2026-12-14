@@ -1,7 +1,7 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - Settings section
 -- What this character shares, the minimap button, item tooltips, and a
--- short diagnostic. The same page is drawn in the game's own options
+-- short "About" card. The same page is drawn in the game's own options
 -- (Esc > Options > AddOns > Angry Owl Nest, UI/Options.lua).
 ----------------------------------------------------------------------
 local _, ns = ...
@@ -35,54 +35,48 @@ local function toggle(parent, text, get, set)
 end
 
 
+-- One card per group (docs/UI.md 5): title in capitals, content 12 px inside.
+local PAD, ROW, GAP = 12, 22, 6
+local function card(parent, title, w, h)
+    local c = W.Card(parent)
+    c:SetSize(w, h)
+    local t = W.Text(c, "heading", "gold")
+    t:SetPoint("TOPLEFT", PAD, -PAD)
+    t:SetText(string.upper(title))
+    c.title = t
+    return c
+end
+local function stack(c, items, first)
+    local prev, gap = c.title, first or 10
+    for _, it in ipairs(items) do
+        it:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -gap)
+        prev, gap = it, GAP
+    end
+    return prev
+end
+local function height(n, extra) return PAD + 16 + 10 + n * ROW + math.max(0, n - 1) * GAP + (extra or 0) + PAD end
+
 local function build(page)
     local s = ns.Store.Settings()
-    local left = CreateFrame("Frame", nil, page)
-    left:SetPoint("TOPLEFT", 20, -16)
-    left:SetPoint("BOTTOMLEFT", 20, 16)
-    left:SetWidth(300)
+    local CW = 340
 
-    local h1 = W.Text(left, "heading", "gold")
-    h1:SetPoint("TOPLEFT")
-    h1:SetText(L["Sharing"])
-    -- No Save button on this page: every click is saved at once (D64).
-    local hint = W.Text(left, "small", "inkMuted")
-    hint:SetPoint("LEFT", h1, "RIGHT", 12, 0)
+    -- SHARING. No Save button on this page: every click is saved at once (D64).
+    local share = card(page, L["Sharing"], CW, height(2, 18))
+    share:SetPoint("TOPLEFT", 20, -16)
+    local hint = W.Text(share, "small", "inkMuted")
     hint:SetText(L["Saved as soon as you click."])
-    local t1 = toggle(left, L["Share my gold with the guild"],
-        function() return s.share.gold end, function(v) s.share.gold = v; ns.Characters.Update() end)
-    t1:SetPoint("TOPLEFT", h1, "BOTTOMLEFT", 0, -10)
-    local t2 = toggle(left, L["Share my gear with the guild"],
-        function() return s.share.gear end, function(v) s.share.gear = v; ns.Characters.Update() end)
-    t2:SetPoint("TOPLEFT", t1, "BOTTOMLEFT", 0, -6)
+    stack(share, {
+        hint,
+        toggle(share, L["Share my gold with the guild"],
+            function() return s.share.gold end, function(v) s.share.gold = v; ns.Characters.Update() end),
+        toggle(share, L["Share my gear with the guild"],
+            function() return s.share.gear end, function(v) s.share.gear = v; ns.Characters.Update() end),
+    }, 4)
 
-    local h2 = W.Text(left, "heading", "gold")
-    h2:SetPoint("TOPLEFT", t2, "BOTTOMLEFT", 0, -24)
-    h2:SetText(L["Interface"])
-    local t3 = toggle(left, L["Minimap button"],
-        function() return not s.minimap.hide end,
-        function(v) s.minimap.hide = not v; if ns.Minimap then ns.Minimap.Sync() end end)
-    t3:SetPoint("TOPLEFT", h2, "BOTTOMLEFT", 0, -10)
-    local t4 = toggle(left, L["Guild crafters in item tooltips"],
-        function() return s.tooltips end, function(v) s.tooltips = v end)
-    t4:SetPoint("TOPLEFT", t3, "BOTTOMLEFT", 0, -6)
-    local t5 = toggle(left, L["Banlist warnings (tooltip, group, whispers)"],
-        function() return s.banAlerts end, function(v) s.banAlerts = v end)
-    t5:SetPoint("TOPLEFT", t4, "BOTTOMLEFT", 0, -6)
-    local t5b = toggle(left, L["Kill on sight: alert, sound, guild sightings"],
-        function() return s.kos ~= false end, function(v) s.kos = v end)
-    t5b:SetPoint("TOPLEFT", t5, "BOTTOMLEFT", 0, -6)
-    local t5c = toggle(left, L["Crafting orders: tell me about new orders and their progress"],
-        function() return s.orderAlerts ~= false end, function(v) s.orderAlerts = v end)
-    t5c:SetPoint("TOPLEFT", t5b, "BOTTOMLEFT", 0, -6)
-    local t6 = toggle(left, L["Rounded corners (after /reload)"],
-        function() return s.round ~= false end, function(v) s.round = v end)
-    t6:SetPoint("TOPLEFT", t5c, "BOTTOMLEFT", 0, -6)
-
-    -- Background transparency: one button cycles 100 / 90 / 80 / 70 %.
-    local STEPS = { 1, 0.9, 0.8, 0.7 }
-    local alpha
-    alpha = W.Button(left, "", "ghost", function()
+    -- INTERFACE. (Kill on sight is parked since 0.21.0, D87: no toggle for it.)
+    local alpha, scale
+    local STEPS = { 1, 0.9, 0.8, 0.7 }               -- background opacity, one button cycles
+    alpha = W.Button(page, "", "ghost", function()
         local cur, nextA = s.window.alpha or 0.9, STEPS[1]
         for i, a in ipairs(STEPS) do
             if math.abs(a - cur) < 0.01 then nextA = STEPS[i % #STEPS + 1] end
@@ -90,14 +84,8 @@ local function build(page)
         ns.Window.SetAlpha(nextA)
         alpha.label:SetText(string.format(L["Background opacity: %d%%"], math.floor(nextA * 100 + 0.5)))
     end)
-    alpha:SetWidth(220)
-    alpha:SetPoint("TOPLEFT", t6, "BOTTOMLEFT", 0, -10)
-    alpha.label:SetText(string.format(L["Background opacity: %d%%"], math.floor((s.window.alpha or 0.9) * 100 + 0.5)))
-
-    -- Window size: one button cycles 80 to 130 %. (Drag the corner to make it bigger.)
-    local SCALES = { 0.8, 0.9, 1, 1.1, 1.2, 1.3 }
-    local scale
-    scale = W.Button(left, "", "ghost", function()
+    local SCALES = { 0.8, 0.9, 1, 1.1, 1.2, 1.3 }   -- window size; dragging the corner works too
+    scale = W.Button(page, "", "ghost", function()
         local cur, nextS = s.window.scale or 1, 1
         for i, v in ipairs(SCALES) do
             if math.abs(v - cur) < 0.01 then nextS = SCALES[i % #SCALES + 1] end
@@ -105,88 +93,118 @@ local function build(page)
         ns.Window.SetScale(nextS)
         scale.label:SetText(string.format(L["Window size: %d%%"], math.floor(nextS * 100 + 0.5)))
     end)
-    scale:SetWidth(220)
-    scale:SetPoint("TOPLEFT", alpha, "BOTTOMLEFT", 0, -6)
+    local inter = card(page, L["Interface"], CW, height(7, 0))
+    inter:SetPoint("TOPLEFT", share, "BOTTOMLEFT", 0, -10)
+    alpha:SetParent(inter)
+    scale:SetParent(inter)
+    alpha:SetSize(220, ROW)
+    scale:SetSize(220, ROW)
+    alpha.label:SetText(string.format(L["Background opacity: %d%%"], math.floor((s.window.alpha or 0.9) * 100 + 0.5)))
     scale.label:SetText(string.format(L["Window size: %d%%"], math.floor((s.window.scale or 1) * 100 + 0.5)))
     scale.tooltip = L["Or drag the bottom-right corner of the window; double-click it to go back to the big default size."]
+    stack(inter, {
+        toggle(inter, L["Minimap button"],
+            function() return not s.minimap.hide end,
+            function(v) s.minimap.hide = not v; if ns.Minimap then ns.Minimap.Sync() end end),
+        toggle(inter, L["Guild crafters in item tooltips"],
+            function() return s.tooltips end, function(v) s.tooltips = v end),
+        toggle(inter, L["Banlist warnings (tooltip, group, whispers)"],
+            function() return s.banAlerts end, function(v) s.banAlerts = v end),
+        toggle(inter, L["Alerts for crafting orders"],
+            function() return s.orderAlerts ~= false end, function(v) s.orderAlerts = v end),
+        toggle(inter, L["Rounded corners (after /reload)"],
+            function() return s.round ~= false end, function(v) s.round = v end),
+        alpha, scale,
+    })
 
-    local h3 = W.Text(left, "heading", "gold")
-    h3:SetPoint("TOPLEFT", scale, "BOTTOMLEFT", 0, -24)
-    h3:SetText(L["Diagnostic"])
-    local diag = W.Text(left, "small", "inkMuted")
-    diag:SetPoint("TOPLEFT", h3, "BOTTOMLEFT", 0, -10)
-    diag:SetWidth(290)
-    diag:SetWordWrap(true)
-    diag:SetJustifyV("TOP")
-    ui.diags[#ui.diags + 1] = diag
-    local sync = W.Button(left, L["Sync now"], "ghost", function() SlashCmdList.ANGRYOWLNEST("sync") end)
-    sync:SetWidth(140)
-    sync:SetPoint("BOTTOMLEFT", 0, 0)
-    -- Everything the guild shares, in the format the Discord bot reads (contracts/).
-    local export = W.Button(left, L["Export everything (JSON)"], "ghost", function()
-        W.CopyWindow(page, L["Export everything (JSON)"], (ns.Export.Text()),
-            L["For the Discord bot or the website. Also written to the SavedVariables at logout."])
-    end)
-    export:SetWidth(200)
-    export:SetPoint("LEFT", sync, "RIGHT", 8, 0)
-    -- Officer tools (D86): members have nothing to sync or export by hand.
-    ui.officerOnly[#ui.officerOnly + 1] = sync
-    ui.officerOnly[#ui.officerOnly + 1] = export
-
-    -- Menus I use (D86): a member hides the menus they never open, so the
+    -- MENUS I USE (D86): a member hides the menus they never open, so the
     -- add-on stays small for them. Me, Guild and Officers always stay.
-    local right = CreateFrame("Frame", nil, page)
-    right:SetPoint("TOPLEFT", left, "TOPRIGHT", 40, 0)
-    right:SetWidth(300)
-    right:SetHeight(300)
-    local hm = W.Text(right, "heading", "gold")
-    hm:SetPoint("TOPLEFT")
-    hm:SetText(L["Menus I use"])
-    local hmh = W.Text(right, "small", "inkMuted")
-    hmh:SetPoint("TOPLEFT", hm, "BOTTOMLEFT", 0, -4)
-    hmh:SetWidth(300)
+    local toggles = {}
+    local menus = card(page, L["Menus I use"], CW, 0)
+    menus:SetPoint("TOPLEFT", share, "TOPRIGHT", 10, 0)
+    local hmh = W.Text(menus, "small", "inkMuted")
     hmh:SetWordWrap(true)
+    hmh:SetJustifyH("LEFT")
+    hmh:SetWidth(CW - 2 * PAD)
     hmh:SetText(L["Untick a menu you never use: it leaves the left menu. Me, Guild and Officers always stay."])
-    local prev = hmh
+    toggles[1] = hmh
     for _, sec in ipairs(ns.Window.SECTIONS) do
         if not sec.core then
             local key = sec.key
-            local t = toggle(right, L[sec.title],
+            toggles[#toggles + 1] = toggle(menus, L[sec.title],
                 function() return not (type(s.hiddenMenus) == "table" and s.hiddenMenus[key]) end,
                 function(v)
                     if type(s.hiddenMenus) ~= "table" then s.hiddenMenus = {} end
                     s.hiddenMenus[key] = (not v) or nil
                     ns.Window.RefreshNav()
                 end)
-            t:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, prev == hmh and -10 or -6)
-            prev = t
         end
     end
+    stack(menus, toggles, 4)
+    menus:SetHeight(height(#toggles - 1, 30))
+
+    -- ABOUT: version and credits for everyone; message counts and the
+    -- export only for officers (members have nothing to sync or export, D86).
+    local about = W.Card(page)
+    about:SetPoint("TOPLEFT", menus, "BOTTOMLEFT", 0, -10)
+    about:SetPoint("BOTTOM", page, "BOTTOM", 0, 16)
+    about:SetWidth(CW)
+    local h3 = W.Text(about, "heading", "gold")
+    h3:SetPoint("TOPLEFT", PAD, -PAD)
+    h3:SetText(string.upper(L["About"]))
+    local sync = W.Button(about, L["Sync now"], "ghost", function() SlashCmdList.ANGRYOWLNEST("sync") end)
+    sync:SetSize(110, ROW)
+    sync:SetPoint("TOPLEFT", h3, "BOTTOMLEFT", 0, -10)
+    -- Everything the guild shares, in the format the Discord bot reads (contracts/).
+    local export = W.Button(about, L["Export everything (JSON)"], "ghost", function()
+        W.CopyWindow(page, L["Export everything (JSON)"], (ns.Export.Text()),
+            L["For the Discord bot or the website. Also written to the SavedVariables at logout."])
+    end)
+    export:SetSize(190, ROW)
+    export:SetPoint("LEFT", sync, "RIGHT", 8, 0)
+    ui.officerOnly[#ui.officerOnly + 1] = sync
+    ui.officerOnly[#ui.officerOnly + 1] = export
+    local diag = W.Text(about, "small", "inkMuted")
+    diag:SetPoint("TOPLEFT", h3, "BOTTOMLEFT", 0, -10)
+    diag:SetPoint("RIGHT", -PAD, 0)
+    diag:SetWordWrap(true)
+    diag:SetJustifyH("LEFT")
+    diag:SetJustifyV("TOP")
+    ui.diags[#ui.diags + 1] = { text = diag, h3 = h3, sync = sync }
 end
 
 local function show()
     local st = ns.Protocol.Stats()
     local dropped = 0
     for _, n in pairs(st.dropped) do dropped = dropped + n end
+    local officer = ns.Rules.CanEdit()
     local lines = {
         string.format("%s %s", ns.Brand.title, ns.VERSION),
         string.format(L["Guild: %s, %d members"], ns.Guild.Name() or "-", ns.Guild.Count()),
+    }
+    local tech = {
         string.format(L["Officer ranks: 0 to %d"], ns.Guild.OfficerMaxRank()),
         string.format(L["Messages: %d received, %d accepted, %d refused"], st.received, st.accepted, dropped),
         string.format(L["Waiting to send: %d"], ns.Transport.Pending()),
         string.format(L["Recipe catalog: build %s"], ns.RecipeData and ns.RecipeData.build or "?"),
-        "",
-        L["Credits: loot tables AtlasLoot Classic Forever by Sliccer, fork of AtlasLootClassic by Hoizame (GPL v2); "]
-            .. L["recipe catalog GuildOS (MIT); item sources AllTheThings (MIT). License: GPL v2 or later. Built with Claude Code by Anthropic."],
     }
+    if officer then for _, l in ipairs(tech) do lines[#lines + 1] = l end end
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = L["Credits: loot tables AtlasLoot Classic Forever by Sliccer, fork of AtlasLootClassic by Hoizame (GPL v2); "]
+            .. L["recipe catalog GuildOS (MIT); item sources AllTheThings (MIT). License: GPL v2 or later. Built with Claude Code by Anthropic."]
     if ns.Transport.readOnly then lines[#lines + 1] = L["This account cannot send addon messages (trial account): read only."] end
-    for _, d in ipairs(ui.diags) do d:SetText(table.concat(lines, "\n")) end
-    local officer = ns.Rules.CanEdit()
+    for _, d in ipairs(ui.diags) do
+        d.text:SetText(table.concat(lines, "\n"))
+        -- Officers: the two buttons sit under the title, the text under them.
+        d.text:ClearAllPoints()
+        d.text:SetPoint("TOPLEFT", officer and d.sync or d.h3, "BOTTOMLEFT", 0, -10)
+        d.text:SetPoint("RIGHT", -PAD, 0)
+    end
     for _, b in ipairs(ui.officerOnly) do b:SetShown(officer) end
 end
 
 -- For the game's options panel (UI/Options.lua): the same page, same saves.
 ns.SettingsPage = { Build = build, Refresh = function() W.Safe(show)() end }
 
-ns.Window.AddPage({ section = "character", key = "settings", title = "My settings", order = 40, group = "Other", build = build, show = show })
+ns.Window.AddPage({ section = "character", key = "settings", title = "My settings", order = 40, group = "Notes & settings", build = build, show = show })
 

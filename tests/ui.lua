@@ -25,7 +25,20 @@ local function stubObject(kind)
             if k == "Show" then self._shown = true return end
             if k == "Hide" then self._shown = false return end
             if k == "SetShown" then self._shown = (...) and true or false return end
-            if k == "CreateTexture" or k == "CreateFontString" or k == "CreateMaskTexture" then return stubObject(k) end
+            if k == "CreateTexture" or k == "CreateFontString" or k == "CreateMaskTexture" then
+                local o = stubObject(k)
+                if k == "CreateTexture" then
+                    local made = rawget(self, "_made") or {}
+                    rawset(self, "_made", made)
+                    made[#made + 1] = o
+                end
+                if k == "CreateFontString" then
+                    local list = rawget(self, "_strings") or {}
+                    rawset(self, "_strings", list)
+                    list[#list + 1] = o
+                end
+                return o
+            end
             -- The game refuses TexCoords on a texture that has a mask (dev90 bug on the User cards).
             if k == "SetMask" or k == "AddMaskTexture" then rawset(self, "_masked", true) return end
             if k == "SetTexCoord" and rawget(self, "_masked") then
@@ -36,6 +49,16 @@ local function stubObject(kind)
             if k == "GetCenter" then return 0, 0 end
             if k == "IsOwned" then return false end
             if k == "GetParent" then return rawget(self, "_parent") end
+            -- Anchors are kept for the design audit (docs/UI.md: no card docked at the bottom).
+            if k == "SetPoint" then
+                local pts = rawget(self, "_pts") or {}
+                rawset(self, "_pts", pts)
+                pts[#pts + 1] = (...)
+                return
+            end
+            if k == "SetAllPoints" then rawset(self, "_pts", { "TOPLEFT", "BOTTOMRIGHT" }) return end
+            if k == "ClearAllPoints" then rawset(self, "_pts", {}) return end
+            if k == "SetWordWrap" then rawset(self, "_wrap", (...) and true or false) return end
             if k == "SetScript" then
                 local what, fn = ...
                 local sc = rawget(self, "_scripts") or {}
@@ -91,6 +114,31 @@ env.SlashCmdList = env.SlashCmdList
 
 local ns = tia.ns
 local errors = 0
+-- Design audit (docs/UI.md): cards are boxes with the gold line; lists are W.List.
+do
+    local Wd = ns.Widgets
+    local box, list, fit = Wd.Box, Wd.List, Wd.FitWidth
+    Wd.Box = function(f, fill, border, ...)
+        if border == "lineGold" then rawset(f, "_card", true) end
+        return box(f, fill, border, ...)
+    end
+    Wd.List = function(...)
+        local l = list(...)
+        local at = debug.getinfo(2, "Sl")
+        rawset(l, "_list", (at.short_src:match("[^/]+$") or "?") .. ":" .. at.currentline)
+        return l
+    end
+    local area = Wd.TextArea
+    Wd.TextArea = function(...)
+        local a = area(...)
+        rawset(a, "_card", nil)       -- a text field, not a card
+        return a
+    end
+    Wd.FitWidth = function(fs, ...)
+        rawset(fs, "_fit", true)
+        return fit(fs, ...)
+    end
+end
 local origLog = ns.Log
 ns.Log = function(level, fmt, ...)
     if level == "error" then
@@ -200,14 +248,81 @@ ns.Window.Show("guild", "news")
 print("unlocked after the week: " .. tostring(ns.Window.Current() == "guild/news" and ns.Window.Gate() == nil))
 if ns.Window.Current() ~= "guild/news" then errors = errors + 1 end
 local opened = 0
+local pageFrames = {}
 for _, section in ipairs(ns.Window.SECTIONS) do
     for _, def in ipairs(ns.Window.Pages(section.key)) do
         if not def.soon then
             ns.Window.Show(section.key, def.key)
             opened = opened + 1
             W:run(1)
+            pageFrames[ns.Window.CurrentFrame()] = section.key .. "/" .. def.key
         end
     end
+end
+-- Gold thread (docs/UI.md 4): 1 px, rounded turns that meet the straight parts.
+do
+    local page = env.CreateFrame("Frame")
+    page.GetLeft = function() return 0 end
+    page.GetTop = function() return 500 end
+    local function at(l, r, cy)
+        local f = env.CreateFrame("Button")
+        f.GetRight = function() return r end
+        f.GetLeft = function() return l end
+        f.GetCenter = function() return (l + r) / 2, cy end
+        return f
+    end
+    local th = ns.Widgets.GoldThread(page)
+    local shown = 0
+    th:Link(at(0, 100, 400), at(160, 300, 300))        -- down
+    -- Count the visible textures made on the page (3 lines + 2 arcs).
+    local made = rawget(page, "_made") or {}
+    for _, x in ipairs(made) do if x._shown then shown = shown + 1 end end
+    print("gold thread pieces shown going down: " .. shown)
+    if shown ~= 5 then errors = errors + 1 end
+end
+-- Design audit (docs/UI.md 4-5): every list sits in a card; no card is docked at the bottom
+-- (a bottom anchor without a top one).
+do
+    local function pageOf(f)
+        local p = f
+        while p do
+            if pageFrames[p] then return pageFrames[p] end
+            p = rawget(p, "_parent")
+        end
+    end
+    local function inCard(f, stop)
+        local p = f
+        while p and p ~= stop do
+            if rawget(p, "_card") then return true end
+            p = rawget(p, "_parent")
+        end
+        return false
+    end
+    local found = {}
+    for _, f in ipairs(tia.frames) do
+        local page = pageOf(f)
+        if page then
+            local stop
+            for pf, id in pairs(pageFrames) do if id == page then stop = pf end end
+            local r1 = f.rows and f.rows[1]
+            local rowCards = r1 and (rawget(r1, "_card") or r1.cards ~= nil)   -- rows are cards, or a grid of small cards
+            if rawget(f, "_list") and not rowCards and not inCard(f, stop) then
+                found[#found + 1] = page .. ": a list outside a card (" .. rawget(f, "_list") .. ")"
+            end
+            if rawget(f, "_card") and f._kind ~= "Button" and f.label == nil then   -- buttons may sit in a bar
+                local top, bottom = false, false
+                for _, pt in ipairs(rawget(f, "_pts") or {}) do
+                    if type(pt) == "string" and pt:find("^TOP") then top = true end
+                    if type(pt) == "string" and pt:find("^BOTTOM") then bottom = true end
+                end
+                if bottom and not top then found[#found + 1] = page .. ": a card docked at the bottom (" .. table.concat(rawget(f, "_pts"), ",") .. " " .. tostring(f._kind) .. ")" end
+            end
+        end
+    end
+    table.sort(found)
+    print(string.format("design audit: %d finding(s)", #found))
+    for _, line in ipairs(found) do print("  DESIGN " .. line) end
+    errors = errors + #found
 end
 -- Click every sheet tab and every list row that was built.
 for _, f in ipairs(tia.frames) do

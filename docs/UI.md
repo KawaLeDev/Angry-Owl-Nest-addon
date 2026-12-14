@@ -10,6 +10,24 @@ invent a new look. If the direction changes, change this page first, then redraw
 - So: one obvious thing to click first, the result right next to the click, short labels, icons with words,
   no hidden steps. When in doubt, choose the simpler screen.
 
+## 0b. Menus and navigation (design research, Kawa 2026-12-14)
+Taken from interface design references (NN/g, Unity, UX Collective; notes in project file
+reviews/hud-menu-design-advice.md). They decide where a page goes and what it shows.
+1. **Few top menus that never overlap.** Each menu name fits only one kind of thing: Me (mine), Guild (ours),
+   Encyclopedia (reference), Officers (officers only). A page that fits two menus is a sign to rethink.
+2. **Flat, not deep.** Any page at most 3 clicks from the left menu. A long page column is split into small
+   groups under gold labels (Home, People, Raid leading, Craft...).
+3. **Specific names.** A label says what is inside ("Loot & reserves", "Notes & settings"), never "Other",
+   "Misc" or "Tools".
+4. **Most used first.** Order by importance and how often it changes. The window opens on Me > My hub, which
+   only shows what needs action now.
+5. **Show information where it is used.** Details go in a tooltip on hover; numbers only for those who act on
+   them (e.g. message counts only for officers). A parked feature leaves no button, toggle or text behind.
+6. **Every click answers at once**: highlight, gold thread, "Saved", toast.
+7. **One meaning per colour, icon and word.** Gold = picked, green = done, red = alert, the lock = locked; the
+   same button word for the same action ("Save", "Post", "Close", "Cancel"); tick boxes are the game's own
+   check box (`W.Tick`), never "[x]" typed in the text.
+
 ## 1. Language and words
 - **English only**: add-on UI, data texts, docs (Kawa 2026-12-10). No translations, no locale switch.
 - Short, plain sentences. Name buttons and pages exactly as the game shows them.
@@ -41,7 +59,10 @@ invent a new look. If the direction changes, change this page first, then redraw
 - **The whole picked path is linked by the gold thread** (global rule, Kawa 2026-12-14): from the left menu
   through every column to the last one, one gold link from the picked button of each column to the picked
   button of the next (1-2-3-4...), with no break, however many columns. The player always sees the full tree
-  path. Known gap to fix: Encyclopedia > Macros > Warlock > Core, no link from column 2 to column 3.
+  path. Encyclopedia > Macros: the thread goes on from the category to the open macro card.
+- **The thread is thin and rounded** (Kawa 2026-12-14): 1 px, as thin as a card or button border
+  (`W.THREAD_W`); where it turns, the corner is rounded like the borders (a quarter of `Media/Ring8.tga`, 8 px
+  radius, smaller when the columns are close; square when Rounded corners is off).
 - Every page keeps a margin: 14 px from the header, 10 px from the sides (`Window.PAGE_INSET`).
   Pages grow with the window up to 1200 px wide, then stop, packed on the left next to the page column
   (`Window.PAGE_MAX`; centring them opened a gap between the columns on a full-screen window).
@@ -67,7 +88,10 @@ invent a new look. If the direction changes, change this page first, then redraw
   menu uses the full column (Kawa 2026-12-14: the icons-only "compact" column of Encyclopedia was confusing).
   One page only, or a first-open step: no column.
 - A page only an officer may use is **hidden** for others (`visible` in `Window.AddPage`), never greyed.
-- Header, top right, from right to left: close `X`, full screen, `?` (tips), gear (User > My settings), Feedback.
+- **Left menu** (Kawa 2026-12-14): the guild seal on top, then the menu buttons inside a black card with the thin
+  gold line (`f.navCard`, buttons 8 px inside it). The space above the seal equals the space between the seal and
+  that card (`Window.SEAL_GAP`, 12 px).
+- Header, top right, from right to left: close `X`, full screen, `?` (tips), gear (Me > My settings), Feedback.
   No Settings button in the left menu (Kawa 2026-12-14).
 - **Text always wraps inside its card** (Kawa 2026-12-14): a wrapped text is anchored LEFT and RIGHT to its
   card, or sized with `W.FitWidth(text, maxWidth)` (never wider than its parent, re-measured on resize).
@@ -79,8 +103,9 @@ invent a new look. If the direction changes, change this page first, then redraw
   overlapping. Only a thin action bar may sit at the bottom, and only when nothing can slide under it.
 - **Anchor to the left**: cards, columns and tab bars pack from the left (next to the previous column); only
   the last area takes the extra width. Pages stop growing at `Window.PAGE_MAX` (1200 px), packed on the left.
-- **Fewer menus** (D86): 7 for members. A page for officers or leaders only is hidden; a menu with nothing for
-  the player is hidden; members hide menus they never use in User > My settings > Menus I use.
+- **Few menus** (D87): Me, Guild, Encyclopedia for members, plus Officers for officers. A page for officers or
+  leaders only is hidden; a menu with nothing for the player is hidden; members hide menus they never use in
+  Me > My settings > Menus I use. Parked pages (`def.parked`) are gone from every menu.
 - **Calendar**: a month grid of black glass day cells; each event shows as its game icon (the raid's own icon
   first), details in the tooltip and in the list card under the month.
 - **Pickers instead of typing**: dates and times use < > buttons (and the mouse wheel), never a text box.
@@ -89,7 +114,8 @@ invent a new look. If the direction changes, change this page first, then redraw
 ## 5. Cards (the main look)
 - **Every group of information sits inside a card** (global rule, Kawa 2026-12-14). No list, grid or block of
   text floats on the bare page: lists, item grids, detail panels and forms each get their own card.
-  Known gap to fix: Guild > Bank, the item list (3rd column) is not in a card.
+  Lists go in `W.Card(parent)` with the list 8 px inside, unless each row is itself a card. **Checked
+  automatically**: tests/ui.lua "design audit" fails on a list outside a card or a card docked at the bottom.
 - A card = one subject (Bosses, Tips, Hotfixes, Gear, one game change...). Use them to separate content.
 - Look: black glass 60 % + thin gold border + rounded corners: `W.Box(f, "glass", "lineGold", "md")`.
 - Inside: one game icon + a title in capitals, then the text.
@@ -121,6 +147,7 @@ invent a new look. If the direction changes, change this page first, then redraw
 - Tips for players live behind the `?` button; keep `Welcome.TIPS` true to the code.
 
 ## 9. Reusable pieces
+- `W.Card(parent)`: a card frame (glass + thin gold line). `W.Tick(on, text)`: a tick box in a button text.
 - `W.Box`, `W.Panel`, `W.Border`: boxes and outlines. `W.Button` (`ghost`, `primary`, `nav`).
 - `ns.GuideReader.Stack(parent)`: a scrolling column of cards. `ns.GuideReader.Cards`: raid and dungeon guides.
 - `W.IconColumn`: the left column to pick a category. `W.ClassIcon`: a round class icon.
@@ -131,5 +158,5 @@ invent a new look. If the direction changes, change this page first, then redraw
 2. A redraw of a screen only applies this page: cards, icons, gold highlights. No new style per screen.
 3. Redraw a screen only when Kawa asks for that screen. Card screens so far: raid and dungeon guides,
    Encyclopedia > Professions, Macros (drill-down), Hunter pets (family cards, Kawa likes it as is) and Game Changes, the tips (`?`), Guild > Recruitment,
-   the Calendar month, User > My hub (For you cards).
+   the Calendar month, Me > My hub (For you cards), Me > My settings (one card per group).
 4. Always keep the text detail next to an icon.

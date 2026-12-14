@@ -1,3 +1,14 @@
+# Angry Owl Nest 0.22.0
+
+## Changed
+- **Cleaner screens**: every list now sits in its own small gold-bordered card (14 pages tidied).
+- **Left menu**: the buttons sit in a black card with a thin gold border; the guild seal has the same space above
+  and below it.
+- **Thinner gold thread** between columns, as thin as the card borders, with rounded turns. In Macros it now also reaches the open
+  macro.
+- **My settings** in cards: Sharing, Interface, Menus I use, About. Technical numbers are for officers only.
+- Real tick boxes instead of "[x]"; "Other" menu group renamed "Notes & settings".
+
 # Angry Owl Nest 0.21.0
 
 ## Changed

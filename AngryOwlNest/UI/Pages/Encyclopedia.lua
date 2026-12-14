@@ -76,7 +76,8 @@ local function buildSpells(page)
     note:SetPoint("RIGHT", -16, 0)
     note:SetWordWrap(true)
     note:SetText(L["Read from the game: each member's add-on reads its own spellbook and the guild shares it. Hover a spell for its tooltip."])
-    sp.list = W.List(page, 30, function(row)
+    local sp_listCard = W.Card(page)          -- the list sits in a card (docs/UI.md 5)
+    sp.list = W.List(sp_listCard, 30, function(row)
         row.icon = row:CreateTexture(nil, "ARTWORK")
         row.icon:SetSize(24, 24)
         row.icon:SetPoint("LEFT", 4, 0)
@@ -94,8 +95,10 @@ local function buildSpells(page)
         row.rank:SetText(Enc.SpellRank(s.id))
         row.lvl:SetText(s.lvl > 0 and string.format(L["Level %d"], s.lvl) or "")
     end)
-    sp.list:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -10)
-    sp.list:SetPoint("BOTTOMRIGHT", -16, 12)
+    sp_listCard:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -10)
+    sp_listCard:SetPoint("BOTTOMRIGHT", -16, 12)
+    sp.list:SetPoint("TOPLEFT", 8, -8)
+    sp.list:SetPoint("BOTTOMRIGHT", -8, 8)
     sp.empty = W.Text(page, "body", "inkMuted", "CENTER")
     sp.empty:SetPoint("CENTER", sp.list, "CENTER")
     W.FitWidth(sp.empty, 420)
@@ -253,6 +256,21 @@ local function layoutMacros()
         if pickedRow == math.floor((#list - 1) / cols) then bottom = bottom + DETAIL_H + MGAP end
     end
     box:SetHeight(math.max(10, bottom))
+    mc.linkCard()
+end
+
+-- The gold thread goes on to the open macro card (docs/UI.md 4: the whole
+-- picked path, column 2 -> column 3), while that card is in view.
+function mc.linkCard()
+    local card
+    for _, c in ipairs(mc.cards) do if c:IsShown() and c.item and c.item == mc.selected then card = c end end
+    local inView = false
+    if card then
+        local top, bottom = card.GetTop and card:GetTop(), card.GetBottom and card:GetBottom()
+        local sTop, sBottom = mc.scroll:GetTop(), mc.scroll:GetBottom()
+        inView = top and sTop and bottom and sBottom and top <= sTop + 1 and bottom >= sBottom - 1 or false
+    end
+    mc.thread2:Link(pickedButton(mc.catCol, mc.cat), inView and card or nil)
 end
 
 local function macroCard(i)
@@ -324,6 +342,7 @@ end
 local function buildMacros(page)
     mc.cards = {}
     mc.thread = GoldThread(page)
+    mc.thread2 = GoldThread(page)
     mc.picker = classPicker(page, function(c) mc.class = c; mc.selected = nil; fillMacros() end)
     mc.catCol = W.IconColumn(page, function(cat) mc.cat = cat; mc.selected = nil; fillMacros() end, COL2_W)
     mc.catCol.inner = true
@@ -337,6 +356,7 @@ local function buildMacros(page)
     mc.cardsBox:SetSize(400, 10)
     mc.scroll:SetScrollChild(mc.cardsBox)
     mc.scroll:SetScript("OnSizeChanged", function() layoutMacros() end)
+    mc.scroll:HookScript("OnVerticalScroll", function() mc.linkCard() end)
 
     -- The picked macro: under its card, full width of the cards.
     local d = CreateFrame("Frame", nil, mc.cardsBox)

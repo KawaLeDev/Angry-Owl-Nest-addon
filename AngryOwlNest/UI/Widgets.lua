@@ -100,6 +100,20 @@ function W.Panel(parent, color)
     return f
 end
 
+-- A card (docs/UI.md 5): black glass with the thin gold line, for a list or a block
+-- that would otherwise float on the bare page. Put the content 8 px inside it.
+function W.Card(parent)
+    local f = CreateFrame("Frame", nil, parent)
+    f.bg = W.Box(f, "glass", "lineGold", "md")
+    return f
+end
+
+-- A tick box in front of a button text (docs/UI.md 8): the game's own check box
+-- textures, the same look everywhere instead of "[x]" typed in the text.
+local TICK_ON = "|TInterface\\Buttons\\UI-CheckBox-Check:16:16|t "
+local TICK_OFF = "|TInterface\\Buttons\\UI-CheckBox-Up:16:16|t "
+function W.Tick(on, text) return (on and TICK_ON or TICK_OFF) .. (text or "") end
+
 -- A horizontal rule that fades out at both ends (Media/Rule.tga), softer
 -- than a hard line. Anchor it like any texture.
 function W.Rule(parent, color)
@@ -459,20 +473,37 @@ function W.IconColumn(parent, onPick, width)
     return box
 end
 
+-- The gold thread is as thin as a card or button border (Kawa 2026-12-14).
+W.THREAD_W = 1
+
 -- A thin gold elbow line from the picked button of column 1 to the picked
 -- button of column 2. thread:Link(a, b) draws it (or hides it). `page` is
 -- any frame that holds both columns (the window for the left menu).
 function W.GoldThread(page)
     local t, th = {}, {}
-    for i = 1, 3 do
+    local function tex()
         local x = page:CreateTexture(nil, "OVERLAY")
-        x:SetTexture(Theme.WHITE)
+        x:SetTexture(WHITE)
         x:SetVertexColor(Theme.Color("gold"))
+        if x.SetSnapToPixelGrid then x:SetSnapToPixelGrid(false); x:SetTexelSnappingBias(0) end   -- 1 px stays sharp
         x:Hide()
-        t[i] = x
+        return x
     end
+    for i = 1, 3 do t[i] = tex() end
+    -- The two turns are rounded like the borders (Kawa 2026-12-14): a quarter of
+    -- the 8 px ring (Media/Ring8.tga, 64 x 64, the arc in its 8 px corners).
+    local corner = {}
+    for i = 1, 2 do
+        corner[i] = tex()
+        corner[i]:SetTexture(MEDIA .. "Ring8.tga")
+    end
+    local Q = 8 / 64
+    local QUARTER = {              -- texcoords left, right, top, bottom of each quarter
+        tr = { 1 - Q, 1, 0, Q }, bl = { 0, Q, 1 - Q, 1 }, br = { 1 - Q, 1, 1 - Q, 1 }, tl = { 0, Q, 0, Q },
+    }
     local function draw(a, b)
         for _, x in ipairs(t) do x:Hide() end
+        for _, x in ipairs(corner) do x:Hide() end
         if not (a and b and a:IsShown() and b:IsShown()) then return end
         local pl, pt = page:GetLeft(), page:GetTop()
         local ax, bx = a:GetRight(), b:GetLeft()
@@ -480,16 +511,38 @@ function W.GoldThread(page)
         local _, by = b:GetCenter()
         if not (pl and pt and ax and bx and ay and by) or bx <= ax then return end
         local mx = math.floor((ax + bx) / 2)
-        t[1]:ClearAllPoints()
-        t[1]:SetPoint("TOPLEFT", page, "TOPLEFT", ax - pl, ay - pt + 1)
-        t[1]:SetSize(math.max(1, mx - ax + 1), 2)
-        t[2]:ClearAllPoints()
-        t[2]:SetPoint("TOPLEFT", page, "TOPLEFT", mx - pl, math.max(ay, by) - pt + 1)
-        t[2]:SetSize(2, math.abs(ay - by) + 2)
-        t[3]:ClearAllPoints()
-        t[3]:SetPoint("TOPLEFT", page, "TOPLEFT", mx - pl, by - pt + 1)
-        t[3]:SetSize(math.max(1, bx - mx), 2)
-        for _, x in ipairs(t) do x:Show() end
+        local L = W.THREAD_W
+        -- place(texture, left x, top y, width, height), in screen units (y goes up).
+        local function place(x, left, top, w, h)
+            x:ClearAllPoints()
+            x:SetPoint("TOPLEFT", page, "TOPLEFT", left - pl, top - pt)
+            x:SetSize(math.max(1, w), math.max(1, h))
+            x:Show()
+        end
+        local dy = math.abs(ay - by)
+        local R = W.Rounded() and math.floor(math.min(8, dy / 2, mx - ax, bx - mx)) or 0
+        if R < 2 then                                  -- straight, or square turns
+            place(t[1], ax, ay, mx - ax + L, L)
+            place(t[2], mx, math.max(ay, by), L, dy + L)
+            place(t[3], mx, by, bx - mx, L)
+            return
+        end
+        local function arc(x, q, left, top)
+            local c = QUARTER[q]
+            x:SetTexCoord(c[1], c[2], c[3], c[4])
+            place(x, left, top, R, R)
+        end
+        place(t[1], ax, ay, mx + L - R - ax, L)
+        place(t[3], mx + R, by, bx - mx - R, L)
+        if by < ay then                                -- going down: right->down, then down->right
+            arc(corner[1], "tr", mx + L - R, ay)
+            place(t[2], mx, ay - R, L, (ay - R) - (by - L + R))
+            arc(corner[2], "bl", mx, by - L + R)
+        else                                           -- going up: right->up, then up->right
+            arc(corner[1], "br", mx + L - R, ay - L + R)
+            place(t[2], mx, by - R, L, (by - R) - (ay - L + R))
+            arc(corner[2], "tl", mx, by)
+        end
     end
     -- Positions settle after the layout pass: draw now and once more just after.
     function th:Link(a, b)

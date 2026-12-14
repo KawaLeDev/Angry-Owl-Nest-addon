@@ -2224,7 +2224,8 @@ section("profession guides: horde trainers, sidebar layout")
         local mainBottom = L_.mainY + 6 * L_.step + L_.bh            -- from the top
         local bottomTop = h - (L_.bottomY + L_.step + L_.bh)         -- from the top
         check("sidebar fits at height " .. h, mainBottom <= bottomTop and L_.seal >= Wn.SEAL_MIN
-            and L_.seal <= Wn.SEAL and L_.mainY >= 10 + L_.seal)
+            and L_.seal <= Wn.SEAL and L_.mainY >= 10 + L_.seal
+            and L_.cardTop - L_.seal - Wn.SEAL_GAP == Wn.SEAL_GAP and L_.mainY - L_.cardTop == Wn.NAV_CARD_PAD)
     end
     check("big window: full seal", Wn.NavLayout(1400, 7, 2).seal == Wn.SEAL)
 end)()
