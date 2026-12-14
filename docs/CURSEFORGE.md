@@ -44,6 +44,6 @@ event and reserve settings, guild news and rules, and ready-made recruitment mes
 
 **Credits:** loot tables from [AtlasLoot Classic Forever](https://www.curseforge.com/wow/addons/atlasloot-forever)
 by Sliccer (GPL v2), a fork of [AtlasLootClassic](https://github.com/Hoizame/AtlasLootClassic) by Hoizame ·
-recipe catalogue from [GuildOS](https://github.com/danielcosta42/guildos) (MIT) · item sources and hunter pet
-skills from [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT) · built with
+recipe catalogue from [GuildOS](https://github.com/danielcosta42/guildos) (MIT) · item sources, hunter pet
+skills and warlock demons from [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT) · built with
 [Claude Code](https://claude.com/claude-code).
