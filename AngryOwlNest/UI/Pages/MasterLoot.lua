@@ -244,7 +244,12 @@ local function fill()
     ui.state:SetText(can and Theme.Hex("success", unit and L["You are the master looter."] or L["You lead the group."])
         or Theme.Hex("muted", unit and L["Only the master looter can use the buttons. You can watch."]
             or L["No master loot in your group. Group leader: set Master Looter in the loot options."]))
-    ui.event:SetText(ev and string.format(L["Event: %s"], ev.title) or Theme.Hex("muted", L["No event with reserves running: every item is a free roll."]))
+    local locked = ev and ns.Reserves.Locked(ev)
+    ui.event:SetText(ev and (string.format(L["Event: %s"], ev.title)
+        .. (locked and ("  -  " .. Theme.Hex("danger", L["reserves LOCKED"])) or ("  -  " .. Theme.Hex("muted", L["reserves open"]))))
+        or Theme.Hex("muted", L["No event with reserves running: every item is a free roll."]))
+    ui.lock:SetShown(ev ~= nil and ev.mine == true)
+    ui.lock.label:SetText(locked and L["Unlock reserves"] or L["Lock reserves"])
     -- Drops.
     local rows = {}
     local drops = ML.Drops()
@@ -290,8 +295,18 @@ local function build(page)
     ui.state:SetPoint("RIGHT", -10, 0)
     ui.state:SetJustifyH("LEFT")
     ui.event = W.Text(top, "small", "goldPale")
+    ui.lock = W.Button(top, L["Lock reserves"], "ghost", function()
+        local ev = ns.Reserves.Running()
+        if not ev then return end
+        local ok, err = ns.Reserves.SetLock(ev.key, not ns.Reserves.Locked(ev))
+        if not ok and err then ns.Print(L[err]) end
+        fill()
+    end)
+    ui.lock:SetSize(140, 24)
+    ui.lock:SetPoint("BOTTOMRIGHT", -10, 6)
+    ui.lock.tooltip = L["Nobody can change their reserves while locked. The first boss pull locks them too."]
     ui.event:SetPoint("BOTTOMLEFT", 50, 8)
-    ui.event:SetPoint("RIGHT", -10, 0)
+    ui.event:SetPoint("RIGHT", ui.lock, "LEFT", -8, 0)
     ui.event:SetJustifyH("LEFT")
 
     -- Left: tonight's drops.

@@ -35,6 +35,7 @@ local function stubObject(kind)
             if k == "GetEffectiveScale" then return 1 end
             if k == "GetCenter" then return 0, 0 end
             if k == "IsOwned" then return false end
+            if k == "GetParent" then return rawget(self, "_parent") end
             if k == "SetScript" then
                 local what, fn = ...
                 local sc = rawget(self, "_scripts") or {}
@@ -62,9 +63,10 @@ W:run(120)
 
 local env = tia.env
 local frameCount = 0
-env.CreateFrame = function(kind, name)
+env.CreateFrame = function(kind, name, parent)
     frameCount = frameCount + 1
     local f = stubObject(kind)
+    rawset(f, "_parent", parent)
     f.events = {}
     function f:RegisterEvent(e) self.events[e] = true end
     if name then env[name] = f end
@@ -720,6 +722,20 @@ do
     clickAll("Cancel")
     ns.Events.Cancel(key)
 end
+-- Weekly events show on every week of the month (Kawa 2026-12-14).
+do
+    local now = ns.Util.Now()
+    local key = ns.Events.Post({ kind = "raid", title = "Weekly Ony", at = now + 3600, max = 40, instance = "OnyxiasLairNew", weekly = true })
+    W:run(2)
+    ns.Window.Show("guild", "calendar")
+    local days = 0
+    for _, f in ipairs(tia.frames) do
+        if f.dayStart and f.tip and f.tip:find("Weekly Ony", 1, true) then days = days + 1 end
+    end
+    print("calendar: weekly event on " .. days .. " days")
+    if days < 3 then errors = errors + 1 end
+    ns.Events.Cancel(key)
+end
 -- Nickname (Kawa 2026-12-14): set on My characters, carried by the player, shared with the guild.
 do
     ns.Characters.SetNick("  Kawa the Owl  ")
@@ -735,6 +751,55 @@ do
     local cards = ns.NewsView.ForYou()
     print("home: for you cards " .. #cards)
     if #cards < 1 then errors = errors + 1 end
+end
+-- Soft reserves (Kawa 2026-12-14): a click on the picked MS takes it back; other
+-- instances show no reserve buttons; a gentle card on leaving; the lock.
+do
+    local now = ns.Util.Now()
+    local key = ns.Events.Post({ kind = "raid", title = "Ony SR", at = now + 86400, max = 40, instance = "OnyxiasLairNew", reserves = 1 })
+    W:run(5)
+    ns.Window.Show("raid", "loot", { event = key })
+    local function rowFor(id)
+        for _, f in ipairs(tia.frames) do
+            if type(f.item) == "table" and f.item.id and (id == nil or f.item.id == id) and f.ms and f._shown then return f end
+        end
+    end
+    local row = rowFor()
+    local id = row.item.id
+    click(row.ms)
+    local a = #ns.Reserves.Mine(key)
+    click(rowFor(id).ms)
+    local b = #ns.Reserves.Mine(key)
+    click(rowFor(id).os)
+    local c = ns.Reserves.MineOs(key)[id] == true
+    -- leaving with nothing reserved: one card; then with all reserved: none
+    click(rowFor(id).os)
+    local toasts = 0
+    local show = ns.Toast.Show
+    ns.Toast.Show = function() toasts = toasts + 1 end
+    ns.Window.Show("guild", "news")
+    ns.Window.Show("raid", "loot", { event = key })
+    -- the lock: the organiser locks, nobody changes, unlock reopens
+    local locked = ns.Reserves.SetLock(key, true) and ns.Reserves.Locked(ns.Events.Get(key))
+    local refused = ns.Reserves.SetSpec(key, id, "ms") == false
+    W:run(10)
+    local bobSees = bob.ns.Reserves.Locked(bob.ns.Events.Get(key))
+    ns.Reserves.SetLock(key, false)
+    local reopened = ns.Reserves.SetSpec(key, id, "ms") == true
+    ns.Window.Show("guild", "news")
+    ns.Toast.Show = show
+    print(string.format("soft reserve: MS %d, MS again %d, OS %s, leave card %d, locked %s refused %s Bob sees %s, reopened %s",
+        a, b, tostring(c), toasts, tostring(locked), tostring(refused), tostring(bobSees), tostring(reopened)))
+    if not (a == 1 and b == 0 and c and toasts == 1 and locked and refused and bobSees and reopened) then errors = errors + 1 end
+    ns.Events.Cancel(key)
+    -- the first boss pull locks the running event
+    local k2 = ns.Events.Post({ kind = "raid", title = "Ony now", at = now + 60, max = 40, instance = "OnyxiasLairNew", reserves = 1 })
+    W:run(2)
+    ns.Reserves._OnPull()
+    local pulled = ns.Reserves.Locked(ns.Events.Get(k2))
+    print("soft reserve: boss pull locks " .. tostring(pulled))
+    if not pulled then errors = errors + 1 end
+    ns.Events.Cancel(k2)
 end
 -- Master loot: no roll when the chat message does not go out.
 do

@@ -18,6 +18,7 @@ local R = ns.Reserves
 
 local LEFT_W = 230
 local I = "Interface\\Icons\\"
+local LOCK_ICON = "|TInterface\\LFGFrame\\UI-LFG-ICON-LOCK:14:14|t "
 local st = { inst = nil, event = nil, only = false }
 local ui = {}
 
@@ -128,7 +129,11 @@ local function makeList(parent, ctxFn)
                 local it, ctx = self:GetParent().item, ctxFn()
                 if not (it and it.id and ctx) then return end
                 local cur = ctx.spec(it.id)
-                local ok, err = ctx.setSpec(it.id, cur == spec and nil or spec)
+                -- The picked one again takes it back (not "cur == spec and nil or spec":
+                -- in Lua that always gives spec, the 0.18 bug that kept the reserve).
+                local new = spec
+                if cur == spec then new = nil end
+                local ok, err = ctx.setSpec(it.id, new)
                 if not ok and err then ns.Print(L[err]) end
                 list:Refresh()
             end
@@ -232,6 +237,12 @@ local function curEvent()
     return ev
 end
 
+-- The list shows the event's buttons only on the event's own instance
+-- (Kawa 2026-12-14: browsing another raid must not show my reserves there).
+local function onEventInst(ev)
+    return ev ~= nil and (not ev.instance or ev.instance == st.inst)
+end
+
 local function memberCtx()
     local ev = curEvent()
     return {
@@ -248,8 +259,8 @@ local function memberCtx()
         end,
         who = function(id) return ev and R.WhoFor(ev.key, id) or {} end,
         hard = function(id) return ev ~= nil and R.IsHard(ev, id) end,
-        canReserve = function() return ev ~= nil and (ev.reserves or 0) > 0 end,
-        canHr = function() return ev ~= nil and ev.mine end,
+        canReserve = function() return onEventInst(ev) and (ev.reserves or 0) > 0 and not R.Locked(ev) end,
+        canHr = function() return onEventInst(ev) and ev.mine and not R.Locked(ev) end,
         toggleHr = function(id)
             if not (ev and ev.mine) then return false end
             local hr, found = {}, false
@@ -288,18 +299,28 @@ local function fill()
     -- Event bar.
     local evs = reserveEvents()
     if ev then
-        local mine = #R.Mine(ev.key)
+        local mineIds = R.Mine(ev.key)
+        local mine = #mineIds
+        local os = R.MineOs(ev.key)
+        local names = {}
+        for i, id in ipairs(mineIds) do names[i] = coloredName(id) .. (os[id] and Theme.Hex("muted", " (OS)") or "") end
+        local locked = R.Locked(ev)
         local rules = (ev.reserves or 0) > 0 and string.format(L["%d soft reserve(s) each"], ev.reserves) or L["no soft reserve"]
         ui.event.label:SetText(L["Event: "] .. Theme.Hex("gold", ev.title) .. Theme.Hex("muted", "  " .. ns.Events.When(ev.at))
             .. (#evs > 1 and Theme.Hex("goldPale", "  " .. L["- change"]) or ""))
         ui.rules:SetText(rules .. (#ev.hr > 0 and ("  -  " .. string.format(L["%d hard reserved"], #ev.hr)) or "")
             .. ((ev.reserves or 0) > 0 and ("  -  " .. Theme.Hex("success", string.format(L["you: %d / %d"], mine, ev.reserves))) or "")
             .. (ev.instance and ev.instance ~= st.inst and ("  -  " .. Theme.Hex("danger",
-                string.format(L["this event is for %s"], (ns.Loot.Get(ev.instance) or {}).n or "?"))) or ""))
+                string.format(L["this event is for %s"], (ns.Loot.Get(ev.instance) or {}).n or "?"))) or "")
+            .. (locked and ("  -  " .. LOCK_ICON .. Theme.Hex("danger", L["LOCKED"])) or "")
+            .. (#names > 0 and ("\n" .. Theme.Hex("muted", L["My reserves: "]) .. table.concat(names, ", ")) or ""))
+        ui.lock:SetShown(ev.mine == true and R.On(ev))
+        ui.lock.label:SetText(locked and L["Unlock reserves"] or L["Lock reserves"])
     else
         ui.event.label:SetText(#evs > 0 and (L["Event: none (browse only)"] .. Theme.Hex("goldPale", "  " .. L["- pick one"]))
             or Theme.Hex("muted", L["No event with reserves. Post one in Guild > Calendar."]))
         ui.rules:SetText(Theme.Hex("muted", L["Pick an event to reserve. Reserves are optional: the organiser turns them on."]))
+        ui.lock:Hide()
     end
     -- Organiser bar.
     local org = ev and ev.mine
@@ -310,13 +331,14 @@ local function fill()
         ui.setInst.label:SetText(string.format(L["Use %s for this event"], inst and inst.n or "?"))
     end
     ui.saveDefault:SetShown(org == true and R.CanEditDefaults() and ev.instance ~= nil)
-    ui.other:SetShown(ev ~= nil)
-    ui.otherMs:SetShown(ev ~= nil and (ev.reserves or 0) > 0)
-    ui.otherOs:SetShown(ev ~= nil and (ev.reserves or 0) > 0)
-    ui.otherHr:SetShown(org == true)
-    -- Items.
+    local ctx = memberCtx()
+    ui.other:SetShown(ctx.canReserve() or ctx.canHr())
+    ui.otherMs:SetShown(ctx.canReserve())
+    ui.otherOs:SetShown(ctx.canReserve())
+    ui.otherHr:SetShown(ctx.canHr())
+    -- Items. Reserved items outside the loot table (mats...) only on the event's instance.
     local extra = {}
-    if ev then
+    if onEventInst(ev) then
         for _, id in ipairs(ev.hr) do extra[#extra + 1] = id end
         for id in pairs(R.Of(ev.key).byItem) do extra[#extra + 1] = id end
         table.sort(extra)
@@ -367,7 +389,7 @@ local function build(page)
     W.Box(card, "glass", "lineGold", "md")
     card:SetPoint("TOPLEFT")
     card:SetPoint("RIGHT")
-    card:SetHeight(92)
+    card:SetHeight(110)
     ui.event = W.Button(card, "", "ghost", function()
         local evs = reserveEvents()
         if #evs == 0 then return end
@@ -383,6 +405,18 @@ local function build(page)
     ui.event:SetPoint("RIGHT", -10, 0)
     ui.event.label:SetJustifyH("LEFT")
     ui.event.tooltip = L["Click to pick another event."]
+    -- Organiser: lock the reserves when the raid starts (also done at the first boss pull).
+    ui.lock = W.Button(card, L["Lock reserves"], "ghost", function()
+        local ev = curEvent()
+        if not ev then return end
+        local ok, err = R.SetLock(ev.key, not R.Locked(ev))
+        if not ok and err then ns.Print(L[err]) end
+        fill()
+    end)
+    ui.lock:SetSize(140, 24)
+    ui.lock:SetPoint("TOPRIGHT", -10, -8)
+    ui.lock.tooltip = L["Nobody can change their reserves while locked. The first boss pull locks them too."]
+    ui.event:SetPoint("RIGHT", ui.lock, "LEFT", -8, 0)
     ui.rules = W.Text(card, "small", "goldPale")
     ui.rules:SetPoint("TOPLEFT", ui.event, "BOTTOMLEFT", 4, -6)
     ui.rules:SetPoint("RIGHT", -10, 0)
@@ -493,6 +527,19 @@ local function build(page)
     ui.list:SetPoint("BOTTOMRIGHT")
 end
 
+-- Leaving the page with reserves left (Kawa 2026-12-14): a gentle card, never a block.
+local function leave()
+    local ev = curEvent()
+    if not (ev and (ev.reserves or 0) > 0) or R.Locked(ev) or ev.at < ns.Util.Now() then return end
+    local left = ev.reserves - #R.Mine(ev.key)
+    if left <= 0 or st.nudged == ev.key then return end
+    st.nudged = ev.key
+    if ns.Toast then
+        ns.Toast.Show(L["Soft reserve"], string.format(L["You have %d reserve(s) left for %s. Click to reserve now, or later."], left, ev.title),
+            function() ns.Window.Show("raid", "loot", { event = ev.key }) end)
+    end
+end
+
 local function show(_, args)
     if args and args.event then
         st.event, st.pickedByHand = args.event, false
@@ -509,7 +556,7 @@ local function show(_, args)
     fill()
 end
 
-ns.Window.AddPage({ section = "raid", key = "loot", title = "Loot & reserves", order = 5, build = build, show = show })
+ns.Window.AddPage({ section = "raid", key = "loot", title = "Loot & reserves", order = 5, build = build, show = show, leave = leave })
 
 local function redraw()
     if ns.Window.Current and ns.Window.Current() == "raid/loot" then ns.Coalesce("loot.page", 0.3, ns.Window.Redraw) end
@@ -565,7 +612,7 @@ local function guestCtx()
             for _, x in ipairs(e and e.hr or {}) do if x == id then return true end end
             return false
         end,
-        canReserve = function() return e ~= nil and (e.sr or 0) > 0 end,
+        canReserve = function() return e ~= nil and (e.sr or 0) > 0 and not e.lk end,
         canHr = function() return false end,
         toggleHr = function() return false end,
     }

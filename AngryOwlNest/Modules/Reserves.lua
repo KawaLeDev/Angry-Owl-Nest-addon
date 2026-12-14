@@ -118,6 +118,42 @@ function Reserves.On(ev)
     return ev ~= nil and not ev.cancelled and ((ev.reserves or 0) > 0 or #(ev.hr or {}) > 0)
 end
 
+-- Locked reserves (Kawa 2026-12-14): nobody changes them once the raid has
+-- started. Locked by the organiser (button, or their first boss pull), or on
+-- my own screen when I see the first boss pull of the event.
+local LOCKED = "Reserves are locked: the raid has started."
+function Reserves.Locked(ev)
+    if not ev then return false end
+    if ev.locked then return true end
+    local g = guildStore()
+    return g ~= nil and type(g.srPulled) == "table" and g.srPulled[ev.key] == ev.at
+end
+
+-- The organiser locks or unlocks an event's reserves.
+function Reserves.SetLock(key, on)
+    local ev = ns.Events.Get(key)
+    if not (ev and ev.mine) then return false, "Only the organiser can lock the reserves." end
+    local g = guildStore()
+    if not on and g and type(g.srPulled) == "table" then g.srPulled[key] = nil end
+    local ok = ns.Events.SetLock(key, on)
+    invalidate()
+    return ok
+end
+
+-- A boss pull during an event I signed up to (or posted): lock it.
+function Reserves._OnPull()
+    local ev = Reserves.Running()
+    if not ev or Reserves.Locked(ev) then return end
+    local g = guildStore()
+    if not g then return end
+    if type(g.srPulled) ~= "table" then g.srPulled = {} end
+    for k in pairs(g.srPulled) do if not ns.Events.Get(k) then g.srPulled[k] = nil end end
+    g.srPulled[ev.key] = ev.at
+    if ev.mine then ns.Events.SetLock(ev.key, true) end
+    if (ev.reserves or 0) > 0 then ns.Print(string.format(ns.L["Reserves locked for %s: first boss pull."], ev.title)) end
+    invalidate()
+end
+
 function Reserves.IsHard(ev, itemID)
     return ev ~= nil and isIn(ev.hr, itemID)
 end
@@ -145,6 +181,7 @@ end
 function Reserves.Set(key, items, char, offspec)
     local ev = ns.Events.Get(key)
     if not Reserves.On(ev) or (ev.reserves or 0) == 0 then return false, "This event has no soft reserves." end
+    if Reserves.Locked(ev) then return false, LOCKED end
     local g = guildStore()
     if not g then return false, "Not in a guild" end
     local list = Reserves.Clean(ev, items)
@@ -180,6 +217,7 @@ end
 function Reserves.SetSpec(key, itemID, spec)
     local ev = ns.Events.Get(key)
     if not ev then return false, "This event is no longer listed." end
+    if Reserves.Locked(ev) then return false, LOCKED end
     if Reserves.IsHard(ev, itemID) then return false, "This item is hard reserved." end
     local mine, os = Reserves.Mine(key), Reserves.MineOs(key)
     local list = {}
@@ -199,6 +237,7 @@ end
 function Reserves.Toggle(key, itemID)
     local ev = ns.Events.Get(key)
     if not ev then return false, "This event is no longer listed." end
+    if Reserves.Locked(ev) then return false, LOCKED end
     if Reserves.IsHard(ev, itemID) then return false, "This item is hard reserved." end
     local mine = Reserves.Mine(key)
     local list, found = {}, false
@@ -739,6 +778,7 @@ function Reserves:OnEnable()
     end)
     Bus.On("CHAT_MSG_LOOT", function(_, text) pcall(onLoot, nil, text) end)
     Bus.On("CHAT_MSG_SYSTEM", function(_, text) pcall(Reserves._OnSystem, text) end)
+    Bus.On("ENCOUNTER_START", function() pcall(Reserves._OnPull) end)
 end
 
 function Reserves._Reset() rolls, shown, lastWin, cache = nil, {}, {}, nil end

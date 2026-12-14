@@ -53,6 +53,17 @@ function Events.Occurrence(e, now)
     return t
 end
 
+-- When an event happens between d0 and d1 (start times), or nil. A weekly
+-- event happens every week from its current occurrence, up to the planning
+-- window (Kawa 2026-12-14: the month showed a weekly raid only once).
+function Events.OccursIn(ev, d0, d1, now)
+    local t = ev.at
+    if ev.weekly and t < d0 then t = t + math.ceil((d0 - t) / Events.WEEK) * Events.WEEK end
+    if t < d0 or t >= d1 then return nil end
+    if t ~= ev.at and t > (now or Util.Now()) + Events.PLAN_DAYS * 86400 then return nil end
+    return t
+end
+
 local S = Schema
 local STAMP = S.Int(0, 2 ^ 40)
 local EVENT = S.Obj({
@@ -73,6 +84,8 @@ local EVENT = S.Obj({
     sr = S.Opt(S.Int(0, 3)),                     -- soft reserves per player, 0 = off
     hr = S.Opt(S.List(S.Int(1, 2 ^ 31 - 1), 48)),-- hard-reserved items (off roll); we write at most HR_MAX
     srp = S.Opt(S.Bool()),                       -- SR+ (bonus per lost roll): kept for later, never written yet
+    lk = S.Opt(STAMP),                           -- reserves locked for the occurrence starting then (0.19.0 on;
+                                                 -- older builds drop it and keep reserves open)
 })
 Events.SCHEMA = S.Obj({ u = STAMP, e = S.List(EVENT, 32) })     -- we write at most MAX_OPEN
 -- o: the occurrence answered (start time), for weekly events; older versions leave it out.
@@ -210,6 +223,23 @@ function Events.SetLoot(key, o)
     return false
 end
 
+-- The author locks (or unlocks) the reserves of an event's next occurrence.
+function Events.SetLock(key, on)
+    local me = ns.Transport.MyKey()
+    local g = guildData()
+    if not (me and g) then return false end
+    local now = Util.Now()
+    for _, e in ipairs(g.events.e) do
+        if me .. "#" .. e.id == key then
+            local at = Events.Occurrence(e, now)
+            if on then e.lk = at else e.lk = nil end
+            publishMine(g)
+            return true
+        end
+    end
+    return false
+end
+
 function Events.Cancel(key, cancelled)
     local me = ns.Transport.MyKey()
     local g = guildData()
@@ -297,6 +327,7 @@ function Events.Build()
                         weekly = e.w == true, audience = e.aud, firstAt = e.at, guests = e.g ~= false,
                         duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,
                         instance = e.ins, reserves = e.sr or 0, hr = e.hr or {}, srPlus = e.srp == true,
+                        locked = e.lk ~= nil and e.lk == at,
                         mine = author == me, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
                     list[#list + 1] = ev
                     byKey[ev.key] = ev

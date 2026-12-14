@@ -89,6 +89,7 @@ Guests.EVENTS_SCHEMA = S.Obj({
             m = S.Opt(S.Bool()), f = S.Opt(S.Bool()) }), 80)),
         -- Loot reserves (D78, 0.13.0 on): instance, soft reserves per player, hard-reserved items.
         ins = S.Opt(S.Str(40, "^[%w':]+$")), sr = S.Opt(S.Int(0, 3)), hr = S.Opt(S.List(ITEM, 48)),
+        lk = S.Opt(S.Bool()),                         -- reserves locked (0.19.0 on)
     }), Guests.EVENTS_MAX),
 })
 
@@ -140,7 +141,7 @@ function Guests.OpenEvents()
                 max = ev.max, w = ev.weekly or nil, x = ev.cancelled or nil,
                 by = (ns.Players.CharInfo(ev.author) or {}).name, y = math.min(99, #ev.going), m = math.min(99, #ev.maybe),
                 p = roster(ev), ins = ev.instance, sr = ev.reserves > 0 and ev.reserves or nil,
-                hr = #ev.hr > 0 and ev.hr or nil }
+                hr = #ev.hr > 0 and ev.hr or nil, lk = ns.Reserves and ns.Reserves.Locked(ev) or nil }
         end
     end
     return out
@@ -532,6 +533,7 @@ function Guests.Reserve(key, items, offspec)
     for _, e in ipairs(st.events) do if e.k == key then ev = e end end
     local a = st.answers[key]
     if not ev or (ev.sr or 0) == 0 then return false, "This event has no soft reserves." end
+    if ev.lk then return false, "Reserves are locked: the raid has started." end
     if not a or a.s == "no" then return false, "Sign up first (Yes or Maybe)." end
     local view = { reserves = ev.sr, hr = ev.hr or {} }
     local list = ns.Reserves.Clean(view, items)

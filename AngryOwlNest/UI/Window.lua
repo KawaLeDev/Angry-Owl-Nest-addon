@@ -97,6 +97,7 @@ end
 local pages = {}          -- [section] = { def, ... } sorted by order
 local frame
 local current = { section = nil, page = {} }   -- page[section] = last page key
+local leaving                                   -- a page's "leave" call (set below)
 
 -- Sidebar layout for a sidebar height: { seal, button height, step, main top y,
 -- bottom y } (pure, tested). Order of give: the seal shrinks to SEAL_MIN, then
@@ -520,6 +521,9 @@ local function build()
         -- Unread guild news covers the panel (D56), but never the first-open steps (D64).
         if ns.NewsView and not Window.Gate() then ns.NewsView.Check(f) end
     end)
+    f:SetScript("OnHide", function()
+        if current.section then leaving(nil, current.section .. "/" .. (current.page[current.section] or "")) end
+    end)
     return f
 end
 
@@ -666,6 +670,7 @@ function Window.Show(sectionKey, pageKey, args)
     end
     frame.thread:Link(frame.nav[sectionKey], sf.col and sf.col:IsShown() and sf.col.buttons[pageKey] or nil)
     local id = sectionKey .. "/" .. pageKey
+    leaving(id)
     for k, pf in pairs(frame.built) do
         if k:find("^" .. sectionKey .. "/") then pf:SetShown(k == id) end
     end
@@ -736,6 +741,15 @@ function Window.Content()
 end
 
 -- "section/page" of what is on screen, or nil.
+-- The page being left gets its "leave" call (a gentle reminder, never a block).
+leaving = function(nextId, cur)
+    cur = cur or Window.Current()
+    if not cur or cur == nextId then return end
+    local sec, key = cur:match("^([^/]+)/(.*)$")
+    local def = sec and findPage(sec, key)
+    if def then run(def, "leave", frame.built[cur]) end
+end
+
 function Window.Current()
     if not (frame and frame:IsShown() and current.section) then return nil end
     return current.section .. "/" .. (current.page[current.section] or "")

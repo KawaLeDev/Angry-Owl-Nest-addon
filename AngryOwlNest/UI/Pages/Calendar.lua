@@ -240,15 +240,21 @@ end
 local function fillList()
     local items, lastDay = {}, nil
     local from = st.day or ns.Util.DayStart(ns.Util.Now())
+    -- A weekly event shows at its next week from that day (a copy with that date:
+    -- sign-ups open for one week at a time, the current one).
+    local shown = {}
     for _, ev in ipairs(E.Shown()) do
-        if passes(ev) and ev.at >= from then
-            local day = dayLabel(ev.at)
-            if day ~= lastDay then
-                items[#items + 1] = { header = true, text = day }
-                lastDay = day
-            end
-            items[#items + 1] = ev
+        local t = passes(ev) and E.OccursIn(ev, from, math.huge)
+        if t then shown[#shown + 1] = t == ev.at and ev or setmetatable({ at = t, later = true }, { __index = ev }) end
+    end
+    table.sort(shown, function(x, y) return x.at < y.at end)
+    for _, ev in ipairs(shown) do
+        local day = dayLabel(ev.at)
+        if day ~= lastDay then
+            items[#items + 1] = { header = true, text = day }
+            lastDay = day
         end
+        items[#items + 1] = ev
     end
     ui.list:SetItems(items)
     ui.none:SetShown(#items == 0)
@@ -436,13 +442,15 @@ function ns.CalendarMonth(parent, onDay)
             c.num:SetTextColor(Theme.Color((d0 == today and "gold") or (inMonth and "ink") or "inkMuted"))
             local list, tips = {}, {}
             for _, ev in ipairs(events) do
-                if ev.at >= d0 and ev.at < d0 + 86400 and not ev.cancelled and passes(ev) then list[#list + 1] = ev end
+                local at = not ev.cancelled and passes(ev) and E.OccursIn(ev, d0, d0 + 86400, now)
+                if at then list[#list + 1] = at == ev.at and ev or setmetatable({ at = at, later = true }, { __index = ev }) end
             end
             placeEvents(c, list)
             for _, ev in ipairs(list) do
                 local _, raid = eventIcon(ev)
                 tips[#tips + 1] = ns.Util.Clock(ev.at) .. "  " .. ev.title .. (raid and raid ~= ev.title and (" (" .. raid .. ")") or "")
-                    .. (ev.max and string.format("  %d/%d", #ev.going, ev.max) or "")
+                    .. (ev.max and not ev.later and string.format("  %d/%d", #ev.going, ev.max) or "")
+                    .. (ev.later and ("  " .. L["(every week)"]) or "")
                     .. ((ev.myAnswer == "yes" or ev.myAnswer == "maybe") and ("  " .. L["(you go)"]) or "")
             end
             c.tip = (t and ns.Util.Day(d0 + 3600, true) or "") .. (#tips > 0 and ("\n" .. table.concat(tips, "\n")) or "")
