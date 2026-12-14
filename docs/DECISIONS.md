@@ -804,3 +804,5 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
 - 0.19.0: nickname. `char.nick` (optional, Text 24, account-wide `acct.nick`, `Characters.SetNick`), `p.nick` in
   Players (mine first, else the main's, else any character's). Shown on My characters (box + Save), roster rows,
   PlayerView title and Calendar sign-up rows. Not in the export yet.
+- 0.19.0: `W.FitWidth(fs, maxW)` for every wrapped text that had a fixed width (29 places); `Window.PAGE_MAX`
+  1200, pages packed left. Rule written in docs/UI.md 4.

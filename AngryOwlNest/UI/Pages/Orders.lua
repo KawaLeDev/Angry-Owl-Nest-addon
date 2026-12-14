@@ -80,7 +80,7 @@ local function build(page)
     ui.forMe:SetPoint("BOTTOMRIGHT")
     ui.noneForMe = W.Text(half, "body", "inkMuted", "CENTER")
     ui.noneForMe:SetPoint("CENTER", ui.forMe, "CENTER")
-    ui.noneForMe:SetWidth(300)
+    W.FitWidth(ui.noneForMe, 300)
     ui.noneForMe:SetWordWrap(true)
     ui.noneForMe:SetText(L["No order for a recipe you know."])
 

@@ -101,7 +101,7 @@ local function build(page)
     ui.list:SetPoint("BOTTOMRIGHT", -16, 12)
     ui.none = W.Text(page, "body", "inkMuted", "CENTER")
     ui.none:SetPoint("CENTER")
-    ui.none:SetWidth(460)
+    W.FitWidth(ui.none, 460)
     ui.none:SetWordWrap(true)
     ui.none:SetText(L["No friend of the guild yet. Right-click a player > Invite as friend of the guild: once they connect, they show up here."])
     local function redraw() if ns.Window.Current() == "guild/friends" then ns.Coalesce("friends.page", 0.5, fill) end end

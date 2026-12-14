@@ -193,7 +193,7 @@ local function build()
     f.list:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", 300, 16)
     f.none = W.Text(f, "small", "inkMuted", "CENTER")
     f.none:SetPoint("TOP", f.list, "TOP", 0, -20)
-    f.none:SetWidth(270)
+    W.FitWidth(f.none, 270)
     f.none:SetWordWrap(true)
     f.none:SetText(L["No event open to friends yet."])
 

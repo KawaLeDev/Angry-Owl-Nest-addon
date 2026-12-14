@@ -223,7 +223,7 @@ local function build(page)
     ui.read = r
     r.empty = W.Text(r, "body", "inkMuted", "CENTER")
     r.empty:SetPoint("CENTER")
-    r.empty:SetWidth(380)
+    W.FitWidth(r.empty, 380)
     r.empty:SetWordWrap(true)
     r.empty:SetText(L["Pick a raid or a dungeon. Everything here is readable without leaving the game."])
     local c = CreateFrame("Frame", nil, r)

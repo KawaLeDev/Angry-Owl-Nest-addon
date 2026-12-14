@@ -494,6 +494,22 @@ function W.GoldThread(page)
     return th
 end
 
+-- A wrapped text never wider than its box (docs/UI.md 4, Kawa 2026-12-14: fixed
+-- widths ran out of their cards on resize). At most maxW wide, else the width
+-- of its parent minus a margin, re-measured whenever the parent is resized.
+function W.FitWidth(fs, maxW, margin)
+    margin = margin or 24
+    local host = fs:GetParent()
+    local function fit()
+        local w = host and host.GetWidth and host:GetWidth() or 0
+        if w and w > margin + 40 then fs:SetWidth(math.max(40, math.min(maxW, w - margin)))
+        else fs:SetWidth(maxW) end
+    end
+    if host and host.HookScript then host:HookScript("OnSizeChanged", fit) end
+    fit()
+    return fs
+end
+
 -- A class icon (round).
 function W.ClassIcon(parent, size)
     local t = parent:CreateTexture(nil, "ARTWORK")

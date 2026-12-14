@@ -229,7 +229,7 @@ end
 -- left next to the page column (D86; centred before 0.19.0).
 -- Every page also keeps a margin from the header and the sides (Kawa: content
 -- was crammed against the top and left).
-Window.PAGE_MAX = 1600
+Window.PAGE_MAX = 1200
 Window.PAGE_INSET = { x = 10, top = 14, bottom = 6 }
 local function fitPage(pf, body)
     local I = Window.PAGE_INSET

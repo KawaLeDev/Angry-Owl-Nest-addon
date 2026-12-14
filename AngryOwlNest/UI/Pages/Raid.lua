@@ -57,7 +57,7 @@ end
 local function build(page)
     ui.locked = W.Text(page, "body", "inkMuted", "CENTER")
     ui.locked:SetPoint("CENTER")
-    ui.locked:SetWidth(460)
+    W.FitWidth(ui.locked, 460)
     ui.locked:SetWordWrap(true)
     ui.locked:SetText(L["The leader panel is for the raid leader, assistants and officers. Your add-on answers their checks by itself: nothing to do."])
 
@@ -168,7 +168,7 @@ local function build(page)
     ui.list:SetPoint("BOTTOMRIGHT", -16, 12)
     ui.none = W.Text(body, "body", "inkMuted", "CENTER")
     ui.none:SetPoint("TOP", head, "BOTTOM", 0, -40)
-    ui.none:SetWidth(460)
+    W.FitWidth(ui.none, 460)
     ui.none:SetWordWrap(true)
     ui.none:SetText(L["Out of combat: run the check. Buffs, flask and food are read on everyone; members with the add-on also send durability and item level."])
 end

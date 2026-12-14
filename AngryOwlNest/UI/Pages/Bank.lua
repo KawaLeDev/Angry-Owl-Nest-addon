@@ -113,7 +113,7 @@ local function build(page)
     ui.list:SetPoint("BOTTOMRIGHT")
     ui.none = W.Text(left, "body", "inkMuted", "CENTER")
     ui.none:SetPoint("CENTER", ui.list, "CENTER")
-    ui.none:SetWidth(400)
+    W.FitWidth(ui.none, 400)
     ui.none:SetWordWrap(true)
     ui.none:SetText(L["Nothing seen yet. It fills itself: when anyone opens the guild bank, and from the banker characters officers name in Officers > Officer tools."])
 

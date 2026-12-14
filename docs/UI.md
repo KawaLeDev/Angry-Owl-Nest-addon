@@ -39,7 +39,7 @@ invent a new look. If the direction changes, change this page first, then redraw
 
 ## 4. Layout and spacing
 - Every page keeps a margin: 14 px from the header, 10 px from the sides (`Window.PAGE_INSET`).
-  Pages grow with the window up to 1600 px wide, then stop, packed on the left next to the page column
+  Pages grow with the window up to 1200 px wide, then stop, packed on the left next to the page column
   (`Window.PAGE_MAX`; centring them opened a gap between the columns on a full-screen window).
 - Cards: 12 px inner padding, 10 px between cards (`GuideReader` PAD / GAP).
 - Buttons: 24 px high, rounded, same width inside one row.
@@ -64,6 +64,11 @@ invent a new look. If the direction changes, change this page first, then redraw
   One page only, or a first-open step: no column.
 - A page only an officer may use is **hidden** for others (`visible` in `Window.AddPage`), never greyed.
 - Header, top right, from right to left: close `X`, full screen, `?` (tips), Feedback.
+- **Text always wraps inside its card** (Kawa 2026-12-14): a wrapped text is anchored LEFT and RIGHT to its
+  card, or sized with `W.FitWidth(text, maxWidth)` (never wider than its parent, re-measured on resize).
+  Never a bare fixed `SetWidth` on a wrapped text.
+- **Anchor to the left**: cards, columns and tab bars pack from the left (next to the previous column); only
+  the last area takes the extra width. Pages stop growing at `Window.PAGE_MAX` (1200 px), packed on the left.
 - **Fewer menus** (D86): 7 for members. A page for officers or leaders only is hidden; a menu with nothing for
   the player is hidden; members hide menus they never use in Settings > Menus I use.
 - **Calendar**: a month grid of black glass day cells; each event shows as its game icon (the raid's own icon

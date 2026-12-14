@@ -171,7 +171,7 @@ local function build(page)
     ui.view = v
     v.empty = W.Text(v, "body", "inkMuted", "CENTER")
     v.empty:SetPoint("CENTER")
-    v.empty:SetWidth(DETAIL_W - 40)
+    W.FitWidth(v.empty, DETAIL_W - 40)
     v.empty:SetWordWrap(true)
     v.empty:SetText(L["Pick a name, or report a player. Right-click a player or type /nest ban to report them."])
     local c = CreateFrame("Frame", nil, v)
