@@ -135,7 +135,7 @@ end
 ----------------------------------------------------------------------
 local mc = { class = nil, selected = nil, cat = nil }
 local EVERY = "Every class"
-local CARD_H, CARD_MIN_W, MGAP, DETAIL_H = 54, 220, 6, 178
+local CARD_H, CARD_MIN_W, MGAP, DETAIL_MIN = 54, 220, 6, 130     -- detail: at least the buttons' height
 
 local function macrosOf(class, cat)
     local out = {}
@@ -166,6 +166,24 @@ local function fillMacroDetail()
     d.status:SetText("")
 end
 
+-- The detail card's height for a card width w, measured from its texts
+-- (Kawa 2026-12-14: a fixed height let a long text spill over the cards below).
+-- Left: icon + title, the description, the macro text box; right: the buttons.
+local function detailHeight(w)
+    local d = mc.detail
+    local tw = math.max(120, w - 12 - 28 - 10 - 190)
+    d.desc:SetWidth(tw)
+    d.body:SetWidth(math.max(100, w - 12 - 190 - 16))
+    local descH = d.desc:GetStringHeight() or 14
+    local bodyH = d.body:GetStringHeight() or 60
+    local boxTop = math.max(10 + 28, 10 + 21 + descH) + 10
+    d.box:ClearAllPoints()
+    d.box:SetPoint("TOPLEFT", 12, -boxTop)
+    d.box:SetPoint("RIGHT", -190, 0)
+    d.box:SetHeight(bodyH + 14)
+    return math.max(DETAIL_MIN, boxTop + bodyH + 14 + 26)
+end
+
 -- Lay the macro cards out in rows; the detail card goes right under the
 -- row of the picked macro, the rows after it move down.
 local function layoutMacros()
@@ -177,6 +195,7 @@ local function layoutMacros()
     local cols = math.max(1, math.floor((w + MGAP) / (CARD_MIN_W + MGAP)))
     local cw = math.floor((w - MGAP * (cols - 1)) / cols)
     local list = mc.list or {}
+    local DETAIL_H = mc.selected and detailHeight(w) or DETAIL_MIN
     local y, pickedRow = 0, nil
     for i, c in ipairs(mc.cards) do
         local m = list[i]
@@ -203,19 +222,33 @@ local function layoutMacros()
         if pickedRow == math.floor((#list - 1) / cols) then bottom = bottom + DETAIL_H + MGAP end
     end
     box:SetHeight(math.max(10, bottom))
+    -- Just opened low in the list: scroll so the whole detail card shows.
+    if mc.reveal and pickedRow and mc.scroll.SetVerticalScroll then
+        mc.reveal = false
+        local top = (pickedRow + 1) * (CARD_H + MGAP)
+        local view = mc.scroll:GetHeight() or 0
+        local cur = mc.scroll:GetVerticalScroll() or 0
+        if view > 0 and top + DETAIL_H > cur + view then
+            if mc.scroll.UpdateScrollChildRect then mc.scroll:UpdateScrollChildRect() end
+            mc.scroll:SetVerticalScroll(math.max(0, math.min(top + DETAIL_H - view + MGAP, bottom - view)))
+        end
+    end
     mc.linkCard()
 end
 
 -- The gold thread goes on to the open macro card (docs/UI.md 4: the whole
 -- picked path, column 2 -> column 3), while that card is in view.
 function mc.linkCard()
-    local card
-    for _, c in ipairs(mc.cards) do if c:IsShown() and c.item and c.item == mc.selected then card = c end end
+    -- To the open detail card (full width, its left edge on the column gap), so the
+    -- thread never runs under another macro card (Kawa 2026-12-14).
+    local card = mc.selected and mc.detail:IsShown() and mc.detail or nil
     local inView = false
     if card then
         local top, bottom = card.GetTop and card:GetTop(), card.GetBottom and card:GetBottom()
         local sTop, sBottom = mc.scroll:GetTop(), mc.scroll:GetBottom()
-        inView = top and sTop and bottom and sBottom and top <= sTop + 1 and bottom >= sBottom - 1 or false
+        -- the middle of the card is where the thread arrives
+        local mid = top and bottom and (top + bottom) / 2
+        inView = mid and sTop and sBottom and mid <= sTop - 4 and mid >= sBottom + 4 or false
     end
     mc.thread2:Link(pickedButton(mc.catCol, mc.cat), inView and card or nil)
 end
@@ -243,6 +276,7 @@ local function macroCard(i)
     c:SetScript("OnClick", function(self)
         if not self.item then return end
         mc.selected = (mc.selected ~= self.item) and self.item or nil      -- a second click closes it
+        mc.reveal = mc.selected ~= nil
         mc.fillCards()
     end)
     mc.cards[i] = c
@@ -319,8 +353,7 @@ local function buildMacros(page)
     d.title:SetPoint("RIGHT", -190, 0)
     d.title:SetJustifyH("LEFT")
     d.desc = W.Text(d, "small", "ink")
-    d.desc:SetPoint("TOPLEFT", d.title, "BOTTOMLEFT", 0, -3)
-    d.desc:SetPoint("RIGHT", -190, 0)
+    d.desc:SetPoint("TOPLEFT", d.title, "BOTTOMLEFT", 0, -3)      -- width set by detailHeight()
     d.desc:SetJustifyH("LEFT")
     d.desc:SetWordWrap(true)
     d.make = W.Button(d, L["Make the macro"], "primary", function()
@@ -349,14 +382,11 @@ local function buildMacros(page)
     d.status:SetWidth(170)
     d.status:SetWordWrap(true)
     d.status:SetJustifyH("RIGHT")
-    local box = CreateFrame("Frame", nil, d)
+    local box = CreateFrame("Frame", nil, d)      -- placed by detailHeight()
     W.Box(box, "surfaceSunken", "line", "md")
-    box:SetPoint("TOPLEFT", d.icon, "BOTTOMLEFT", 0, -26)
-    box:SetPoint("RIGHT", -190, 0)
-    box:SetPoint("BOTTOM", 0, 22)
+    d.box = box
     d.body = W.Text(box, "body", "ink")
-    d.body:SetPoint("TOPLEFT", 8, -6)
-    d.body:SetPoint("BOTTOMRIGHT", -8, 6)
+    d.body:SetPoint("TOPLEFT", 8, -7)
     d.body:SetJustifyV("TOP")
     d.body:SetJustifyH("LEFT")
     d.body:SetWordWrap(true)

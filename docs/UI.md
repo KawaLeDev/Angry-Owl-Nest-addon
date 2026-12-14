@@ -65,6 +65,9 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
   Encyclopedia > Companions (was Pets): column 1 Beasts / Beast training / Demons, column 2 one column of
   menu-size buttons (scrolls; the thread follows the picked one while it is in view), then the gold card.
   Never a 2-column grid of buttons.
+- **The thread only runs in the gap between columns**: it is drawn under the cards, so it must never cross one.
+  To reach an item card inside a grid, link to its open detail card (full width, left edge on the gap).
+  A detail card's height comes from its text, never a fixed height.
 - **The thread is thin and rounded** (Kawa 2026-12-14): 1 px, as thin as a card or button border
   (`W.THREAD_W`); where it turns, the corner is rounded like the borders (a quarter of `Media/Ring8.tga`, 8 px
   radius, smaller when the columns are close; square when Rounded corners is off).

@@ -917,6 +917,10 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - "Me" renamed **My panel** (key `character` unchanged). Order: My hub, My availability, My characters, My loot &
   reserves, My feathers, My notepad, My settings. Group "Notes & settings" kept (Kawa: Notepad stays there).
 - Charter > Raid roster rules framed like the guild rules (same margins, same card width).
+- Macros detail card: height measured from its texts (`detailHeight`, min 130) instead of a fixed 178, scrolls into
+  view when opened, thread2 goes to the detail card (full width, left edge on the column gap) so it never runs
+  under a macro card (the thread is drawn on the page, under child frames). Other drill-downs checked: their
+  threads only cross the gap between two columns (Raids/Dungeons, Companions, page column).
 - My hub = **To do**: rules changed, events to answer, next event, reserves left to pick (only while some are
   left), week to fill in. No feathers card (it copied My feathers in the same column).
 - Encyclopedia > Pets renamed **Companions** (key `pets` kept); column 1 = Beasts, Beast training, Demons (Kawa's
