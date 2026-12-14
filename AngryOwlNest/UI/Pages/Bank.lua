@@ -1,7 +1,8 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - Guild > Guild bank
 -- Left: everything the guild owns (guild bank + banker characters), with a
--- search; each row says how many and where. Right: the open farm goals
+-- search, in a gold card: 1 to 3 columns of icon + name + count (Kawa
+-- 2026-12-14: more items without scrolling); where they are in the tooltip. Right: the open farm goals
 -- compared with the stock, then where the counts come from and how old
 -- they are. Nothing to type: the counts arrive on their own (Modules/Bank.lua).
 ----------------------------------------------------------------------
@@ -12,35 +13,40 @@ local Bank = ns.Bank
 local SIDE_W = 330
 local ui = {}
 
+local CELL_W = 250      -- one item: icon, name, count
 local function itemInfo(id)
     local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-    local name, quality, icon
+    local name, quality, icon, link
     if get then
-        local n, _, q, _, _, _, _, _, _, i = get(id)
-        name, quality, icon = n, q, i
+        local n, l, q, _, _, _, _, _, _, i = get(id)
+        name, link, quality, icon = n, l, q, i
     end
     if not icon and C_Item and C_Item.GetItemIconByID then
         local ok, tex = pcall(C_Item.GetItemIconByID, id)
         if ok then icon = tex end
     end
-    return name or ("item:" .. id), quality, icon or 134400
+    return name or ("item:" .. id), quality, icon or 134400, link
 end
 
-local function placesText(e)
-    local parts = {}
-    for k, p in ipairs(e.places) do
-        if k > 3 then
-            parts[#parts + 1] = string.format("+%d", #e.places - 3)
-            break
-        end
-        parts[#parts + 1] = string.format("%s %d", p.where, p.count)
+-- The items in rows of `cols` cells.
+local function rowsOf(items, cols)
+    local rows = {}
+    for i, e in ipairs(items) do
+        local r = math.floor((i - 1) / cols) + 1
+        rows[r] = rows[r] or { cells = {} }
+        rows[r].cells[#rows[r].cells + 1] = e
     end
-    return table.concat(parts, "  -  ")
+    return rows
+end
+local function columns()
+    local w = ui.list and ui.list:GetWidth() or 0
+    return math.max(1, math.min(3, math.floor((w > 0 and w or CELL_W) / CELL_W)))
 end
 
 local function fill()
     local items = Bank.Search(ui.search:GetText())
-    ui.list:SetItems(items)
+    ui.cols = columns()
+    ui.list:SetItems(rowsOf(items, ui.cols))
     local sources = Bank.Sources()
     ui.none:SetShown(#Bank.Items() == 0)
     local g = Bank.Gold()
@@ -62,62 +68,96 @@ local function fill()
 end
 
 local function build(page)
+    -- The items, in one gold card (docs/UI.md 5).
     local left = CreateFrame("Frame", nil, page)
     left:SetPoint("TOPLEFT", 8, -4)
     left:SetPoint("BOTTOMRIGHT", -(SIDE_W + 20), 8)
+    W.Box(left, "glass", "lineGold", "md")
     ui.gold = W.Text(left, "heading", "gold")
-    ui.gold:SetPoint("TOPLEFT", 0, -4)
+    ui.gold:SetPoint("TOPLEFT", 12, -14)
     ui.search = W.Input(left, L["Search an item"], 200)
-    ui.search:SetPoint("TOPRIGHT")
+    ui.search:SetPoint("TOPRIGHT", -12, -8)
     ui.search:HookScript("OnTextChanged", function() fill() end)
-    ui.list = W.List(left, 40, function(row)
-        row.bg = W.Surface(row, "surfaceRaised", "md")
-        row.bg:SetAlpha(0)
-        row.icon = row:CreateTexture(nil, "ARTWORK")
-        row.icon:SetSize(28, 28)
-        row.icon:SetPoint("LEFT", 6, 0)
-        row.name = W.Text(row, "heading")
-        row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 10, 0)
-        row.name:SetPoint("RIGHT", -80, 0)
-        row.where = W.Text(row, "small", "inkMuted")
-        row.where:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 10, 0)
-        row.where:SetPoint("RIGHT", -80, 0)
-        row.total = W.Text(row, "title", "gold", "RIGHT")
-        row.total:SetPoint("RIGHT", -10, 0)
-        row:SetScript("OnEnter", function(self)
+    local function cell(row, k)
+        local c = CreateFrame("Button", nil, row)
+        c.bg = W.Surface(c, "surfaceRaised", "md")
+        c.bg:SetAlpha(0)
+        c.icon = c:CreateTexture(nil, "ARTWORK")
+        c.icon:SetSize(24, 24)
+        c.icon:SetPoint("LEFT", 4, 0)
+        c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        c.total = W.Text(c, "heading", "gold", "RIGHT")
+        c.total:SetPoint("RIGHT", -8, 0)
+        c.name = W.Text(c, "body")
+        c.name:SetPoint("LEFT", c.icon, "RIGHT", 8, 0)
+        c.name:SetPoint("RIGHT", c.total, "LEFT", -6, 0)
+        c.name:SetJustifyH("LEFT")
+        c.name:SetWordWrap(false)
+        c:SetScript("OnEnter", function(self)
+            if not self.e then return end
             self.bg:SetAlpha(0.5)
             if GameTooltip.SetItemByID then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetItemByID(self.item.item)
+                GameTooltip:SetItemByID(self.e.item)
                 GameTooltip:AddLine(" ")
-                for _, p in ipairs(self.item.places) do
+                for _, p in ipairs(self.e.places) do
                     GameTooltip:AddDoubleLine(p.where .. "  " .. Theme.Hex("muted", W.Ago(p.at)), tostring(p.count),
                         1, 1, 1, 1, 1, 1)
                 end
+                GameTooltip:AddLine(Theme.Hex("muted", L["Shift-click: link in chat"]))
                 GameTooltip:Show()
             end
         end)
-        row:SetScript("OnLeave", function(self)
+        c:SetScript("OnLeave", function(self)
             self.bg:SetAlpha(0)
-            GameTooltip:Hide()
+            if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
         end)
-    end, function(row, e)
-        local name, quality, icon = itemInfo(e.item)
-        row.icon:SetTexture(icon)
-        row.name:SetText(name)
-        row.name:SetTextColor(Theme.QualityColor(quality))
-        row.where:SetText(placesText(e))
-        row.total:SetText(tostring(e.total))
+        -- A game link (docs: items are hyperlinks): shift-click puts it in chat.
+        c:SetScript("OnClick", function(self)
+            if not (self.e and IsShiftKeyDown and IsShiftKeyDown()) then return end
+            local _, _, _, link = itemInfo(self.e.item)
+            if link and not (ChatEdit_InsertLink and ChatEdit_InsertLink(link)) and ChatFrame_OpenChat then ChatFrame_OpenChat(link) end
+        end)
+        row.cells[k] = c
+        return c
+    end
+    ui.list = W.List(left, 34, function(row)
+        row.cells = {}
+        for k = 1, 3 do cell(row, k) end
+    end, function(row, r)
+        local n = ui.cols or 1
+        local w = (row:GetWidth() or 0) > 0 and row:GetWidth() / n or CELL_W
+        for k, c in ipairs(row.cells) do
+            local e = k <= n and r.cells[k] or nil
+            c.e = e
+            if e then
+                c:ClearAllPoints()
+                c:SetPoint("TOPLEFT", (k - 1) * w, 0)
+                c:SetSize(w - 6, 32)
+                local name, quality, icon = itemInfo(e.item)
+                c.icon:SetTexture(icon)
+                c.name:SetText(name)
+                c.name:SetTextColor(Theme.QualityColor(quality))
+                c.total:SetText(tostring(e.total))
+                c:Show()
+            else
+                c:Hide()
+            end
+        end
     end)
-    ui.list:SetPoint("TOPLEFT", 0, -34)
-    ui.list:SetPoint("BOTTOMRIGHT")
+    ui.list:SetPoint("TOPLEFT", 12, -44)
+    ui.list:SetPoint("BOTTOMRIGHT", -8, 10)
+    ui.list:HookScript("OnSizeChanged", function()
+        if ui.cols ~= columns() then ns.Coalesce("bank.cols", 0.1, fill) end
+    end)
     ui.none = W.Text(left, "body", "inkMuted", "CENTER")
     ui.none:SetPoint("CENTER", ui.list, "CENTER")
     W.FitWidth(ui.none, 400)
     ui.none:SetWordWrap(true)
     ui.none:SetText(L["Nothing seen yet. It fills itself: when anyone opens the guild bank, and from the banker characters officers name in Officers > Officer tools."])
 
-    local panel = W.Panel(page, "surfaceRaised")
+    local panel = CreateFrame("Frame", nil, page)
+    W.Box(panel, "glass", "lineGold", "md")
     panel:SetPoint("TOPRIGHT", -8, -4)
     panel:SetPoint("BOTTOMRIGHT", -8, 8)
     panel:SetWidth(SIDE_W)

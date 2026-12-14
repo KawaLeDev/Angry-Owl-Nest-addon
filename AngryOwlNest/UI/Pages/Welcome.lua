@@ -17,7 +17,7 @@ local I = "Interface\\Icons\\"
 -- { icon, title, text }
 Welcome.TIPS = {
     { I .. "INV_Misc_Book_09", "OPEN THE NEST",
-      "Type /nest or click the owl on the minimap. It opens on Guild > Home: your next event, what waits "
+      "Type /nest or click the owl on the minimap. It opens on User > My hub: your next event, what waits "
         .. "for your answer, your reserves and feathers. The ? at the top right opens these tips again." },
     { I .. "INV_Misc_Gear_01", "NOTHING ELSE TO FILL IN",
       "The add-on reads your gear and professions by itself and shares them with the guild. "

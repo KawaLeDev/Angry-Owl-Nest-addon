@@ -36,7 +36,7 @@ Window.THREAD_GAP = 20   -- room for the gold thread between the left menu and t
 -- A menu with no page the player may open (Officers for members) is hidden.
 -- compact = its page column shows icons only (its pages have columns of their own).
 Window.SECTIONS = {
-    { key = "guild", icon = "INV_Shirt_GuildTabard_01", title = "Guild", core = true },   -- opens on Home
+    { key = "guild", icon = "INV_Shirt_GuildTabard_01", title = "Guild", core = true },   -- opens on News
     { key = "character", icon = "INV_Misc_Head_Human_01", title = "User", core = true },   -- availability, characters
     { key = "raid", icon = "INV_Misc_Head_Dragon_01", title = "PvE" },        -- key kept ("Raid" before 0.16)
     { key = "pvp", icon = "Ability_DualWield", title = "PvP" },
@@ -624,10 +624,10 @@ function Window.Next()
     local gs, gp = Window.Gate()
     if gs then Window.Show(gs, gp)
     elseif ns.Welcome and ns.Welcome.Due() then
-        Window.Show("guild")
+        Window.Show("character", "hub")
         ns.Welcome.Show()                    -- the tips, once
     else
-        Window.Show("guild")                 -- Home
+        Window.Show("character", "hub")      -- User > My hub (Kawa 2026-12-14)
     end
 end
 
@@ -635,7 +635,8 @@ end
 -- the guild news is what people see first when they open the add-on).
 -- Where a section opens (a page key, or a function giving one).
 local LANDING = {
-    guild = "news",                -- Home: what is for me, then the guild news
+    guild = "news",                -- the guild news
+    character = "hub",             -- My hub: what is for me (Kawa 2026-12-14, was Guild > Home)
 }
 local function landing(sectionKey)
     local l = LANDING[sectionKey]
@@ -716,10 +717,10 @@ function Window.Toggle()
     if gs then
         Window.Show(gs, gp)                  -- the rules, then the week, until done
     elseif ns.Welcome and ns.Welcome.Due() then
-        Window.Show("guild")                 -- then the tips, once
+        Window.Show("character", "hub")      -- then the tips, once
         ns.Welcome.Show()
     else
-        Window.Show(current.section or "guild")
+        if current.section then Window.Show(current.section) else Window.Show("character", "hub") end
     end
 end
 

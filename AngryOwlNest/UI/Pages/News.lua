@@ -96,7 +96,8 @@ ns.Bus.On("News.Remind", function()
 end)
 
 ----------------------------------------------------------------------
--- Guild > Home (D86, was Guild > News): where the window opens.
+-- User > My hub (was Guild > Home, D86; moved 2026-12-14): where the window opens.
+-- Guild > News: the guild news.
 -- Left: FOR YOU, a few gold cards that answer "what do I do now?" (my next
 -- event, events waiting for my answer, my reserves, my week, my points);
 -- each card opens the page that deals with it. Right: the guild news.
@@ -186,7 +187,7 @@ local function card(parent)
     return c
 end
 
-local function fill()
+local function fillNews()
     if not ui.read then return end
     local n = News.Get()
     ui.head:SetText(n and (n.title or L["Guild news"]) or L["Guild news"])
@@ -197,6 +198,10 @@ local function fill()
     ui.write.label:SetText(ui.writing and L["Back to the news"] or L["Write the news"])
     ui.side:SetShown(ui.writing)
     ui.newsBox:SetShown(not ui.writing)
+end
+
+local function fillHub()
+    if not ui.forYou then return end
     local list = NewsView.ForYou()
     for i, it in ipairs(list) do
         local c = ui.cards[i] or card(ui.forYou)
@@ -213,8 +218,8 @@ local function fill()
     for i = #list + 1, #ui.cards do ui.cards[i]:Hide() end
 end
 
-local function build(page)
-    -- FOR YOU, left.
+-- User > My hub (Kawa 2026-12-14: what is for me belongs to User): the For you cards.
+local function buildHub(page)
     local fy = CreateFrame("Frame", nil, page)
     fy:SetPoint("TOPLEFT", 8, -6)
     fy:SetPoint("BOTTOMLEFT", 8, 8)
@@ -223,11 +228,16 @@ local function build(page)
     ui.forYouHead = W.Text(fy, "title", "gold")
     ui.forYouHead:SetPoint("TOPLEFT")
     ui.forYouHead:SetText(L["For you"])
+    ns.Bus.On("News.Changed", function() if page:IsShown() then fillHub() end end)
+    ns.Bus.On("Events.Changed", function() if page:IsShown() then fillHub() end end)
+end
 
-    -- The news, right (or the officers' editor in its place).
+-- Guild > News: the guild news (or the officers' editor in its place).
+local function build(page)
     local right = CreateFrame("Frame", nil, page)
-    right:SetPoint("TOPLEFT", fy, "TOPRIGHT", 24, 0)
+    right:SetPoint("TOPLEFT", 8, -6)
     right:SetPoint("BOTTOMRIGHT", -8, 8)
+    local fill = fillNews
     ui.write = W.Button(right, L["Write the news"], "ghost", function()
         ui.writing = not ui.writing
         fill()
@@ -285,7 +295,7 @@ local function build(page)
     postBtn:SetSize(200, 30)
     postBtn:SetPoint("BOTTOMLEFT", 0, 6)
     ns.Bus.On("News.Changed", function() if page:IsShown() then fill() end end)
-    ns.Bus.On("Events.Changed", function() if page:IsShown() then fill() end end)
 end
 
-ns.Window.AddPage({ section = "guild", key = "news", title = "Home", order = 2, build = build, show = fill })
+ns.Window.AddPage({ section = "guild", key = "news", title = "News", order = 2, build = build, show = fillNews })
+ns.Window.AddPage({ section = "character", key = "hub", title = "My hub", order = 1, build = buildHub, show = fillHub })
