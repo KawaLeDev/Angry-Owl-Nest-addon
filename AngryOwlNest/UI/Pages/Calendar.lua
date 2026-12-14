@@ -300,6 +300,59 @@ local function monthStart(y, m)
 end
 ui.monthStart = monthStart
 
+-- "Raid : Onyxia's Lair" -> "Onyxia's Lair": the instance's name, else the title without its kind.
+local function shortName(ev)
+    local inst = ev.instance and ns.Loot.Get(ev.instance)
+    if inst and inst.n then return inst.n end
+    return ((ev.title or ""):gsub("^[^:]-%s*:%s*", ""))
+end
+
+-- Lay a day's events out in its cell, from the cell's own size.
+local NUM_H = 18                     -- the day number's line
+local function placeEvents(c, list)
+    local w, h = (c.cw or 60) - 8, (c.ch or 60) - NUM_H - 4
+    for k = 1, ICONS do c.icons[k]:Hide(); c.names[k]:Hide() end
+    c.more:SetText("")
+    local n = #list
+    if n == 0 then return end
+    if n == 1 then
+        -- One event: a big icon in the middle, its name under it.
+        local size = math.floor(math.max(16, math.min(40, h * 0.6, w * 0.5)))
+        local ic, nm = c.icons[1], c.names[1]
+        ic:SetTexture((eventIcon(list[1])))
+        ic:SetSize(size, size)
+        ic:ClearAllPoints()
+        ic:SetPoint("TOP", c, "TOP", 0, -(NUM_H + math.max(0, math.floor((h - size - 12) / 2))))
+        ic:Show()
+        nm:ClearAllPoints()
+        nm:SetPoint("TOP", ic, "BOTTOM", 0, -2)
+        nm:SetWidth(w)
+        nm:SetJustifyH("CENTER")
+        nm:SetText(shortName(list[1]))
+        nm:SetShown(h - size >= 10)
+        return
+    end
+    -- Several: one line each (icon + name), as many as fit, then "+N".
+    local line = math.floor(math.max(14, math.min(22, h / math.min(n, ICONS))))
+    local fit = math.max(1, math.min(ICONS, n, math.floor(h / line)))
+    if fit < n then fit = math.max(1, math.min(fit, math.floor((h - 12) / line))) end
+    for k = 1, fit do
+        local ic, nm = c.icons[k], c.names[k]
+        ic:SetTexture((eventIcon(list[k])))
+        ic:SetSize(line - 2, line - 2)
+        ic:ClearAllPoints()
+        ic:SetPoint("TOPLEFT", c, "TOPLEFT", 4, -(NUM_H + (k - 1) * line))
+        ic:Show()
+        nm:ClearAllPoints()
+        nm:SetPoint("LEFT", ic, "RIGHT", 4, 0)
+        nm:SetWidth(math.max(10, w - line - 2))
+        nm:SetJustifyH("LEFT")
+        nm:SetText(shortName(list[k]))
+        nm:SetShown(w - line > 24)
+    end
+    if n > fit then c.more:SetText("+" .. (n - fit)) end
+end
+
 function ns.CalendarMonth(parent, onDay)
     local m = CreateFrame("Frame", nil, parent)
     m.cells, m.heads = {}, {}
@@ -313,16 +366,22 @@ function ns.CalendarMonth(parent, onDay)
         c.bg = W.Box(c, "glass", "lineGold", "md")
         c.num = W.Text(c, "label", "ink")
         c.num:SetPoint("TOPLEFT", 5, -4)
-        c.icons = {}
+        -- Each event: its icon and its short name. Placed by placeEvents()
+        -- from the cell's size (one event: a big centred icon, the name under
+        -- it; several: one line each, as many as fit, then "+N").
+        c.icons, c.names = {}, {}
         for k = 1, ICONS do
             local t = c:CreateTexture(nil, "ARTWORK")
-            t:SetSize(16, 16)
             t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-            t:SetPoint("BOTTOMLEFT", 4 + (k - 1) * 18, 4)
+            t:Hide()
             c.icons[k] = t
+            local n = W.Text(c, "label", "ink")
+            n:SetWordWrap(false)
+            n:Hide()
+            c.names[k] = n
         end
         c.more = W.Text(c, "label", "goldPale")
-        c.more:SetPoint("BOTTOMRIGHT", -4, 5)
+        c.more:SetPoint("BOTTOMRIGHT", -4, 4)
         c:SetScript("OnClick", function(self) if self.dayStart then onDay(self.dayStart) end end)
         c:SetScript("OnEnter", function(self)
             self:SetBorderColor("goldBright")
@@ -353,9 +412,7 @@ function ns.CalendarMonth(parent, onDay)
             c:ClearAllPoints()
             c:SetPoint("TOPLEFT", col * (cw + 4), -(HEAD_H + 4) - row * (ch + 4))
             c:SetSize(cw, ch)
-            -- Narrow cells: fewer icons, never past the border.
-            local fit = math.max(1, math.min(ICONS, math.floor((cw - 8) / 18)))
-            c.fit = fit
+            c.cw, c.ch = cw, ch
         end
     end
     m:SetScript("OnSizeChanged", function() layout(); m:Fill() end)
@@ -381,17 +438,7 @@ function ns.CalendarMonth(parent, onDay)
             for _, ev in ipairs(events) do
                 if ev.at >= d0 and ev.at < d0 + 86400 and not ev.cancelled and passes(ev) then list[#list + 1] = ev end
             end
-            for k, tex in ipairs(c.icons) do
-                local ev = list[k]
-                if ev and k <= (c.fit or ICONS) then
-                    tex:SetTexture((eventIcon(ev)))
-                    tex:Show()
-                else
-                    tex:Hide()
-                end
-            end
-            local extra = #list - (c.fit or ICONS)
-            c.more:SetText(extra > 0 and ("+" .. extra) or "")
+            placeEvents(c, list)
             for _, ev in ipairs(list) do
                 local _, raid = eventIcon(ev)
                 tips[#tips + 1] = ns.Util.Clock(ev.at) .. "  " .. ev.title .. (raid and raid ~= ev.title and (" (" .. raid .. ")") or "")

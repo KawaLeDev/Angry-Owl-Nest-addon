@@ -806,3 +806,5 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
   PlayerView title and Calendar sign-up rows. Not in the export yet.
 - 0.19.0: `W.FitWidth(fs, maxW)` for every wrapped text that had a fixed width (29 places); `Window.PAGE_MAX`
   1200, pages packed left. Rule written in docs/UI.md 4.
+- 0.19.0: Calendar day cells place events from the cell size (`placeEvents`): 1 event = centred icon (16-40 px)
+  + short name (instance name, else title without "Kind : "); several = icon + name lines, then "+N".
