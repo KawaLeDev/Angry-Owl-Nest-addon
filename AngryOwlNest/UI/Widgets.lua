@@ -699,7 +699,36 @@ function W.ScrollText(parent, style, justify, centerV)
         fit()
         if self.SetVerticalScroll then self:SetVerticalScroll(0) end
     end
+    -- In-game links in the text (W.SpellLink...): hover = the game's tooltip,
+    -- shift-click = put the link in chat (docs/UI.md: hyperlinks wherever we can).
+    function scroll:EnableLinks()
+        if not child.SetHyperlinksEnabled then return end
+        child:EnableMouse(true)
+        child:SetHyperlinksEnabled(true)
+        child:SetScript("OnHyperlinkEnter", function(frame, link)
+            if not GameTooltip then return end
+            GameTooltip:SetOwner(frame, "ANCHOR_CURSOR")
+            pcall(GameTooltip.SetHyperlink, GameTooltip, link)
+            GameTooltip:Show()
+        end)
+        child:SetScript("OnHyperlinkLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        child:SetScript("OnHyperlinkClick", function(_, _, linkText)
+            if IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink then ChatEdit_InsertLink(linkText) end
+        end)
+    end
     return scroll
+end
+
+-- A spell as an in-game link: "[Name]" in the game's spell blue; hover shows
+-- the spell's own tooltip in a W.ScrollText with :EnableLinks(). `name` is a
+-- fallback when the game does not know the id (yet).
+function W.SpellLink(id, name)
+    id = tonumber(id)
+    if not id or id <= 0 then return name or "?" end
+    local ok, game = false, nil
+    if C_Spell and C_Spell.GetSpellName then ok, game = pcall(C_Spell.GetSpellName, id) end
+    if not ok or type(game) ~= "string" then game = nil end
+    return string.format("|cff71d5ff|Hspell:%d:0|h[%s]|h|r", id, game or name or ("Spell " .. id))
 end
 
 -- A multi-line input that scrolls. :GetText(), :SetText(text), .box (the EditBox).

@@ -4,7 +4,7 @@ exclude_files = { "AngryOwlNest/Data/Recipes.lua", "AngryOwlNest/Data/Sources.lu
 globals = { "AngryOwlNestDB", "AngryOwlNest", "SlashCmdList", "UISpecialFrames", "StaticPopupDialogs" }
 read_globals = {
     "SetPortraitTexture", "SetPortraitTextureFromCreatureDisplayID", "EJ_GetNumTiers", "EJ_SelectTier", "EJ_GetInstanceByIndex", "EJ_GetEncounterInfoByIndex", "EJ_GetCreatureInfo", "EJ_GetCurrentTier", "EJ_SelectInstance", "SettingsPanel", "HideUIPanel", "Settings", "InterfaceOptions_AddCategory", "GetChannelList",
-    "GetZoneText", "StaticPopup_Show",
+    "GetZoneText", "StaticPopup_Show", "IsModifiedClick",
     "GetSubZoneText", "GetRaidTargetIndex", "SetRaidTarget", "UnitIsPlayer",
     "C_FriendList",
     "GetGuildBankItemInfo", "GetGuildBankItemLink", "GetGuildBankMoney", "GetGuildBankTabInfo",

@@ -458,10 +458,11 @@ local function buildFamilies()
     return families
 end
 
-local function skillText(ranks)
+local function skillText(ranks, name)
     local parts = {}
     for _, r in ipairs(ranks) do
-        local head = Theme.Hex("gold", string.format(L["Rank %d"], r.rank))
+        -- Each rank is the game's own spell link: hover shows what it does.
+        local head = W.SpellLink(r.id, (name or "") .. " " .. string.format(L["Rank %d"], r.rank))
             .. ((r.lvl or 0) > 0 and Theme.Hex("muted", "  " .. string.format(L["hunter level %d"], r.lvl)) or "")
         local lines = { head }
         local beasts = r.beasts or r.b or {}
@@ -482,14 +483,15 @@ local function fillPetDetail()
             local blocks = {}
             for _, e in ipairs(f.skills) do
                 local id = e.ranks[1] and e.ranks[1].id
-                blocks[#blocks + 1] = GR.Inline(spellIcon(id), 18) .. " " .. Theme.Hex("goldBright", e.sk.n:upper())
-                    .. "\n" .. skillText(e.ranks)
+                blocks[#blocks + 1] = GR.Inline(spellIcon(id), 18) .. " " .. W.SpellLink(id, e.sk.n)
+                    .. "\n" .. skillText(e.ranks, e.sk.n)
             end
             text = #blocks > 0 and table.concat(blocks, "\n\n\n") or L["No skill known for this family."]
         end
     elseif pt.skill then
         title, icon = pt.skill.n, spellIcon(pt.skill.r[1] and pt.skill.r[1].id)
-        text = skillText(pt.skill.r)
+        local first = pt.skill.r[1] and pt.skill.r[1].id
+        text = GR.Inline(spellIcon(first), 18) .. " " .. W.SpellLink(first, pt.skill.n) .. "\n" .. skillText(pt.skill.r, pt.skill.n)
     end
     pt.none:SetShown(text == nil)
     pt.title:SetText(title)
@@ -530,37 +532,36 @@ local function buildPets(page)
     src:SetText(L["Data: AllTheThings (MIT), WoW Forever."])
 
     -- Left: the cards. Right: the family or skill picked.
+    -- Kawa 2026-12-14: two columns of buttons the size of the menu buttons
+    -- (W.NAV_W x W.NAV_H), not big cards.
     local left = CreateFrame("Frame", nil, page)
     left:SetPoint("TOPLEFT", 16, -44)
     left:SetPoint("BOTTOMLEFT", 16, 8)
-    left:SetWidth(420)
-    page:HookScript("OnSizeChanged", function(_, w)
-        w = tonumber(w) or 0
-        if w > 0 then left:SetWidth(math.max(300, math.min(560, math.floor(w * 0.42)))) end
-    end)
-    pt.grid = CardGrid(left, 46, 190, function(c)
+    left:SetWidth(2 * W.NAV_W + GAP + 14)
+    pt.grid = CardGrid(left, W.NAV_H, W.NAV_W, function(c)
         c.icon = c:CreateTexture(nil, "ARTWORK")
-        c.icon:SetSize(30, 30)
-        c.icon:SetPoint("LEFT", 8, 0)
+        c.icon:SetSize(22, 22)
+        c.icon:SetPoint("LEFT", 6, 0)
         c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        c.name = W.Text(c, "heading")
-        c.name:SetPoint("TOPLEFT", c.icon, "TOPRIGHT", 8, 0)
-        c.name:SetPoint("RIGHT", -8, 0)
+        c.sub = W.Text(c, "small", "inkMuted", "RIGHT")
+        c.sub:SetPoint("RIGHT", -6, 0)
+        c.name = W.Text(c, "body")
+        c.name:SetPoint("LEFT", c.icon, "RIGHT", 6, 0)
+        c.name:SetPoint("RIGHT", c.sub, "LEFT", -4, 0)
         c.name:SetJustifyH("LEFT")
-        c.sub = W.Text(c, "small", "inkMuted")
-        c.sub:SetPoint("TOPLEFT", c.name, "BOTTOMLEFT", 0, -3)
-        c.sub:SetPoint("RIGHT", -8, 0)
-        c.sub:SetJustifyH("LEFT")
+        c.name:SetWordWrap(false)
     end, function(c, it)
         if it.skills then        -- a family
             c.icon:SetTexture(familyIcon(it.name))
             c.name:SetText(it.name)
-            c.sub:SetText(string.format(L["%d skills"], #it.skills))
+            c.sub:SetText(tostring(#it.skills))
+            c.tooltip = string.format(L["%d skills"], #it.skills)
             return it == pt.family
         end
         c.icon:SetTexture(spellIcon(it.r[1] and it.r[1].id))
         c.name:SetText(it.n)
-        c.sub:SetText(string.format(L["%d ranks"], #it.r))
+        c.sub:SetText(tostring(#it.r))
+        c.tooltip = string.format(L["%d ranks"], #it.r)
         return it == pt.skill
     end, function(it)
         if it.skills then pt.family = it else pt.skill = it end
@@ -587,6 +588,10 @@ local function buildPets(page)
     pt.body = W.ScrollText(panel, "body")
     pt.body:SetPoint("TOPLEFT", pt.icon, "BOTTOMLEFT", 0, -12)
     pt.body:SetPoint("BOTTOMRIGHT", -30, 12)
+    pt.body:EnableLinks()        -- hover a skill or a rank: the game's tooltip (Kawa 2026-12-14)
+    local hint = W.Text(panel, "small", "inkMuted", "RIGHT")
+    hint:SetPoint("TOPRIGHT", -16, -16)
+    hint:SetText(L["Hover a skill for its effect. Shift-click to link it."])
 end
 
 ns.Window.AddPage({ section = "encyclopedia", key = "spells", title = "Spells", order = 40,
