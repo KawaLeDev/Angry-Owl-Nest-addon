@@ -113,7 +113,7 @@ do
     for i, def in ipairs(ns.Window.Pages("guild")) do keys[i] = def.key end
     local order = table.concat(keys, ",")
     print("guild tabs: " .. order)
-    if order ~= "news,calendar,roster,bank,charter,announce" then errors = errors + 1 end
+    if order ~= "news,calendar,roster,friends,bank,charter,announce" then errors = errors + 1 end
     local enc = {}
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
@@ -282,6 +282,30 @@ for _, pageKey in ipairs({ "spells", "macros" }) do
 end
 print("encyclopedia: class column picks Mage on Spells and Macros: " .. tostring(classOk))
 if not classOk then errors = errors + 1 end
+-- Macros and Hunter pets as cards (2026-12-14): a category card, a macro card, a family card.
+do
+    ns.Window.Show("encyclopedia", "macros")
+    W:run(1)
+    local catCard, macroCard
+    for _, f in ipairs(tia.frames) do
+        if type(f.item) == "table" and f.item.key == "Control" and f.icon and f._shown ~= false then catCard = f end
+    end
+    if catCard then click(catCard) end
+    for _, f in ipairs(tia.frames) do
+        if type(f.item) == "table" and f.item.c == "Control" and f.item.t and f.sub and f._shown ~= false then macroCard = f end
+    end
+    if macroCard then click(macroCard) end
+    ns.Window.Show("encyclopedia", "pets")
+    W:run(1)
+    local famCard
+    for _, f in ipairs(tia.frames) do
+        if type(f.item) == "table" and f.item.skills and #f.item.skills > 0 and f._shown ~= false then famCard = famCard or f end
+    end
+    if famCard then click(famCard); print("first pet family: " .. famCard.item.name .. ", " .. #famCard.item.skills .. " skills") end
+    print(string.format("encyclopedia cards: category %s, macro %s, pet family %s",
+        tostring(catCard ~= nil), tostring(macroCard ~= nil), tostring(famCard ~= nil)))
+    if not (catCard and macroCard and famCard) then errors = errors + 1 end
+end
 -- Window: never bigger than the screen; full screen and back; /nest reset.
 local win = env.AngryOwlNestWindow
 local fitOk, fullOk, resetOk = false, false, false

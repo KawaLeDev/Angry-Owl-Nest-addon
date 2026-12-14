@@ -205,7 +205,7 @@ local function versionsText()
     return text
 end
 
--- Who accepted the charter (officers only; Raid > Roster rules stays clean).
+-- Who accepted the charter (officers only; PvE > Roster rules stays clean).
 local function charterText()
     local noGuild, roster = {}, {}
     for _, x in ipairs(ns.Charter.Signatures()) do
@@ -456,7 +456,8 @@ end
 -- to guild events; not PvP honor. Lives in the Guild section.
 ns.Window.AddPage({ section = "shop", key = "contribution", title = "Contribution", order = 20,
     build = buildPoints, show = fillPoints })
-ns.Window.AddPage({ section = "officers", key = "tools", title = "Officer tools", order = 10,
+ns.Window.AddPage({ section = "officers", key = "tools", title = "Officer tools", order = 30,
+    visible = function() return ns.Rules.CanEdit() end,      -- hidden, not greyed, for members (Kawa 2026-12-14)
     build = buildOfficers, show = fillOfficers })
 for _, ev in ipairs({ "Points.Changed", "Rules.Changed" }) do
     ns.Bus.On(ev, function()

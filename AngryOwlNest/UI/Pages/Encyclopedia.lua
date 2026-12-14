@@ -11,8 +11,6 @@ local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local Enc = ns.Encyclopedia
 local GR = ns.GuideReader
 
-local LIST_W = 300
-
 local function myClass()
     local _, c = UnitClass("player")
     return c
@@ -115,9 +113,80 @@ local function showSpells()
 end
 
 ----------------------------------------------------------------------
--- Macros
+-- Card grid (Kawa 2026-12-14): small gold-bordered cards that fill the
+-- width, as many per row as fit, scrolling by rows. Used by Macros and
+-- Hunter pets. grid = CardGrid(parent, cardH, minW, make(card), fill(card, item), onClick(item))
 ----------------------------------------------------------------------
-local mc = { class = nil, selected = nil }
+local GAP = 6
+local function CardGrid(parent, cardH, minW, make, fillCard, onClick)
+    local g = { items = {}, cols = 1, cw = minW }
+    g.list = W.List(parent, cardH + GAP, function(row) row.cards = {} end, function(row, group)
+        for i = 1, math.max(g.cols, #row.cards) do
+            local c = row.cards[i]
+            if not c and i <= g.cols then
+                c = CreateFrame("Button", nil, row)
+                W.Box(c, "glass", "line", "md")
+                make(c)
+                c:SetScript("OnEnter", function(self) self:SetBorderColor("gold") end)
+                c:SetScript("OnLeave", function(self) self:SetBorderColor(self.picked and "gold" or "line") end)
+                c:SetScript("OnClick", function(self) if self.item then onClick(self.item) end end)
+                row.cards[i] = c
+            end
+            if c then
+                local it = i <= g.cols and group[i] or nil
+                c.item = it
+                c:SetShown(it ~= nil)
+                if it then
+                    c:ClearAllPoints()
+                    c:SetSize(g.cw, cardH)
+                    c:SetPoint("TOPLEFT", (i - 1) * (g.cw + GAP), 0)
+                    c.picked = fillCard(c, it) == true
+                    c:SetBorderColor(c.picked and "gold" or "line")
+                end
+            end
+        end
+    end)
+    local function regroup()
+        local w = (g.list:GetWidth() or 0) - 6
+        if w < minW then w = minW end
+        g.cols = math.max(1, math.floor((w + GAP) / (minW + GAP)))
+        g.cw = math.floor((w - GAP * (g.cols - 1)) / g.cols)
+        local rows = {}
+        for i, it in ipairs(g.items) do
+            if (i - 1) % g.cols == 0 then rows[#rows + 1] = {} end
+            local last = rows[#rows]
+            last[#last + 1] = it
+        end
+        g.list:SetItems(rows)
+    end
+    g.list:HookScript("OnSizeChanged", regroup)
+    function g:SetItems(items) self.items = items or {}; regroup() end
+    function g:Redraw() regroup() end
+    return g
+end
+
+----------------------------------------------------------------------
+-- Macros (redesign, Kawa 2026-12-14): category cards on top, the macros of
+-- the category as a grid of cards, the picked macro docked at the bottom
+-- (compact text box, Make / Copy), whatever the window size.
+----------------------------------------------------------------------
+local mc = { class = nil, selected = nil, cat = nil }
+local EVERY = "Every class"
+
+local function macrosOf(class, cat)
+    local out = {}
+    if cat == EVERY then
+        for _, m in ipairs(ns.MacroData.macros.ALL) do out[#out + 1] = m end
+        return out
+    end
+    for _, m in ipairs(ns.MacroData.macros[class] or {}) do if m.c == cat then out[#out + 1] = m end end
+    return out
+end
+
+local function catIcon(cat)
+    if cat == EVERY then return "Interface\\Icons\\INV_Misc_Book_09" end
+    return "Interface\\Icons\\" .. (ns.MacroData.CATEGORY_ICONS[cat] or "INV_Misc_QuestionMark")
+end
 
 local function fillMacroDetail()
     local m = mc.selected
@@ -127,10 +196,7 @@ local function fillMacroDetail()
     if not m then return end
     local text, missing = Enc.MacroText(m)
     d.icon:SetTexture(Enc.MacroIcon(m))
-    d.title:SetText(m.t)
-    local catIcon = ns.MacroData.CATEGORY_ICONS[m.c]
-    d.cat:SetText((catIcon and (GR.Inline("Interface\\Icons\\" .. catIcon, 14) .. " ") or "") .. string.upper(L[m.c])
-        .. Theme.Hex("muted", "   " .. string.format(L["%d / %d characters"], #text, Enc.MACRO_MAX)))
+    d.title:SetText(m.t .. Theme.Hex("muted", "   " .. string.format(L["%d / %d characters"], #text, Enc.MACRO_MAX)))
     d.desc:SetText(L[m.d])
     d.body:SetText(text)
     d.warn:SetText(#missing > 0 and Theme.Hex("danger", L["Not in this game: "] .. table.concat(missing, ", ")) or "")
@@ -139,141 +205,151 @@ end
 
 local function fillMacros()
     mc.picker:Select(mc.class)
-    local items, last = {}, nil
-    local function add(m, head)
-        if head ~= last then items[#items + 1] = { header = true, text = head }; last = head end
-        items[#items + 1] = m
-    end
-    local icons = ns.MacroData.CATEGORY_ICONS
-    local function head(cat) return GR.Inline("Interface\\Icons\\" .. (icons[cat] or "INV_Misc_QuestionMark"), 14) .. " " .. string.upper(L[cat]) end
+    local cats = {}
     for _, cat in ipairs(ns.MacroData.CATEGORIES) do
-        for _, m in ipairs(ns.MacroData.macros[mc.class] or {}) do
-            if m.c == cat then add(m, head(cat)) end
-        end
+        local n = #macrosOf(mc.class, cat)
+        if n > 0 then cats[#cats + 1] = { key = cat, n = n } end
     end
-    for _, m in ipairs(ns.MacroData.macros.ALL) do add(m, GR.Inline("Interface\\Icons\\INV_Misc_Book_09", 14) .. " " .. L["EVERY CLASS"]) end
-    mc.list:SetItems(items)
+    cats[#cats + 1] = { key = EVERY, n = #macrosOf(mc.class, EVERY) }
+    local ok = false
+    for _, c in ipairs(cats) do if c.key == mc.cat then ok = true end end
+    if not ok then mc.cat = cats[1].key end
+    mc.cats:SetItems(cats)
+    local list = macrosOf(mc.class, mc.cat)
+    if mc.selected then
+        local still = false
+        for _, m in ipairs(list) do if m == mc.selected then still = true end end
+        if not still then mc.selected = nil end
+    end
+    mc.selected = mc.selected or list[1]
+    mc.grid:SetItems(list)
     fillMacroDetail()
 end
 
 local function buildMacros(page)
     mc.picker = classPicker(page, function(c) mc.class = c; mc.selected = nil; fillMacros() end)
-    local left = CreateFrame("Frame", nil, page)
-    left:SetPoint("TOPLEFT", mc.picker, "TOPRIGHT", 12, -4)
-    left:SetPoint("BOTTOMLEFT", mc.picker, "BOTTOMRIGHT", 12, 12)
-    left:SetWidth(LIST_W - 40)
-    mc.list = W.List(left, 26, function(row)
-        row.bg = W.Surface(row, "surfaceRaised", "md")
-        row.bg:SetAlpha(0)
-        row.icon = row:CreateTexture(nil, "ARTWORK")
-        row.icon:SetSize(18, 18)
-        row.icon:SetPoint("LEFT", 6, 0)
-        row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        row.label = W.Text(row, "body")
-        row.label:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
-        row.label:SetPoint("RIGHT", -6, 0)
-        row:SetScript("OnClick", function(self)
-            if self.item and not self.item.header then mc.selected = self.item; fillMacros() end
-        end)
-    end, function(row, it)
-        if it.header then
-            row.icon:Hide()
-            row.label:ClearAllPoints()
-            row.label:SetPoint("LEFT", 4, -4)
-            row.label:SetPoint("RIGHT", -6, -4)
-            row.label:SetText(Theme.Hex("gold", it.text))
-            row.bg:SetAlpha(0)
-            return
-        end
-        row.icon:Show()
-        row.label:ClearAllPoints()
-        row.label:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
-        row.label:SetPoint("RIGHT", -6, 0)
-        row.icon:SetTexture(Enc.MacroIcon(it))
-        local _, missing = Enc.MacroText(it)
-        row.label:SetText(it.t)
-        row.label:SetTextColor(Theme.Color(#missing > 0 and "inkMuted" or "ink"))
-        row.bg:SetAlpha(it == mc.selected and 1 or 0)
-    end)
-    mc.list:SetPoint("TOPLEFT")
-    mc.list:SetPoint("BOTTOMRIGHT")
+    local main = CreateFrame("Frame", nil, page)
+    main:SetPoint("TOPLEFT", mc.picker, "TOPRIGHT", 12, 0)
+    main:SetPoint("BOTTOMRIGHT", -8, 8)
 
-    -- The picked macro: a gold card (docs/UI.md), the rules and sources in a card below it.
-    local rules = CreateFrame("Frame", nil, page)
-    W.Box(rules, "glass", "lineGold", "md")
-    rules:SetPoint("BOTTOMLEFT", left, "BOTTOMRIGHT", 12, 0)
-    rules:SetPoint("BOTTOMRIGHT", -8, 8)
-    rules:SetHeight(96)
-    local ri = rules:CreateTexture(nil, "ARTWORK")
-    ri:SetSize(18, 18)
-    ri:SetPoint("TOPLEFT", 12, -10)
-    ri:SetTexture(GR.CARD_ICON.tips)
-    ri:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    local rh = W.Text(rules, "heading", "gold")
-    rh:SetPoint("LEFT", ri, "RIGHT", 8, 0)
-    rh:SetText(L["WOW FOREVER MACRO RULES"])
-    local rt = W.Text(rules, "small", "ink")
-    rt:SetPoint("TOPLEFT", 12, -34)
-    rt:SetPoint("RIGHT", -12, 0)
-    rt:SetWordWrap(true)
-    rt:SetJustifyH("LEFT")
-    rt:SetText(L["One spell with a global cooldown per press. No rank needed: you cast your best rank (re-drag a spell "
-        .. "from the spellbook after training). 255 characters at most. Shift/Ctrl/Alt pick another spell where the text says so."]
-        .. "\n" .. Theme.Hex("muted", L["Our own macros. Ideas cross-checked with kami-labs.fr (Kami, French, WoW Forever macros) and the game's macro rules."]))
-    local panel = CreateFrame("Frame", nil, page)
-    W.Box(panel, "glass", "lineGold", "md")
-    panel:SetPoint("TOPLEFT", left, "TOPRIGHT", 12, 0)
-    panel:SetPoint("BOTTOMRIGHT", rules, "TOPRIGHT", 0, 10)
-    mc.none = W.Text(panel, "body", "inkMuted", "CENTER")
+    -- Category cards: icon, name, how many.
+    local catBox = CreateFrame("Frame", nil, main)
+    catBox:SetPoint("TOPLEFT")
+    catBox:SetPoint("RIGHT")
+    catBox:SetHeight(2 * (44 + GAP))
+    mc.cats = CardGrid(catBox, 44, 150, function(c)
+        c.icon = c:CreateTexture(nil, "ARTWORK")
+        c.icon:SetSize(30, 30)
+        c.icon:SetPoint("LEFT", 8, 0)
+        c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        c.name = W.Text(c, "heading", "gold")
+        c.name:SetPoint("LEFT", c.icon, "RIGHT", 8, 0)
+        c.name:SetPoint("RIGHT", -34, 0)
+        c.name:SetJustifyH("LEFT")
+        c.n = W.Text(c, "small", "inkMuted", "RIGHT")
+        c.n:SetPoint("RIGHT", -10, 0)
+    end, function(c, cat)
+        c.icon:SetTexture(catIcon(cat.key))
+        c.name:SetText(string.upper(L[cat.key]))
+        c.n:SetText(cat.n)
+        return cat.key == mc.cat
+    end, function(cat) mc.cat = cat.key; mc.selected = nil; fillMacros() end)
+    mc.cats.list:SetAllPoints()
+
+    -- The picked macro, docked at the bottom, full width.
+    local dock = CreateFrame("Frame", nil, main)
+    W.Box(dock, "glass", "lineGold", "md")
+    dock:SetPoint("BOTTOMLEFT")
+    dock:SetPoint("BOTTOMRIGHT")
+    dock:SetHeight(150)
+    mc.none = W.Text(dock, "body", "inkMuted", "CENTER")
     mc.none:SetPoint("CENTER")
-    mc.none:SetWidth(380)
-    mc.none:SetWordWrap(true)
     mc.none:SetText(L["Pick a macro. Spell names are written in your game's language, so the macro works as it is."])
-    local d = CreateFrame("Frame", nil, panel)
-    d:SetPoint("TOPLEFT", 16, -14)
-    d:SetPoint("BOTTOMRIGHT", -16, 12)
+    local d = CreateFrame("Frame", nil, dock)
+    d:SetPoint("TOPLEFT", 12, -10)
+    d:SetPoint("BOTTOMRIGHT", -12, 10)
     mc.detail = d
     d.icon = d:CreateTexture(nil, "ARTWORK")
-    d.icon:SetSize(40, 40)
+    d.icon:SetSize(28, 28)
     d.icon:SetPoint("TOPLEFT")
     d.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    d.title = W.Text(d, "display", "gold")
-    d.title:SetPoint("TOPLEFT", d.icon, "TOPRIGHT", 12, 2)
-    d.title:SetPoint("RIGHT")
-    d.cat = W.Text(d, "small", "goldPale")
-    d.cat:SetPoint("TOPLEFT", d.title, "BOTTOMLEFT", 0, -4)
-    d.desc = W.Text(d, "body", "ink")
-    d.desc:SetPoint("TOPLEFT", d.icon, "BOTTOMLEFT", 0, -12)
-    d.desc:SetPoint("RIGHT")
+    d.title = W.Text(d, "title", "gold")
+    d.title:SetPoint("TOPLEFT", d.icon, "TOPRIGHT", 10, 0)
+    d.title:SetPoint("RIGHT", -210, 0)
+    d.title:SetJustifyH("LEFT")
+    d.desc = W.Text(d, "small", "ink")
+    d.desc:SetPoint("TOPLEFT", d.title, "BOTTOMLEFT", 0, -3)
+    d.desc:SetPoint("RIGHT", -210, 0)
+    d.desc:SetJustifyH("LEFT")
     d.desc:SetWordWrap(true)
-    local box = CreateFrame("Frame", nil, d)
-    W.Box(box, "surfaceSunken", "line", "md")
-    box:SetPoint("TOPLEFT", d.desc, "BOTTOMLEFT", 0, -12)
-    box:SetPoint("RIGHT")
-    box:SetHeight(130)
-    d.body = W.Text(box, "body", "ink")
-    d.body:SetPoint("TOPLEFT", 10, -10)
-    d.body:SetPoint("RIGHT", -10, 0)
-    d.body:SetJustifyV("TOP")
-    d.body:SetWordWrap(true)
-    d.warn = W.Text(d, "small")
-    d.warn:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -6)
-    d.copy = W.Button(d, L["Copy"], "ghost", function()
-        if not mc.selected then return end
-        W.CopyWindow(page, mc.selected.t, (Enc.MacroText(mc.selected)),
-            L["The macro is selected: Ctrl+C, then paste it in a new macro (Esc > Macros)."])
-    end)
+    -- Buttons on the right, the rules behind a "?" (tooltip).
     d.make = W.Button(d, L["Make the macro"], "primary", function()
         if not mc.selected then return end
         local ok, err = Enc.MakeMacro(mc.selected)
         d.status:SetText(ok and Theme.Hex("success", L["Done: it is in your character's macros (Esc > Macros). Drag it to a bar."])
             or Theme.Hex("danger", L[err]))
     end)
-    W.Row({ d.make, d.copy }, 300, 28, 8, function(b) b:SetPoint("TOPLEFT", d.warn, "BOTTOMLEFT", 0, -10) end)
+    d.make:SetSize(160, 28)
+    d.make:SetPoint("TOPRIGHT", -34, 0)
+    d.copy = W.Button(d, L["Copy"], "ghost", function()
+        if not mc.selected then return end
+        W.CopyWindow(page, mc.selected.t, (Enc.MacroText(mc.selected)),
+            L["The macro is selected: Ctrl+C, then paste it in a new macro (Esc > Macros)."])
+    end)
+    d.copy:SetSize(160, 26)
+    d.copy:SetPoint("TOPRIGHT", d.make, "BOTTOMRIGHT", 0, -6)
+    d.rules = W.Button(d, "?", "ghost")
+    d.rules:SetSize(26, 28)
+    d.rules:SetPoint("LEFT", d.make, "RIGHT", 6, 0)
+    d.rules.tooltip = L["WOW FOREVER MACRO RULES"] .. "\n" .. L["One spell with a global cooldown per press. No rank needed: you cast your best rank (re-drag a spell "
+        .. "from the spellbook after training). 255 characters at most. Shift/Ctrl/Alt pick another spell where the text says so."]
+        .. "\n\n" .. L["Our own macros. Ideas cross-checked with kami-labs.fr (Kami, French, WoW Forever macros) and the game's macro rules."]
+    local box = CreateFrame("Frame", nil, d)
+    W.Box(box, "surfaceSunken", "line", "md")
+    box:SetPoint("TOPLEFT", d.icon, "BOTTOMLEFT", 0, -24)
+    box:SetPoint("RIGHT", -210, 0)
+    box:SetPoint("BOTTOM", 0, 14)
+    d.body = W.Text(box, "body", "ink")
+    d.body:SetPoint("TOPLEFT", 8, -6)
+    d.body:SetPoint("BOTTOMRIGHT", -8, 6)
+    d.body:SetJustifyV("TOP")
+    d.body:SetJustifyH("LEFT")
+    d.body:SetWordWrap(true)
+    d.warn = W.Text(d, "small")
+    d.warn:SetPoint("BOTTOMLEFT", 0, -2)
     d.status = W.Text(d, "small")
-    d.status:SetPoint("TOPLEFT", d.make, "BOTTOMLEFT", 0, -8)
-    d.status:SetPoint("RIGHT")
+    d.status:SetPoint("TOPRIGHT", d.copy, "BOTTOMRIGHT", 0, -6)
+    d.status:SetWidth(196)
     d.status:SetWordWrap(true)
+    d.status:SetJustifyH("RIGHT")
+
+    -- The macros of the category, as cards.
+    local gridBox = CreateFrame("Frame", nil, main)
+    gridBox:SetPoint("TOPLEFT", catBox, "BOTTOMLEFT", 0, -6)
+    gridBox:SetPoint("BOTTOMRIGHT", dock, "TOPRIGHT", 0, 10)
+    mc.grid = CardGrid(gridBox, 54, 220, function(c)
+        c.icon = c:CreateTexture(nil, "ARTWORK")
+        c.icon:SetSize(32, 32)
+        c.icon:SetPoint("LEFT", 10, 0)
+        c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        c.name = W.Text(c, "heading")
+        c.name:SetPoint("TOPLEFT", c.icon, "TOPRIGHT", 10, 2)
+        c.name:SetPoint("RIGHT", -8, 0)
+        c.name:SetJustifyH("LEFT")
+        c.sub = W.Text(c, "small", "inkMuted")
+        c.sub:SetPoint("TOPLEFT", c.name, "BOTTOMLEFT", 0, -3)
+        c.sub:SetPoint("RIGHT", -8, 0)
+        c.sub:SetJustifyH("LEFT")
+        c.sub:SetWordWrap(false)
+    end, function(c, m)
+        c.icon:SetTexture(Enc.MacroIcon(m))
+        local _, missing = Enc.MacroText(m)
+        c.name:SetText(m.t)
+        c.name:SetTextColor(Theme.Color(#missing > 0 and "inkMuted" or "ink"))
+        c.sub:SetText(L[m.d])
+        return m == mc.selected
+    end, function(m) mc.selected = m; mc.grid:Redraw(); fillMacroDetail() end)
+    mc.grid.list:SetAllPoints()
 end
 
 local function showMacros()
@@ -282,74 +358,189 @@ local function showMacros()
 end
 
 ----------------------------------------------------------------------
--- Hunter pets
+-- Hunter pets (redesign, Kawa 2026-12-14): every pet family as a card with
+-- its game icon; click one: the skills it can learn (spell icons), the ranks
+-- and which beasts of that family teach them. "Skills" shows the old view,
+-- one skill and every beast that teaches it.
 ----------------------------------------------------------------------
-local pt = { text = "", selected = nil }
+local pt = { mode = "families", family = nil, skill = nil, text = "" }
 
-local function fillPetDetail()
-    local sk = pt.selected
-    pt.none:SetShown(sk == nil)
-    pt.title:SetText(sk and sk.n or "")
-    if not sk then pt.body:SetText(""); return end
+-- Families whose game icon we know (Ability_Hunter_Pet_*); others use Beast Taming.
+local FAMILY_ICON = {
+    Bat = "Bat", Bear = "Bear", Boar = "Boar", ["Carrion Bird"] = "Vulture", Cat = "Cat", Crab = "Crab",
+    Crocolisk = "Crocolisk", Gorilla = "Gorilla", Hyena = "Hyena", Owl = "Owl", Raptor = "Raptor",
+    Scorpid = "Scorpid", Spider = "Spider", Tallstrider = "TallStrider", Turtle = "Turtle",
+    ["Wind Serpent"] = "WindSerpent", Wolf = "Wolf",
+}
+local function familyIcon(f)
+    local k = FAMILY_ICON[f]
+    return "Interface\\Icons\\" .. (k and ("Ability_Hunter_Pet_" .. k) or "Ability_Hunter_BeastTaming")
+end
+
+local function spellIcon(id)
+    local t = Enc.SpellIcon and Enc.SpellIcon(id)
+    return t or "Interface\\Icons\\Ability_Hunter_BeastTraining"
+end
+
+-- family -> { name, skills = { { sk, ranks = { { rank, lvl, beasts = {...} } } } } }, built once.
+local families
+local function buildFamilies()
+    if families then return families end
+    local by = {}
+    for _, sk in ipairs(ns.PetSkillData.skills) do
+        for _, r in ipairs(sk.r) do
+            for _, b in ipairs(r.b) do
+                local name, fam, rest = b:match("^(.-) %(([^,]+), (.*)%)$")
+                if fam then
+                    local f = by[fam]
+                    if not f then f = { name = fam, skills = {}, idx = {} }; by[fam] = f end
+                    local e = f.idx[sk.n]
+                    if not e then e = { sk = sk, ranks = {}, ridx = {} }; f.idx[sk.n] = e; f.skills[#f.skills + 1] = e end
+                    local re = e.ridx[r.rank]
+                    if not re then re = { rank = r.rank, lvl = r.lvl, id = r.id, beasts = {} }; e.ridx[r.rank] = re; e.ranks[#e.ranks + 1] = re end
+                    re.beasts[#re.beasts + 1] = name .. Theme.Hex("muted", " (" .. rest .. ")")
+                end
+            end
+        end
+    end
+    families = {}
+    for _, f in pairs(by) do
+        table.sort(f.skills, function(a, b) return a.sk.n < b.sk.n end)
+        for _, e in ipairs(f.skills) do table.sort(e.ranks, function(a, b) return a.rank < b.rank end) end
+        families[#families + 1] = f
+    end
+    table.sort(families, function(a, b) return a.name < b.name end)
+    return families
+end
+
+local function skillText(ranks)
     local parts = {}
-    for _, r in ipairs(sk.r) do
+    for _, r in ipairs(ranks) do
         local head = Theme.Hex("gold", string.format(L["Rank %d"], r.rank))
-            .. (r.lvl > 0 and Theme.Hex("muted", "  " .. string.format(L["hunter level %d"], r.lvl)) or "")
+            .. ((r.lvl or 0) > 0 and Theme.Hex("muted", "  " .. string.format(L["hunter level %d"], r.lvl)) or "")
         local lines = { head }
-        if #r.b == 0 then lines[#lines + 1] = Theme.Hex("muted", L["No beast known to teach it."]) end
-        for _, b in ipairs(r.b) do lines[#lines + 1] = "  " .. b end
-        if r.more > 0 then lines[#lines + 1] = Theme.Hex("muted", "  " .. string.format(L["and %d more"], r.more)) end
+        local beasts = r.beasts or r.b or {}
+        if #beasts == 0 then lines[#lines + 1] = Theme.Hex("muted", L["No beast known to teach it."]) end
+        for _, b in ipairs(beasts) do lines[#lines + 1] = "  " .. b end
+        if (r.more or 0) > 0 then lines[#lines + 1] = Theme.Hex("muted", "  " .. string.format(L["and %d more"], r.more)) end
         parts[#parts + 1] = table.concat(lines, "\n")
     end
-    pt.body:SetText(table.concat(parts, "\n\n"))
+    return table.concat(parts, "\n\n")
+end
+
+local function fillPetDetail()
+    local text, title, icon = nil, "", nil
+    if pt.mode == "families" then
+        local f = pt.family
+        if f then
+            title, icon = f.name, familyIcon(f.name)
+            local blocks = {}
+            for _, e in ipairs(f.skills) do
+                local id = e.ranks[1] and e.ranks[1].id
+                blocks[#blocks + 1] = GR.Inline(spellIcon(id), 18) .. " " .. Theme.Hex("goldBright", e.sk.n:upper())
+                    .. "\n" .. skillText(e.ranks)
+            end
+            text = #blocks > 0 and table.concat(blocks, "\n\n\n") or L["No skill known for this family."]
+        end
+    elseif pt.skill then
+        title, icon = pt.skill.n, spellIcon(pt.skill.r[1] and pt.skill.r[1].id)
+        text = skillText(pt.skill.r)
+    end
+    pt.none:SetShown(text == nil)
+    pt.title:SetText(title)
+    pt.icon:SetShown(icon ~= nil)
+    if icon then pt.icon:SetTexture(icon) end
+    pt.body:SetText(text or "")
 end
 
 local function fillPets()
-    local items = Enc.PetSkills(pt.text)
-    pt.list:SetItems(items)
+    for k, b in pairs(pt.modes) do b:SetBorderColor(k == pt.mode and "gold" or "line") end
+    if pt.mode == "families" then
+        local fams = buildFamilies()
+        pt.family = pt.family or fams[1]
+        pt.grid:SetItems(fams)
+    else
+        pt.grid:SetItems(Enc.PetSkills(pt.text))
+    end
+    pt.search:SetShown(pt.mode == "skills")
     fillPetDetail()
 end
 
 local function buildPets(page)
-    local left = CreateFrame("Frame", nil, page)
-    left:SetPoint("TOPLEFT", 16, -12)
-    left:SetPoint("BOTTOMLEFT", 16, 12)
-    left:SetWidth(LIST_W - 60)
-    local search = W.Input(left, L["Skill, beast, family or zone"])
-    search:SetPoint("TOPLEFT")
-    search:SetPoint("RIGHT")
-    search:SetScript("OnTextChanged", function(self) pt.text = self:GetText() or ""; fillPets() end)
-    pt.list = W.List(left, 26, function(row)
-        row.bg = W.Surface(row, "surfaceRaised", "md")
-        row.bg:SetAlpha(0)
-        row.label = W.Text(row, "body")
-        row.label:SetPoint("LEFT", 8, 0)
-        row.n = W.Text(row, "small", "inkMuted", "RIGHT")
-        row.n:SetPoint("RIGHT", -8, 0)
-        row:SetScript("OnClick", function(self) if self.item then pt.selected = self.item; fillPets() end end)
-    end, function(row, sk)
-        row.label:SetText(sk.n)
-        row.n:SetText(string.format(L["%d ranks"], #sk.r))
-        row.bg:SetAlpha(sk == pt.selected and 1 or 0)
-    end)
-    pt.list:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -8)
-    pt.list:SetPoint("BOTTOMRIGHT", 0, 20)
-    local src = W.Text(left, "label", "inkMuted")
-    src:SetPoint("BOTTOMLEFT")
+    -- Families | Skills
+    pt.modes = {}
+    local prev
+    for _, m in ipairs({ { "families", L["Pet families"] }, { "skills", L["Pet skills"] } }) do
+        local b = W.Button(page, m[2], "ghost", function() pt.mode = m[1]; fillPets() end)
+        b:SetSize(140, 26)
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 16, -8) end
+        pt.modes[m[1]] = b
+        prev = b
+    end
+    pt.search = W.Input(page, L["Skill, beast, family or zone"], 260)
+    pt.search:SetPoint("LEFT", prev, "RIGHT", 12, 0)
+    pt.search:SetScript("OnTextChanged", function(self) pt.text = self:GetText() or ""; if pt.mode == "skills" then fillPets() end end)
+    local src = W.Text(page, "label", "inkMuted", "RIGHT")
+    src:SetPoint("TOPRIGHT", -16, -14)
     src:SetText(L["Data: AllTheThings (MIT), WoW Forever."])
 
-    local panel = W.Panel(page, "surfaceRaised")
+    -- Left: the cards. Right: the family or skill picked.
+    local left = CreateFrame("Frame", nil, page)
+    left:SetPoint("TOPLEFT", 16, -44)
+    left:SetPoint("BOTTOMLEFT", 16, 8)
+    left:SetWidth(420)
+    page:HookScript("OnSizeChanged", function(_, w)
+        w = tonumber(w) or 0
+        if w > 0 then left:SetWidth(math.max(300, math.min(560, math.floor(w * 0.42)))) end
+    end)
+    pt.grid = CardGrid(left, 46, 190, function(c)
+        c.icon = c:CreateTexture(nil, "ARTWORK")
+        c.icon:SetSize(30, 30)
+        c.icon:SetPoint("LEFT", 8, 0)
+        c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        c.name = W.Text(c, "heading")
+        c.name:SetPoint("TOPLEFT", c.icon, "TOPRIGHT", 8, 0)
+        c.name:SetPoint("RIGHT", -8, 0)
+        c.name:SetJustifyH("LEFT")
+        c.sub = W.Text(c, "small", "inkMuted")
+        c.sub:SetPoint("TOPLEFT", c.name, "BOTTOMLEFT", 0, -3)
+        c.sub:SetPoint("RIGHT", -8, 0)
+        c.sub:SetJustifyH("LEFT")
+    end, function(c, it)
+        if it.skills then        -- a family
+            c.icon:SetTexture(familyIcon(it.name))
+            c.name:SetText(it.name)
+            c.sub:SetText(string.format(L["%d skills"], #it.skills))
+            return it == pt.family
+        end
+        c.icon:SetTexture(spellIcon(it.r[1] and it.r[1].id))
+        c.name:SetText(it.n)
+        c.sub:SetText(string.format(L["%d ranks"], #it.r))
+        return it == pt.skill
+    end, function(it)
+        if it.skills then pt.family = it else pt.skill = it end
+        pt.grid:Redraw()
+        fillPetDetail()
+    end)
+    pt.grid.list:SetAllPoints()
+
+    local panel = CreateFrame("Frame", nil, page)
+    W.Box(panel, "glass", "lineGold", "md")
     panel:SetPoint("TOPLEFT", left, "TOPRIGHT", 12, 0)
     panel:SetPoint("BOTTOMRIGHT", -8, 8)
     pt.none = W.Text(panel, "body", "inkMuted", "CENTER")
     pt.none:SetPoint("CENTER")
     pt.none:SetWidth(380)
     pt.none:SetWordWrap(true)
-    pt.none:SetText(L["Pick a pet skill: its ranks, and the beasts that teach each rank (family, levels, zone). Tame one, use the skill, then teach it at the Beast Training."])
+    pt.none:SetText(L["Pick a pet family: the skills it can learn, their ranks, and which beasts teach them (levels, zone). Tame one, use the skill, then teach it at the Beast Training."])
+    pt.icon = panel:CreateTexture(nil, "ARTWORK")
+    pt.icon:SetSize(36, 36)
+    pt.icon:SetPoint("TOPLEFT", 16, -14)
+    pt.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     pt.title = W.Text(panel, "display", "gold")
-    pt.title:SetPoint("TOPLEFT", 16, -14)
+    pt.title:SetPoint("LEFT", pt.icon, "RIGHT", 10, 0)
     pt.body = W.ScrollText(panel, "body")
-    pt.body:SetPoint("TOPLEFT", pt.title, "BOTTOMLEFT", 0, -12)
+    pt.body:SetPoint("TOPLEFT", pt.icon, "BOTTOMLEFT", 0, -12)
     pt.body:SetPoint("BOTTOMRIGHT", -30, 12)
 end
 

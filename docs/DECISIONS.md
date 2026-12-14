@@ -737,3 +737,15 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
   (only for raid/dungeon) opens a list from the loot tables (`ns.Loot.Instances()`, raids `r`, Forever-new first).
 - The pick sets the event's `instance` (reserves loot list + `Reserves.DefaultHr`), the title "Raid : <name>"
   (only if the title is empty or still the default) and the group size. No pick = `Loot.Guess(title)` as before.
+
+## D83. Friends roster, hidden pages, PvE, macros and pets as cards (2026-12-14, 0.16.0)
+- Pages can carry `visible = function()`: their tab is hidden (not greyed) when false (`Window.PageVisible`).
+  Officer tools uses it; Officers lands on Recruitment, which has an Apply box sent through Feedback (`idea`).
+- `Window.GuestOnly()`: also true for a player connected as a friend (`Guests.State().guild`) of another guild
+  while no one else of their own guild runs the add-on -> only the friend panel.
+- Friends roster: `gq` carries optional `gg` (own guild), `lv`, `sp` (2 specs of `Guests.SPECS`); `gst` entries keep
+  `g`, `l`, `sp`, `t` (visit, moved at most once a day) and stay 30 days without answers. `Guests.Friends()` merges
+  all members' records + loot history by winner name. Gear: no API for remote gear; inspect in game only.
+- Left menu "Raid" renamed "PvE" (key `raid` kept). Availability toggle "My usual week".
+- Encyclopedia Macros/Hunter pets use a local CardGrid (cards per row by width, scroll by rows).
+  Pet families parsed from the beast text "Name (Family, levels, Zone)"; icons Ability_Hunter_Pet_*.

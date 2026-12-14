@@ -8,7 +8,7 @@
 --     Officers change it there; no record of its own (the hello message
 --     carries at most 32 record kinds, all taken).
 --   * Which boss: the leader's target when it is a boss of our guides, else
---     the boss picked in Raid > Leader panel.
+--     the boss picked in PvE > Leader panel.
 --   * READY_CHECK started by me (leader or assistant): my add-on sends the
 --     boss's lines to the group members of the guild ("brf", GUILD with the
 --     list of keys). A member shows them only if the sender is the leader or

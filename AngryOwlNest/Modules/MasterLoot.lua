@@ -1,7 +1,7 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - Master loot helper and loot history (D80)
 --
--- Kawa, 2026-12-13: a panel for the master looter (Raid > Master loot).
+-- Kawa, 2026-12-13: a panel for the master looter (PvE > Master loot).
 --   Tonight's drops   filled by itself when the master looter (or the leader
 --                     when there is no master looter) opens a corpse: item,
 --                     HR / SR / free roll, who reserved it (Modules/Reserves).

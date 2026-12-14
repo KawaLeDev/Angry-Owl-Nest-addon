@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Raid > Loot & reserves (D78)
+-- Angry Owl Nest - PvE > Loot & reserves (D78)
 --
 -- Left: every instance (Forever raids, new Forever dungeons, classic
 -- dungeons). Right: its loot by boss, from AtlasLoot Classic Forever

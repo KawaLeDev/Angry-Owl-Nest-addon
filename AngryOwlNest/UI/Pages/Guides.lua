@@ -1,6 +1,6 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - Encyclopedia > Raids and Encyclopedia > Dungeons
--- (one "Guides" page until Kawa split it, 2026-12-11; Raid > Guides before D54).
+-- (one "Guides" page until Kawa split it, 2026-12-11; PvE > Guides before D54).
 -- Two pages made by the same code: each lists only its own kind.
 -- Left: raids (or dungeons), click one to see its bosses, with a search.
 -- Right: the page in boxes (UI/GuideReader.lua, D72): bosses with pictures and

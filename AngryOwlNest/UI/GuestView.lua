@@ -46,6 +46,9 @@ local function fill()
     frame.sub:SetText(gs.guild and string.format(L["Events of %s open to friends"], gs.guild)
         or L["Sign up for a guild's events without joining it."])
     frame.status:SetText(statusText())
+    local picked = {}
+    for _, sp in ipairs(ns.Guests.MySpecs(frame.specClass)) do picked[sp] = true end
+    for _, b in ipairs(frame.specs or {}) do b:SetBorderColor(picked[b.spec] and "gold" or "line") end
     local items = {}
     for _, e in ipairs(events()) do items[#items + 1] = e end
     frame.list:SetItems(items)
@@ -114,6 +117,31 @@ local function build()
     local close = W.Button(f, "X", "ghost", function() f:Hide() end)
     close:SetSize(26, 26)
     close:SetPoint("TOPRIGHT", -10, -10)
+
+    -- My specs (D83): the 2 I play of my class's 3; the guild sees them on its friends roster.
+    f.specs = {}
+    local cls = UnitClass and select(2, UnitClass("player"))
+    local specList = ns.Guests.SPECS[cls or ""] or {}
+    local prev = close
+    for i = #specList, 1, -1 do
+        local spec = specList[i]
+        local b = W.Button(f, L[spec], "ghost", function()
+            ns.Guests.ToggleSpec(cls, spec)
+            fill()
+        end)
+        b:SetSize(92, 24)
+        b:SetPoint("RIGHT", prev, "LEFT", -6, 0)
+        b.spec = spec
+        b.tooltip = L["The specs you play (2 at most). The guild sees them on its friends list."]
+        f.specs[#f.specs + 1] = b
+        prev = b
+    end
+    if #specList > 0 then         -- under the buttons, right-aligned: the title keeps its room
+        local lab = W.Text(f, "small", "inkMuted", "RIGHT")
+        lab:SetPoint("TOPRIGHT", close, "BOTTOMLEFT", -6, -4)
+        lab:SetText(L["My specs (pick 2)"])
+    end
+    f.specClass = cls
 
     -- Contact: the member who invited me.
     f.contact = W.Input(f, L["Guild contact, e.g. Kawa Doe"], 260)

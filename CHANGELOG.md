@@ -5,6 +5,23 @@
   **Pick instance** next to the title. A list shows the instances (new WoW Forever ones first). Your pick fills
   the title and the group size, and **loot reserves** use that instance's loot list and the officers'
   default hard reserves. Typing the name in the title still works.
+- **Guild > Friends of the guild**: every friend of the guild who came by in the last 30 days, with their own
+  guild, level, class, the 2 specs they play, and what they got in our raids (hover a row for the list).
+  Their gear: inspect them in the game when they are near you (the add-on has no armory for them).
+- **Friend panel: My specs**: friends of the guild pick the 2 specs they play (top right of their panel).
+- **Officers > Recruitment** comes first, with an **Apply** box: pick a role, write a few lines, click
+  **Apply**. Officers read it in Settings > Feedback.
+- **Encyclopedia > Macros, new look**: category cards on top (Core, Control...), the macros as cards, and the
+  picked macro docked at the bottom with **Make the macro** and **Copy**. The macro rules are behind the **?**.
+- **Encyclopedia > Hunter pets, new look**: every pet family as a card with its icon. Click one: the skills it
+  can learn (with their icons), each rank and which beasts teach it. **Pet skills** shows the old list by skill.
+
+## Changed
+- The **Raid** menu is now called **PvE**.
+- **Officer tools** is hidden for players who are not officers (it was shown greyed).
+- A friend of the guild who is in another guild (where nobody uses the add-on) now only gets the friend
+  panel: events, sign-up lists and guides. No more greyed pages.
+- User > My availability: **My week** is now **My usual week**.
 
 # Angry Owl Nest 0.15.0
 

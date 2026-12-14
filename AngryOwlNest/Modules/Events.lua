@@ -91,6 +91,9 @@ Events.GUEST_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(64), S.Obj({
     n = S.Text(48),                                          -- the guest's name, as the game writes it
     c = S.Opt(S.Str(16, "^%u+$")),                           -- the guest's class (WARRIOR...), 0.9.0-dev95 on
     a = S.Map(S.Str(80, "^.+#%d+$"), GUEST_ANSWER, Events.GUEST_ANSWERS),
+    -- Friends roster (D83, 0.16.0 on; older builds drop these): their own guild, level,
+    -- the 2 specs they play (of their class's 3), when they last came by.
+    g = S.Opt(S.Text(48)), l = S.Opt(S.Int(1, 100)), sp = S.Opt(S.List(S.Text(24), 3)), t = S.Opt(STAMP),
 }), Events.GUESTS_MAX) })
 
 Replica.Kind("evt", { schema = Events.SCHEMA, max = 300 })

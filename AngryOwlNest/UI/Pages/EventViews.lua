@@ -1,7 +1,7 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - views of the guild calendar
 --   User > My schedule   the events I said "I'm in" or "Maybe" to
---   Raid > Raid events   every raid event
+--   PvE > Raid events   every raid event
 --   PvP > PvP events     every PvP event
 -- There is one calendar (Guild > Calendar): these pages only filter it.
 -- Clicking an event opens it in the calendar (answer, details).

@@ -622,7 +622,7 @@ local function offer(itemID, link)
     shown[k] = true
     if ns.Toast then
         -- Everyone sees the card; only the master looter (or the leader when
-        -- there is no master looter) can click it: it opens Raid > Master loot
+        -- there is no master looter) can click it: it opens PvE > Master loot
         -- on the item (Kawa 2026-12-13, D80).
         local ML = ns.MasterLoot
         local can = ML and ML.CanRun()

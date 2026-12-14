@@ -32,7 +32,7 @@ Window.SECTIONS = {
     { key = "guild", icon = "INV_Shirt_GuildTabard_01", title = "Guild" },          -- first, and what the window opens on (the news)
     { key = "character", icon = "INV_Misc_Head_Human_01", title = "User" },        -- what is yours: availability, characters, schedule
     { key = "crafting", icon = "Trade_BlackSmithing", title = "Crafting" },
-    { key = "raid", icon = "INV_Misc_Head_Dragon_01", title = "Raid" },
+    { key = "raid", icon = "INV_Misc_Head_Dragon_01", title = "PvE" },  -- was "Raid" (Kawa 2026-12-14); key kept
     { key = "pvp", icon = "Ability_DualWield", title = "PvP" },
     { key = "encyclopedia", icon = "INV_Misc_Book_09", title = "Encyclopedia" },  -- spells, macros, hunter pets, guides (D54)
     { key = "shop", icon = "INV_Misc_Coin_01", title = "Shop" },             -- the points chain: shop, contribution, donations (farm is under crafting)
@@ -103,9 +103,37 @@ end
 
 function Window.Pages(section) return pages[section] or {} end
 
+-- A page with visible = function() ... end shows its tab only when it
+-- returns true (Kawa 2026-12-14: hidden, not greyed, e.g. Officer tools).
+local function visible(def)
+    if not def.visible then return true end
+    local ok, on = pcall(def.visible)
+    return ok and on == true
+end
+Window.PageVisible = visible
+
 local function firstOpen(section)
     for _, def in ipairs(pages[section] or {}) do
-        if not def.soon then return def.key end
+        if not def.soon and visible(def) then return def.key end
+    end
+end
+
+-- Hidden tabs leave no gap: the visible ones are chained left to right.
+local function layoutTabs(sf, sectionKey)
+    if not sf.bar then return end
+    local prev
+    for _, def in ipairs(pages[sectionKey] or {}) do
+        local t = sf.bar.tabs[def.key]
+        if t then
+            local on = visible(def)
+            t:SetShown(on)
+            if on then
+                t:ClearAllPoints()
+                if prev then t:SetPoint("LEFT", prev, "RIGHT", 4, 0) else t:SetPoint("LEFT", 0, 0) end
+                t:SetPoint("BOTTOM", 0, 1)
+                prev = t
+            end
+        end
     end
 end
 
@@ -425,9 +453,20 @@ function Window.Gate()
     return nil
 end
 
--- Not in a guild at all: only the Friend of the guild panel.
+-- Only the Friend of the guild panel (events, sign-up lists, guides) when:
+-- not in a guild at all, or connected as a friend of another guild while
+-- nobody else in my own guild runs the add-on (Kawa 2026-12-14: friends must
+-- not see every page greyed out, only what is for them).
 function Window.GuestOnly()
-    return not (IsInGuild and IsInGuild())
+    if not (IsInGuild and IsInGuild()) then return true end
+    local gs = ns.Guests and ns.Guests.State()
+    if not (gs and gs.guild) then return false end
+    local mine = GetGuildInfo and GetGuildInfo("player")
+    if mine and mine == gs.guild then return false end
+    for _, p in pairs(ns.Players.All()) do
+        if not p.mine then return false end     -- my guild uses the add-on too: the full window
+    end
+    return true
 end
 
 -- After a first-open step: the next one, or the welcome tips once.
@@ -445,7 +484,7 @@ end
 -- Where a section opens (a page key, or a function giving one).
 local LANDING = {
     guild = "news",
-    officers = function() return ns.Rules and ns.Rules.CanEdit() and "tools" or "recruit" end,
+    officers = "recruit",          -- Recruitment (applications) first; Officer tools only for officers (Kawa 2026-12-14)
 }
 local function landing(sectionKey)
     local l = LANDING[sectionKey]
@@ -474,7 +513,12 @@ function Window.Show(sectionKey, pageKey, args)
         or landing(sectionKey)
         or firstOpen(sectionKey)
     local def = pageKey and findPage(sectionKey, pageKey)
+    if def and not visible(def) then
+        pageKey = firstOpen(sectionKey)
+        def = pageKey and findPage(sectionKey, pageKey)
+    end
     if not def or def.soon then return end
+    layoutTabs(sf, sectionKey)
 
     for key, other in pairs(frame.sections) do other:SetShown(key == sectionKey) end
     for key, b in pairs(frame.nav) do b:SetSelected(key == sectionKey) end

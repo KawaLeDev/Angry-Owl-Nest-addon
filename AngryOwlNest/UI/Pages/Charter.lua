@@ -2,9 +2,9 @@
 -- Angry Owl Nest - the charter, on three pages
 --   Guild > Charter            the guild rules only, and "I accept". The window
 --                              opens here until they are accepted (UI/Window.lua).
---   Raid > Roster rules        the raid roster rules, "I accept". Who accepted
+--   PvE > Roster rules        the raid roster rules, "I accept". Who accepted
 --                              is on Guild > Officers (officers only).
---   Raid > Raiding elsewhere   tell the officers you use your lockout outside
+--   PvE > Raiding elsewhere   tell the officers you use your lockout outside
 --                              the guild (a week ahead); officers see every notice.
 -- Officers edit both texts from the Charter page (one editor); Roster rules
 -- has an "Edit the roster rules" button that opens it.
@@ -139,7 +139,7 @@ ns.Window.AddPage({ section = "guild", key = "charter", title = "Charter", order
     build = buildGuild, show = fillGuild })
 
 ----------------------------------------------------------------------
--- Raid > Roster rules
+-- PvE > Roster rules
 ----------------------------------------------------------------------
 local rr = {}
 
@@ -204,7 +204,7 @@ ns.Window.AddPage({ section = "raid", key = "roster", title = "Roster rules", or
     build = buildRoster, show = fillRoster })
 
 ----------------------------------------------------------------------
--- Raid > Raiding elsewhere
+-- PvE > Raiding elsewhere
 ----------------------------------------------------------------------
 local aw = {}
 local FORM_W = 340

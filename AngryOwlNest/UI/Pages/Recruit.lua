@@ -5,7 +5,7 @@
 -- looking for, in gold cards (docs/UI.md). Officers see it too, as a tab.
 ----------------------------------------------------------------------
 local _, ns = ...
-local Theme, L = ns.Theme, ns.L
+local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local GR = ns.GuideReader
 local I = "Interface\\Icons\\"
 
@@ -21,14 +21,35 @@ local ROLES = {
         .. "call the pulls. We want several, so raids can run on more nights." },
 }
 
-local ui = {}
+local ui = { role = nil }
+
+-- Apply (Kawa 2026-12-14): pick a role, write a few lines, send. It goes to
+-- the officers like an idea (Settings > Feedback), so nothing new to sync.
+local APPLY_ROLES = { { "PvP officer", "PVP OFFICER" }, { "Roleplay officer", "ROLEPLAY OFFICER" },
+    { "Craft officer", "CRAFT OFFICER" }, { "Raid leader", "RAID LEADERS (SEVERAL)" } }
+local PREFIX = "Application (%s): "
+local function syncApply()
+    for _, b in ipairs(ui.roleBtns or {}) do b:SetBorderColor(b.role == ui.role and "gold" or "line") end
+end
+local function apply()
+    if not ui.role then ui.status:SetText(Theme.Hex("danger", L["Pick a role first."])); return end
+    local text = ui.box:GetText() or ""
+    if #ns.Util.CleanText(text, 300) < 10 then ui.status:SetText(Theme.Hex("danger", L["Write a few words about you first."])); return end
+    local ok, err = ns.Feedback.Send(string.format(PREFIX, ui.role) .. text)
+    if ok then
+        ui.box:SetText("")
+        ui.status:SetText(Theme.Hex("success", L["Sent to the officers. Thank you!"]))
+    else
+        ui.status:SetText(Theme.Hex("danger", L[err or "Not in a guild"]))
+    end
+end
 
 local function fill()
     local s = ui.stack
     s:Begin()
     s:Card(I .. "INV_Crown_01", L["WE ARE LOOKING FOR OFFICERS"],
-        L["Angry Owl grows, and the officers need help. Interested in one of these roles? Whisper an officer, "
-            .. "or write to them with the Feedback button at the top."])
+        L["Angry Owl grows, and the officers need help. Interested in one of these roles? Apply with the box "
+            .. "at the bottom: the officers read it in the add-on."])
     for _, r in ipairs(ROLES) do s:Card(I .. r[1], L[r[2]], L[r[3]]) end
     s:Card(GR.CARD_ICON.tips, L["WHAT WE ASK"], Theme.Hex("goldPale", L["Be there regularly, be fair, and keep "
         .. "the guild's charter. No experience needed: the officers will show you how it works."]))
@@ -36,9 +57,39 @@ local function fill()
 end
 
 local function build(page)
+    -- Apply card, docked at the bottom.
+    local card = CreateFrame("Frame", nil, page)
+    W.Box(card, "glass", "lineGold", "md")
+    card:SetPoint("BOTTOMLEFT", 40, 8)
+    card:SetPoint("BOTTOMRIGHT", -60, 8)
+    card:SetHeight(150)
+    local h = W.Text(card, "heading", "gold")
+    h:SetPoint("TOPLEFT", 12, -10)
+    h:SetText(L["APPLY"])
+    ui.roleBtns = {}
+    for _, r in ipairs(APPLY_ROLES) do
+        local b = W.Button(card, L[r[1]], "ghost", function() ui.role = r[1]; syncApply() end)
+        b.role = r[1]
+        ui.roleBtns[#ui.roleBtns + 1] = b
+    end
+    for i, b in ipairs(ui.roleBtns) do
+        b:SetSize(130, 24)
+        if i == 1 then b:SetPoint("LEFT", h, "RIGHT", 16, 0) else b:SetPoint("LEFT", ui.roleBtns[i - 1], "RIGHT", 6, 0) end
+    end
+    ui.box = W.TextArea(card, ns.Feedback.TEXT_MAX - 40)
+    ui.box:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -12)
+    ui.box:SetPoint("RIGHT", -12, 0)
+    ui.box:SetHeight(64)
+    ui.send = W.Button(card, L["Apply"], "primary", apply)
+    ui.send:SetSize(140, 26)
+    ui.send:SetPoint("TOPLEFT", ui.box, "BOTTOMLEFT", 0, -8)
+    ui.status = W.Text(card, "body")
+    ui.status:SetPoint("LEFT", ui.send, "RIGHT", 12, 0)
+    ui.status:SetText(Theme.Hex("muted", L["A few lines: who you are, when you play, why this role."]))
+    syncApply()
     ui.stack = GR.Stack(page)
     ui.stack:SetPoint("TOPLEFT", 40, -4)
-    ui.stack:SetPoint("BOTTOMRIGHT", -60, 8)
+    ui.stack:SetPoint("BOTTOMRIGHT", card, "TOPRIGHT", 0, 10)
 end
 
-ns.Window.AddPage({ section = "officers", key = "recruit", title = "Recruitment", order = 20, build = build, show = fill })
+ns.Window.AddPage({ section = "officers", key = "recruit", title = "Recruitment", order = 10, build = build, show = fill })

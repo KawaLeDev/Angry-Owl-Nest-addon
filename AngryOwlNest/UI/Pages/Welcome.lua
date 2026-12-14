@@ -26,11 +26,11 @@ Welcome.TIPS = {
       "Guild > Calendar: the strip at the top shows the next 7 days with the raid icon, size and time. "
         .. "Click an event to sign up, with any of your characters." },
     { I .. "INV_Misc_Head_Dragon_01", "SOFT RESERVES",
-      "When an event uses reserves, open Raid > Loot & reserves, pick the event and click MS (main spec) "
+      "When an event uses reserves, open PvE > Loot & reserves, pick the event and click MS (main spec) "
         .. "or OS (off spec) on the items you want. Hover an item to see it, shift-click to link it. "
         .. "Lose your roll on a reserved item and you get +1 guild point." },
     { I .. "INV_Misc_Bag_10_Black", "MASTER LOOT AND LOOT HISTORY",
-      "The master looter opens Raid > Master loot: the items of each corpse, who reserved them, one-click rolls "
+      "The master looter opens PvE > Master loot: the items of each corpse, who reserved them, one-click rolls "
         .. "and Give to. Everyone can read the loot history at the bottom: who got what, kept 8 weeks." },
     { I .. "INV_Misc_Book_09", "ENCYCLOPEDIA",
       "Raid and dungeon guides, spells, macros, hunter pets, profession leveling, "

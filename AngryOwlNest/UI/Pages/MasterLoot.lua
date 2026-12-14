@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Raid > Master loot (D80)
+-- Angry Owl Nest - PvE > Master loot (D80)
 --
 -- Left:   tonight's drops, filled by itself when the master looter opens a
 --         corpse (HR / SR / free, who reserved it, given or not).

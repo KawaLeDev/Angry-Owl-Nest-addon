@@ -2000,6 +2000,19 @@ do
     local gx
     for _, x in ipairs(gev.going) do if x.guest then gx = x end end
     check("members see the friend's class", gx and gx.class ~= nil, gx and tostring(gx.class))
+    -- Friends roster (D83): the friend picks 2 specs; members see class, level, specs.
+    ;(function()
+    local cls = select(2, gG.env.UnitClass("player"))
+    local specs = G.SPECS[cls] or { "A", "B", "C" }
+    G.ToggleSpec(cls, specs[1]); G.ToggleSpec(cls, specs[2]); G.ToggleSpec(cls, specs[3])
+    check("at most 2 specs, the oldest drops", #G.MySpecs(cls) == 2 and G.MySpecs(cls)[1] == specs[2], table.concat(G.MySpecs(cls), ","))
+    G.Refresh()
+    Wg:run(30)
+    local fr
+    for _, f in ipairs(gM.ns.Guests.Friends()) do if f.name == "Gus Pug" then fr = f end end
+    check("members' friends roster shows the friend", fr ~= nil and fr.class == cls and fr.events >= 1)
+    check("with the 2 specs", fr and #fr.specs == 2 and fr.specs[2] == specs[3], fr and table.concat(fr.specs, ","))
+    end)()
     -- A big list stays under one whisper message: the latest events lose their list first.
     local fat = {}
     for i = 1, 60 do fat[i] = { name = "Player Number" .. i, class = "WARRIOR", role = "dps" } end

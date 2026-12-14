@@ -116,7 +116,7 @@ local function build(page)
     top:SetHeight(26)
     ui.modes = {}
     local prev
-    for _, m in ipairs({ { "mine", L["My week"] }, { "guild", L["Whole guild"] } }) do
+    for _, m in ipairs({ { "mine", L["My usual week"] }, { "guild", L["Whole guild"] } }) do
         local b = W.Button(top, m[2], "ghost", function()
             st.mode = m[1]
             redraw()

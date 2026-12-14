@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Raid > Leader panel (D26, D54)
+-- Angry Owl Nest - PvE > Leader panel (D26, D54)
 -- For the raid leader, assistants and officers. Before the pull:
 --   * buffs read on every member (add-on or not), out of combat, refreshed
 --     every few seconds while the page is open;

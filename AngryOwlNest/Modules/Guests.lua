@@ -58,7 +58,20 @@ Guests.QUERY_SCHEMA = S.Obj({
     a = S.Opt(S.Map(EVENT_KEY, ANSWER, 8)),
     c = S.Opt(CLASS),                                 -- the guest's class (0.9.0-dev95 on)
     fv = S.Opt(STAMP),                                -- version of the friends' rules I hold (D67)
+    -- Friends roster (D83, 0.16.0 on): my own guild, my level, the 2 specs I play.
+    gg = S.Opt(S.Text(48)), lv = S.Opt(S.Int(1, 100)), sp = S.Opt(S.List(S.Text(24), 3)),
 })
+
+-- The three specs of each class (talent trees); a friend picks the 2 they play.
+Guests.SPECS = {
+    WARRIOR = { "Arms", "Fury", "Protection" }, PALADIN = { "Holy", "Protection", "Retribution" },
+    HUNTER = { "Beast Mastery", "Marksmanship", "Survival" }, ROGUE = { "Assassination", "Combat", "Subtlety" },
+    PRIEST = { "Discipline", "Holy", "Shadow" }, SHAMAN = { "Elemental", "Enhancement", "Restoration" },
+    MAGE = { "Arcane", "Fire", "Frost" }, WARLOCK = { "Affliction", "Demonology", "Destruction" },
+    DRUID = { "Balance", "Feral", "Restoration" },
+}
+Guests.SPECS_MAX = 2
+Guests.FRIEND_DAYS = 30         -- a friend stays on the members' roster this long after their last visit
 Guests.EVENTS_SCHEMA = S.Obj({
     g = S.Text(48),                                   -- the guild's name
     h = S.List(S.Str(64), Guests.CONTACTS_MAX),       -- members to ask next time
@@ -155,7 +168,7 @@ function Guests.Reply(heldVersion)
 end
 
 -- Store a guest's answers (and class) in my record. Returns true when it changed.
-function Guests.Keep(guestKey, guestName, answers, class)
+function Guests.Keep(guestKey, guestName, answers, class, profile)
     local g = myRecord()
     if not (g and guestKey) or Guild.IsMember(guestKey) then return false end
     local clean, n = {}, 0
@@ -172,9 +185,31 @@ function Guests.Keep(guestKey, guestName, answers, class)
     end
     local r = g.guests.r
     local old = r[guestKey]
-    if n == 0 and not old then return false end
+    -- Profile (D83): own guild, level, specs; the visit stamp moves at most once a day.
+    local pf = type(profile) == "table" and profile or {}
+    local pg = type(pf.gg) == "string" and Util.CleanText(pf.gg, 48) or nil
+    if pg == "" then pg = nil end
+    local pl = tonumber(pf.lv) and math.floor(tonumber(pf.lv)) or nil
+    if pl and (pl < 1 or pl > 100) then pl = nil end
+    local psp
+    if type(pf.sp) == "table" then
+        psp = {}
+        for _, x in ipairs(pf.sp) do
+            local t = type(x) == "string" and Util.CleanText(x, 24) or nil
+            if t and t ~= "" and #psp < Guests.SPECS_MAX then psp[#psp + 1] = t end
+        end
+        if #psp == 0 then psp = nil end
+    end
+    local hasProfile = pg ~= nil or pl ~= nil or psp ~= nil
+    if n == 0 and not old and not hasProfile then return false end
     class = type(class) == "string" and class:match("^%u+$") and #class <= 16 and class or (old and old.c) or nil
-    local same = old ~= nil and n > 0 and old.c == class
+    local seen = (old and old.t) or 0
+    if hasProfile and Util.Now() - seen > 86400 then seen = Util.Now() end
+    local same = old ~= nil and old.c == class and old.g == pg and old.l == pl and old.t == (seen > 0 and seen or nil)
+        and table.concat(old.sp or {}, ",") == table.concat(psp or {}, ",")
+    if same and n == 0 then
+        for _ in pairs(old.a) do same = false end
+    end
     if same then
         for key, a in pairs(clean) do
             local b = old.a[key]
@@ -185,18 +220,21 @@ function Guests.Keep(guestKey, guestName, answers, class)
         for key in pairs(old.a) do if not clean[key] then same = false end end
     end
     if same then return false end
-    r[guestKey] = n > 0 and { n = Util.CleanText(guestName, 48) or guestKey, c = class, a = clean } or nil
+    r[guestKey] = (n > 0 or hasProfile) and { n = Util.CleanText(guestName, 48) or guestKey, c = class, a = clean,
+        g = pg, l = pl, sp = psp, t = seen > 0 and seen or nil } or nil
     -- Forget answers to events that are gone, then guests with none, then the oldest past the limit.
     local count = 0
     for gk, gr in pairs(r) do
         for key in pairs(gr.a) do if not ns.Events.Get(key) then gr.a[key] = nil end end
-        if next(gr.a) == nil then r[gk] = nil else count = count + 1 end
+        local recent = gr.t and Util.Now() - gr.t < Guests.FRIEND_DAYS * 86400
+        if next(gr.a) == nil and not recent then r[gk] = nil else count = count + 1 end
     end
     while count > ns.Events.GUESTS_MAX do
         local oldest, ot
         for gk, gr in pairs(r) do
             local t = 0
             for _, a in pairs(gr.a) do t = math.max(t, a.t) end
+            t = math.max(t, gr.t or 0)
             if not ot or t < ot then oldest, ot = gk, t end
         end
         r[oldest] = nil
@@ -233,7 +271,7 @@ local function onQuery(msg)
     if minute.n >= Guests.HOST_PER_MINUTE then return end
     lastAnswer[msg.senderKey] = now
     minute.n = minute.n + 1
-    if msg.data and msg.data.a then Guests.Keep(msg.senderKey, msg.sender, msg.data.a, msg.data.c) end
+    if msg.data then Guests.Keep(msg.senderKey, msg.sender, msg.data.a, msg.data.c, msg.data) end
     ns.Protocol.Send("gev", Guests.Reply(msg.data and msg.data.fv), { channel = "WHISPER", target = msg.replyTo })
 end
 
@@ -268,7 +306,13 @@ local function ask(name)
     if UnitClass then class = select(2, UnitClass("player")) end
     if not (type(class) == "string" and Util.Readable(class) and class:match("^%u+$")) then class = nil end
     local fc = Guests.State().fc
-    ns.Protocol.Send("gq", { a = next(answers) and answers or nil, c = class, fv = fc and fc.u or nil },
+    local gg = GetGuildInfo and GetGuildInfo("player")
+    if not (type(gg) == "string" and Util.Readable(gg) and gg ~= "") then gg = nil end
+    local lv = UnitLevel and UnitLevel("player")
+    if not (type(lv) == "number" and Util.Readable(lv) and lv >= 1 and lv <= 100) then lv = nil end
+    local sp = Guests.MySpecs(class)
+    ns.Protocol.Send("gq", { a = next(answers) and answers or nil, c = class, fv = fc and fc.u or nil,
+        gg = gg and Util.CleanText(gg, 48) or nil, lv = lv, sp = #sp > 0 and sp or nil },
         { channel = "WHISPER", target = name })
 end
 
@@ -284,6 +328,69 @@ askNext = function(token)
     end
     ask(name)
     ns.After(Guests.WAIT, function() askNext(token) end)
+end
+
+-- My specs (D83), per class, account-wide: the 2 I play at most.
+function Guests.MySpecs(class)
+    if not class and UnitClass then class = select(2, UnitClass("player")) end
+    local all = Guests.State().specs
+    local mine = type(all) == "table" and type(class) == "string" and all[class] or nil
+    local out = {}
+    for _, s in ipairs(type(mine) == "table" and mine or {}) do
+        for _, ok in ipairs(Guests.SPECS[class] or {}) do if ok == s and #out < Guests.SPECS_MAX then out[#out + 1] = s end end
+    end
+    return out
+end
+
+-- Pick or unpick a spec; a third pick drops the oldest. Returns the new list.
+function Guests.ToggleSpec(class, spec)
+    local st = Guests.State()
+    st.specs = type(st.specs) == "table" and st.specs or {}
+    local cur, out, had = Guests.MySpecs(class), {}, false
+    for _, s in ipairs(cur) do if s == spec then had = true else out[#out + 1] = s end end
+    if not had then
+        out[#out + 1] = spec
+        while #out > Guests.SPECS_MAX do table.remove(out, 1) end
+    end
+    st.specs[class] = out
+    Bus.Emit("Guests.Changed")
+    return out
+end
+
+-- Members' side (D83): every friend of the guild who came by in the last
+-- FRIEND_DAYS days, from all members' records, newest data wins.
+-- { key, name, class, guild, level, specs, seen, events (signed up), loot = { history entries } }
+function Guests.Friends()
+    local by = {}
+    for _, rec in Replica.Each("gst") do
+        for gk, gr in pairs(rec.d.r or {}) do
+            local f = by[gk]
+            local t = gr.t or 0
+            for _, a in pairs(gr.a or {}) do t = math.max(t, a.t or 0) end
+            if not f or t > f.seen then
+                local n = 0
+                for _ in pairs(gr.a or {}) do n = n + 1 end
+                by[gk] = { key = gk, name = gr.n, class = gr.c, guild = gr.g, level = gr.l, specs = gr.sp or {},
+                    seen = t, events = n }
+            end
+        end
+    end
+    local out = {}
+    local cut = Util.Now() - Guests.FRIEND_DAYS * 86400
+    local hist = ns.MasterLoot and ns.MasterLoot.History() or {}
+    for _, f in pairs(by) do
+        if f.seen >= cut and not Guild.IsMember(f.key) then
+            f.loot = {}
+            local short = Util.Lower((f.name or ""):match("^([^%-]+)") or "")
+            for _, e in ipairs(hist) do
+                local w = Util.Lower(((e.winner or ""):match("^([^%-]+)")) or "")
+                if w ~= "" and (w == short or Util.CharKey(e.winner) == f.key) then f.loot[#f.loot + 1] = e end
+            end
+            out[#out + 1] = f
+        end
+    end
+    table.sort(out, function(a, b) return (a.name or a.key) < (b.name or b.key) end)
+    return out
 end
 
 -- Ask my contacts, one after the other, until one answers. `first`: a name

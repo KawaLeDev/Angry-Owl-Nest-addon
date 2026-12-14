@@ -183,7 +183,7 @@ GitHub CI (`.github/workflows/ci.yml`) runs all three on every push, then refres
 For the organiser of a raid or dungeon:
 1. **Guild > Calendar > Post an event**. Put the instance in the title ("Hyjal 20", "BRD full run").
 2. Under **SOFT RESERVES PER PLAYER**, pick **1**, **2** or **3** (or **Off**: a normal run, no reserves).
-3. **Post**. The **Raid > Loot & reserves** page opens on your event. Check the instance; click **HR** on any
+3. **Post**. The **PvE > Loot & reserves** page opens on your event. Check the instance; click **HR** on any
    item to hard reserve it (off roll for everyone). For mats or recipes not in the list: shift-click the item
    into the **Other item** box, then **HR**.
 4. Officers: **Save HR as default** keeps that list for the instance; new events for it start with it.
@@ -199,7 +199,7 @@ Pugs can reserve only with the add-on (friend of the guild). SR+ is not built ye
 ## Master loot (for the loot master)
 
 1. Group leader: right-click your portrait > **Loot method** > **Master Looter**, and pick the officer.
-2. Open a boss corpse. The items show in **Raid > Master loot** (or click the gold card of a reserved item).
+2. Open a boss corpse. The items show in **PvE > Master loot** (or click the gold card of a reserved item).
 3. Click an item on the left, then:
    - only one reserver: **Give to** *name*;
    - several reservers: **Start roll (reservers)**, wait 30 seconds, then **Give to** *winner*;
