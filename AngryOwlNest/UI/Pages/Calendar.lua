@@ -50,6 +50,7 @@ local function eventIcon(ev)
     end
     return I .. (KIND_ICON[ev.kind] or KIND_ICON.other)
 end
+ns.CalendarIcon = eventIcon -- My hub > MY EVENTS uses the same icons
 
 -- "Weekly · for Raiders" after the kind, when it applies.
 local function extras(ev)

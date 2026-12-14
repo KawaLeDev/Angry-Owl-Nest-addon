@@ -98,13 +98,13 @@ end)
 ----------------------------------------------------------------------
 -- User > My hub (was Guild > Home, D86; moved 2026-12-14): where the window opens.
 -- Guild > News: the guild news.
--- Left: TO DO, a few gold cards that answer "what do I do now?" (next event,
--- events waiting for my answer, reserves left to pick, my week to fill in);
+-- My hub: the availability card, MY EVENTS, then TO DO cards that answer "what
+-- do I do now?" (rules changed, events waiting for my answer, reserves left to pick);
 -- each card opens the page that deals with it. Right: the guild news.
 -- Officers: "Write the news" swaps the news for the editor.
 ----------------------------------------------------------------------
 local ui = { cards = {}, writing = false }
-local FOR_W, CARD_H, CARD_GAP = 340, 66, 8
+local CARD_H, CARD_GAP = 66, 8
 local I = "Interface\\Icons\\"
 
 -- The cards to show now: { icon, title, text, open = function }.
@@ -120,10 +120,7 @@ function NewsView.ForYou()
         end
     end
     if nextEv then
-        out[#out + 1] = { I .. "INV_Misc_PocketWatch_01", L["NEXT EVENT"],
-            nextEv.title .. "\n" .. Theme.Hex("gold", E.When(nextEv.at))
-                .. Theme.Hex("muted", string.format("   %d%s", #nextEv.going, nextEv.max and ("/" .. nextEv.max) or "")),
-            function() ns.Window.Show("guild", "calendar", { event = nextEv.key }) end }
+        -- The next event itself is in the MY EVENTS card above (0.25.0).
         -- Only when something is left to do (Kawa 2026-12-14: the hub is not a copy of the pages).
         local res = ns.Reserves.On(nextEv) and (nextEv.reserves or 0) > 0
         local n = res and #ns.Reserves.Mine(nextEv.key) or 0
@@ -152,12 +149,21 @@ function NewsView.ForYou()
             L["The officers updated the guild rules. Read them and click I accept."],
             function() ns.Window.Show("guild", "charter") end })
     end
-    if ns.Guild.InGuild() and not ns.Availability.Filled() then
-        out[#out + 1] = { I .. "INV_Misc_PocketWatch_02", L["FILL IN YOUR WEEK"],
-            L["Paint the hours you usually play (1 minute, +1 feather): officers plan raids on them."],
-            function() ns.Window.Show("character", "availability") end }
-    end
+    -- No week card: the week is the first card of My hub (Kawa 2026-12-14).
     -- No feathers card: My feathers is one click away in the same column.
+    return out
+end
+
+-- My events (Kawa 2026-12-14): the coming events I said yes or maybe to, soonest first.
+function NewsView.MyEvents(max)
+    local now, out = ns.Util.Now(), {}
+    for _, ev in ipairs(ns.Events.Shown()) do
+        if not ev.cancelled and ev.at + 3600 > now and (ev.myAnswer == "yes" or ev.myAnswer == "maybe") then
+            out[#out + 1] = ev
+        end
+    end
+    table.sort(out, function(a, b) return a.at < b.at end)
+    while #out > (max or 8) do table.remove(out) end
     return out
 end
 
@@ -196,15 +202,73 @@ local function fillNews()
     ui.newsBox:SetShown(not ui.writing)
 end
 
+-- My hub (Kawa 2026-12-14, 0.25.0), top to bottom in one scroll: the
+-- availability card (my usual week / whole guild, server time), MY EVENTS
+-- (what I signed up for), then the To do cards.
+local HUB_ROW = 28
+local function hubLayout()
+    local y = ns.AvailabilityView.HEIGHT + 10
+    ui.events:ClearAllPoints()
+    ui.events:SetPoint("TOPLEFT", ui.hub, "TOPLEFT", 0, -y)
+    y = y + ui.events:GetHeight() + 10
+    ui.forYouHead:ClearAllPoints()
+    ui.forYouHead:SetPoint("TOPLEFT", ui.hub, "TOPLEFT", 4, -y)
+    ui.forYouHead:SetShown(ui.todo > 0)
+    y = y + (ui.todo > 0 and 26 or 0)
+    for i = 1, ui.todo do
+        local c = ui.cards[i]
+        c:ClearAllPoints()
+        c:SetPoint("TOPLEFT", ui.hub, "TOPLEFT", 0, -y)
+        c:SetWidth(ns.AvailabilityView.WIDTH)
+        y = y + CARD_H + CARD_GAP
+    end
+    ui.hub:SetHeight(y + 10)
+end
+
 local function fillHub()
-    if not ui.forYou then return end
+    if not ui.hub then return end
+    ns.AvailabilityView.Show()
+    -- MY EVENTS
+    local evs = NewsView.MyEvents(8)
+    for i, ev in ipairs(evs) do
+        local r = ui.evRows[i]
+        if not r then
+            r = CreateFrame("Button", nil, ui.events)
+            r:SetHeight(HUB_ROW - 2)
+            r:SetPoint("LEFT", 12, 0)
+            r:SetPoint("RIGHT", -12, 0)
+            r.icon = r:CreateTexture(nil, "ARTWORK")
+            r.icon:SetSize(22, 22)
+            r.icon:SetPoint("LEFT", 0, 0)
+            r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            r.text = W.Text(r, "body", "ink")
+            r.text:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
+            r.text:SetPoint("RIGHT", -8, 0)
+            r.text:SetJustifyH("LEFT")
+            r.text:SetWordWrap(false)
+            r:SetScript("OnClick", function(self)
+                if self.ev then ns.Window.Show("guild", "calendar", { event = self.ev.key }) end
+            end)
+            ui.evRows[i] = r
+        end
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", ui.events, "TOPLEFT", 12, -(12 + 24 + (i - 1) * HUB_ROW))
+        r:SetPoint("RIGHT", ui.events, "RIGHT", -12, 0)
+        r.ev = ev
+        r.icon:SetTexture(ns.CalendarIcon and ns.CalendarIcon(ev) or (I .. "INV_Misc_PocketWatch_01"))
+        local answer = ev.myAnswer == "maybe" and Theme.Hex("gold", L["Maybe"]) or Theme.Hex("success", L["Going"])
+        r.text:SetText(ev.title .. "   " .. Theme.Hex("goldPale", ns.Events.When(ev.at))
+            .. Theme.Hex("muted", string.format("   %d%s   ", #ev.going, ev.max and ("/" .. ev.max) or "")) .. answer)
+        r:Show()
+    end
+    for i = #evs + 1, #ui.evRows do ui.evRows[i]:Hide() end
+    ui.evNone:SetShown(#evs == 0)
+    ui.events:SetHeight(12 + 24 + math.max(1, #evs) * HUB_ROW + 10)
+    -- To do
     local list = NewsView.ForYou()
     for i, it in ipairs(list) do
-        local c = ui.cards[i] or card(ui.forYou)
+        local c = ui.cards[i] or card(ui.hub)
         ui.cards[i] = c
-        c:ClearAllPoints()
-        c:SetPoint("TOPLEFT", ui.forYouHead, "BOTTOMLEFT", 0, -10 - (i - 1) * (CARD_H + CARD_GAP))
-        c:SetPoint("RIGHT", ui.forYou, "RIGHT")
         c.icon:SetTexture(it[1])
         c.title:SetText(it[2])
         c.text:SetText(it[3])
@@ -212,17 +276,39 @@ local function fillHub()
         c:Show()
     end
     for i = #list + 1, #ui.cards do ui.cards[i]:Hide() end
+    ui.todo = #list
+    hubLayout()
 end
 
--- User > My hub (Kawa 2026-12-14: what is for me belongs to User): the For you cards.
 local function buildHub(page)
-    local fy = CreateFrame("Frame", nil, page)
-    fy:SetPoint("TOPLEFT", 8, -6)
-    fy:SetPoint("BOTTOMLEFT", 8, 8)
-    fy:SetWidth(FOR_W)
-    ui.forYou = fy
-    ui.forYouHead = W.Text(fy, "title", "gold")
-    ui.forYouHead:SetPoint("TOPLEFT")
+    local scroll = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 0, 0)
+    scroll:SetPoint("BOTTOMRIGHT", -26, 0)
+    local hub = CreateFrame("Frame", nil, scroll)
+    hub:SetSize(ns.AvailabilityView.WIDTH, 10)
+    scroll:SetScrollChild(hub)
+    ui.hub, ui.evRows, ui.todo = hub, {}, 0
+    -- 1. Availability: one big card.
+    local avail = W.Card(hub)
+    avail:SetPoint("TOPLEFT", 0, 0)
+    avail:SetSize(ns.AvailabilityView.WIDTH, ns.AvailabilityView.HEIGHT)
+    ns.AvailabilityView.Build(avail)
+    -- 2. My events.
+    local ev = W.Card(hub)
+    ev:SetWidth(ns.AvailabilityView.WIDTH)
+    ev:SetHeight(80)
+    local head = W.Text(ev, "heading", "gold")
+    head:SetPoint("TOPLEFT", 12, -12)
+    head:SetText(string.upper(L["My events"]))
+    local all = W.Button(ev, L["Calendar"], "ghost", function() ns.Window.Show("guild", "calendar") end)
+    all:SetSize(110, 22)
+    all:SetPoint("TOPRIGHT", -12, -8)
+    ui.evNone = W.Text(ev, "small", "inkMuted")
+    ui.evNone:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -10)
+    ui.evNone:SetText(L["You are not signed up to any event yet. Open the calendar to join one."])
+    ui.events = ev
+    -- 3. To do.
+    ui.forYouHead = W.Text(hub, "title", "gold")
     ui.forYouHead:SetText(L["To do"])
     ns.Bus.On("News.Changed", function() if page:IsShown() then fillHub() end end)
     ns.Bus.On("Events.Changed", function() if page:IsShown() then fillHub() end end)

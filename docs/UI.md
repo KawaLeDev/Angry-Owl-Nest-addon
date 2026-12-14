@@ -19,10 +19,11 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
    groups under gold labels (Home, People, Raid leading, Craft...).
 3. **Specific names.** A label says what is inside ("Loot & reserves"), never "Other", "Misc" or "Tools".
    A menu name is a clear noun ("My panel", Kawa 2026-12-14: never a bare "Me").
-4. **Most used first.** Order by importance and how often it changes. My panel: My hub, My availability,
-   My characters, then the rest. The window opens on My panel > My hub: a short **To do** list (rules changed,
-   events to answer, next event, reserves left to pick, week to fill in). It never copies a page of the same
-   column (no feathers card: My feathers is one click away).
+4. **Most used first.** Order by importance and how often it changes. My panel: My hub, My characters, then
+   the rest. The window opens on My panel > My hub (0.25.0, Kawa), top to bottom in one scroll: one big
+   availability card (My usual week / Whole guild, server time, brushes, Save), **MY EVENTS** (the events I said
+   Going or Maybe to, soonest first, click = Calendar), then a short **To do** list (rules changed, events to
+   answer, reserves left to pick). It never copies a page of the same column (no feathers card).
 5. **Show information where it is used.** Details go in a tooltip on hover; numbers only for those who act on
    them (e.g. message counts only for officers). A parked feature leaves no button, toggle or text behind.
 6. **Every click answers at once**: highlight, gold thread, "Saved", toast.

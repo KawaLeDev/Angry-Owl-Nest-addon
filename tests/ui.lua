@@ -182,11 +182,11 @@ do
     if order ~= "news,calendar,charter,roster,friends,recruit,banlist,check,masterloot,farm,recipes,orders,donations" then
         errors = errors + 1
     end
-    -- My panel (Kawa 2026-12-14): hub, availability, characters first.
+    -- My panel (Kawa 2026-12-14): hub (with the week, 0.25.0), characters first.
     local me = {}
     for i, def in ipairs(ns.Window.Pages("character")) do me[i] = def.key end
     print("me tabs: " .. table.concat(me, ","))
-    if table.concat(me, ",") ~= "hub,availability,mine,loot,contribution,notepad,settings,feedback" then errors = errors + 1 end
+    if table.concat(me, ",") ~= "hub,mine,loot,contribution,notepad,settings,feedback" then errors = errors + 1 end
     local enc = {}
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
@@ -220,12 +220,13 @@ end
 local notGated = ns.Window.Gate() == nil and not ns.Availability.Filled()
 print("I accept lets the member in, week not forced: " .. tostring(notGated))
 if not notGated then errors = errors + 1 end
-local weekCard = false
-for _, c in ipairs(ns.NewsView.ForYou()) do if c[2] == "FILL IN YOUR WEEK" then weekCard = true end end
-print("home asks for the week: " .. tostring(weekCard))
-if not weekCard then errors = errors + 1 end
+-- 0.25.0 (Kawa): the week grid is the first card of My hub; the old page id leads there.
 W:run(1)
 ns.Window.Show("character", "availability")
+local cells = 0
+for _, f in ipairs(tia.frames) do if f.index and f.day and f._shown ~= false then cells = cells + 1 end end
+print(string.format("my hub holds the week: page %s, %d cells", tostring(ns.Window.Current()), cells))
+if ns.Window.Current() ~= "character/hub" or cells < 7 * 24 then errors = errors + 1 end
 -- Save with nothing painted: nothing saved.
 local function clickSave()
     for _, f in ipairs(tia.frames) do
@@ -494,8 +495,8 @@ local allB = button("All characters")
 if allB then click(allB) end
 print(string.format("my economy: All characters button %s", tostring(allB ~= nil)))
 if not allB then errors = errors + 1 end
--- Availability: paint three hours, save, look at the guild, export.
-ns.Window.Show("character", "availability")
+-- Availability (in My hub): paint three hours, save, look at the guild, export.
+ns.Window.Show("character", "hub")
 local painted = 0
 env.IsMouseButtonDown = function() return true end
 for _, f in ipairs(tia.frames) do
@@ -914,11 +915,20 @@ do
     if not (me and me.nick == "Kawa the Owl" and seen and seen.nick == "Kawa the Owl") then errors = errors + 1 end
     ns.Window.Show("character", "mine")
 end
--- Home: the For you cards.
+-- My hub: the To do cards (may be none) and MY EVENTS (events I said yes/maybe to).
 do
     local cards = ns.NewsView.ForYou()
-    print("home: for you cards " .. #cards)
-    if #cards < 1 then errors = errors + 1 end
+    for _, c in ipairs(cards) do
+        if c[2] == "FILL IN YOUR WEEK" or c[2] == "NEXT EVENT" then errors = errors + 1 end
+    end
+    local mine, ok = ns.NewsView.MyEvents(8), true
+    for i, ev in ipairs(mine) do
+        if not (ev.myAnswer == "yes" or ev.myAnswer == "maybe") or (i > 1 and mine[i - 1].at > ev.at) then ok = false end
+    end
+    ns.Window.Show("character", "hub")
+    W:run(1)
+    print(string.format("my hub: to do cards %d, my events %d, sorted/mine %s", #cards, #mine, tostring(ok)))
+    if not ok then errors = errors + 1 end
 end
 -- Soft reserves (Kawa 2026-12-14): a click on the picked MS takes it back; other
 -- instances show no reserve buttons; a gentle card on leaving; the lock.

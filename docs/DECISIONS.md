@@ -936,3 +936,12 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   (Officer tools exempt for now) and on a column gap other than W.COL_GAP.
 - Not built: Spells split by talent tree. The shared spell record (`book`) has no tree; adding one changes the
   shared format (schema field + migration), about 1-2 h. Kawa declined ("too much work for something useless").
+
+## D92. My availability merged into My hub (Kawa 2026-12-14, 0.25.0)
+
+- Kawa: "my availability and my hub should be the same thing", availability first, then the events I signed up for.
+- My hub = one scroll: availability card (UI/Pages/Availability.lua now exposes `ns.AvailabilityView`
+  {Build, Show, WIDTH, HEIGHT} and registers no page), MY EVENTS card (`NewsView.MyEvents`, yes/maybe, upcoming,
+  max 8, icon = Calendar's `ns.CalendarIcon`), then To do cards. NEXT EVENT and FILL IN YOUR WEEK cards dropped
+  (both are now on the same page).
+- `Window.MOVED["character/availability"] = "character/hub"`; the gold "fill your week" dot moved to My hub.

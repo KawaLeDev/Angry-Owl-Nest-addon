@@ -1,3 +1,12 @@
+# Angry Owl Nest 0.25.0
+
+## Changed
+- **My hub** now holds your week: one big card with **My usual week**, **Whole guild** and the server time,
+  right where the window opens. The separate My availability page is gone.
+- **My events** card under it: the events you said Going or Maybe to, soonest first. Click one to open it in the
+  Calendar.
+- The **To do** cards come last and only show what needs you (rules changed, events to answer, reserves to pick).
+
 # Angry Owl Nest 0.24.0
 
 ## Changed

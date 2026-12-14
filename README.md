@@ -28,7 +28,7 @@ The add-on is in English only.
 
 | Menu | Pages |
 |---|---|
-| **My panel** (the window opens on My hub) | My hub · My availability · My characters (with Tags) · My loot & reserves · My feathers · *Notes & settings:* My notepad · My settings |
+| **My panel** (the window opens on My hub) | My hub (your week + your events) · My characters (with Tags) · My loot & reserves · My feathers · *Notes & settings:* My notepad · My settings |
 | **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Guild farm · Guild recipes · Orders · Donations |
 | **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Companions · Class quests · Changelog |
 | **Officers** *(officers only)* | Inbox (applications and ideas) · Officer tools · Announcements · Access |
@@ -65,7 +65,7 @@ Type `/nest reset`.
   guild rules **once**: one click on **I have read and accept the guild rules**. When officers change them
   later, User › My hub shows a card to read them again (nothing is locked). Officers edit them with **Edit the charter**.
 - **First open**: the add-on opens by itself when you log in, on the guild rules. Accept them, read the tips
-  (the **?** at the top right opens them again), and you're in. Your usual week (User › My availability) is
+  (the **?** at the top right opens them again), and you're in. Your usual week (My panel › My hub) is
   not forced: My hub and a gold dot on **User** remind you until you fill it (+1 feather).
 - **Saving**: where a page has a **Save** button, nothing is saved until you click it (the button then reads
   **Saved** for 2 seconds). Everywhere else, a click saves at once (toggles, tags, sign-ups, delete **x**).

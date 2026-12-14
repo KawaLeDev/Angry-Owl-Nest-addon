@@ -52,6 +52,7 @@ Window.MOVED = {
     ["raid/masterloot"] = "guild/masterloot", ["raid/check"] = "guild/check",
     ["crafting/recipes"] = "guild/recipes", ["crafting/orders"] = "guild/orders",
     ["shop/donations"] = "guild/donations",
+    ["character/availability"] = "character/hub", -- 0.25.0: the week is the first card of My hub
 }
 
 -- The labelled groups of a page column, in order (D87, Kawa's idea): a page
@@ -67,7 +68,7 @@ Window.PAGE_ICON = {
     ["guild/check"] = "Ability_Warrior_BattleShout", ["guild/masterloot"] = "INV_Misc_Bag_10_Black",
     ["guild/recipes"] = "Trade_BlackSmithing", ["guild/orders"] = "INV_Misc_Note_02", ["guild/donations"] = "INV_Box_01",
     ["character/hub"] = "INV_Misc_Rune_01", ["character/loot"] = "INV_Misc_Bag_09",
-    ["character/availability"] = "INV_Misc_PocketWatch_02", ["character/mine"] = "INV_Misc_Head_Human_01",
+    ["character/mine"] = "INV_Misc_Head_Human_01",
     ["character/contribution"] = "INV_Misc_Gem_Pearl_04", ["character/passive"] = "INV_Misc_Coin_02",
     ["character/notepad"] = "INV_Misc_Note_06",
     ["pvp/roster"] = "Ability_DualWield", ["pvp/kos"] = "Ability_Rogue_Ambush",
@@ -86,7 +87,7 @@ Window.PAGE_COL_COMPACT = 64   -- icons only
 -- A gold dot on a menu button or a page button: something waits for you there.
 Window.DOTS = {
     character = function() return ns.Guild.InGuild() and not ns.Availability.Filled() end,
-    ["character/availability"] = function() return ns.Guild.InGuild() and not ns.Availability.Filled() end,
+    ["character/hub"] = function() return ns.Guild.InGuild() and not ns.Availability.Filled() end,
     guild = function() return ns.Charter.MustSign() == false and ns.Guild.InGuild() and not ns.Charter.Accepted("g") end,
     ["guild/charter"] = function() return ns.Guild.InGuild() and not ns.Charter.Accepted("g") end,
     officers = function() return ns.Inbox.Unread() end,          -- new idea or application (D87)
