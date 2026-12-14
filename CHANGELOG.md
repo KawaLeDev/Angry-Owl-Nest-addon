@@ -16,6 +16,10 @@
 - **Encyclopedia > Hunter pets, new look**: every pet family as a card with its icon. Click one: the skills it
   can learn (with their icons), each rank and which beasts teach it. **Pet skills** shows the old list by skill.
 
+- **Officers > Access** (officers only): **Revoke access** for a player. Every guild add-on then ignores them
+  (no sync, no events, no sign-ups) and their add-on shows "Access removed". A player an officer puts on the
+  banlist is revoked too, until the report is cleared. **Restore** gives access back.
+
 ## Changed
 - The **Raid** menu is now called **PvE**.
 - **Officer tools** is hidden for players who are not officers (it was shown greyed).

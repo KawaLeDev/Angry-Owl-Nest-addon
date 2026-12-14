@@ -107,9 +107,27 @@ function Replica.Get(kind, id)
     return b and b[id] or nil
 end
 
-function Replica.Each(kind)
+-- Every record of a kind, as pairs(id, rec). A filter (Rules: revoked
+-- players, D84) can hide records; EachRaw sees them all.
+local filter
+function Replica.SetFilter(fn) filter = fn end
+function Replica.EachRaw(kind)
     local b = bucket(kind) or {}
     return pairs(b)
+end
+function Replica.Each(kind)
+    local b = bucket(kind) or {}
+    if not filter then return pairs(b) end
+    local id
+    return function()
+        local rec
+        repeat
+            id, rec = next(b, id)
+            if id == nil then return nil end
+            local ok, keep = pcall(filter, kind, rec)
+            if not ok or keep then return id, rec end
+        until false
+    end
 end
 
 -- Count and digest of what we hold of `kind`.

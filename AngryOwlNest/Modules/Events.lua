@@ -350,7 +350,7 @@ function Events.Build()
     for who, rec in Replica.Each("gst") do
         if Guild.IsMember(who) then
             for gk, gr in pairs(rec.d.r) do
-                if not Guild.IsMember(gk) then
+                if not Guild.IsMember(gk) and not ns.Rules.Revoked(gk) then     -- revoked friends: dropped (D84)
                     for key, a in pairs(gr.a) do
                         local ev = byKey[key]
                         if ev and ev.weekly and a.o and a.o ~= ev.at then ev = nil end

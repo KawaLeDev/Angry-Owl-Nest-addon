@@ -38,8 +38,11 @@ Rules.SCHEMA = S.Obj({
     -- Former officers (character keys) whose ledgers still count: donations,
     -- attendance, spending, rules (D51). Added by officers' clients by themselves.
     keep = S.Opt(S.List(S.Str(64), 100)),
+    -- Revoked access (D84, 0.16.0 on): character keys every guild add-on ignores.
+    rv = S.Opt(S.List(S.Str(64), 120)),
     -- Later: shop, tasks per rank... (new optional fields; older versions ignore them)
 })
+Rules.REVOKE_MAX = 100
 Replica.Kind("rules", { schema = Rules.SCHEMA, max = 50 })
 
 Rules.DEFAULTS = {
@@ -81,6 +84,7 @@ function Rules.Get()
         perm = perm,
         bankers = Util.Copy(d.bankers or {}),
         keep = Util.Copy(d.keep or {}),
+        rv = Util.Copy(d.rv or {}),
         author = current and current.author or nil, at = current and current.at or nil,
     }
 end
@@ -137,7 +141,7 @@ function Rules.Edit(fn)
     if not Rules.CanEdit() then return nil, "Only officers can change the guild rules." end
     local cur = Rules.Get()
     local copy = { u = 0, pts = Util.Copy(cur.pts), perm = Util.Copy(cur.perm), bankers = Util.Copy(cur.bankers),
-        keep = Util.Copy(cur.keep) }
+        keep = Util.Copy(cur.keep), rv = Util.Copy(cur.rv) }
     fn(copy)
     local n = 0
     for _ in pairs(copy.pts.items or {}) do n = n + 1 end
@@ -145,6 +149,8 @@ function Rules.Edit(fn)
     if #(copy.bankers or {}) > Rules.MAX_BANKERS then return nil, "Too many banker characters." end
     if copy.bankers and #copy.bankers == 0 then copy.bankers = nil end
     if copy.keep and #copy.keep == 0 then copy.keep = nil end
+    if copy.rv and #copy.rv == 0 then copy.rv = nil end
+    if copy.rv and #copy.rv > Rules.REVOKE_MAX then return nil, "Too many revoked players." end
     copy.u = math.max(Util.Now(), (cur.at or 0) + 1)
     local clean, err = Schema.Validate(Rules.SCHEMA, copy)
     if not clean then
@@ -187,3 +193,86 @@ function Rules:OnEnable()
     ns.Ticker(600, function() pcall(rememberOfficers) end)
     Bus.On("Guild.Changed", invalidate)
 end
+
+----------------------------------------------------------------------
+-- Revoked access (D84, Kawa 2026-12-14)
+-- A player an officer revokes (Officers > Access), or one an officer put on
+-- the banlist (report not cleared), is ignored by every guild add-on: their
+-- records, sign-ups and friend requests are dropped, and their own add-on
+-- shows "access removed". Officers are never revoked. Read from the raw
+-- records (Replica.EachRaw), because Replica.Each itself filters with it.
+----------------------------------------------------------------------
+local revoked            -- [char key] = "officer" | "banlist", or nil to rebuild
+
+local function buildRevoked()
+    revoked = {}
+    local best
+    for _, rec in Replica.EachRaw("rules") do
+        if Guild.IsOfficer(rec.a) and (not best or rec.d.u > best.d.u) then best = rec end
+    end
+    for _, k in ipairs(best and best.d.rv or {}) do revoked[k] = "officer" end
+    -- Banlist: reports made by officers and not cleared since.
+    local cleared = {}
+    for _, rec in Replica.EachRaw("banmod") do
+        if Guild.IsOfficer(rec.a) then
+            for k, t in pairs(rec.d.x or {}) do if not cleared[k] or t > cleared[k] then cleared[k] = t end end
+        end
+    end
+    for _, rec in Replica.EachRaw("ban") do
+        if Guild.IsOfficer(rec.a) then
+            for _, e in ipairs(rec.d.e or {}) do
+                local lk = Util.Lower(e.n or "")
+                if lk ~= "" and not (cleared[lk] and e.at <= cleared[lk]) then
+                    local ck = Util.CharKey(e.n)
+                    if ck and not revoked[ck] then revoked[ck] = "banlist" end
+                end
+            end
+        end
+    end
+    return revoked
+end
+
+-- Why a character's access is revoked ("officer" / "banlist"), or nil.
+function Rules.Revoked(key)
+    if type(key) ~= "string" or Guild.IsOfficer(key) then return nil end
+    return (revoked or buildRevoked())[key]
+end
+
+-- Every revoked character: { { key, why } }, sorted.
+function Rules.RevokedList()
+    local out = {}
+    for k, why in pairs(revoked or buildRevoked()) do out[#out + 1] = { key = k, why = why } end
+    table.sort(out, function(a, b) return a.key < b.key end)
+    return out
+end
+
+-- Officer: revoke (on = true) or restore a character's access. Returns true, or nil and an error.
+function Rules.Revoke(rawName, on)
+    local key = Util.CharKey(rawName or "")
+    if not key or key == "" then return nil, "Type a character name." end
+    if on and Guild.IsOfficer(key) then return nil, "Officers cannot be revoked." end
+    local ok, err = Rules.Edit(function(c)
+        local out = {}
+        for _, k in ipairs(c.rv or {}) do if k ~= key then out[#out + 1] = k end end
+        if on then out[#out + 1] = key end
+        c.rv = out
+    end)
+    revoked = nil
+    return ok, err
+end
+
+-- Am I revoked? (my own add-on then shows "access removed")
+function Rules.MeRevoked()
+    return Rules.Revoked(ns.Transport.MyKey()) ~= nil
+end
+
+Bus.On("Replica.Changed", function(_, kind)
+    if kind == "rules" or kind == "ban" or kind == "banmod" then revoked = nil end
+end)
+Bus.On("Guild.Changed", function() revoked = nil end)
+
+-- Every other module reads records through Replica.Each: drop the revoked.
+Replica.SetFilter(function(kind, rec)
+    if kind == "rules" or kind == "ban" or kind == "banmod" then return true end
+    return Rules.Revoked(rec.a) == nil
+end)

@@ -469,6 +469,35 @@ function Window.GuestOnly()
     return true
 end
 
+-- Access revoked by the officers (D84): a small notice instead of the window.
+local revokedFrame
+function Window.ShowRevoked()
+    if frame and frame:IsShown() then frame:Hide() end
+    if not revokedFrame then
+        local f = CreateFrame("Frame", "AngryOwlNestRevoked", UIParent)
+        f:SetSize(440, 150)
+        f:SetPoint("CENTER")
+        f:SetFrameStrata("DIALOG")
+        f:EnableMouse(true)
+        W.Box(f, "surface", "goldDeep", "lg")
+        table.insert(UISpecialFrames, "AngryOwlNestRevoked")
+        local t = W.Text(f, "title", "gold")
+        t:SetPoint("TOP", 0, -18)
+        t:SetText(L["Access removed"])
+        local b = W.Text(f, "body", "ink", "CENTER")
+        b:SetPoint("TOPLEFT", 20, -52)
+        b:SetPoint("TOPRIGHT", -20, -52)
+        b:SetWordWrap(true)
+        b:SetText(L["The officers removed your access to the guild's add-on. Talk to an officer if you think it is a mistake."])
+        local close = W.Button(f, L["Close"], "ghost", function() f:Hide() end)
+        close:SetSize(120, 26)
+        close:SetPoint("BOTTOM", 0, 14)
+        revokedFrame = f
+    end
+    revokedFrame:Show()
+end
+local function revokedNow() return ns.Rules and ns.Rules.MeRevoked and ns.Rules.MeRevoked() end
+
 -- After a first-open step: the next one, or the welcome tips once.
 function Window.Next()
     local gs, gp = Window.Gate()
@@ -499,6 +528,7 @@ function Window.Show(sectionKey, pageKey, args)
         ns.GuestView.Show()
         return
     end
+    if revokedNow() then Window.ShowRevoked(); return end
     -- Every other page waits for the step, the step's own section included
     -- (a click on Guild must not land on the news while the rules wait).
     local gs, gp = Window.Gate()
@@ -548,6 +578,7 @@ function Window.Toggle()
         ns.GuestView.Toggle()
         return
     end
+    if revokedNow() then Window.ShowRevoked(); return end
     if frame and frame:IsShown() then
         frame:Hide()
         return
@@ -694,3 +725,10 @@ function Window:OnEnable()
         ns.Bus.On("Charter.Changed", autoOpenSoon)
     end)
 end
+
+-- Revoked while the window is open: close it and show the notice (D84).
+ns.Bus.On("Replica.Changed", function(_, kind)
+    if (kind == "rules" or kind == "ban" or kind == "banmod") and frame and frame:IsShown() and revokedNow() then
+        Window.ShowRevoked()
+    end
+end)

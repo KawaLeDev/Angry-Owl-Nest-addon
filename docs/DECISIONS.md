@@ -749,3 +749,10 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
 - Left menu "Raid" renamed "PvE" (key `raid` kept). Availability toggle "My usual week".
 - Encyclopedia Macros/Hunter pets use a local CardGrid (cards per row by width, scroll by rows).
   Pet families parsed from the beast text "Name (Family, levels, Zone)"; icons Ability_Hunter_Pet_*.
+
+## D84. Revoke access (2026-12-14, 0.16.0)
+- Rules `rv` (char keys, officers' rules record) + officers' uncleared banlist reports = revoked (`Rules.Revoked`).
+  `Replica.Each` filters revoked authors for every kind except rules/ban/banmod (`Replica.SetFilter`, `EachRaw`).
+  Guests: no answer to a revoked friend, dropped from sign-ups and the friends roster. Officers never revoked.
+- Their own add-on shows an "Access removed" notice instead of the window. A modified add-on could still read the
+  guild channel: for a real removal, remove them from the guild. Page Officers > Access (officers only).

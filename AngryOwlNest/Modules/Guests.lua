@@ -265,6 +265,7 @@ local lastAnswer, minute = {}, { since = -math.huge, n = 0 }
 
 local function onQuery(msg)
     if not Guild.InGuild() or Guild.IsMember(msg.senderKey) then return end
+    if ns.Rules.Revoked(msg.senderKey) then return end        -- access revoked (D84): no answer
     local now = clock()
     if now - (lastAnswer[msg.senderKey] or -math.huge) < Guests.HOST_GAP then return end
     if now - minute.since > 60 then minute.since, minute.n = now, 0 end
@@ -379,7 +380,7 @@ function Guests.Friends()
     local cut = Util.Now() - Guests.FRIEND_DAYS * 86400
     local hist = ns.MasterLoot and ns.MasterLoot.History() or {}
     for _, f in pairs(by) do
-        if f.seen >= cut and not Guild.IsMember(f.key) then
+        if f.seen >= cut and not Guild.IsMember(f.key) and not ns.Rules.Revoked(f.key) then
             f.loot = {}
             local short = Util.Lower((f.name or ""):match("^([^%-]+)") or "")
             for _, e in ipairs(hist) do
