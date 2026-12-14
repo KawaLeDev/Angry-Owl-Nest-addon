@@ -1,7 +1,7 @@
 # Angry Owl Nest — Architecture
 
 All-in-one guild add-on for **Angry Owl** (WoW: Forever, Horde, RP-PvP).
-MIT license. Interface `16001`. Lua 5.1. No external library.
+GPL-2.0-or-later license. Interface `16001`. Lua 5.1. No external library.
 
 This document is the technical reference. Decisions and their reasons are in `docs/DECISIONS.md`, the
 study of existing add-ons in `docs/analysis/`.
