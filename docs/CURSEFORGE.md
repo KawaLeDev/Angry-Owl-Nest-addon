@@ -10,7 +10,7 @@ Keep it true to the code: moderators check that the description matches the add-
 
 **The guild hub for WoW: Forever.** One add-on, black and gold, for guild life: guild news and calendar,
 who can craft what, raid tools and guides, a spell and macro encyclopedia, a shared banlist and kill-on-sight
-list, guild bank, farming, donations and guild points.
+list, guild bank, farming, donations and feathers.
 **Members have nothing to fill in**: the add-on reads what the game shows and shares it with the guild, silently.
 
 Made by and for the **Angry Owl** guild (Horde, RP-PvP). Free and open source (GPL v2 or later): any guild can use it.
@@ -22,7 +22,7 @@ English only.
 ## For everyone
 
 - **Home**: opens first. **For you**: your next event, events waiting for your answer, your loot reserves,
-  your guild points. Next to it, the guild news (you also see it once at login).
+  your feathers. Next to it, the guild news (you also see it once at login).
 - **Calendar**: a month view with each event's icon on its day (Onyxia's head for Onyxia...). Post a dungeon,
   farm run, raid or PvP event in a few clicks: pick a day, set the time with arrows. Everyone online with the add-on is
   told and reminded 15 minutes before. Sign up in one click with your role, **with any of your characters**.
@@ -30,7 +30,7 @@ English only.
 - **Loot reserves**: optional per event, raids and dungeons. The organiser sets 1, 2 or 3 soft reserves per
   player and hard reserves items (gear, mats, recipes; officers keep a default list per raid). Everyone, friends
   of the guild included, reserves from the instance's loot list in main spec or off spec. When a reserved item
-  drops, a gold card shows who reserved it. Lose the roll on your reserve: +1 guild point. Reserves lock
+  drops, a gold card shows who reserved it. Lose the roll on your reserve: +1 feather. Reserves lock
   when the raid starts (the organiser's button, or the first boss pull by itself).
 - **Master loot**: the master looter sees every item of the corpses they open, who reserved it, one-click rolls
   (reservers first, then main spec / off spec) and **Give to** the winner. A **loot history** (who got what, the
@@ -62,9 +62,9 @@ English only.
 - **PvP roster**: the guild's characters tagged PvP, online first, in one list.
 - **Guild farm and bank**: officers post what to farm; everyone sees progress and who gave. The guild bank
   stock is read when someone opens it.
-- **Guild points and shop**: points for giving to the guild and attending events, plus **+1 point the first
+- **Feathers and rewards**: feathers for giving to the guild and attending events, plus **+1 feather the first
   time** you do each key thing (accept the rules, fill in your availability...). Spend them in the officers'
-  reward shop.
+  rewards page.
 - **Availability**: paint your usual week once; the guild sees the best time slots.
 - **My characters**: characters grouped by account, tags (Raider, PvP, Crafter...), gear, profession cooldowns
   (transmutes, Mooncloth, Salt Shaker) and the gold they make per month.
@@ -80,7 +80,7 @@ English only.
   **Pull in 10** starts the countdown. Nothing goes to chat without a click.
 - **Announcements**: the guild's recruitment message and other ready-made messages; any officer sends one to
   Trade, General, LookingForGroup, Say or Guild with one click.
-- **Officer tools**: news, charter, point values, event permissions, attendance, donations ledger, reward shop.
+- **Officer tools**: news, charter, feather values, event permissions, attendance, donations ledger, rewards page.
 - **JSON export** of everything the guild shares, for a Discord bot or a spreadsheet.
 
 ## Commands
@@ -92,7 +92,7 @@ the diagnostic log.
 ## Safe and within the rules
 
 - Data from other players is checked: a record is trusted only from its author (or an officer). Donations and
-  points are written by officers only.
+  feathers are written by officers only.
 - No protected actions, no automatic target marking, nothing sent to chat without a click.
 - No ads, no donation requests. Nothing leaves the game: add-ons cannot reach the internet.
 

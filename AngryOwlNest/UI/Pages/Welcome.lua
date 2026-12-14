@@ -18,7 +18,7 @@ local I = "Interface\\Icons\\"
 Welcome.TIPS = {
     { I .. "INV_Misc_Book_09", "OPEN THE NEST",
       "Type /nest or click the owl on the minimap. It opens on Guild > Home: your next event, what waits "
-        .. "for your answer, your reserves and points. The ? at the top right opens these tips again." },
+        .. "for your answer, your reserves and feathers. The ? at the top right opens these tips again." },
     { I .. "INV_Misc_Gear_01", "NOTHING ELSE TO FILL IN",
       "The add-on reads your gear and professions by itself and shares them with the guild. "
         .. "Log in each of your characters once so they all appear." },
@@ -27,10 +27,10 @@ Welcome.TIPS = {
         .. "with any of your characters. Mine shows only the events you go to." },
     { I .. "INV_Misc_Bag_09", "SOFT RESERVES",
       "When an event uses reserves, open PvE > Loot & reserves and click MS (main spec) or OS (off spec) "
-        .. "on the items you want. Lose your roll on a reserved item and you get +1 guild point." },
-    { I .. "INV_Misc_Coin_01", "GUILD POINTS",
-      "Coming to events, giving to the guild and your first steps in the add-on earn guild points. "
-        .. "See them and spend them in the Points menu." },
+        .. "on the items you want. Lose your roll on a reserved item and you get +1 feather." },
+    { I .. "INV_Misc_Coin_01", "FEATHERS",
+      "Coming to events, giving to the guild and your first steps in the add-on earn feathers. "
+        .. "See them and spend them in the Feathers menu." },
     { I .. "INV_Misc_Gear_01", "A SMALLER ADD-ON",
       "Never craft or PvP? Settings > Menus I use hides the menus you don't need." },
     { I .. "Spell_Holy_Silence", "RIGHT-CLICK A PLAYER",

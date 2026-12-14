@@ -12,7 +12,7 @@ local P, R = ns.Points, ns.Rules
 
 local DETAIL_W = 310
 local OFFICER_TIPS = "Guild > Guild farm: post what to farm.\n"
-    .. "Points > Donations: record gifts (after a trade to you, the add-on asks).\n"
+    .. "Feathers > Donations: record gifts (after a trade to you, the add-on asks).\n"
     .. "Guild > Banlist: clear a name for the whole guild.\nSettings: export everything for the Discord bot."
 
 local function itemName(id)
@@ -50,7 +50,7 @@ local function fillPlayer()
     d.content:SetShown(pl ~= nil)
     if not pl then return end
     d.name:SetText(Theme.ClassText(pl.class, pl.name))
-    d.sub:SetText(string.format(L["#%d  -  %s points: %s from %d gifts, %s from %d events"], pl.rank, P.Format(pl.points),
+    d.sub:SetText(string.format(L["#%d  -  %s feathers: %s from %d gifts, %s from %d events"], pl.rank, P.Format(pl.points),
         P.Format(pl.fromGifts), pl.gifts, P.Format(pl.fromEvents), pl.attended)
         .. (pl.lostRolls > 0 and string.format(L[", %s from %d lost reserve rolls"], P.Format(pl.fromReserves), pl.lostRolls) or "")
         .. "\n" .. string.format(L["Balance to spend in the shop: %s"], P.Format(ns.Shop.Balance(pl.id))))
@@ -129,7 +129,7 @@ local function buildPoints(page)
     pui.none:SetPoint("CENTER", pui.list, "CENTER")
     W.FitWidth(pui.none, 380)
     pui.none:SetWordWrap(true)
-    pui.none:SetText(L["No guild points yet. They come from gifts (Points > Donations) and confirmed event attendance (Guild > Calendar)."])
+    pui.none:SetText(L["No feathers yet. They come from gifts (Feathers > Donations) and confirmed event attendance (Guild > Calendar)."])
 
     local panel = W.Panel(page, "surfaceRaised")
     panel:SetPoint("TOPRIGHT", -8, -4)
@@ -142,7 +142,7 @@ local function buildPoints(page)
     d.empty:SetPoint("CENTER")
     W.FitWidth(d.empty, DETAIL_W - 40)
     d.empty:SetWordWrap(true)
-    d.empty:SetText(L["Pick a player to see how they earned their points."])
+    d.empty:SetText(L["Pick a player to see how they earned their feathers."])
     local c = CreateFrame("Frame", nil, d)
     c:SetPoint("TOPLEFT", 12, -12)
     c:SetPoint("BOTTOMRIGHT", -12, 12)
@@ -267,7 +267,7 @@ local function buildOfficers(page)
     oui.editOnly = {}
     local h = W.Text(left, "heading", "gold")
     h:SetPoint("TOPLEFT")
-    h:SetText(L["Point values"])
+    h:SetText(L["Feather values"])
     oui.who = W.Text(left, "small", "inkMuted")
     oui.who:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -4)
     oui.readOnly = W.Text(left, "small", "goldPale")
@@ -282,8 +282,8 @@ local function buildOfficers(page)
         box:SetPoint("TOPLEFT", 260, y + 4)
         return box
     end
-    oui.gold = field(L["Points per gold piece"], -62)
-    oui.item = field(L["Points per item not listed"], -92)
+    oui.gold = field(L["Feathers per gold piece"], -62)
+    oui.item = field(L["Feathers per item not listed"], -92)
     oui.bonus = field(L["Farm list multiplier (1 = none)"], -122)
     local save
     save = W.Button(left, L["Save the values"], "primary", function()
@@ -310,7 +310,7 @@ local function buildOfficers(page)
         local kind, id = GetCursorInfo()
         if kind == "item" and id then self:SetText(tostring(id)); ClearCursor() end
     end)
-    local addValue = W.Input(left, L["points"], 70)
+    local addValue = W.Input(left, L["feathers"], 70)
     addValue:SetPoint("LEFT", addItem, "RIGHT", 6, 0)
     local add = W.Button(left, L["Add"], "ghost", function()
         local text = addItem:GetText() or ""
@@ -368,7 +368,7 @@ local function buildOfficers(page)
     -- Who may post each kind of event.
     local hp = W.Text(right, "heading", "gold")
     hp:SetPoint("TOPLEFT", oui.versions, "BOTTOMLEFT", 0, -12)
-    hp:SetText(L["Events: who may post, points per attendance"])
+    hp:SetText(L["Events: who may post, feathers per attendance"])
     oui.perm, oui.eventPts = {}, {}
     local prevP
     for _, k in ipairs(ns.Events.KINDS) do
@@ -386,7 +386,7 @@ local function buildOfficers(page)
         prevP = b
     end
     local saveEv
-    saveEv = W.Button(right, L["Save the attendance points"], "ghost", function()
+    saveEv = W.Button(right, L["Save the attendance feathers"], "ghost", function()
         local values = {}
         for k, box in pairs(oui.eventPts) do
             local v = hundredths(box:GetText())
@@ -454,7 +454,7 @@ end
 
 -- Guild points (contribution): a guild currency earned by giving and by coming
 -- to guild events; not PvP honor. Lives in the Guild section.
-ns.Window.AddPage({ section = "shop", key = "contribution", title = "Guild points", order = 5,      -- first: what you have (D86)
+ns.Window.AddPage({ section = "shop", key = "contribution", title = "My feathers", order = 5,      -- first: what you have (D86)
     build = buildPoints, show = fillPoints })
 ns.Window.AddPage({ section = "officers", key = "tools", title = "Officer tools", order = 30,
     visible = function() return ns.Rules.CanEdit() end,      -- hidden, not greyed, for members (Kawa 2026-12-14)

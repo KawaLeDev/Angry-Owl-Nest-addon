@@ -203,7 +203,7 @@ function Shop.Deliver(player, offerKey, title, price, comment)
     if title == "" or not price or price < 0 then return nil, "Invalid value." end
     local p = ns.Players.OfChar(key)
     local bal = Shop.Balance(p and p.id or key)
-    if bal < price then return nil, "Not enough points." end
+    if bal < price then return nil, "Not enough feathers." end
     local s = own()
     if not s then return nil, "Not in a guild" end
     comment = Util.CleanText(comment or "", 60)

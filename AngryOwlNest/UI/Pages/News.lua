@@ -152,13 +152,13 @@ function NewsView.ForYou()
     end
     if ns.Guild.InGuild() and not ns.Availability.Filled() then
         out[#out + 1] = { I .. "INV_Misc_PocketWatch_02", L["MY USUAL WEEK"],
-            L["Paint the hours you usually play (1 minute, +1 guild point): officers plan raids on them."],
+            L["Paint the hours you usually play (1 minute, +1 feather): officers plan raids on them."],
             function() ns.Window.Show("character", "availability") end }
     end
     local me = ns.Players.OfChar(ns.Transport.MyKey() or "")
     if me then
-        out[#out + 1] = { I .. "INV_Misc_Coin_01", L["MY GUILD POINTS"],
-            string.format(L["%s points to spend in the reward shop"], ns.Points.Format(ns.Shop.Balance(me.id))),
+        out[#out + 1] = { I .. "INV_Misc_Coin_01", L["MY FEATHERS"],
+            string.format(L["%s feathers to spend in Feathers > Rewards"], ns.Points.Format(ns.Shop.Balance(me.id))),
             function() ns.Window.Show("shop", "contribution") end }
     end
     return out

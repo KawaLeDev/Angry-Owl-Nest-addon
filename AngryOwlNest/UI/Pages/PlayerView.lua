@@ -689,7 +689,7 @@ function PlayerView.Create(page, opts)
         d:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -8)
         W.FitWidth(d, 560)
         d:SetWordWrap(true)
-        d:SetText(L["Coming with the guild bank module: deposits, withdrawals and contribution points, read by the officers' own clients so nobody can make them up."])
+        d:SetText(L["Coming with the guild bank module: deposits, withdrawals and contribution feathers, read by the officers' own clients so nobody can make them up."])
     end
 
 

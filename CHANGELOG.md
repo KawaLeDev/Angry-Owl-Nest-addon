@@ -10,12 +10,15 @@
   ("Click to reserve now, or later"). It never blocks you.
 
 ## Changed
+- **Feathers**: the guild currency is now called **feathers** (it was "guild points"). The **Points** menu is
+  now **Feathers**: **My feathers** (was Guild points), **Rewards** (was Reward shop) and **Donations**.
+  Nothing is lost: your balance is the same, only the name changes.
 - **Guild > Recruitment**: **PvE officer** first, then PvP, Craft and Roleplay officer. The Apply card now
   comes after the cards and scrolls with them: on a small window it no longer covers "What we ask".
 - **Loot & reserves**: the event bar lists **My reserves**. Browsing another raid or dungeon shows its loot
   only, without your reserves or the MS / OS buttons (you reserve on the event's own raid).
 - The guild seal at the top left is about 10% smaller.
-- **Points > Guild points**: the point values (gold, items, events) are no longer shown. A **Work in progress**
+- **Feathers > My feathers**: the feather values (gold, items, events) are no longer shown. A **Work in progress**
   card says the guild wants to reward everyone who helps it (farming, helping members, crafting,
   attunements...) and asks for ideas: **Suggest an idea** sends yours to the officers.
 

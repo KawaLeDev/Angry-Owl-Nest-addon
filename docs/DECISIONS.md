@@ -826,3 +826,6 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
   occurrence (the current week).
 - 0.19.0: Recruitment roles PvE, PvP, Craft, Roleplay officer (singular); Apply card in the scroll flow.
   `Window.SEAL` 168 -> 150.
+- 0.19.0 Feathers (Kawa 2026-12-14): the guild currency is called "feathers" in every player text; menu "Points"
+  -> "Feathers" (section key `shop` kept), pages My feathers (`contribution`), Rewards (`shop`), Donations. Code
+  names (ns.Points, "Points.Changed", export section "points") unchanged. No sub-categories (Kawa).

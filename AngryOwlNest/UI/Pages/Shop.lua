@@ -34,7 +34,7 @@ local function fillDetail()
     if not o then return end
     d.icon:SetTexture(itemIcon(o.item))
     d.title:SetText(o.title .. (o.closed and Theme.Hex("muted", "  " .. L["(closed)"]) or ""))
-    d.price:SetText(string.format(L["%s guild points"], P.Format(o.price))
+    d.price:SetText(string.format(L["%s feathers"], P.Format(o.price))
         .. (o.left and Theme.Hex("muted", "  -  " .. string.format(L["%d left"], o.left)) or ""))
     d.note:SetText(o.note or "")
     local mine = Shop.MyAsk(o.key)
@@ -67,7 +67,7 @@ local function fill()
     ui.list:SetItems(offers)
     ui.none:SetShown(#offers == 0)
     ui.add:SetShown(Shop.IsOfficer())
-    ui.balance:SetText(string.format(L["My balance: %s points"], P.Format(myBalance())))
+    ui.balance:SetText(string.format(L["My balance: %s feathers"], P.Format(myBalance())))
     -- First steps: one point each, done or still to do.
     local cols, steps = { {}, {} }, ns.Firsts and ns.Firsts.STEPS or {}
     for i, s in ipairs(steps) do
@@ -147,7 +147,7 @@ local function build(page)
     nb:SetPoint("TOPLEFT", nt, "BOTTOMLEFT", 0, -4)
     nb:SetPoint("RIGHT", -14, 0)
     nb:SetWordWrap(true)
-    nb:SetText(L["The reward shop is being built. Every point you earn now is kept: you will spend it here later. Your first points:"])
+    nb:SetText(L["The rewards page is being built. Every feather you earn now is kept: you will spend it here later. Your first feathers:"])
     ui.steps1 = W.Text(notice, "small")
     ui.steps1:SetPoint("TOPLEFT", nb, "BOTTOMLEFT", 0, -8)
     ui.steps1:SetPoint("RIGHT", notice, "CENTER", -6, 0)
@@ -166,7 +166,7 @@ local function build(page)
     ui.none:SetPoint("CENTER", ui.list, "CENTER")
     W.FitWidth(ui.none, 380)
     ui.none:SetWordWrap(true)
-    ui.none:SetText(L["No rewards yet. Officers put them here; you spend the guild points you earned (Points > Guild points)."])
+    ui.none:SetText(L["No rewards yet. Officers put them here; you spend the feathers you earned (Feathers > My feathers)."])
 
     local panel = W.Panel(page, "surfaceRaised")
     panel:SetPoint("TOPRIGHT", -8, -4)
@@ -269,7 +269,7 @@ local function build(page)
         local kind, id = GetCursorInfo()
         if kind == "item" and id then self:SetText(tostring(id)); ClearCursor() end
     end)
-    f.price = field(L["PRICE (GUILD POINTS)"], f.item, "50", 100)
+    f.price = field(L["PRICE (FEATHERS)"], f.item, "50", 100)
     f.stock = field(L["STOCK (EMPTY = UNLIMITED)"], f.price, "", 100)
     f.note = field(L["NOTE"], f.stock, L["Who delivers it, conditions..."])
     f.err = W.Text(f, "small", "danger")
@@ -298,7 +298,7 @@ local function show()
     fill()
 end
 
-ns.Window.AddPage({ section = "shop", key = "shop", title = "Reward shop", order = 10, build = build, show = show })
+ns.Window.AddPage({ section = "shop", key = "shop", title = "Rewards", order = 10, build = build, show = show })
 for _, ev in ipairs({ "Shop.Changed", "Points.Changed" }) do
     ns.Bus.On(ev, function()
         if ns.Window.Current and ns.Window.Current() == "shop/shop" then ns.Window.Redraw() end

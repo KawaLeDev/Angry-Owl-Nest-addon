@@ -66,12 +66,12 @@ ns.Bus.On("Firsts.Earned", function(_, ids, quiet)
     if quiet then return end
     for _, id in ipairs(ids) do
         local step = ns.Firsts.KNOWN[id]
-        Toast.Show(L["+1 guild point - GG!"], step and L[step.text] or "")
+        Toast.Show(L["+1 feather - GG!"], step and L[step.text] or "")
     end
 end)
 
 ns.Bus.On("Firsts.CaughtUp", function(_, n)
-    Toast.Show(string.format(n > 1 and L["+%d guild points - GG!"] or L["+%d guild point - GG!"], n),
-        L["For what you already did with the add-on. More in Points > Reward shop."])
+    Toast.Show(string.format(n > 1 and L["+%d feathers - GG!"] or L["+%d feather - GG!"], n),
+        L["For what you already did with the add-on. More in Feathers > Rewards."])
 end)
 

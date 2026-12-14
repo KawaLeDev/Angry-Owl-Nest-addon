@@ -4,7 +4,7 @@ The guild add-on of **Angry Owl** (Horde, RP-PvP) on WoW: Forever. Free and open
 adapt it. It also prepares its data for the guild's Discord bot (format in `contracts/`).
 One add-on for guild life, black and gold, that asks nothing of anyone.
 
-**Version 0.9.0: Characters, Economy, Crafting, Banlist, Calendar, Farm, Donations, Guild points,
+**Version 0.9.0: Characters, Economy, Crafting, Banlist, Calendar, Farm, Donations, Feathers,
 Availability, Officers.**
 
 ## Install (early access)
@@ -33,7 +33,7 @@ The add-on is in English only.
 | **PvE** | Loot & reserves · Master loot · Leader panel *(leaders and officers)* |
 | **PvP** | PvP roster · Kill on sight (with sightings) |
 | **Crafting** | Guild recipes (with crafters) · Orders · Prices |
-| **Points** | Guild points · Reward shop · Donations |
+| **Feathers** | My feathers · Rewards · Donations |
 | **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Pets · Changelog |
 | **Officers** *(officers only)* | Officer tools · Announcements · Access |
 | **Settings** | Settings (sharing, menus I use, window...) · Feedback |
@@ -68,7 +68,7 @@ Type `/nest reset`.
   later, Home shows a card to read them again (nothing is locked). Officers edit them with **Edit the charter**.
 - **First open**: the add-on opens by itself when you log in, on the guild rules. Accept them, read the tips
   (the **?** at the top right opens them again), and you're in. Your usual week (User › My availability) is
-  not forced: Home and a gold dot on **User** remind you until you fill it (+1 guild point).
+  not forced: Home and a gold dot on **User** remind you until you fill it (+1 feather).
 - **Saving**: where a page has a **Save** button, nothing is saved until you click it (the button then reads
   **Saved** for 2 seconds). Everywhere else, a click saves at once (toggles, tags, sign-ups, delete **x**).
   My notepad saves as you type.
@@ -102,7 +102,7 @@ Type `/nest reset`.
 - **Donations**: who gave what, recorded **by officers only** (a member cannot inflate their own gifts).
   After a trade where an officer receives something from a member and gives nothing back, a small window asks
   "record as a guild donation?": one click. Service trades (enchanting, lockpicking) are never offered. Mail
-  and bank gifts are added by hand. A donation recorded by mistake is undone in Points › Donations.
+  and bank gifts are added by hand. A donation recorded by mistake is undone in Feathers › Donations.
 - **Calendar** (Guild): the month, with each event's icon on its day (Onyxia's head for Onyxia...). < and >
   change the month; click a day to see its events below. Filters: All, Mine, Raid, Dungeon, Farm, PvP.
   Times in AM/PM.
@@ -128,18 +128,18 @@ Type `/nest reset`.
   5. The guild sees them in the event list with "(friend)". The organiser clicks their name to invite them.
   - By default everyone can post; raids are for officers (Officers › Officer tools, type by type). **Weekly**: an
     event comes back every week. **For: Raiders…**: only players with that tag are told.
-- **First steps**: +1 guild point the first time you do each key thing (accept the rules, fill in your
-  availability, open a profession window, post an event...). The list is in Points › Reward shop.
+- **First steps**: +1 feather the first time you do each key thing (accept the rules, fill in your
+  availability, open a profession window, post an event...). The list is in Feathers › Rewards.
 - **Feedback** (button at the top of the window): send an idea or a problem to the officers.
-- **Guild points** (Points › Guild points): a guild currency (nothing to do with PvP honor). Earned by
+- **Feathers** (Feathers › My feathers): the guild currency (nothing to do with PvP honor). Earned by
   **giving** to the guild and **attending events** (attendance confirmed by an officer in the Calendar).
   Officers set the value of each thing (Officers › Officer tools); changing the scale recalculates everything.
-- **Shop**: officers offer rewards at a price in guild points, with a stock if needed. A member clicks
-  "Ask"; the officer hands it over in game, then clicks "Delivered": points are taken at that moment.
+- **Shop**: officers offer rewards at a price in feathers, with a stock if needed. A member clicks
+  "Ask"; the officer hands it over in game, then clicks "Delivered": feathers are taken at that moment.
 - **Bank** (Guild › Bank): everything the guild owns, without typing anything. When a member opens the guild
   bank, the add-on reads and shares it. Officers can also name **banker characters** (Officers › Officer tools):
   their bags and bank count in the stock.
-- **Officers**: the points scale (officers edit, everyone reads) and who runs which add-on version.
+- **Officers**: the feathers scale (officers edit, everyone reads) and who runs which add-on version.
 - **Export everything (JSON)** (Settings): all shared data as JSON, in the format the Discord bot will read
   (`contracts/export-1.schema.json`). Also written to the saved variables at logout.
 - **Availability**: everyone paints their usual week, hour by hour (Available, If needed, Unavailable),
@@ -197,7 +197,7 @@ For the organiser of a raid or dungeon:
 For everyone (members and friends of the guild):
 1. Open the event, click **Loot & reserves** (friends: **Reserve loot** on their panel).
 2. Click **MS** (main spec) or **OS** (off spec) on the items you want. Click again to take it back.
-3. When a reserved item drops, a gold card shows who reserved it. Main spec reservers roll first. If you reserved an item and someone else gets it, you earn **+1 guild point**
+3. When a reserved item drops, a gold card shows who reserved it. Main spec reservers roll first. If you reserved an item and someone else gets it, you earn **+1 feather**
    (an officer must be in the group: their add-on writes it down by itself).
 
 Pugs can reserve only with the add-on (friend of the guild). SR+ is not built yet (shown greyed out).
