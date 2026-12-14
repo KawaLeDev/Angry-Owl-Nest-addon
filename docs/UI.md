@@ -38,6 +38,10 @@ invent a new look. If the direction changes, change this page first, then redraw
 - Card titles are in CAPITALS, in `heading` gold.
 
 ## 4. Layout and spacing
+- **Gold thread between EVERY pair of adjacent columns** (global rule, Kawa 2026-12-14): left menu -> page
+  column -> column 2 -> column 3 -> ... each picked button is linked to the picked button of the next column,
+  however many columns the page has, on every page. Known gap to fix: Encyclopedia > Macros > Warlock > Core,
+  column 2 to column 3 has no thread.
 - Every page keeps a margin: 14 px from the header, 10 px from the sides (`Window.PAGE_INSET`).
   Pages grow with the window up to 1200 px wide, then stop, packed on the left next to the page column
   (`Window.PAGE_MAX`; centring them opened a gap between the columns on a full-screen window).
@@ -83,6 +87,9 @@ invent a new look. If the direction changes, change this page first, then redraw
 - The window always fits the screen (`Window.Fit`); `/nest reset` brings it back.
 
 ## 5. Cards (the main look)
+- **Every group of information sits inside a card** (global rule, Kawa 2026-12-14). No list, grid or block of
+  text floats on the bare page: lists, item grids, detail panels and forms each get their own card.
+  Known gap to fix: Guild > Bank, the item list (3rd column) is not in a card.
 - A card = one subject (Bosses, Tips, Hotfixes, Gear, one game change...). Use them to separate content.
 - Look: black glass 60 % + thin gold border + rounded corners: `W.Box(f, "glass", "lineGold", "md")`.
 - Inside: one game icon + a title in capitals, then the text.
