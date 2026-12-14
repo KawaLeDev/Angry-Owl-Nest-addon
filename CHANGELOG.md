@@ -7,8 +7,8 @@
 - **My hub** is now a short **To do** list: only what needs you (rules changed, events to answer, next event,
   reserves left to pick, your week to fill in).
 - **Left menu**: its card now ends right after the last button.
-- **Encyclopedia > Pets**: columns like the rest of the add-on. Pick Hunter pets, Hunter pet skills or Warlock
-  demons, then one item in a single column, linked by the gold thread; details in the gold card.
+- **Encyclopedia > Companions** (was Pets): columns like the rest of the add-on. Pick **Beasts**, **Beast training**
+  or **Demons**, then one item in a single column, linked by the gold thread; its skills open in the gold card.
 
 # Angry Owl Nest 0.23.0
 

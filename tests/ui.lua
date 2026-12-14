@@ -986,19 +986,19 @@ do
     ns.Window.Show("encyclopedia", "pets")
     W:run(1)
     for _, f in ipairs(tia.frames) do
-        if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Warlock demons" then click(f) end
+        if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Demons" then click(f) end
     end
     W:run(1)
     local body
     local seen = 0
     for _, f in ipairs(tia.frames) do
-        if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Warlock demons" then seen = seen + 1 end
+        if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Demons" then seen = seen + 1 end
         for _, fs in ipairs(rawget(f, "_strings") or {}) do
             local t = rawget(fs, "_text")
             if type(t) == "string" and t:find("HOW TO GET IT", 1, true) then body = t end
         end
     end
-    if seen == 0 then print("pets: no Warlock demons button") end
+    if seen == 0 then print("pets: no Demons button") end
     local ok = body ~= nil and body:find("Hquest:1485", 1, true) ~= nil and body:find("Hspell:3110", 1, true) ~= nil
         and body:find("Hitem:16302", 1, true) ~= nil and body:find("comes with the demon", 1, true) ~= nil
     print("pets: warlock demon card with quest, spell and grimoire links: " .. tostring(ok))

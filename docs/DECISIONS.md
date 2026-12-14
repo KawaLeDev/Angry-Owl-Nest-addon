@@ -919,7 +919,8 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Charter > Raid roster rules framed like the guild rules (same margins, same card width).
 - My hub = **To do**: rules changed, events to answer, next event, reserves left to pick (only while some are
   left), week to fill in. No feathers card (it copied My feathers in the same column).
-- Encyclopedia > Pets: drill-down. Column 1 = W.IconColumn (Hunter pets, Hunter pet skills, Warlock demons, linked
+- Encyclopedia > Pets renamed **Companions** (key `pets` kept); column 1 = Beasts, Beast training, Demons (Kawa's
+  names). Class quests tab kept (shaman totems, druid quests to come there). Drill-down: Column 1 = W.IconColumn (Hunter pets, Hunter pet skills, Warlock demons, linked
   to the page column), column 2 = one scrolling column of nav-size buttons in a dark panel (search above it for
   skills), gold thread col 1 -> picked row while in view, gold card. The 2-column CardGrid is gone.
 - Not built: Spells split by talent tree. The shared spell record (`book`) has no tree; adding one changes the

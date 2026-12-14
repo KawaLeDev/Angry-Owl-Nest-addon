@@ -62,7 +62,7 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
   through every column to the last one, one gold link from the picked button of each column to the picked
   button of the next (1-2-3-4...), with no break, however many columns. The player always sees the full tree
   path. Encyclopedia > Macros: the thread goes on from the category to the open macro card.
-  Encyclopedia > Pets: column 1 Hunter pets / Hunter pet skills / Warlock demons, column 2 one column of
+  Encyclopedia > Companions (was Pets): column 1 Beasts / Beast training / Demons, column 2 one column of
   menu-size buttons (scrolls; the thread follows the picked one while it is in view), then the gold card.
   Never a 2-column grid of buttons.
 - **The thread is thin and rounded** (Kawa 2026-12-14): 1 px, as thin as a card or button border
@@ -163,6 +163,6 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
 1. The direction is decided here, once, with care.
 2. A redraw of a screen only applies this page: cards, icons, gold highlights. No new style per screen.
 3. Redraw a screen only when Kawa asks for that screen. Card screens so far: raid and dungeon guides,
-   Encyclopedia > Professions, Macros (drill-down), Hunter pets (family cards, Kawa likes it as is) and Game Changes, the tips (`?`), Guild > Recruitment,
+   Encyclopedia > Professions, Macros (drill-down), Companions (drill-down) and Game Changes, the tips (`?`), Guild > Recruitment,
    the Calendar month, My panel > My hub (To do cards), My panel > My settings (one card per group).
 4. Always keep the text detail next to an icon.

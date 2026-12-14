@@ -507,13 +507,13 @@ local function fillPetDetail()
     pt.body:SetText(text or "")
 end
 
--- Drill-down (docs/UI.md 4, Kawa 2026-12-14): column 1 = Hunter pets / Hunter pet
--- skills / Warlock demons, column 2 = one column of menu-size buttons (scrolls),
+-- Companions, drill-down (docs/UI.md 4, Kawa 2026-12-14): column 1 = Beasts /
+-- Beast training (the beast skills) / Demons, column 2 = one column of menu-size buttons (scrolls),
 -- the gold thread between the two picks, then the gold card.
 local PET_MODES = {
-    { key = "families", name = "Hunter pets", icon = "Interface\\Icons\\Ability_Hunter_BeastTaming" },
-    { key = "skills", name = "Hunter pet skills", icon = "Interface\\Icons\\Ability_Hunter_BeastTraining" },
-    { key = "demons", name = "Warlock demons", icon = "Interface\\Icons\\Spell_Shadow_SummonImp" },
+    { key = "families", name = "Beasts", icon = "Interface\\Icons\\Ability_Hunter_BeastTaming" },
+    { key = "skills", name = "Beast training", icon = "Interface\\Icons\\Ability_Hunter_BeastTraining" },
+    { key = "demons", name = "Demons", icon = "Interface\\Icons\\Spell_Shadow_SummonImp" },
 }
 
 local function petPicked(it)
@@ -564,7 +564,7 @@ local function buildPets(page)
     src:SetPoint("BOTTOMRIGHT", -16, 12)
     src:SetText(L["Data: AllTheThings (MIT), WoW Forever."])
     pt.src = src
-    -- Search (Hunter pet skills only): above column 2.
+    -- Search (Beast training only): above column 2.
     pt.search = W.Input(page, L["Skill, beast, family or zone"], COL2_W)
     pt.search:SetPoint("TOPLEFT", pt.modeCol, "TOPRIGHT", THREAD_GAP, 0)
     pt.search:SetScript("OnTextChanged", function(self) pt.text = self:GetText() or ""; if pt.mode == "skills" then fillPets() end end)
@@ -738,7 +738,7 @@ ns.Window.AddPage({ section = "encyclopedia", key = "spells", title = "Spells", 
     build = buildSpells, show = showSpells })
 ns.Window.AddPage({ section = "encyclopedia", key = "macros", title = "Macros", order = 30,
     build = buildMacros, show = showMacros })
-ns.Window.AddPage({ section = "encyclopedia", key = "pets", title = "Pets", order = 60,
+ns.Window.AddPage({ section = "encyclopedia", key = "pets", title = "Companions", order = 60,   -- key kept (Kawa 2026-12-14: "Pets" -> Companions)
     build = buildPets, show = fillPets })
 ns.Window.AddPage({ section = "encyclopedia", key = "classquests", title = "Class quests", order = 62,
     build = buildClassQuests, show = fillClassQuests })
