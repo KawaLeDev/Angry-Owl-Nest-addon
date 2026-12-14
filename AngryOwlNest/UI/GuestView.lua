@@ -24,6 +24,9 @@ end
 
 local function statusText()
     local s, gs = ns.Guests.status, ns.Guests.State()
+    if s ~= "asking" and ns.Guests.Revoked() then
+        return Theme.Hex("danger", string.format(L["Access removed: the officers of %s removed your access to their events."], gs.guild or "?"))
+    end
     if s == "asking" then return Theme.Hex("goldPale", L["Asking the guild..."]) end
     if s == "nobody" then return Theme.Hex("goldBright", L["Nobody answered. Your contact must be online with the add-on."]) end
     if s == "nocontact" or #gs.contacts == 0 then
@@ -36,7 +39,7 @@ end
 local function fill()
     if not frame then return end
     local gs = ns.Guests.State()
-    local must = ns.Guests.MustSign()
+    local must = ns.Guests.MustSign() and not ns.Guests.Revoked()
     frame.rules:SetShown(must)
     if must then
         local text, guild = ns.Guests.Charter()

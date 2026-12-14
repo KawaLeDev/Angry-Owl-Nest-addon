@@ -2439,6 +2439,20 @@ section("revoked access (D84)")
     o.ns.Banlist.Add("Bob Doe", "ninja")
     Wr:run(20)
     check("officer's report: revoked", c.ns.Rules.Revoked("bob doe") == "banlist" and b.ns.Rules.MeRevoked())
+    -- A friend of the guild: revoked too, and their panel is told.
+    local g = Wr:client("Gus Pug", { inGuild = false })
+    g.env.date, g.env.time = os.date, os.time
+    Wr:run(20)
+    local G = g.ns.Guests
+    G.Refresh("Ana Costa")
+    Wr:run(20)
+    check("friend connected", G.State().guild == Wr.guild and not G.Revoked())
+    check("officer revokes the friend", o.ns.Rules.Revoke("Gus Pug", true) == true)
+    Wr:run(20)
+    Wr:run(30)
+    G.Refresh("Ana Costa")
+    Wr:run(20)
+    check("friend told: access removed, no events", G.Revoked() and #G.State().events == 0)
 end)()
 
 print(string.format("%d passed, %d failed", pass, fail))

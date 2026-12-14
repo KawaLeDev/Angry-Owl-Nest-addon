@@ -76,6 +76,7 @@ Guests.EVENTS_SCHEMA = S.Obj({
     g = S.Text(48),                                   -- the guild's name
     h = S.List(S.Str(64), Guests.CONTACTS_MAX),       -- members to ask next time
     fc = S.Opt(S.Obj({ u = STAMP, t = S.Opt(S.Text(1800)) })),   -- the friends' rules, when the guest lacks them (D67)
+    rv = S.Opt(S.Bool()),                             -- the officers revoked my access (D84)
     e = S.List(S.Obj({
         k = EVENT_KEY, kd = S.Tag(), t = S.Text(48), at = STAMP,
         d = S.Opt(S.Int(0, 24 * 60)), n = S.Opt(S.Text(120)), max = S.Opt(S.Int(1, 40)),
@@ -265,13 +266,17 @@ local lastAnswer, minute = {}, { since = -math.huge, n = 0 }
 
 local function onQuery(msg)
     if not Guild.InGuild() or Guild.IsMember(msg.senderKey) then return end
-    if ns.Rules.Revoked(msg.senderKey) then return end        -- access revoked (D84): no answer
     local now = clock()
     if now - (lastAnswer[msg.senderKey] or -math.huge) < Guests.HOST_GAP then return end
     if now - minute.since > 60 then minute.since, minute.n = now, 0 end
     if minute.n >= Guests.HOST_PER_MINUTE then return end
     lastAnswer[msg.senderKey] = now
     minute.n = minute.n + 1
+    -- Access revoked (D84): nothing kept, an empty answer that says so.
+    if ns.Rules.Revoked(msg.senderKey) then
+        ns.Protocol.Send("gev", { g = Guild.Name() or "?", h = {}, e = {}, rv = true }, { channel = "WHISPER", target = msg.replyTo })
+        return
+    end
     if msg.data then Guests.Keep(msg.senderKey, msg.sender, msg.data.a, msg.data.c, msg.data) end
     ns.Protocol.Send("gev", Guests.Reply(msg.data and msg.data.fv), { channel = "WHISPER", target = msg.replyTo })
 end
@@ -424,6 +429,7 @@ local function onEvents(msg)
     local st = Guests.State()
     if st.guild ~= msg.data.g then st.fc = nil end            -- another guild: its own rules
     st.guild, st.events, st.at = msg.data.g, msg.data.e, Util.Now()
+    st.revoked = msg.data.rv == true or nil             -- D84: the friend panel shows "Access removed"
     if msg.data.fc then st.fc = { u = msg.data.fc.u, t = ns.Charter.Unwrap(msg.data.fc.t or "") } end
     -- The member who answered first, then the ones they named.
     local list = { asked }
@@ -481,6 +487,9 @@ local function onInvite(msg)
 end
 
 -- Must I accept the guild's friends rules first? (only once a member sent them)
+-- The guild revoked my access as a friend (D84).
+function Guests.Revoked() return Guests.State().revoked == true end
+
 function Guests.MustSign()
     local st = Guests.State()
     return st.fc ~= nil and st.guild ~= nil and (st.fsign[st.guild] or -1) < st.fc.u

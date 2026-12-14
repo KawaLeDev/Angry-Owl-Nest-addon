@@ -18,7 +18,8 @@
 
 - **Officers > Access** (officers only): **Revoke access** for a player. Every guild add-on then ignores them
   (no sync, no events, no sign-ups) and their add-on shows "Access removed". A player an officer puts on the
-  banlist is revoked too, until the report is cleared. **Restore** gives access back.
+  banlist is revoked too, until the report is cleared. **Restore** gives access back. Works for guild members
+  and for friends of the guild (their friend panel says "Access removed").
 
 ## Changed
 - The **Raid** menu is now called **PvE**.
