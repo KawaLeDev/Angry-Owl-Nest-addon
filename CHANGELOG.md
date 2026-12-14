@@ -1,8 +1,15 @@
 # Angry Owl Nest 0.19.0
 
+## Changed
+- **Points > Guild points**: the point values (gold, items, events) are no longer shown. A **Work in progress**
+  card says the guild wants to reward everyone who helps it (farming, helping members, crafting,
+  attunements...) and asks for ideas: **Suggest an idea** sends yours to the officers.
+
 ## Fixed
 - **Encyclopedia**: its page column now shows full buttons (icon and name: Raids, Dungeons, Macros...) like
   every other menu, instead of icons only.
+- **Full screen**: pages stay right next to their column of page buttons; no more gap in the middle when the
+  window is very wide.
 
 # Angry Owl Nest 0.18.0
 

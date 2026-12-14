@@ -225,11 +225,11 @@ end
 ----------------------------------------------------------------------
 -- Building
 ----------------------------------------------------------------------
--- Pages grow with the window up to PAGE_MAX wide; past that they stay
--- centred instead of sticking to the left (Kawa 2026-12-11).
+-- Pages grow with the window up to PAGE_MAX wide, then stop, packed on the
+-- left next to the page column (D86; centred before 0.19.0).
 -- Every page also keeps a margin from the header and the sides (Kawa: content
 -- was crammed against the top and left).
-Window.PAGE_MAX = 1280
+Window.PAGE_MAX = 1600
 Window.PAGE_INSET = { x = 10, top = 14, bottom = 6 }
 local function fitPage(pf, body)
     local I = Window.PAGE_INSET
@@ -239,7 +239,10 @@ local function fitPage(pf, body)
         pf:SetPoint("TOPLEFT", body, "TOPLEFT", I.x, -I.top)
         pf:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -I.x, I.bottom)
     else
-        pf:SetPoint("TOP", body, "TOP", 0, -I.top)
+        -- Wider than PAGE_MAX: the page stays packed against the page column
+        -- (Kawa 2026-12-14: centred, a gap opened between the columns on a
+        -- full-screen window); the spare room is on the right.
+        pf:SetPoint("TOPLEFT", body, "TOPLEFT", I.x, -I.top)
         pf:SetPoint("BOTTOM", body, "BOTTOM", 0, I.bottom)
         pf:SetWidth(Window.PAGE_MAX)
     end

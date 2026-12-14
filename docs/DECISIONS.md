@@ -794,3 +794,6 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
 - Not done (left for later): a "what this page is for" line on every page; card redraw of Bank, Officer tools.
 - 0.19.0: Encyclopedia's compact (icons-only) page column dropped after Kawa's in-game look: every menu shows
   icon + name. `compact` stays supported in Window.lua but no menu uses it.
+- 0.19.0 (Kawa 2026-12-14): Guild points page no longer shows the point values (Kawa never chose "1 gold = 1
+  point"); a Work in progress card asks members for ideas on rewarding help (button -> Settings > Feedback).
+  Officers can still set values in Officer tools; defaults unchanged (changing them would move everyone's points).

@@ -39,7 +39,8 @@ invent a new look. If the direction changes, change this page first, then redraw
 
 ## 4. Layout and spacing
 - Every page keeps a margin: 14 px from the header, 10 px from the sides (`Window.PAGE_INSET`).
-  Pages grow with the window up to 1280 px wide, then stay centred (`Window.PAGE_MAX`).
+  Pages grow with the window up to 1600 px wide, then stop, packed on the left next to the page column
+  (`Window.PAGE_MAX`; centring them opened a gap between the columns on a full-screen window).
 - Cards: 12 px inner padding, 10 px between cards (`GuideReader` PAD / GAP).
 - Buttons: 24 px high, rounded, same width inside one row.
 - **Navigation buttons, one size everywhere** (Kawa 2026-12-14): left menu, category columns

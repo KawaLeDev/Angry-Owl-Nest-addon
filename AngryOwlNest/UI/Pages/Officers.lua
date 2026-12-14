@@ -43,24 +43,6 @@ end
 local ps = { selected = nil }
 local pui = {}
 
-local function rulesText()
-    local p = R.Get().pts
-    local lines = {
-        string.format(L["1 gold piece = %s points"], P.Format(p.gold)),
-        string.format(L["Items not listed: %s points each"], P.Format(p.item)),
-        string.format(L["Items on the farm list: x%s"], P.Format(p.bonus)),
-    }
-    local ev = {}
-    for _, k in ipairs(ns.Events.KINDS) do
-        if (p.event[k] or 0) > 0 then ev[#ev + 1] = L[k] .. " " .. P.Format(p.event[k]) end
-    end
-    if #ev > 0 then lines[#lines + 1] = L["Attendance: "] .. table.concat(ev, ", ") end
-    local n = 0
-    for _ in pairs(p.items) do n = n + 1 end
-    lines[#lines + 1] = string.format(L["%d items with their own value (Officers > Officer tools)"], n)
-    return table.concat(lines, "\n")
-end
-
 local function fillPlayer()
     local d = pui.detail
     local pl = ps.selected and P.Of(ps.selected)
@@ -83,7 +65,6 @@ local function fillPoints()
     local list = P.List()
     pui.list:SetItems(list)
     pui.none:SetShown(#list == 0)
-    pui.rules:SetText(rulesText())
     fillPlayer()
 end
 
@@ -91,12 +72,31 @@ local function buildPoints(page)
     local left = CreateFrame("Frame", nil, page)
     left:SetPoint("TOPLEFT", 8, -4)
     left:SetPoint("BOTTOMRIGHT", -(DETAIL_W + 20), 8)
-    pui.rules = W.Text(left, "small", "inkMuted")
-    pui.rules:SetPoint("TOPLEFT", 0, -2)
-    pui.rules:SetPoint("RIGHT")
-    pui.rules:SetWordWrap(true)
-    pui.rules:SetJustifyV("TOP")
-    pui.rules:SetHeight(60)
+    -- Work in progress (Kawa 2026-12-14): no point values shown; the guild
+    -- wants to reward helping it and asks members for ideas.
+    local wip = CreateFrame("Frame", nil, left)
+    wip:SetPoint("TOPLEFT")
+    wip:SetPoint("RIGHT")
+    wip:SetHeight(62)
+    W.Box(wip, "glass", "lineGold", "md")
+    local wicon = wip:CreateTexture(nil, "ARTWORK")
+    wicon:SetSize(28, 28)
+    wicon:SetPoint("TOPLEFT", 12, -10)
+    wicon:SetTexture("Interface\\Icons\\INV_Misc_Gear_02")
+    wicon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    local wt = W.Text(wip, "heading", "gold")
+    wt:SetPoint("TOPLEFT", wicon, "TOPRIGHT", 10, 0)
+    wt:SetText(L["WORK IN PROGRESS"])
+    local idea = W.Button(wip, L["Suggest an idea"], "primary", function() ns.Window.Show("settings", "feedback") end)
+    idea:SetSize(140, 26)
+    idea:SetPoint("RIGHT", -12, 0)
+    idea.tooltip = L["Your idea goes to the officers (Settings > Feedback)."]
+    local wx = W.Text(wip, "small", "ink")
+    wx:SetPoint("TOPLEFT", wt, "BOTTOMLEFT", 0, -3)
+    wx:SetPoint("RIGHT", idea, "LEFT", -10, 0)
+    wx:SetWordWrap(true)
+    wx:SetJustifyH("LEFT")
+    wx:SetText(L["The guild wants to reward everyone who helps it: farming, helping members, crafting, attunements... How? Your ideas are welcome."])
     pui.list = W.List(left, 36, function(row)
         row.bg = W.Surface(row, "surfaceRaised", "md")
         row.bg:SetAlpha(0)
@@ -123,7 +123,7 @@ local function buildPoints(page)
         row.pts:SetText(P.Format(pl.points))
         row.bg:SetAlpha((pl.id == ps.selected or pl.mine) and (pl.id == ps.selected and 1 or 0.35) or 0)
     end)
-    pui.list:SetPoint("TOPLEFT", 0, -70)
+    pui.list:SetPoint("TOPLEFT", 0, -72)
     pui.list:SetPoint("BOTTOMRIGHT")
     pui.none = W.Text(left, "body", "inkMuted", "CENTER")
     pui.none:SetPoint("CENTER", pui.list, "CENTER")
