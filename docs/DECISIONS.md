@@ -756,3 +756,13 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
   Guests: no answer to a revoked friend, dropped from sign-ups and the friends roster. Officers never revoked.
 - Their own add-on shows an "Access removed" notice instead of the window. A modified add-on could still read the
   guild channel: for a real removal, remove them from the guild. Page Officers > Access (officers only).
+
+## D85. First-glance rule, drill-down Macros, centred nav-style tabs, wipe on leave (2026-12-14, 0.17.0)
+- docs/UI.md rule 0: understood at first glance. Drill-down columns pattern (IconColumn x2 + gold thread +
+  cards, detail opens under its card); first applied to Macros. Bottom-docked macro box removed (Kawa: mistake).
+  Hunter pets cards kept as they are (Kawa likes them).
+- W.TabBar: nav-style buttons, 10 px apart, centred (bar:Layout()); Window hides officer-only tabs through it.
+- Rules: a character that left the guild (seen twice, 30 s apart, not in the first minute after login, not an
+  officer, no other own character in that guild: `Store.Account().charGuild`) wipes that guild's data on the PC.
+  A revoked player wipes once and stores nothing new except rules/ban/banmod (`Rules.StopStoring` in Replica.Put).
+- Recruitment role "Raid leader" -> "Raid officer".

@@ -241,38 +241,54 @@ function W.Tab(parent, text, onClick)
 end
 
 -- A row of tabs; returns the bar and a function to select by key.
+-- Tabs look like the sidebar buttons (dark box, gold when picked), spaced
+-- and centred over the page (docs/UI.md, Kawa 2026-12-14). Hidden tabs
+-- (t:Hide()) leave no gap: call bar:Layout() after showing or hiding one.
+W.TAB_GAP = 10
 function W.TabBar(parent, items, onSelect)
     local bar = CreateFrame("Frame", nil, parent)
-    bar:SetHeight(30)
-    local rule = W.Rule(bar)
-    rule:SetPoint("BOTTOMLEFT")
-    rule:SetPoint("BOTTOMRIGHT")
-    local tabs, prev = {}, nil
+    bar:SetHeight(32)
+    local tabs, order = {}, {}
     local function select(key)
         for k, t in pairs(tabs) do t:SetSelected(k == key) end
         bar.selected = key
         if onSelect then onSelect(key) end
     end
+    local natural = {}
     for _, item in ipairs(items) do
-        local t = W.Tab(bar, item.text, function() select(item.key) end)
-        if prev then t:SetPoint("LEFT", prev, "RIGHT", 4, 0) else t:SetPoint("LEFT", 0, 0) end
-        t:SetPoint("BOTTOM", 0, 1)
+        local t = W.Button(bar, item.text, "nav", function() select(item.key) end)
+        t:SetHeight(30)
+        natural[item.key] = math.max(90, math.floor((t.label:GetStringWidth() or 60) + 40))
+        t:SetWidth(natural[item.key])
         tabs[item.key] = t
-        prev = t
+        order[#order + 1] = item.key
     end
     bar.tabs = tabs
-    -- Too many tabs for the width: shrink them evenly (the text stays centred).
-    local natural = {}
-    for k, t in pairs(tabs) do natural[k] = t:GetWidth() or 60 end
-    local function fit()
-        local w = bar:GetWidth()
-        if not w or w < 100 then return end
-        local total, n = 0, 0
-        for _, nw in pairs(natural) do total, n = total + nw + 4, n + 1 end
-        local cut = total > w and math.ceil((total - w) / n) or 0
-        for k, t in pairs(tabs) do t:SetWidth(math.max(50, natural[k] - cut)) end
+    -- Centre the visible tabs; too many for the width: shrink them evenly.
+    function bar:Layout()
+        local vis, total = {}, 0
+        for _, k in ipairs(order) do
+            local t = tabs[k]
+            if t:IsShown() then vis[#vis + 1] = k; total = total + natural[k] end
+        end
+        if #vis == 0 then return end
+        local w = self:GetWidth() or 0
+        local gaps = W.TAB_GAP * (#vis - 1)
+        local cut = (w > 100 and total + gaps > w) and math.ceil((total + gaps - w) / #vis) or 0
+        local used = gaps
+        for _, k in ipairs(vis) do used = used + math.max(60, natural[k] - cut) end
+        local x = (w > used) and math.floor((w - used) / 2) or 0
+        for _, k in ipairs(vis) do
+            local t = tabs[k]
+            local tw = math.max(60, natural[k] - cut)
+            t:ClearAllPoints()
+            t:SetWidth(tw)
+            t:SetPoint("LEFT", self, "LEFT", x, 0)
+            x = x + tw + W.TAB_GAP
+        end
     end
-    bar:SetScript("OnSizeChanged", fit)
+    bar:SetScript("OnSizeChanged", function(self) self:Layout() end)
+    bar:Layout()
     return bar, select
 end
 

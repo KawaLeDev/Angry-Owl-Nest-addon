@@ -1,3 +1,15 @@
+# Angry Owl Nest 0.17.0
+
+## Changed
+- **Encyclopedia > Macros, clearer**: pick a class, then a category in the second column (a gold thread links
+  them), then a macro card. The macro opens right under its card with **Make the macro** and **Copy**
+  (click the card again to close it). Nothing is stuck to the bottom of the window any more.
+- **Tabs at the top of each menu** now look like the left menu buttons, more spaced and centred.
+- Officers > Recruitment: **Raid leader** is now **Raid officer**.
+- **Leaving the guild**: if a character leaves the guild (or is removed), or the officers revoke your access,
+  the add-on deletes the guild's data on that PC (officers keep theirs). It stays if another of your
+  characters is still in the guild.
+
 # Angry Owl Nest 0.16.0
 
 ## New

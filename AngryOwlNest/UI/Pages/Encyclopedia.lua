@@ -166,12 +166,64 @@ local function CardGrid(parent, cardH, minW, make, fillCard, onClick)
 end
 
 ----------------------------------------------------------------------
--- Macros (redesign, Kawa 2026-12-14): category cards on top, the macros of
--- the category as a grid of cards, the picked macro docked at the bottom
--- (compact text box, Make / Copy), whatever the window size.
+-- Drill-down columns (docs/UI.md, Kawa 2026-12-14): column 1 picks (class,
+-- pet family), column 2 lists what it holds (macro categories, pet skills),
+-- a thin gold thread links the two picks, column 3 shows the items.
+----------------------------------------------------------------------
+local COL2_W = 190
+local THREAD_GAP = 26                -- room between the columns for the thread
+
+-- A thin gold elbow line from the picked button of column 1 to the picked
+-- button of column 2. thread:Link(a, b) draws it (or hides it).
+local function GoldThread(page)
+    local t, th = {}, {}
+    for i = 1, 3 do
+        local x = page:CreateTexture(nil, "OVERLAY")
+        x:SetTexture(Theme.WHITE)
+        x:SetVertexColor(Theme.Color("gold"))
+        x:Hide()
+        t[i] = x
+    end
+    local function draw(a, b)
+        for _, x in ipairs(t) do x:Hide() end
+        if not (a and b and a:IsShown() and b:IsShown()) then return end
+        local pl, pt = page:GetLeft(), page:GetTop()
+        local ax, bx = a:GetRight(), b:GetLeft()
+        local _, ay = a:GetCenter()
+        local _, by = b:GetCenter()
+        if not (pl and pt and ax and bx and ay and by) or bx <= ax then return end
+        local mx = math.floor((ax + bx) / 2)
+        t[1]:ClearAllPoints()
+        t[1]:SetPoint("TOPLEFT", page, "TOPLEFT", ax - pl, ay - pt + 1)
+        t[1]:SetSize(math.max(1, mx - ax + 1), 2)
+        t[2]:ClearAllPoints()
+        t[2]:SetPoint("TOPLEFT", page, "TOPLEFT", mx - pl, math.max(ay, by) - pt + 1)
+        t[2]:SetSize(2, math.abs(ay - by) + 2)
+        t[3]:ClearAllPoints()
+        t[3]:SetPoint("TOPLEFT", page, "TOPLEFT", mx - pl, by - pt + 1)
+        t[3]:SetSize(math.max(1, bx - mx), 2)
+        for _, x in ipairs(t) do x:Show() end
+    end
+    -- Positions settle after the layout pass: draw now and once more just after.
+    function th:Link(a, b)
+        self.a, self.b = a, b
+        pcall(draw, a, b)
+        ns.After(0.05, function() pcall(draw, self.a, self.b) end)
+    end
+    return th
+end
+
+local function pickedButton(col, key)
+    for _, b in ipairs(col.buttons or {}) do if b:IsShown() and b.key == key then return b end end
+end
+
+----------------------------------------------------------------------
+-- Macros: classes -> categories -> macro cards; the picked macro opens
+-- right under its card (text, Make, Copy). Nothing docked at the bottom.
 ----------------------------------------------------------------------
 local mc = { class = nil, selected = nil, cat = nil }
 local EVERY = "Every class"
+local CARD_H, CARD_MIN_W, MGAP, DETAIL_H = 54, 220, 6, 178
 
 local function macrosOf(class, cat)
     local out = {}
@@ -192,7 +244,6 @@ local function fillMacroDetail()
     local m = mc.selected
     local d = mc.detail
     d:SetShown(m ~= nil)
-    mc.none:SetShown(m == nil)
     if not m then return end
     local text, missing = Enc.MacroText(m)
     d.icon:SetTexture(Enc.MacroIcon(m))
@@ -203,112 +254,175 @@ local function fillMacroDetail()
     d.status:SetText("")
 end
 
+-- Lay the macro cards out in rows; the detail card goes right under the
+-- row of the picked macro, the rows after it move down.
+local function layoutMacros()
+    local box = mc.cardsBox
+    local w = (mc.scroll:GetWidth() or 0) - 24
+    if w < CARD_MIN_W then w = CARD_MIN_W end
+    box:SetWidth(w)
+    local cols = math.max(1, math.floor((w + MGAP) / (CARD_MIN_W + MGAP)))
+    local cw = math.floor((w - MGAP * (cols - 1)) / cols)
+    local list = mc.list or {}
+    local y, pickedRow = 0, nil
+    for i, c in ipairs(mc.cards) do
+        local m = list[i]
+        c:SetShown(m ~= nil)
+        if m then
+            local r, col = math.floor((i - 1) / cols), (i - 1) % cols
+            if col == 0 and i > 1 then
+                y = y + CARD_H + MGAP
+                if pickedRow == r - 1 then y = y + DETAIL_H + MGAP end
+            end
+            c:ClearAllPoints()
+            c:SetSize(cw, CARD_H)
+            c:SetPoint("TOPLEFT", col * (cw + MGAP), -y)
+            if m == mc.selected then pickedRow = r end
+        end
+    end
+    local bottom = #list > 0 and (y + CARD_H + MGAP) or 0
+    mc.detail:ClearAllPoints()
+    if pickedRow then
+        local top = (pickedRow + 1) * (CARD_H + MGAP)
+        mc.detail:SetPoint("TOPLEFT", box, "TOPLEFT", 0, -top)
+        mc.detail:SetPoint("RIGHT", box, "RIGHT")
+        mc.detail:SetHeight(DETAIL_H)
+        if pickedRow == math.floor((#list - 1) / cols) then bottom = bottom + DETAIL_H + MGAP end
+    end
+    box:SetHeight(math.max(10, bottom))
+end
+
+local function macroCard(i)
+    local c = mc.cards[i]
+    if c then return c end
+    c = CreateFrame("Button", nil, mc.cardsBox)
+    W.Box(c, "glass", "line", "md")
+    c.icon = c:CreateTexture(nil, "ARTWORK")
+    c.icon:SetSize(32, 32)
+    c.icon:SetPoint("LEFT", 10, 0)
+    c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    c.name = W.Text(c, "heading")
+    c.name:SetPoint("TOPLEFT", c.icon, "TOPRIGHT", 10, 2)
+    c.name:SetPoint("RIGHT", -8, 0)
+    c.name:SetJustifyH("LEFT")
+    c.sub = W.Text(c, "small", "inkMuted")
+    c.sub:SetPoint("TOPLEFT", c.name, "BOTTOMLEFT", 0, -3)
+    c.sub:SetPoint("RIGHT", -8, 0)
+    c.sub:SetJustifyH("LEFT")
+    c.sub:SetWordWrap(false)
+    c:SetScript("OnEnter", function(self) self:SetBorderColor("gold") end)
+    c:SetScript("OnLeave", function(self) self:SetBorderColor(self.item == mc.selected and "gold" or "line") end)
+    c:SetScript("OnClick", function(self)
+        if not self.item then return end
+        mc.selected = (mc.selected ~= self.item) and self.item or nil      -- a second click closes it
+        mc.fillCards()
+    end)
+    mc.cards[i] = c
+    return c
+end
+
+function mc.fillCards()
+    local list = mc.list or {}
+    for i, m in ipairs(list) do
+        local c = macroCard(i)
+        c.item = m
+        c.icon:SetTexture(Enc.MacroIcon(m))
+        local _, missing = Enc.MacroText(m)
+        c.name:SetText(m.t)
+        c.name:SetTextColor(Theme.Color(#missing > 0 and "inkMuted" or "ink"))
+        c.sub:SetText(L[m.d])
+        c:SetBorderColor(m == mc.selected and "gold" or "line")
+    end
+    for i = #list + 1, #mc.cards do mc.cards[i].item = nil end
+    fillMacroDetail()
+    layoutMacros()
+end
+
 local function fillMacros()
     mc.picker:Select(mc.class)
     local cats = {}
     for _, cat in ipairs(ns.MacroData.CATEGORIES) do
         local n = #macrosOf(mc.class, cat)
-        if n > 0 then cats[#cats + 1] = { key = cat, n = n } end
+        if n > 0 then cats[#cats + 1] = { key = cat, name = L[cat], icon = catIcon(cat), count = n } end
     end
-    cats[#cats + 1] = { key = EVERY, n = #macrosOf(mc.class, EVERY) }
+    cats[#cats + 1] = { key = EVERY, name = L[EVERY], icon = catIcon(EVERY), count = #macrosOf(mc.class, EVERY) }
     local ok = false
     for _, c in ipairs(cats) do if c.key == mc.cat then ok = true end end
     if not ok then mc.cat = cats[1].key end
-    mc.cats:SetItems(cats)
-    local list = macrosOf(mc.class, mc.cat)
-    if mc.selected then
-        local still = false
-        for _, m in ipairs(list) do if m == mc.selected then still = true end end
-        if not still then mc.selected = nil end
-    end
-    mc.selected = mc.selected or list[1]
-    mc.grid:SetItems(list)
-    fillMacroDetail()
+    mc.catCol:Fill(cats, mc.cat)
+    mc.list = macrosOf(mc.class, mc.cat)
+    local still = false
+    for _, m in ipairs(mc.list) do if m == mc.selected then still = true end end
+    if not still then mc.selected = nil end
+    mc.fillCards()
+    mc.thread:Link(pickedButton(mc.picker, mc.class), pickedButton(mc.catCol, mc.cat))
 end
 
 local function buildMacros(page)
+    mc.cards = {}
+    mc.thread = GoldThread(page)
     mc.picker = classPicker(page, function(c) mc.class = c; mc.selected = nil; fillMacros() end)
-    local main = CreateFrame("Frame", nil, page)
-    main:SetPoint("TOPLEFT", mc.picker, "TOPRIGHT", 12, 0)
-    main:SetPoint("BOTTOMRIGHT", -8, 8)
+    mc.catCol = W.IconColumn(page, function(cat) mc.cat = cat; mc.selected = nil; fillMacros() end, COL2_W)
+    mc.catCol:SetPoint("TOPLEFT", mc.picker, "TOPRIGHT", THREAD_GAP, 0)
+    mc.catCol:SetPoint("BOTTOMLEFT", mc.picker, "BOTTOMRIGHT", THREAD_GAP, 0)
 
-    -- Category cards: icon, name, how many.
-    local catBox = CreateFrame("Frame", nil, main)
-    catBox:SetPoint("TOPLEFT")
-    catBox:SetPoint("RIGHT")
-    catBox:SetHeight(2 * (44 + GAP))
-    mc.cats = CardGrid(catBox, 44, 150, function(c)
-        c.icon = c:CreateTexture(nil, "ARTWORK")
-        c.icon:SetSize(30, 30)
-        c.icon:SetPoint("LEFT", 8, 0)
-        c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        c.name = W.Text(c, "heading", "gold")
-        c.name:SetPoint("LEFT", c.icon, "RIGHT", 8, 0)
-        c.name:SetPoint("RIGHT", -34, 0)
-        c.name:SetJustifyH("LEFT")
-        c.n = W.Text(c, "small", "inkMuted", "RIGHT")
-        c.n:SetPoint("RIGHT", -10, 0)
-    end, function(c, cat)
-        c.icon:SetTexture(catIcon(cat.key))
-        c.name:SetText(string.upper(L[cat.key]))
-        c.n:SetText(cat.n)
-        return cat.key == mc.cat
-    end, function(cat) mc.cat = cat.key; mc.selected = nil; fillMacros() end)
-    mc.cats.list:SetAllPoints()
+    mc.scroll = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
+    mc.scroll:SetPoint("TOPLEFT", mc.catCol, "TOPRIGHT", 14, 0)
+    mc.scroll:SetPoint("BOTTOMRIGHT", -26, 8)
+    mc.cardsBox = CreateFrame("Frame", nil, mc.scroll)
+    mc.cardsBox:SetSize(400, 10)
+    mc.scroll:SetScrollChild(mc.cardsBox)
+    mc.scroll:SetScript("OnSizeChanged", function() layoutMacros() end)
 
-    -- The picked macro, docked at the bottom, full width.
-    local dock = CreateFrame("Frame", nil, main)
-    W.Box(dock, "glass", "lineGold", "md")
-    dock:SetPoint("BOTTOMLEFT")
-    dock:SetPoint("BOTTOMRIGHT")
-    dock:SetHeight(150)
-    mc.none = W.Text(dock, "body", "inkMuted", "CENTER")
-    mc.none:SetPoint("CENTER")
-    mc.none:SetText(L["Pick a macro. Spell names are written in your game's language, so the macro works as it is."])
-    local d = CreateFrame("Frame", nil, dock)
-    d:SetPoint("TOPLEFT", 12, -10)
-    d:SetPoint("BOTTOMRIGHT", -12, 10)
+    -- The picked macro: under its card, full width of the cards.
+    local d = CreateFrame("Frame", nil, mc.cardsBox)
+    W.Box(d, "glass", "lineGold", "md")
+    d:Hide()
     mc.detail = d
     d.icon = d:CreateTexture(nil, "ARTWORK")
     d.icon:SetSize(28, 28)
-    d.icon:SetPoint("TOPLEFT")
+    d.icon:SetPoint("TOPLEFT", 12, -10)
     d.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     d.title = W.Text(d, "title", "gold")
     d.title:SetPoint("TOPLEFT", d.icon, "TOPRIGHT", 10, 0)
-    d.title:SetPoint("RIGHT", -210, 0)
+    d.title:SetPoint("RIGHT", -190, 0)
     d.title:SetJustifyH("LEFT")
     d.desc = W.Text(d, "small", "ink")
     d.desc:SetPoint("TOPLEFT", d.title, "BOTTOMLEFT", 0, -3)
-    d.desc:SetPoint("RIGHT", -210, 0)
+    d.desc:SetPoint("RIGHT", -190, 0)
     d.desc:SetJustifyH("LEFT")
     d.desc:SetWordWrap(true)
-    -- Buttons on the right, the rules behind a "?" (tooltip).
     d.make = W.Button(d, L["Make the macro"], "primary", function()
         if not mc.selected then return end
         local ok, err = Enc.MakeMacro(mc.selected)
         d.status:SetText(ok and Theme.Hex("success", L["Done: it is in your character's macros (Esc > Macros). Drag it to a bar."])
             or Theme.Hex("danger", L[err]))
     end)
-    d.make:SetSize(160, 28)
-    d.make:SetPoint("TOPRIGHT", -34, 0)
-    d.copy = W.Button(d, L["Copy"], "ghost", function()
-        if not mc.selected then return end
-        W.CopyWindow(page, mc.selected.t, (Enc.MacroText(mc.selected)),
-            L["The macro is selected: Ctrl+C, then paste it in a new macro (Esc > Macros)."])
-    end)
-    d.copy:SetSize(160, 26)
-    d.copy:SetPoint("TOPRIGHT", d.make, "BOTTOMRIGHT", 0, -6)
+    d.make:SetSize(150, 28)
+    d.make:SetPoint("TOPRIGHT", -44, -10)
     d.rules = W.Button(d, "?", "ghost")
     d.rules:SetSize(26, 28)
     d.rules:SetPoint("LEFT", d.make, "RIGHT", 6, 0)
     d.rules.tooltip = L["WOW FOREVER MACRO RULES"] .. "\n" .. L["One spell with a global cooldown per press. No rank needed: you cast your best rank (re-drag a spell "
         .. "from the spellbook after training). 255 characters at most. Shift/Ctrl/Alt pick another spell where the text says so."]
         .. "\n\n" .. L["Our own macros. Ideas cross-checked with kami-labs.fr (Kami, French, WoW Forever macros) and the game's macro rules."]
+    d.copy = W.Button(d, L["Copy"], "ghost", function()
+        if not mc.selected then return end
+        W.CopyWindow(page, mc.selected.t, (Enc.MacroText(mc.selected)),
+            L["The macro is selected: Ctrl+C, then paste it in a new macro (Esc > Macros)."])
+    end)
+    d.copy:SetSize(150, 26)
+    d.copy:SetPoint("TOPRIGHT", d.make, "BOTTOMRIGHT", 0, -6)
+    d.status = W.Text(d, "small")
+    d.status:SetPoint("TOPRIGHT", d.copy, "BOTTOMRIGHT", 0, -6)
+    d.status:SetWidth(170)
+    d.status:SetWordWrap(true)
+    d.status:SetJustifyH("RIGHT")
     local box = CreateFrame("Frame", nil, d)
     W.Box(box, "surfaceSunken", "line", "md")
-    box:SetPoint("TOPLEFT", d.icon, "BOTTOMLEFT", 0, -24)
-    box:SetPoint("RIGHT", -210, 0)
-    box:SetPoint("BOTTOM", 0, 14)
+    box:SetPoint("TOPLEFT", d.icon, "BOTTOMLEFT", 0, -26)
+    box:SetPoint("RIGHT", -190, 0)
+    box:SetPoint("BOTTOM", 0, 22)
     d.body = W.Text(box, "body", "ink")
     d.body:SetPoint("TOPLEFT", 8, -6)
     d.body:SetPoint("BOTTOMRIGHT", -8, 6)
@@ -316,40 +430,7 @@ local function buildMacros(page)
     d.body:SetJustifyH("LEFT")
     d.body:SetWordWrap(true)
     d.warn = W.Text(d, "small")
-    d.warn:SetPoint("BOTTOMLEFT", 0, -2)
-    d.status = W.Text(d, "small")
-    d.status:SetPoint("TOPRIGHT", d.copy, "BOTTOMRIGHT", 0, -6)
-    d.status:SetWidth(196)
-    d.status:SetWordWrap(true)
-    d.status:SetJustifyH("RIGHT")
-
-    -- The macros of the category, as cards.
-    local gridBox = CreateFrame("Frame", nil, main)
-    gridBox:SetPoint("TOPLEFT", catBox, "BOTTOMLEFT", 0, -6)
-    gridBox:SetPoint("BOTTOMRIGHT", dock, "TOPRIGHT", 0, 10)
-    mc.grid = CardGrid(gridBox, 54, 220, function(c)
-        c.icon = c:CreateTexture(nil, "ARTWORK")
-        c.icon:SetSize(32, 32)
-        c.icon:SetPoint("LEFT", 10, 0)
-        c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        c.name = W.Text(c, "heading")
-        c.name:SetPoint("TOPLEFT", c.icon, "TOPRIGHT", 10, 2)
-        c.name:SetPoint("RIGHT", -8, 0)
-        c.name:SetJustifyH("LEFT")
-        c.sub = W.Text(c, "small", "inkMuted")
-        c.sub:SetPoint("TOPLEFT", c.name, "BOTTOMLEFT", 0, -3)
-        c.sub:SetPoint("RIGHT", -8, 0)
-        c.sub:SetJustifyH("LEFT")
-        c.sub:SetWordWrap(false)
-    end, function(c, m)
-        c.icon:SetTexture(Enc.MacroIcon(m))
-        local _, missing = Enc.MacroText(m)
-        c.name:SetText(m.t)
-        c.name:SetTextColor(Theme.Color(#missing > 0 and "inkMuted" or "ink"))
-        c.sub:SetText(L[m.d])
-        return m == mc.selected
-    end, function(m) mc.selected = m; mc.grid:Redraw(); fillMacroDetail() end)
-    mc.grid.list:SetAllPoints()
+    d.warn:SetPoint("BOTTOMLEFT", 12, 6)
 end
 
 local function showMacros()

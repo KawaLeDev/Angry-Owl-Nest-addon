@@ -43,6 +43,9 @@ Welcome.TIPS = {
     { I .. "Spell_Holy_Silence", "RIGHT-CLICK A PLAYER",
       "Report a player to the banlist, or add an enemy to kill on sight. "
         .. "Invite a player outside the guild to our events with \"Invite as friend of the guild\"." },
+    { I .. "Spell_Holy_RemoveCurse", "LEAVING THE GUILD",
+      "If you leave the guild, or the officers remove your access, the add-on deletes the guild's data on your PC "
+        .. "(not for officers). Your own characters' notes and settings stay." },
     { I .. "INV_Misc_Note_01", "COMMANDS",
       "/nest opens the window. /nest options: the add-on in Esc > Options > AddOns. /nest event: post an event. "
         .. "/nest check: pre-raid check. /nest invite Name: invite a friend of the guild. "

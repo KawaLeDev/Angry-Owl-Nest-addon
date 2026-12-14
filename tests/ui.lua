@@ -288,7 +288,7 @@ do
     W:run(1)
     local catCard, macroCard
     for _, f in ipairs(tia.frames) do
-        if type(f.item) == "table" and f.item.key == "Control" and f.icon and f._shown ~= false then catCard = f end
+        if f.key == "Control" and f.count and f._shown ~= false then catCard = f end      -- column 2 (D85)
     end
     if catCard then click(catCard) end
     for _, f in ipairs(tia.frames) do

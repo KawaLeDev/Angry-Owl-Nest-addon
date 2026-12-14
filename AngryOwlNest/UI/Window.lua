@@ -121,20 +121,11 @@ end
 -- Hidden tabs leave no gap: the visible ones are chained left to right.
 local function layoutTabs(sf, sectionKey)
     if not sf.bar then return end
-    local prev
     for _, def in ipairs(pages[sectionKey] or {}) do
         local t = sf.bar.tabs[def.key]
-        if t then
-            local on = visible(def)
-            t:SetShown(on)
-            if on then
-                t:ClearAllPoints()
-                if prev then t:SetPoint("LEFT", prev, "RIGHT", 4, 0) else t:SetPoint("LEFT", 0, 0) end
-                t:SetPoint("BOTTOM", 0, 1)
-                prev = t
-            end
-        end
+        if t then t:SetShown(visible(def)) end
     end
+    sf.bar:Layout()
 end
 
 ----------------------------------------------------------------------
@@ -184,7 +175,7 @@ local function buildSectionFrame(f, section)
             end
         end
         sf.bar = bar
-        top = 46
+        top = 50
     end
     local body = CreateFrame("Frame", nil, sf)
     body:SetPoint("TOPLEFT", 0, -top)

@@ -149,6 +149,7 @@ function Replica.Put(kind, id, author, rev, data, confirmed, via)
     local b = bucket(kind)
     if not (def and b) then return false end
     if type(id) ~= "string" or not def.idOk(id, author) then return false end
+    if ns.Rules and ns.Rules.StopStoring and ns.Rules.StopStoring(kind) then return false end   -- my access is revoked (D85)
     local old = b[id]
     if old then
         if old.a ~= author then return false end

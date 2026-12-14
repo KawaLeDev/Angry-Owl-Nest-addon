@@ -4,6 +4,12 @@ The one reference for how every screen looks and behaves. Kawa gave these rules 
 (2026-12-10 to 2026-12-13); this page merges them. Later redraws **apply** this page; they do not
 invent a new look. If the direction changes, change this page first, then redraw.
 
+## 0. First rule: understood at first glance (Kawa 2026-12-14)
+- **User comfort comes first.** A player who opens a page must understand how to use it at once, without
+  reading help. If they don't, they skip it, and the add-on is only useful when everyone uses it.
+- So: one obvious thing to click first, the result right next to the click, short labels, icons with words,
+  no hidden steps. When in doubt, choose the simpler screen.
+
 ## 1. Language and words
 - **English only**: add-on UI, data texts, docs (Kawa 2026-12-10). No translations, no locale switch.
 - Short, plain sentences. Name buttons and pages exactly as the game shows them.
@@ -38,6 +44,15 @@ invent a new look. If the direction changes, change this page first, then redraw
 - Buttons: 24 px high (34 in the left menu), rounded, same width inside one row.
 - To pick a category (class, profession, instance, area), use **one** pattern: a left column of icon
   buttons, `W.IconColumn`. Its dark panel ends below the last button.
+- **Drill-down columns** for any hierarchy (Kawa 2026-12-14, first on Encyclopedia > Macros):
+  column 1 = `W.IconColumn` (e.g. classes), column 2 = another `W.IconColumn` with what the pick holds
+  (e.g. Core, Leveling, Tank, Control, PvP), a thin **gold thread** (2 px elbow line) from the picked
+  button of column 1 to the picked button of column 2, column 3 = small item cards. Clicking an item card
+  opens its detail card **right under that card** (text, Copy...), the next cards move down; a second
+  click closes it. Never dock a detail box to the bottom of the window (tried, Kawa: a mistake).
+- **Sub-tab bars** (the tabs at the top of a section, `W.TabBar`): drawn like the left menu buttons (dark
+  box, gold outline and text when picked), 10 px apart, **centred** over the page. Hidden tabs leave no gap.
+- A page only an officer may use is **hidden** for others (`visible` in `Window.AddPage`), never greyed.
 - Header, top right, from right to left: close `X`, full screen, `?` (tips), Feedback.
 - The window always fits the screen (`Window.Fit`); `/nest reset` brings it back.
 
@@ -76,11 +91,12 @@ invent a new look. If the direction changes, change this page first, then redraw
 - `W.Box`, `W.Panel`, `W.Border`: boxes and outlines. `W.Button` (`ghost`, `primary`, `nav`).
 - `ns.GuideReader.Stack(parent)`: a scrolling column of cards. `ns.GuideReader.Cards`: raid and dungeon guides.
 - `W.IconColumn`: the left column to pick a category. `W.ClassIcon`: a round class icon.
+- `GoldThread(page)` and the macro card layout in `UI/Pages/Encyclopedia.lua`: the drill-down pattern.
 
 ## 10. Work rule
 1. The direction is decided here, once, with care.
 2. A redraw of a screen only applies this page: cards, icons, gold highlights. No new style per screen.
 3. Redraw a screen only when Kawa asks for that screen. Card screens so far: raid and dungeon guides,
-   Encyclopedia > Professions, Macros and Game Changes, the tips (`?`), Officers > Recruitment,
+   Encyclopedia > Professions, Macros (drill-down), Hunter pets (family cards, Kawa likes it as is) and Game Changes, the tips (`?`), Officers > Recruitment,
    the Calendar week strip.
 4. Always keep the text detail next to an icon.

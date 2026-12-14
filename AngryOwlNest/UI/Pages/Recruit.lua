@@ -17,7 +17,7 @@ local ROLES = {
         .. "guild's lore, and welcomes players who love roleplay." },
     { "Trade_BlackSmithing", "CRAFT OFFICER", "Looks after professions and the guild farm: who crafts what, "
         .. "consumables for raids, and help to level professions." },
-    { "INV_Misc_Head_Dragon_01", "RAID LEADERS (SEVERAL)", "Lead raids: prepare the group, explain the fights, "
+    { "INV_Misc_Head_Dragon_01", "RAID OFFICERS (SEVERAL)", "Lead raids: prepare the group, explain the fights, "
         .. "call the pulls. We want several, so raids can run on more nights." },
 }
 
@@ -26,7 +26,7 @@ local ui = { role = nil }
 -- Apply (Kawa 2026-12-14): pick a role, write a few lines, send. It goes to
 -- the officers like an idea (Settings > Feedback), so nothing new to sync.
 local APPLY_ROLES = { { "PvP officer", "PVP OFFICER" }, { "Roleplay officer", "ROLEPLAY OFFICER" },
-    { "Craft officer", "CRAFT OFFICER" }, { "Raid leader", "RAID LEADERS (SEVERAL)" } }
+    { "Craft officer", "CRAFT OFFICER" }, { "Raid officer", "RAID OFFICERS (SEVERAL)" } }
 local PREFIX = "Application (%s): "
 local function syncApply()
     for _, b in ipairs(ui.roleBtns or {}) do b:SetBorderColor(b.role == ui.role and "gold" or "line") end

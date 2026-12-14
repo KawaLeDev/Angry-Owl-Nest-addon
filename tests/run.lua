@@ -2429,6 +2429,10 @@ section("revoked access (D84)")
     Wr:run(20)
     check("everyone ignores Bob's records", #c.ns.Events.Get(ev).going == 0 and c.ns.Rules.Revoked("bob doe") == "officer")
     check("Bob's add-on knows", b.ns.Rules.MeRevoked() == true)
+    local held = 0
+    for _ in b.ns.Replica.EachRaw("evt") do held = held + 1 end
+    local rulesKept = next(b.ns.Replica.Bucket("rules")) ~= nil
+    check("revoked: guild data wiped on Bob's PC, rules kept", held == 0 and rulesKept, held)
     check("officer restores Bob", o.ns.Rules.Revoke("Bob Doe", false) == true)
     Wr:run(20)
     check("after restore: sign-up back", #c.ns.Events.Get(ev).going == 1 and not b.ns.Rules.MeRevoked())
@@ -2439,6 +2443,17 @@ section("revoked access (D84)")
     o.ns.Banlist.Add("Bob Doe", "ninja")
     Wr:run(20)
     check("officer's report: revoked", c.ns.Rules.Revoked("bob doe") == "banlist" and b.ns.Rules.MeRevoked())
+    -- Cid leaves the guild (kicked): his PC forgets the guild's data (D85).
+    Wr:run(70)
+    local cHeld = 0
+    for _ in c.ns.Replica.EachRaw("evt") do cHeld = cHeld + 1 end
+    c.env.IsInGuild = function() return false end
+    c.ns.Guild.Refresh()
+    Wr:run(60)
+    local cName = Wr.guild
+    local left = 0
+    for _ in pairs(c.ns.Store.Guild(cName).records) do left = left + 1 end
+    check("left the guild: data wiped", cHeld > 0 and left == 0, cHeld .. "/" .. left)
     -- A friend of the guild: revoked too, and their panel is told.
     local g = Wr:client("Gus Pug", { inGuild = false })
     g.env.date, g.env.time = os.date, os.time

@@ -276,3 +276,70 @@ Replica.SetFilter(function(kind, rec)
     if kind == "rules" or kind == "ban" or kind == "banmod" then return true end
     return Rules.Revoked(rec.a) == nil
 end)
+
+----------------------------------------------------------------------
+-- Wipe the guild's data on my PC (D85, Kawa 2026-12-14): when my access is
+-- revoked, or when this character left the guild (kicked or quit). Officers
+-- keep theirs. If another of my characters is still in that guild, nothing is
+-- wiped (it would only sync back). The "not in a guild" state is checked
+-- twice, 30 s apart and not in the first minute, so a slow login never wipes.
+----------------------------------------------------------------------
+Rules.WIPE_KEEP = { rules = true, ban = true, banmod = true }
+
+local function memberships()
+    local a = ns.Store.Account()
+    a.charGuild = type(a.charGuild) == "table" and a.charGuild or {}
+    return a.charGuild
+end
+
+local function wipeGuild(guildName, keepKinds)
+    local g = ns.Store.Guild(guildName)
+    if not g then return end
+    for kind in pairs(g.records) do
+        if not (keepKinds and keepKinds[kind]) then g.records[kind] = nil end
+    end
+    if not keepKinds then
+        for k in pairs(g) do if k ~= "name" and k ~= "records" and k ~= "prices" then g[k] = nil end end
+        g.prices = {}
+    end
+    ns.Log("info", "guild data wiped for %s", tostring(guildName))
+end
+Rules._WipeGuild = wipeGuild
+
+local loginAt = (GetTime and GetTime()) or 0
+local function checkLeft()
+    local me = ns.Transport.MyKey()
+    if not me then return end
+    local list = memberships()
+    if Guild.InGuild() then
+        list[me] = { g = Guild.Name(), off = Guild.IsOfficer(me) or nil }
+        return
+    end
+    local was = list[me]
+    if not was or was.off then return end
+    if ((GetTime and GetTime()) or 0) - loginAt < 60 then return end
+    ns.After(30, function()
+        if IsInGuild and IsInGuild() then return end
+        local cur = memberships()[me]
+        if not cur or cur.off then return end
+        cur = cur.g
+        memberships()[me] = nil
+        for k, m in pairs(memberships()) do
+            if k ~= me and m.g == cur then return end      -- an alt is still in it
+        end
+        wipeGuild(cur)
+    end)
+end
+Bus.On("Guild.Changed", function() ns.Coalesce("rules.left", 5, checkLeft) end)
+
+-- Revoked: wipe once, and store nothing new (Replica.Put asks Rules.StopStoring).
+local wipedRevoked = false
+function Rules.StopStoring(kind)
+    return not Rules.WIPE_KEEP[kind] and Rules.MeRevoked()
+end
+Bus.On("Replica.Changed", function(_, kind)
+    if Rules.WIPE_KEEP[kind] and not wipedRevoked and Guild.InGuild() and Rules.MeRevoked() then
+        wipedRevoked = true
+        wipeGuild(Guild.Name(), Rules.WIPE_KEEP)
+    end
+end)
