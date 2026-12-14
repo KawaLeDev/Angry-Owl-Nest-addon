@@ -832,6 +832,6 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
 - 0.19.0 (Kawa 2026-12-14): the Settings section is gone from the left menu; pages are `character/settings`
   ("My settings", order 40) and `character/feedback` (order 50); header gear button (left of ?) opens My settings.
   PvE/PvP menu structure unchanged: Kawa is still thinking about fewer menus.
-- Next batch (Kawa 2026-12-14, NOT built, wait for Kawa's go): apply the two new docs/UI.md rules (gold thread
-  between every adjacent pair of columns; every group of information in a card). Guild > Bank items in a card,
+- Next batch (Kawa 2026-12-14, NOT built, wait for Kawa's go): apply the two new docs/UI.md rules (the whole
+  picked path linked by the gold thread, column after column, no break; every group of information in a card). Guild > Bank items in a card,
   compacted into 2-3 columns of icon + item name (hyperlinked), not hover-only squares: names readable at a glance.

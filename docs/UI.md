@@ -38,10 +38,10 @@ invent a new look. If the direction changes, change this page first, then redraw
 - Card titles are in CAPITALS, in `heading` gold.
 
 ## 4. Layout and spacing
-- **Gold thread between EVERY pair of adjacent columns** (global rule, Kawa 2026-12-14): left menu -> page
-  column -> column 2 -> column 3 -> ... each picked button is linked to the picked button of the next column,
-  however many columns the page has, on every page. Known gap to fix: Encyclopedia > Macros > Warlock > Core,
-  column 2 to column 3 has no thread.
+- **The whole picked path is linked by the gold thread** (global rule, Kawa 2026-12-14): from the left menu
+  through every column to the last one, one gold link from the picked button of each column to the picked
+  button of the next (1-2-3-4...), with no break, however many columns. The player always sees the full tree
+  path. Known gap to fix: Encyclopedia > Macros > Warlock > Core, no link from column 2 to column 3.
 - Every page keeps a margin: 14 px from the header, 10 px from the sides (`Window.PAGE_INSET`).
   Pages grow with the window up to 1200 px wide, then stop, packed on the left next to the page column
   (`Window.PAGE_MAX`; centring them opened a gap between the columns on a full-screen window).
