@@ -42,7 +42,7 @@ Window.SECTIONS = {
     { key = "pvp", icon = "Ability_DualWield", title = "PvP" },
     { key = "crafting", icon = "Trade_BlackSmithing", title = "Crafting" },
     { key = "shop", icon = "INV_Misc_Coin_01", title = "Points" },            -- the points chain: earn, give, spend (key kept)
-    { key = "encyclopedia", icon = "INV_Misc_Book_09", title = "Encyclopedia", compact = true },
+    { key = "encyclopedia", icon = "INV_Misc_Book_09", title = "Encyclopedia" },
     { key = "officers", icon = "INV_Crown_01", title = "Officers", core = true },  -- officers only (pages hidden for others)
     { key = "settings", icon = "INV_Misc_Gear_01", title = "Settings", bottom = true, core = true },
 }

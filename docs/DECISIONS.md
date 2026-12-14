@@ -792,4 +792,5 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
   global), returns nil + reason. MasterLoot.StartRoll refuses to start a roll when it fails.
 - Leader panel `visible = RC.IsLeader`; Settings Sync now / Export only for officers.
 - Not done (left for later): a "what this page is for" line on every page; card redraw of Bank, Officer tools.
-
+- 0.19.0: Encyclopedia's compact (icons-only) page column dropped after Kawa's in-game look: every menu shows
+  icon + name. `compact` stays supported in Window.lua but no menu uses it.

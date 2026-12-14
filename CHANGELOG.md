@@ -1,3 +1,9 @@
+# Angry Owl Nest 0.19.0
+
+## Fixed
+- **Encyclopedia**: its page column now shows full buttons (icon and name: Raids, Dungeons, Macros...) like
+  every other menu, instead of icons only.
+
 # Angry Owl Nest 0.18.0
 
 A simpler add-on: fewer menus, every page one click away, a real calendar.

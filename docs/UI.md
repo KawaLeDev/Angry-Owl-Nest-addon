@@ -58,9 +58,9 @@ invent a new look. If the direction changes, change this page first, then redraw
   columns visible, older levels in a gold clickable breadcrumb. Columns have fixed widths and a fixed top-left
   anchor; only the last column reflows on resize (calm resizing). The left menu stays anchored at the top.
 - **Page column** (step 2, built in 0.18.0, D86): a menu's pages are `nav` buttons with a game icon and the
-  page name, in a column right of the left menu, linked to the picked menu button by the gold thread. A menu
-  whose pages have columns of their own (Encyclopedia) gets the **compact** column: icons only, the name in the
-  tooltip. One page only, or a first-open step: no column.
+  page name, in a column right of the left menu, linked to the picked menu button by the gold thread. Every
+  menu uses the full column (Kawa 2026-12-14: the icons-only "compact" column of Encyclopedia was confusing).
+  One page only, or a first-open step: no column.
 - A page only an officer may use is **hidden** for others (`visible` in `Window.AddPage`), never greyed.
 - Header, top right, from right to left: close `X`, full screen, `?` (tips), Feedback.
 - **Fewer menus** (D86): 7 for members. A page for officers or leaders only is hidden; a menu with nothing for
