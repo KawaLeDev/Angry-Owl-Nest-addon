@@ -1,7 +1,7 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - Economy section
 --   My economy    this account's player: cooldowns and their income
---   Guild bank    UI/Pages/Bank.lua (guild points: Shop > Contribution)
+--   Guild bank    UI/Pages/Bank.lua (guild points: Points > Guild points)
 --   Prices        prices typed by hand (Auctionator or TSM otherwise)
 ----------------------------------------------------------------------
 local _, ns = ...

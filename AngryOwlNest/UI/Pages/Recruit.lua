@@ -92,4 +92,5 @@ local function build(page)
     ui.stack:SetPoint("BOTTOMRIGHT", card, "TOPRIGHT", 0, 10)
 end
 
-ns.Window.AddPage({ section = "officers", key = "recruit", title = "Recruitment", order = 10, build = build, show = fill })
+-- A Guild page since D86: the Officers menu is for officers only.
+ns.Window.AddPage({ section = "guild", key = "recruit", title = "Recruitment", order = 9, build = build, show = fill })

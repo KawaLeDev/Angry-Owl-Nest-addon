@@ -156,4 +156,6 @@ local function show()
     fill()
 end
 
-ns.Window.AddPage({ section = "guild", key = "announce", title = "Announcements", order = 8, build = build, show = show })
+-- Officers only (D86): members could read the messages but not send them.
+ns.Window.AddPage({ section = "officers", key = "announce", title = "Announcements", order = 35,
+    visible = function() return A.CanEdit() end, build = build, show = show })

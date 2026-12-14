@@ -1,9 +1,11 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Guild > Calendar
--- Left: what is coming, by day, with a kind filter. Right: one event (join
--- in one click, choose a role, who comes), or the form to post one fast
--- (kind, a quick time, done). The organiser can announce it in guild chat
--- and invite people with a click each.
+-- Angry Owl Nest - Guild > Calendar (month grid, D86)
+-- Left: the month, black day cells with the icon of each event (Onyxia's
+-- head for Onyxia...), < and > for other months, filters (All, Mine, kinds);
+-- under it, the events of the picked day and after. Right: one event (join in
+-- one click, choose a role, who comes), or the form to post one: click a day
+-- in the month, set the time with < and >, done. The organiser can announce
+-- it in guild chat and invite people with a click each.
 ----------------------------------------------------------------------
 local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
@@ -40,7 +42,8 @@ local function kindText(k) return Theme.Hex(KIND_COLOR[k] or "goldPale", L[k]) e
 -- The icon of an event: its raid's when the title names one, else its kind's.
 local function eventIcon(ev)
     if ev.kind == "raid" then
-        local t = " " .. ns.Util.Lower(ev.title or ""):gsub("[^%w]", " ") .. " "
+        local inst = ev.instance and ns.Loot.Get(ev.instance)
+        local t = " " .. ns.Util.Lower((inst and inst.n or "") .. " " .. (ev.title or "")):gsub("[^%w]", " ") .. " "
         for _, r in ipairs(RAID_ICON) do
             if t:find(" " .. r[1], 1, true) then return I .. r[2], r[3] end
         end
@@ -173,6 +176,11 @@ local function syncForm()
     f.day.label:SetText(s.day == 0 and L["Today"] or (s.day == 1 and L["Tomorrow"]
         or (date and ns.Util.Day(ns.Util.Now() + s.day * 86400, true)
         or ("+" .. s.day))))
+    f.prev:SetDisabled(s.day <= 0)
+    f.next:SetDisabled(s.day >= E.PLAN_DAYS)
+    f.clock.label:SetText(s.exact and L["Now"] or ns.Util.HourText(math.floor(s.min / 60), s.min % 60))
+    f.now:SetBorderColor(s.exact and "gold" or "line")
+    if ui.month then ui.month:Fill() end        -- the form's day shows in the month
 end
 
 local function setMode(mode)
@@ -181,9 +189,12 @@ local function setMode(mode)
     ui.form:SetShown(mode == "add")
     if ui.form.instPop then ui.form.instPop:Hide() end
     if mode == "add" then
-        st.form = { kind = nil, day = 0, max = nil, weekly = false, audience = nil, guests = true, reserves = 0 }
+        -- The day picked in the month (when it can be planned), 9 PM.
+        local day = 0
+        if st.day then day = math.floor((st.day - ns.Util.DayStart(ns.Util.Now())) / 86400 + 0.5) end
+        if day < 0 or day > E.PLAN_DAYS then day = 0 end
+        st.form = { kind = nil, day = day, min = 21 * 60, max = nil, weekly = false, audience = nil, guests = true, reserves = 0 }
         ui.form.title:SetText("")
-        ui.form.time:SetText("9:00 PM")
         ui.form.note:SetText("")
         ui.form.err:SetText("")
         syncForm()
@@ -192,22 +203,18 @@ local function setMode(mode)
     end
 end
 
-local function quickTime(minutes)
-    local at = ns.Util.Now() + minutes * 60
-    st.form.day = 0
-    if date then
-        local now = date("*t", ns.Util.Now())
-        local t = date("*t", at)
-        st.form.day = (t.yday ~= now.yday) and 1 or 0
-        ui.form.time:SetText(ns.Util.Clock(at))
-    end
-    st.form.exact = minutes == 0 and ns.Util.Now() or nil
+-- The form's time: < and > move 15 minutes (it wraps around midnight);
+-- Now = right now (a group that starts at once).
+local function stepTime(n)
+    local s = st.form
+    s.exact = nil
+    s.min = (s.min + n * 15) % (24 * 60)
     syncForm()
 end
 
 local function submit()
     local f, s = ui.form, st.form
-    local at = s.exact or E.TimeAt(s.day, f.time:GetText())
+    local at = s.exact or E.TimeAt(s.day, string.format("%d:%02d", math.floor(s.min / 60), s.min % 60))
     -- Loot reserves (D78): the instance the title names, with the officers' default hard reserves.
     -- The instance picked in the form, else the one the title names.
     local inst = s.instance or ns.Loot.Guess(f.title:GetText())
@@ -223,12 +230,18 @@ local function submit()
 end
 
 ----------------------------------------------------------------------
--- List
+-- List: the events of the picked day, then the next ones.
 ----------------------------------------------------------------------
+local function passes(ev)
+    if st.filter == "mine" then return ev.myAnswer == "yes" or ev.myAnswer == "maybe" end
+    return not st.filter or ev.kind == st.filter
+end
+
 local function fillList()
     local items, lastDay = {}, nil
+    local from = st.day or ns.Util.DayStart(ns.Util.Now())
     for _, ev in ipairs(E.Shown()) do
-        if not st.filter or ev.kind == st.filter then
+        if passes(ev) and ev.at >= from then
             local day = dayLabel(ev.at)
             if day ~= lastDay then
                 items[#items + 1] = { header = true, text = day }
@@ -239,118 +252,161 @@ local function fillList()
     end
     ui.list:SetItems(items)
     ui.none:SetShown(#items == 0)
-    ui.strip:Fill(E.Shown(), st.filter)
+    ui.listHead:SetText(string.format(L["FROM %s"], ns.Util.Day(from + 3600, true):upper()))
+    ui.month:Fill()
     for k, b in pairs(ui.filters) do b:SetBorderColor((st.filter or "all") == k and "gold" or "line") end
     if st.mode == "view" then fillDetail() end
 end
 ui.fill = fillList
 
--- A click on a day of the strip: the list scrolls to that day.
-function ui.jumpTo(dayStart)
-    local items = ui.list.items or {}
-    for i, it in ipairs(items) do
-        if not it.header and it.at and it.at >= dayStart and it.at < dayStart + 86400 then
-            ui.list.offset = math.max(0, i - 2)
-            ui.list:Refresh()
-            st.selected = it.key
-            setMode("view")
-            ui.list:Refresh()
-            return
+-- A click on a day of the month: the list starts there; with the form open,
+-- that day becomes the event's day.
+function ui.pickDay(dayStart)
+    st.day = dayStart
+    if st.mode == "add" then
+        local n = math.floor((dayStart - ns.Util.DayStart(ns.Util.Now())) / 86400 + 0.5)
+        if n < 0 or n > E.PLAN_DAYS then
+            ui.form.err:SetText(L["Pick a day from today to 8 weeks ahead."])
+        else
+            st.form.day, st.form.exact = n, nil
+            ui.form.err:SetText("")
+            syncForm()
         end
     end
+    ui.list.offset = 0
+    fillList()
 end
 
 ----------------------------------------------------------------------
--- Week strip: 7 day cards side by side; each day lists its events as small
--- pills (game icon, raid size, time), several a day (10 and 20-player raids
--- run several times a week). Built as rows of 7 so a month grid with
--- previous / next can reuse it later (not built: Kawa to decide).
---   strip = ns.CalendarStrip(parent, onDay); strip:Fill(events, kindFilter)
+-- The month: 7 columns (Monday first), 6 weeks; each day a black glass
+-- cell with its number and the icons of its events (the raid's own icon).
+--   m = ns.CalendarMonth(parent, onDay); m:Fill()  (reads st.month, st.day)
 ----------------------------------------------------------------------
-local PILLS, CELL_H = 3, 86
-function ns.CalendarStrip(parent, onDay)
-    local strip = CreateFrame("Frame", nil, parent)
-    strip:SetHeight(CELL_H)
-    strip.cells = {}
+local MONTH_NAMES = { "January", "February", "March", "April", "May", "June", "July", "August",
+    "September", "October", "November", "December" }
+local WEEK = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
+local ICONS, HEAD_H = 4, 16
+
+-- Midnight of the 1st of a month (y, m), and the Monday on or before it.
+local function monthStart(y, m)
+    if not (date and time) then
+        local d = ns.Util.DayStart(ns.Util.Now())
+        return d, d
+    end
+    local first = time({ year = y, month = m, day = 1, hour = 0 })
+    local wday = date("*t", first).wday            -- 1 = Sunday
+    local back = (wday + 5) % 7                     -- days since Monday
+    return first, first - back * 86400
+end
+ui.monthStart = monthStart
+
+function ns.CalendarMonth(parent, onDay)
+    local m = CreateFrame("Frame", nil, parent)
+    m.cells, m.heads = {}, {}
     for i = 1, 7 do
-        local c = CreateFrame("Button", nil, strip)
+        local h = W.Text(m, "label", "goldPale", "CENTER")
+        h:SetText(L[WEEK[i]]:upper())
+        m.heads[i] = h
+    end
+    for i = 1, 42 do
+        local c = CreateFrame("Button", nil, m)
         c.bg = W.Box(c, "glass", "lineGold", "md")
-        c.head = W.Text(c, "label", "goldPale")
-        c.head:SetPoint("TOPLEFT", 6, -5)
-        c.head:SetPoint("RIGHT", -4, 0)
-        c.pills = {}
-        for p = 1, PILLS + 1 do
-            local t = W.Text(c, "small", "ink")
-            t:SetPoint("TOPLEFT", 6, -6 - p * 15)
-            t:SetPoint("RIGHT", -4, 0)
-            t:SetJustifyH("LEFT")
-            c.pills[p] = t
+        c.num = W.Text(c, "label", "ink")
+        c.num:SetPoint("TOPLEFT", 5, -4)
+        c.icons = {}
+        for k = 1, ICONS do
+            local t = c:CreateTexture(nil, "ARTWORK")
+            t:SetSize(16, 16)
+            t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            t:SetPoint("BOTTOMLEFT", 4 + (k - 1) * 18, 4)
+            c.icons[k] = t
         end
+        c.more = W.Text(c, "label", "goldPale")
+        c.more:SetPoint("BOTTOMRIGHT", -4, 5)
         c:SetScript("OnClick", function(self) if self.dayStart then onDay(self.dayStart) end end)
         c:SetScript("OnEnter", function(self)
-            self:SetBorderColor("gold")
+            self:SetBorderColor("goldBright")
             if not self.tip then return end
-            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(self.tip, 1, 1, 1, 1, true)
             GameTooltip:Show()
         end)
         c:SetScript("OnLeave", function(self)
-            self:SetBorderColor(self.today and "gold" or "lineGold")
+            self:SetBorderColor(self.rest or "lineGold")
             if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
         end)
-        strip.cells[i] = c
+        m.cells[i] = c
     end
     local function layout()
-        local w = strip:GetWidth()
-        if not w or w < 70 then w = 560 end
+        local w, h = m:GetWidth(), m:GetHeight()
+        if not w or w < 140 then w = 420 end
+        if not h or h < 120 then h = 300 end
         local cw = (w - 6 * 4) / 7
-        for i, c in ipairs(strip.cells) do
+        local ch = math.max(30, (h - HEAD_H - 4 - 5 * 4) / 6)
+        for i, hd in ipairs(m.heads) do
+            hd:ClearAllPoints()
+            hd:SetPoint("TOPLEFT", (i - 1) * (cw + 4), 0)
+            hd:SetWidth(cw)
+        end
+        for i, c in ipairs(m.cells) do
+            local col, row = (i - 1) % 7, math.floor((i - 1) / 7)
             c:ClearAllPoints()
-            c:SetPoint("TOPLEFT", (i - 1) * (cw + 4), 0)
-            c:SetSize(cw, CELL_H)
+            c:SetPoint("TOPLEFT", col * (cw + 4), -(HEAD_H + 4) - row * (ch + 4))
+            c:SetSize(cw, ch)
+            -- Narrow cells: fewer icons, never past the border.
+            local fit = math.max(1, math.min(ICONS, math.floor((cw - 8) / 18)))
+            c.fit = fit
         end
     end
-    strip:SetScript("OnSizeChanged", layout)
+    m:SetScript("OnSizeChanged", function() layout(); m:Fill() end)
     layout()
 
-    function strip:Fill(events, kind)
+    function m:Fill()
         local now = ns.Util.Now()
-        local t = date and date("*t", now)
-        local start = t and (now - (t.hour * 3600 + t.min * 60 + t.sec)) or now
+        local today = ns.Util.DayStart(now)
+        local y, mo = st.month[1], st.month[2]
+        local _, start = monthStart(y, mo)
+        local events = E.Shown()
+        local formDay = st.mode == "add" and st.form.day and not st.form.exact and (today + st.form.day * 86400) or nil
+        local s0 = date and date("*t", start)
         for i, c in ipairs(self.cells) do
-            local d0 = start + (i - 1) * 86400
-            c.dayStart, c.today = d0, i == 1
-            c.head:SetText((i == 1 and L["Today"] or ns.Util.Day(d0 + 3600, true)):upper())
-            c.head:SetTextColor(Theme.Color(i == 1 and "gold" or "goldPale"))
-            c:SetBorderColor(i == 1 and "gold" or "lineGold")
+            -- Midnight of each day (the game's time() also handles daylight saving).
+            local d0 = s0 and time({ year = s0.year, month = s0.month, day = s0.day + i - 1, hour = 0 }) or (start + (i - 1) * 86400)
+            local t = date and date("*t", d0 + 3600)
+            local inMonth = t and t.month == mo
+            c.dayStart = d0
+            c.num:SetText(t and tostring(t.day) or "")
+            c.num:SetTextColor(Theme.Color((d0 == today and "gold") or (inMonth and "ink") or "inkMuted"))
             local list, tips = {}, {}
             for _, ev in ipairs(events) do
-                if ev.at >= d0 and ev.at < d0 + 86400 and not ev.cancelled and (not kind or ev.kind == kind) then
-                    list[#list + 1] = ev
-                end
+                if ev.at >= d0 and ev.at < d0 + 86400 and not ev.cancelled and passes(ev) then list[#list + 1] = ev end
             end
-            for p, txt in ipairs(c.pills) do
-                local ev = list[p]
-                if p > PILLS and #list > PILLS then
-                    txt:SetText(Theme.Hex("muted", string.format(L["+%d more"], #list - PILLS)))
-                elseif ev and p <= PILLS then
-                    local icon = eventIcon(ev)
-                    txt:SetText(GR.Inline(icon, 13) .. " " .. Theme.Hex(KIND_COLOR[ev.kind] or "goldPale",
-                        (ev.max and (ev.max .. " - ") or "") .. ns.Util.Clock(ev.at)))
+            for k, tex in ipairs(c.icons) do
+                local ev = list[k]
+                if ev and k <= (c.fit or ICONS) then
+                    tex:SetTexture((eventIcon(ev)))
+                    tex:Show()
                 else
-                    txt:SetText("")
+                    tex:Hide()
                 end
             end
+            local extra = #list - (c.fit or ICONS)
+            c.more:SetText(extra > 0 and ("+" .. extra) or "")
             for _, ev in ipairs(list) do
                 local _, raid = eventIcon(ev)
                 tips[#tips + 1] = ns.Util.Clock(ev.at) .. "  " .. ev.title .. (raid and raid ~= ev.title and (" (" .. raid .. ")") or "")
                     .. (ev.max and string.format("  %d/%d", #ev.going, ev.max) or "")
+                    .. ((ev.myAnswer == "yes" or ev.myAnswer == "maybe") and ("  " .. L["(you go)"]) or "")
             end
-            c.tip = #tips > 0 and table.concat(tips, "\n") or nil
-            if #list == 0 then c.pills[1]:SetText(Theme.Hex("muted", "-")) end
+            c.tip = (t and ns.Util.Day(d0 + 3600, true) or "") .. (#tips > 0 and ("\n" .. table.concat(tips, "\n")) or "")
+            local picked = (formDay and d0 == formDay) or (not formDay and st.day == d0)
+            c.rest = picked and "goldBright" or (d0 == today and "gold") or "lineGold"
+            c:SetBorderColor(c.rest)
+            c:SetAlpha((inMonth and 1 or 0.45) * ((d0 < today) and 0.6 or 1))
         end
+        if self.title then self.title:SetText((L[MONTH_NAMES[mo]] .. " " .. y):upper()) end
     end
-    return strip
+    return m
 end
 
 local function build(page)
@@ -362,40 +418,78 @@ local function build(page)
     local create = W.Button(page, L["Post an event"], "primary", function() setMode("add") end)
     create:SetSize(DETAIL_W, 28)
     create:SetPoint("TOPRIGHT", -8, -4)
-    local show = W.Text(left, "label", "goldPale")
-    show:SetPoint("TOPLEFT", 0, -7)
-    show:SetText(L["SHOW:"])
+    -- Month line: < DECEMBER 2026 >  Today.
+    local function shiftMonth(n)
+        local y, m = st.month[1], st.month[2] + n
+        if m < 1 then y, m = y - 1, 12 elseif m > 12 then y, m = y + 1, 1 end
+        st.month = { y, m }
+        ui.month:Fill()
+    end
+    local prevM = W.Button(left, "<", "ghost", function() shiftMonth(-1) end)
+    prevM:SetSize(28, 26)
+    prevM:SetPoint("TOPLEFT", 0, -2)
+    prevM.tooltip = L["Previous month"]
+    local mTitle = W.Text(left, "title", "gold", "CENTER")
+    mTitle:SetPoint("LEFT", prevM, "RIGHT", 4, 0)
+    mTitle:SetWidth(170)
+    local nextM = W.Button(left, ">", "ghost", function() shiftMonth(1) end)
+    nextM:SetSize(28, 26)
+    nextM:SetPoint("LEFT", mTitle, "RIGHT", 4, 0)
+    nextM.tooltip = L["Next month"]
+    local todayB = W.Button(left, L["Today"], "ghost", function()
+        local t = date and date("*t", ns.Util.Now())
+        if t then st.month = { t.year, t.month } end
+        ui.pickDay(ns.Util.DayStart(ns.Util.Now()))
+    end)
+    todayB:SetSize(70, 26)
+    todayB:SetPoint("LEFT", nextM, "RIGHT", 8, 0)
+
+    -- Filters: game icon + word. Mine = the events I go to (or maybe).
     local bar = CreateFrame("Frame", nil, left)
-    bar:SetPoint("TOPLEFT", show, "TOPRIGHT", 8, 7)
+    bar:SetPoint("TOPLEFT", prevM, "BOTTOMLEFT", 0, -8)
     bar:SetPoint("RIGHT")
     bar:SetHeight(26)
     ui.filters = {}
     local order = {}
-    for _, k in ipairs({ "all", "dungeon", "farm", "raid", "pvp" }) do
+    local FILTER_ICON = { all = KIND_ICON.all, mine = "INV_Misc_Head_Human_01", raid = KIND_ICON.raid,
+        dungeon = KIND_ICON.dungeon, farm = KIND_ICON.farm, pvp = KIND_ICON.pvp }
+    for _, k in ipairs({ "all", "mine", "raid", "dungeon", "farm", "pvp" }) do
         local b = W.Button(bar, "", "ghost", function()
             st.filter = (k ~= "all") and k or nil
             ui.list.offset = 0
             fillList()
         end)
-        b.label:SetText(GR.Inline(I .. KIND_ICON[k], 14) .. " " .. (k == "all" and L["All"] or L[k]))
-        b.tooltip = k == "all" and L["Show every kind of event."] or string.format(L["Show only %s events."], L[k])
+        b.label:SetText(GR.Inline(I .. FILTER_ICON[k], 14) .. " " .. (k == "all" and L["All"] or (k == "mine" and L["Mine"] or L[k])))
+        b.tooltip = (k == "all" and L["Show every kind of event."]) or (k == "mine" and L["Only the events you go to (or maybe)."])
+            or string.format(L["Show only %s events."], L[k])
         ui.filters[k] = b
         order[#order + 1] = b
     end
     local function layout()
         local w = bar:GetWidth()
         if not w or w < 50 then w = 300 end
-        W.Row(order, math.floor(math.min(w, 520)), 26, 4, function(b) b:SetPoint("TOPLEFT", bar, "TOPLEFT") end)
+        W.Row(order, math.floor(math.min(w, 560)), 26, 4, function(b) b:SetPoint("TOPLEFT", bar, "TOPLEFT") end)
     end
     bar:SetScript("OnSizeChanged", layout)
     layout()
 
-    -- The week strip ("frise", Kawa 2026-12-13): today and the next 6 days.
-    ui.strip = ns.CalendarStrip(left, function(dayStart) ui.jumpTo(dayStart) end)
-    ui.strip:SetPoint("TOPLEFT", 0, -34)
-    ui.strip:SetPoint("RIGHT")
+    -- The month (about 60 % of the height), then the list card.
+    ui.month = ns.CalendarMonth(left, function(dayStart) ui.pickDay(dayStart) end)
+    ui.month.title = mTitle
+    ui.month:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -10)
+    ui.month:SetPoint("RIGHT")
+    ui.month:SetHeight(300)
+    left:SetScript("OnSizeChanged", function(_, _, h)
+        ui.month:SetHeight(math.max(200, math.floor(((h or 500) - 70) * 0.6)))
+    end)
+    local listCard = CreateFrame("Frame", nil, left)
+    listCard:SetPoint("TOPLEFT", ui.month, "BOTTOMLEFT", 0, -10)
+    listCard:SetPoint("BOTTOMRIGHT")
+    W.Box(listCard, "glass", "lineGold", "md")
+    ui.listHead = W.Text(listCard, "heading", "gold")
+    ui.listHead:SetPoint("TOPLEFT", 12, -8)
 
-    ui.list = W.List(left, 40, function(row)
+    ui.list = W.List(listCard, 40, function(row)
         row.bg = W.Surface(row, "surfaceRaised", "md")
         row.bg:SetAlpha(0)
         row.head = W.Text(row, "label", "goldDeep")
@@ -442,13 +536,13 @@ local function build(page)
         row:SetAlpha(ev.cancelled and 0.55 or 1)
         row.bg:SetAlpha(ev.key == st.selected and 1 or 0)
     end)
-    ui.list:SetPoint("TOPLEFT", ui.strip, "BOTTOMLEFT", 0, -10)
-    ui.list:SetPoint("BOTTOMRIGHT")
-    ui.none = W.Text(left, "body", "inkMuted", "CENTER")
+    ui.list:SetPoint("TOPLEFT", 6, -28)
+    ui.list:SetPoint("BOTTOMRIGHT", -6, 6)
+    ui.none = W.Text(listCard, "body", "inkMuted", "CENTER")
     ui.none:SetPoint("CENTER", ui.list, "CENTER")
     ui.none:SetWidth(380)
     ui.none:SetWordWrap(true)
-    ui.none:SetText(L["Nothing planned. Post a dungeon or a farm run: everyone online with the add-on is told."])
+    ui.none:SetText(L["Nothing planned from this day. Post an event: everyone online with the add-on is told."])
 
     local panel = W.Panel(page, "surfaceRaised")
     panel:SetPoint("TOPRIGHT", create, "BOTTOMRIGHT", 0, -6)
@@ -534,9 +628,10 @@ local function build(page)
     d.hint:SetText(L["Click a name to invite them."])
     d.announce = W.Button(c, L["Announce in guild chat"], "primary", function()
         local ev = E.Get(st.selected)
-        if not ev or not SendChatMessage then return end
+        if not ev then return end
         local text = string.format(L["[Angry Owl] %s: %s, %s. Join with /nest (Calendar)."], L[ev.kind], ev.title, E.When(ev.at))
-        pcall(SendChatMessage, text, "GUILD")
+        local ok, why = ns.Chat(text, "GUILD")
+        if not ok then ns.Print(L[why]) end
     end)
     d.confirm = W.Button(c, "", "primary", function()
         local ev = E.Get(st.selected)
@@ -684,38 +779,44 @@ local function build(page)
     f.instList:SetPoint("TOPLEFT", 4, -4)
     f.instList:SetPoint("BOTTOMRIGHT", -4, 4)
     if f.title.SetMaxLetters then f.title:SetMaxLetters(E.TITLE_MAX) end
-    local lw = label(L["WHEN"], f.title)
-    local quick = { { L["Now"], 0 }, { "+30 min", 30 }, { "+1 h", 60 }, { "+2 h", 120 } }
-    btns = {}
-    for _, q in ipairs(quick) do
-        local b = W.Button(f, q[1], "ghost", function() quickTime(q[2]) end)
-        f["q" .. q[2]] = b
-        btns[#btns + 1] = b
-    end
-    W.Row(btns, INNER, 26, 4, function(b) b:SetPoint("TOPLEFT", lw, "BOTTOMLEFT", 0, -4) end)
-    -- Day picker: up to E.PLAN_DAYS ahead (8 weeks). < and > move one day,
-    -- "+1 week" jumps seven; past the last day it wraps back to today.
+    -- WHEN (D86): the day = a click in the month or < >; the time with < >
+    -- (15 minutes a step) or Now. Nothing to type.
+    local lw = label(L["WHEN (or click a day in the month)"], f.title)
     local function shiftDay(n)
-        local nd = st.form.day + n
-        if nd > E.PLAN_DAYS then nd = 0 elseif nd < 0 then nd = E.PLAN_DAYS end
-        st.form.day = nd
+        st.form.day = math.max(0, math.min(E.PLAN_DAYS, st.form.day + n))
         st.form.exact = nil
+        f.err:SetText("")
         syncForm()
     end
     f.prev = W.Button(f, "<", "ghost", function() shiftDay(-1) end)
     f.prev.tooltip = L["One day earlier"]
-    f.day = W.Button(f, "", "ghost", function() shiftDay(1) end)
-    f.day.tooltip = L["Click for the next day. Events can be planned up to 8 weeks ahead."]
+    f.day = W.Button(f, "", "ghost", function() end)
+    f.day.tooltip = L["Click a day in the month, or use < and >. Up to 8 weeks ahead."]
     f.next = W.Button(f, ">", "ghost", function() shiftDay(1) end)
     f.next.tooltip = L["One day later"]
-    f.week = W.Button(f, "+7", "ghost", function() shiftDay(7) end)
-    f.week.tooltip = L["One week later"]
-    f.time = W.Input(f, "9:00 PM", 80)
-    -- One row, same height as before: [<] [date] [>] [+7] [time]; the date gets the room.
-    W.Row({ f.prev, f.day, f.next, f.week, f.time }, INNER, 26, 4, function(b) b:SetPoint("TOPLEFT", f.q0, "BOTTOMLEFT", 0, -6) end)
-    f.prev:SetWidth(24); f.next:SetWidth(24); f.week:SetWidth(34); f.time:SetWidth(72)
-    f.day:SetWidth(INNER - 24 - 24 - 34 - 72 - 4 * 4)
-    f.time:HookScript("OnTextChanged", function(_, user) if user then st.form.exact = nil end end)
+    W.Row({ f.prev, f.day, f.next }, INNER, 26, 4, function(b) b:SetPoint("TOPLEFT", lw, "BOTTOMLEFT", 0, -4) end)
+    f.prev:SetWidth(30); f.next:SetWidth(30)
+    f.day:SetWidth(INNER - 60 - 8)
+    f.earlier = W.Button(f, "<", "ghost", function() stepTime(-1) end)
+    f.earlier.tooltip = L["15 minutes earlier"]
+    f.clock = W.Button(f, "", "ghost", function() end)
+    f.clock.tooltip = L["Use < and > (15 minutes a step), or the mouse wheel."]
+    if f.clock.EnableMouseWheel then
+        f.clock:EnableMouseWheel(true)
+        f.clock:SetScript("OnMouseWheel", function(_, delta) stepTime(delta > 0 and 1 or -1) end)
+    end
+    f.later = W.Button(f, ">", "ghost", function() stepTime(1) end)
+    f.later.tooltip = L["15 minutes later"]
+    f.now = W.Button(f, L["Now"], "ghost", function()
+        local tn = date and date("*t", ns.Util.Now())
+        st.form.day, st.form.exact = 0, ns.Util.Now()
+        if tn then st.form.min = tn.hour * 60 + tn.min - tn.min % 15 end
+        syncForm()
+    end)
+    f.now.tooltip = L["The group starts right now."]
+    W.Row({ f.earlier, f.clock, f.later, f.now }, INNER, 26, 4, function(b) b:SetPoint("TOPLEFT", f.prev, "BOTTOMLEFT", 0, -6) end)
+    f.earlier:SetWidth(30); f.later:SetWidth(30); f.now:SetWidth(64)
+    f.clock:SetWidth(INNER - 30 - 30 - 64 - 12)
     f.weekly = W.Button(f, "", "ghost", function()
         st.form.weekly = not st.form.weekly
         syncForm()
@@ -735,7 +836,7 @@ local function build(page)
         syncForm()
     end)
     f.guests.tooltip = L["Players outside the guild who have the add-on see this event and can sign up (Friend of the guild). On by default for every kind; untick for a guild-only event."]
-    W.Row({ f.weekly, f.audience, f.guests }, INNER, 26, 6, function(b) b:SetPoint("TOPLEFT", f.prev, "BOTTOMLEFT", 0, -6) end)
+    W.Row({ f.weekly, f.audience, f.guests }, INNER, 26, 6, function(b) b:SetPoint("TOPLEFT", f.earlier, "BOTTOMLEFT", 0, -6) end)
     local ls = label(L["GROUP SIZE"], f.weekly)
     f.sizes = {}
     btns = {}
@@ -779,7 +880,16 @@ local function build(page)
 end
 
 local function show(_, args)
+    if not st.month then
+        local t = date and date("*t", ns.Util.Now())
+        st.month = t and { t.year, t.month } or { 2026, 12 }
+    end
     if args and args.event and E.Get(args.event) then
+        -- The month and the day of that event.
+        local ev = E.Get(args.event)
+        local t = date and date("*t", ev.at)
+        if t then st.month = { t.year, t.month } end
+        st.day = ns.Util.DayStart(ev.at)
         st.selected = args.event
         setMode("view")
     elseif args and args.post then setMode("add")

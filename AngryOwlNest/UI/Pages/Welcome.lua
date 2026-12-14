@@ -17,38 +17,27 @@ local I = "Interface\\Icons\\"
 -- { icon, title, text }
 Welcome.TIPS = {
     { I .. "INV_Misc_Book_09", "OPEN THE NEST",
-      "Type /nest or click the owl on the minimap (drag the owl to move it). "
-        .. "The ? at the top right of this window opens these tips again." },
+      "Type /nest or click the owl on the minimap. It opens on Guild > Home: your next event, what waits "
+        .. "for your answer, your reserves and points. The ? at the top right opens these tips again." },
     { I .. "INV_Misc_Gear_01", "NOTHING ELSE TO FILL IN",
       "The add-on reads your gear and professions by itself and shares them with the guild. "
-        .. "Log in each of your characters once so they all appear. Opening a profession window refreshes your recipes at once." },
-    { I .. "INV_Shirt_GuildTabard_01", "GUILD CALENDAR",
-      "Guild > Calendar: the strip at the top shows the next 7 days with the raid icon, size and time. "
-        .. "Click an event to sign up, with any of your characters." },
-    { I .. "INV_Misc_Head_Dragon_01", "SOFT RESERVES",
-      "When an event uses reserves, open PvE > Loot & reserves, pick the event and click MS (main spec) "
-        .. "or OS (off spec) on the items you want. Hover an item to see it, shift-click to link it. "
-        .. "Lose your roll on a reserved item and you get +1 guild point." },
-    { I .. "INV_Misc_Bag_10_Black", "MASTER LOOT AND LOOT HISTORY",
-      "The master looter opens PvE > Master loot: the items of each corpse, who reserved them, one-click rolls "
-        .. "and Give to. Everyone can read the loot history at the bottom: who got what, kept 8 weeks." },
-    { I .. "INV_Misc_Book_09", "ENCYCLOPEDIA",
-      "Raid and dungeon guides, macros, spells, profession leveling, hunter pets, "
-        .. "and the Changelog: what Blizzard changed in WoW Forever, newest first." },
-    { I .. "INV_Crown_01", "OFFICERS",
-      "The crown in the left menu. Officers find their tools there; members see who to ask for PvP, roleplay, crafting and raids." },
+        .. "Log in each of your characters once so they all appear." },
+    { I .. "INV_Misc_PocketWatch_01", "GUILD CALENDAR",
+      "Guild > Calendar shows the month, with each raid's icon on its day. Click an event to sign up, "
+        .. "with any of your characters. Mine shows only the events you go to." },
+    { I .. "INV_Misc_Bag_09", "SOFT RESERVES",
+      "When an event uses reserves, open PvE > Loot & reserves and click MS (main spec) or OS (off spec) "
+        .. "on the items you want. Lose your roll on a reserved item and you get +1 guild point." },
     { I .. "INV_Misc_Coin_01", "GUILD POINTS",
-      "Each starter step done for the first time (post an event, sign up to one, open the guild bank, tag yourself...) "
-        .. "gives +1 guild point, for the Shop. Open the guild bank now and then: each visit shares its stock with everyone." },
+      "Coming to events, giving to the guild and your first steps in the add-on earn guild points. "
+        .. "See them and spend them in the Points menu." },
+    { I .. "INV_Misc_Gear_01", "A SMALLER ADD-ON",
+      "Never craft or PvP? Settings > Menus I use hides the menus you don't need." },
     { I .. "Spell_Holy_Silence", "RIGHT-CLICK A PLAYER",
       "Report a player to the banlist, or add an enemy to kill on sight. "
         .. "Invite a player outside the guild to our events with \"Invite as friend of the guild\"." },
-    { I .. "Spell_Holy_RemoveCurse", "LEAVING THE GUILD",
-      "If you leave the guild, or the officers remove your access, the add-on deletes the guild's data on your PC "
-        .. "(not for officers). Your own characters' notes and settings stay." },
     { I .. "INV_Misc_Note_01", "COMMANDS",
-      "/nest opens the window. /nest options: the add-on in Esc > Options > AddOns. /nest event: post an event. "
-        .. "/nest check: pre-raid check. /nest invite Name: invite a friend of the guild. "
+      "/nest opens the window. /nest event: post an event. /nest options: the add-on in Esc > Options > AddOns. "
         .. "/nest reset: the window back to its size. /nest log: something wrong? Send it to an officer." },
 }
 

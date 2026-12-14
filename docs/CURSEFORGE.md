@@ -21,8 +21,10 @@ English only.
 
 ## For everyone
 
-- **Guild news**: officers post news; you see it once at login, with today's events underneath.
-- **Calendar**: post a dungeon, farm run, raid or PvP event in two clicks. Everyone online with the add-on is
+- **Home**: opens first. **For you**: your next event, events waiting for your answer, your loot reserves,
+  your guild points. Next to it, the guild news (you also see it once at login).
+- **Calendar**: a month view with each event's icon on its day (Onyxia's head for Onyxia...). Post a dungeon,
+  farm run, raid or PvP event in a few clicks: pick a day, set the time with arrows. Everyone online with the add-on is
   told and reminded 15 minutes before. Sign up in one click with your role, **with any of your characters**.
   Weekly events, events for a tag only (Raiders, PvP...).
 - **Loot reserves**: optional per event, raids and dungeons. The organiser sets 1, 2 or 3 soft reserves per
@@ -50,7 +52,8 @@ English only.
   - **Professions**: where the Horde trainers are for each rank, what WoW Forever changed, and gathering details.
   - **Game Changes**: every WoW Forever patch note and hotfix since launch in short, plus announced and
     undocumented changes. Filter by status, area or your own classes.
-- **Officers**: officers' tools in one place; members see which officer roles the guild is looking for.
+- **Recruitment**: which officer roles the guild is looking for, and an Apply box.
+- **Menus I use**: hide the menus you never open, so the add-on stays small for you.
 - **Shared banlist**: report a player with a reason, or import your ignore list in one click. Warning in their
   tooltip and when they join your group, invite you or whisper you.
 - **Kill on sight**: put an enemy on the list (right-click, or `/nest kos` on your target). When anyone in the
@@ -64,7 +67,7 @@ English only.
 - **Availability**: paint your usual week once; the guild sees the best time slots.
 - **My characters**: characters grouped by account, tags (Raider, PvP, Crafter...), gear, profession cooldowns
   (transmutes, Mooncloth, Salt Shaker) and the gold they make per month.
-- **Charter and roster rules**: read and accept the guild rules in one click.
+- **Charter**: the guild rules, the raid roster rules and "raiding elsewhere" notices, in one place.
 - **Feedback** button: send an idea or a problem to the officers.
 - **Notepad**: your private notes, the same on all your characters.
 

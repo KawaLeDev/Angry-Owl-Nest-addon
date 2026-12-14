@@ -96,9 +96,90 @@ ns.Bus.On("News.Remind", function()
 end)
 
 ----------------------------------------------------------------------
--- Guild > News
+-- Guild > Home (D86, was Guild > News): where the window opens.
+-- Left: FOR YOU, a few gold cards that answer "what do I do now?" (my next
+-- event, events waiting for my answer, my reserves, my week, my points);
+-- each card opens the page that deals with it. Right: the guild news.
+-- Officers: "Write the news" swaps the news for the editor.
 ----------------------------------------------------------------------
-local ui = {}
+local ui = { cards = {}, writing = false }
+local FOR_W, CARD_H, CARD_GAP = 340, 66, 8
+local I = "Interface\\Icons\\"
+
+-- The cards to show now: { icon, title, text, open = function }.
+function NewsView.ForYou()
+    local E, now, out = ns.Events, ns.Util.Now(), {}
+    local nextEv, toAnswer = nil, {}
+    for _, ev in ipairs(E.Shown()) do
+        if not ev.cancelled and ev.at + 3600 > now then
+            if (ev.myAnswer == "yes" or ev.myAnswer == "maybe") and not nextEv then nextEv = ev end
+            if not ev.myAnswer and ev.at < now + 14 * 86400 and (not E.ForMe or E.ForMe(ev)) then
+                toAnswer[#toAnswer + 1] = ev
+            end
+        end
+    end
+    if nextEv then
+        out[#out + 1] = { I .. "INV_Misc_PocketWatch_01", L["MY NEXT EVENT"],
+            nextEv.title .. "\n" .. Theme.Hex("gold", E.When(nextEv.at))
+                .. Theme.Hex("muted", string.format("   %d%s", #nextEv.going, nextEv.max and ("/" .. nextEv.max) or "")),
+            function() ns.Window.Show("guild", "calendar", { event = nextEv.key }) end }
+        local res = ns.Reserves.On(nextEv) and (nextEv.reserves or 0) > 0
+        if res then
+            local n = #ns.Reserves.Mine(nextEv.key)
+            out[#out + 1] = { I .. "INV_Misc_Bag_09", L["MY RESERVES"],
+                string.format(L["%d of %d items reserved for %s"], n, nextEv.reserves, nextEv.title)
+                    .. (n < nextEv.reserves and ("\n" .. Theme.Hex("goldBright", L["Pick your items"])) or ""),
+                function() ns.Window.Show("raid", "loot", { event = nextEv.key }) end }
+        end
+    end
+    if #toAnswer > 0 then
+        local names = {}
+        for i = 1, math.min(2, #toAnswer) do
+            names[#names + 1] = toAnswer[i].title .. Theme.Hex("muted", "  " .. ns.Util.Day(toAnswer[i].at, true))
+        end
+        out[#out + 1] = { I .. "INV_Letter_15", string.format(L["%d EVENT(S) WAIT FOR YOUR ANSWER"], #toAnswer),
+            table.concat(names, "\n"),
+            function() ns.Window.Show("guild", "calendar", { event = toAnswer[1].key }) end }
+    elseif not nextEv then
+        out[#out + 1] = { I .. "INV_Misc_PocketWatch_01", L["CALENDAR"],
+            L["Nothing planned for you yet. Open the calendar to join an event or post one."],
+            function() ns.Window.Show("guild", "calendar") end }
+    end
+    if ns.Guild.InGuild() and not ns.Availability.Filled() then
+        out[#out + 1] = { I .. "INV_Misc_PocketWatch_02", L["MY USUAL WEEK"],
+            L["Paint the hours you usually play (1 minute): officers plan raids on them."],
+            function() ns.Window.Show("character", "availability") end }
+    end
+    local me = ns.Players.OfChar(ns.Transport.MyKey() or "")
+    if me then
+        out[#out + 1] = { I .. "INV_Misc_Coin_01", L["MY GUILD POINTS"],
+            string.format(L["%s points to spend in the reward shop"], ns.Points.Format(ns.Shop.Balance(me.id))),
+            function() ns.Window.Show("shop", "contribution") end }
+    end
+    return out
+end
+
+local function card(parent)
+    local c = CreateFrame("Button", nil, parent)
+    c:SetHeight(CARD_H)
+    c.box = W.Box(c, "glass", "lineGold", "md")
+    c.icon = c:CreateTexture(nil, "ARTWORK")
+    c.icon:SetSize(30, 30)
+    c.icon:SetPoint("TOPLEFT", 12, -12)
+    c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    c.title = W.Text(c, "heading", "gold")
+    c.title:SetPoint("TOPLEFT", c.icon, "TOPRIGHT", 10, 0)
+    c.title:SetPoint("RIGHT", -10, 0)
+    c.text = W.Text(c, "small", "ink")
+    c.text:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -4)
+    c.text:SetPoint("RIGHT", -10, 0)
+    c.text:SetJustifyH("LEFT")
+    c.text:SetWordWrap(true)
+    c:SetScript("OnEnter", function(self) self:SetBorderColor("gold") end)
+    c:SetScript("OnLeave", function(self) self:SetBorderColor("lineGold") end)
+    c:SetScript("OnClick", function(self) if self.open then W.Safe(self.open)() end end)
+    return c
+end
 
 local function fill()
     if not ui.read then return end
@@ -106,27 +187,77 @@ local function fill()
     ui.head:SetText(n and (n.title or L["Guild news"]) or L["Guild news"])
     ui.read:SetText(n and bodyText(n) or Theme.Hex("muted", L["No news yet. Officers post it here."]))
     local officer = News.CanPost()
-    ui.side:SetShown(officer)
+    if not officer then ui.writing = false end
+    ui.write:SetShown(officer)
+    ui.write.label:SetText(ui.writing and L["Back to the news"] or L["Write the news"])
+    ui.side:SetShown(ui.writing)
+    ui.newsBox:SetShown(not ui.writing)
+    local list = NewsView.ForYou()
+    for i, it in ipairs(list) do
+        local c = ui.cards[i] or card(ui.forYou)
+        ui.cards[i] = c
+        c:ClearAllPoints()
+        c:SetPoint("TOPLEFT", ui.forYouHead, "BOTTOMLEFT", 0, -10 - (i - 1) * (CARD_H + CARD_GAP))
+        c:SetPoint("RIGHT", ui.forYou, "RIGHT")
+        c.icon:SetTexture(it[1])
+        c.title:SetText(it[2])
+        c.text:SetText(it[3])
+        c.open = it[4]
+        c:Show()
+    end
+    for i = #list + 1, #ui.cards do ui.cards[i]:Hide() end
 end
 
 local function build(page)
-    local side = CreateFrame("Frame", nil, page)
-    side:SetPoint("TOPRIGHT", -16, -10)
-    side:SetPoint("BOTTOMRIGHT", -16, 10)
-    side:SetWidth(380)
+    -- FOR YOU, left.
+    local fy = CreateFrame("Frame", nil, page)
+    fy:SetPoint("TOPLEFT", 8, -6)
+    fy:SetPoint("BOTTOMLEFT", 8, 8)
+    fy:SetWidth(FOR_W)
+    ui.forYou = fy
+    ui.forYouHead = W.Text(fy, "title", "gold")
+    ui.forYouHead:SetPoint("TOPLEFT")
+    ui.forYouHead:SetText(L["For you"])
+
+    -- The news, right (or the officers' editor in its place).
+    local right = CreateFrame("Frame", nil, page)
+    right:SetPoint("TOPLEFT", fy, "TOPRIGHT", 24, 0)
+    right:SetPoint("BOTTOMRIGHT", -8, 8)
+    ui.write = W.Button(right, L["Write the news"], "ghost", function()
+        ui.writing = not ui.writing
+        fill()
+    end)
+    ui.write:SetSize(150, 24)
+    ui.write:SetPoint("TOPRIGHT")
+    local box = CreateFrame("Frame", nil, right)
+    box:SetPoint("TOPLEFT", 0, -32)
+    box:SetPoint("BOTTOMRIGHT")
+    W.Box(box, "glass", "lineGold", "md")
+    ui.newsBox = box
+    ui.head = W.Text(box, "title", "gold")
+    ui.head:SetPoint("TOPLEFT", 16, -14)
+    ui.head:SetPoint("RIGHT", -16, 0)
+    ui.read = W.ScrollText(box, "reading")
+    ui.read:SetPoint("TOPLEFT", ui.head, "BOTTOMLEFT", 0, -10)
+    ui.read:SetPoint("BOTTOMRIGHT", -30, 14)
+    local kicker = W.Text(right, "title", "gold")
+    kicker:SetPoint("TOPLEFT")
+    kicker:SetText(L["Guild news"])
+
+    local side = CreateFrame("Frame", nil, right)
+    side:SetPoint("TOPLEFT", 0, -32)
+    side:SetPoint("BOTTOMRIGHT")
+    side:Hide()
     ui.side = side
-    local st = W.Text(side, "title", "gold")
-    st:SetPoint("TOPLEFT")
-    st:SetText(L["Post the news (officers)"])
     local hint = W.Text(side, "small", "inkMuted")
-    hint:SetPoint("TOPLEFT", st, "BOTTOMLEFT", 0, -4)
+    hint:SetPoint("TOPLEFT")
     hint:SetPoint("RIGHT")
     hint:SetWordWrap(true)
     hint:SetText(L["Every member sees it once: a card at login, then over the panel when they open the Nest. A new post replaces the old one."])
-    ui.title = W.Input(side, L["Title (optional)"], 380)
+    ui.title = W.Input(side, L["Title (optional)"])
     ui.title:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -10)
+    ui.title:SetPoint("RIGHT")
     if ui.title.SetMaxLetters then ui.title:SetMaxLetters(News.TITLE_MAX) end
-    local postBtn
     ui.area = W.TextArea(side, News.TEXT_MAX)
     ui.area:SetPoint("TOPLEFT", ui.title, "BOTTOMLEFT", 0, -8)
     ui.area:SetPoint("RIGHT")
@@ -134,39 +265,22 @@ local function build(page)
     ui.status = W.Text(side, "small", "inkMuted")
     ui.status:SetPoint("BOTTOMLEFT", 0, 46)
     ui.status:SetPoint("RIGHT")
-    postBtn = W.Button(side, L["Post the news"], "primary", function()
+    local postBtn = W.Button(side, L["Post the news"], "primary", function()
         local ok, err = News.Post(ui.title:GetText(), ui.area:GetText())
         if ok then
             ui.area:SetText("")
             ui.title:SetText("")
             ui.status:SetText(Theme.Hex("success", L["Posted. Members see it next time they open the Nest."]))
+            ui.writing = false
         else
-            ui.status:SetText(Theme.Hex("red", L[err] or err))
+            ui.status:SetText(Theme.Hex("danger", L[err] or err))
         end
         fill()
     end)
     postBtn:SetSize(200, 30)
     postBtn:SetPoint("BOTTOMLEFT", 0, 6)
-
-    local left = CreateFrame("Frame", nil, page)
-    left:SetPoint("TOPLEFT", 16, -10)
-    left:SetPoint("BOTTOM", 0, 10)
-    left:SetPoint("RIGHT", side, "LEFT", -24, 0)
-    ui.left = left
-    ui.head = W.Text(left, "display", "gold")
-    ui.head:SetPoint("TOPLEFT")
-    ui.head:SetPoint("RIGHT")
-    ui.read = W.ScrollText(left, "reading")
-    ui.read:SetPoint("TOPLEFT", ui.head, "BOTTOMLEFT", 0, -12)
-    ui.read:SetPoint("BOTTOMRIGHT", -20, 0)
     ns.Bus.On("News.Changed", function() if page:IsShown() then fill() end end)
+    ns.Bus.On("Events.Changed", function() if page:IsShown() then fill() end end)
 end
 
-local function show()
-    fill()
-    -- Without the officer column, the post takes the whole page.
-    ui.left:SetPoint("RIGHT", News.CanPost() and ui.side or ui.left:GetParent(), News.CanPost() and "LEFT" or "RIGHT",
-        News.CanPost() and -24 or -16, 0)
-end
-
-ns.Window.AddPage({ section = "guild", key = "news", title = "News", order = 2, build = build, show = show })
+ns.Window.AddPage({ section = "guild", key = "news", title = "Home", order = 2, build = build, show = fill })

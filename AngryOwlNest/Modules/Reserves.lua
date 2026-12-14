@@ -561,8 +561,8 @@ Reserves._rollPattern = rollPattern
 function Reserves.Announce(ev, itemID, link)
     local text = Reserves.AnnounceText(ev, itemID, link)
     local channel = groupChannel()
-    if not (text and channel and SendChatMessage) then return false end
-    pcall(SendChatMessage, text, channel)
+    if not (text and channel) then return false end
+    if not ns.Chat(text, channel) then return false end
     local who = Reserves.WhoFor(ev.key, itemID)
     local contenders = 0
     do

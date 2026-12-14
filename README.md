@@ -26,17 +26,20 @@ version.
 
 The add-on is in English only.
 
-| Section | Pages |
+| Menu | Pages |
 |---|---|
-| **Guild** (opens on News) | News · Calendar · Roster · Bank · Charter · Officers · Announcements |
-| **User** | My availability · My schedule · My characters (with Tags) · My economy · My notepad |
-| **Crafting** | Guild farm · Guild recipes (with crafters) · Orders · Prices |
-| **Raid** | Raid events · Leader panel · Roster rules · Raiding elsewhere |
-| **PvP** | PvP roster · PvP events · Kill on sight (with sightings) |
-| **Encyclopedia** | Spells · Macros · Hunter pets · Raids · Dungeons · Professions · Game Changes |
-| **Shop** | Shop · Contribution · Donations |
-| **Banlist** | Banlist · Alliances *(soon)* |
-| **Settings** | sharing, minimap, tooltips, transparency, window size, diagnostics |
+| **Guild** (opens on Home) | Home · Calendar · Roster · Friends of the guild · Bank · Charter · Banlist · Recruitment |
+| **User** | My availability · My characters (with Tags) · My economy · My notepad |
+| **PvE** | Loot & reserves · Master loot · Leader panel *(leaders and officers)* |
+| **PvP** | PvP roster · Kill on sight (with sightings) |
+| **Crafting** | Guild recipes (with crafters) · Orders · Prices |
+| **Points** | Guild points · Reward shop · Guild farm · Donations |
+| **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Pets · Changelog |
+| **Officers** *(officers only)* | Officer tools · Announcements · Access |
+| **Settings** | Settings (sharing, menus I use, window...) · Feedback |
+
+The pages of a menu are in a column next to the left menu, linked to it by a thin gold line.
+Never use a menu? **Settings › Menus I use** hides it (Guild, User and Settings always stay).
 
 Drag the window to move it; drag the bottom-right corner to make it bigger (double-click the corner: normal
 size). To make it smaller: Settings › Window size. The window never gets bigger than your screen. The square
@@ -68,10 +71,10 @@ Type `/nest reset`.
 - **Saving**: where a page has a **Save** button, nothing is saved until you click it (the button then reads
   **Saved** for 2 seconds). Everywhere else, a click saves at once (toggles, tags, sign-ups, delete **x**).
   My notepad saves as you type.
-- **Roster rules** (Raid): the raid roster rules; raiders click **I accept these rules**. Officers click
-  **Edit the roster rules** to change the text (second box of the editor). Who accepted: Guild › Officers
+- **Raid roster rules** (Guild › Charter): the raid roster rules; raiders click **I accept these rules**. Officers click
+  **Edit the roster rules** to change the text (second box of the editor). Who accepted: Officers › Officer tools
   (officers only).
-- **Raiding elsewhere** (Raid): you're free to raid outside the guild; tell an officer here at least one week
+- **Raiding elsewhere** (Guild › Charter): you're free to raid outside the guild; tell an officer here at least one week
   before. Officers see the list, with **LATE** when it is less than a week.
 - **Orders** (Crafting): on a recipe, click **Order**. Guild crafters who know it are told; one clicks
   **I'll make it**, then **Done**. You are told, you click **Received**.
@@ -98,10 +101,12 @@ Type `/nest reset`.
 - **Donations**: who gave what, recorded **by officers only** (a member cannot inflate their own gifts).
   After a trade where an officer receives something from a member and gives nothing back, a small window asks
   "record as a guild donation?": one click. Service trades (enchanting, lockpicking) are never offered. Mail
-  and bank gifts are added by hand. A donation recorded by mistake is undone in Shop › Donations.
-- **Calendar** (Guild): one calendar for everything; User › My schedule, Raid › Raid events and PvP › PvP
-  events are filters. Times in AM/PM.
-  - Post a dungeon, farm, raid… in two clicks (type, "Now" / "+30 min" / a time). Every online member with
+  and bank gifts are added by hand. A donation recorded by mistake is undone in Points › Donations.
+- **Calendar** (Guild): the month, with each event's icon on its day (Onyxia's head for Onyxia...). < and >
+  change the month; click a day to see its events below. Filters: All, Mine, Raid, Dungeon, Farm, PvP.
+  Times in AM/PM.
+  - Post a dungeon, farm, raid… in a few clicks: the type, a day in the month, the time with < and > (or
+    **Now**). Every online member with
     the add-on is told (message and sound), then reminded 15 min before if they come.
   - Posting an event does not sign you up: open it and answer like everyone else.
   - Sign up in one click (Yes / Maybe / No, and Tank / Healer / DPS), with any of your characters: click
@@ -120,18 +125,18 @@ Type `/nest reset`.
      click **I'm in** / **Maybe** / **Can't** and a role.
      Not in a guild: `/nest` opens this panel. In another guild: `/nest friend`.
   5. The guild sees them in the event list with "(friend)". The organiser clicks their name to invite them.
-  - By default everyone can post; raids are for officers (Guild › Officers, type by type). **Weekly**: an
+  - By default everyone can post; raids are for officers (Officers › Officer tools, type by type). **Weekly**: an
     event comes back every week. **For: Raiders…**: only players with that tag are told.
 - **First steps**: +1 guild point the first time you do each key thing (accept the rules, fill in your
-  availability, open a profession window, post an event...). The list is in Shop › Reward shop.
+  availability, open a profession window, post an event...). The list is in Points › Reward shop.
 - **Feedback** (button at the top of the window): send an idea or a problem to the officers.
-- **Guild points** (Shop › Contribution): a guild currency (nothing to do with PvP honor). Earned by
+- **Guild points** (Points › Guild points): a guild currency (nothing to do with PvP honor). Earned by
   **giving** to the guild and **attending events** (attendance confirmed by an officer in the Calendar).
-  Officers set the value of each thing (Guild › Officers); changing the scale recalculates everything.
+  Officers set the value of each thing (Officers › Officer tools); changing the scale recalculates everything.
 - **Shop**: officers offer rewards at a price in guild points, with a stock if needed. A member clicks
   "Ask"; the officer hands it over in game, then clicks "Delivered": points are taken at that moment.
 - **Bank** (Guild › Bank): everything the guild owns, without typing anything. When a member opens the guild
-  bank, the add-on reads and shares it. Officers can also name **banker characters** (Guild › Officers):
+  bank, the add-on reads and shares it. Officers can also name **banker characters** (Officers › Officer tools):
   their bags and bank count in the stock.
 - **Officers**: the points scale (officers edit, everyone reads) and who runs which add-on version.
 - **Export everything (JSON)** (Settings): all shared data as JSON, in the format the Discord bot will read

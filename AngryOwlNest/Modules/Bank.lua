@@ -7,7 +7,7 @@
 --     the tabs they can see and the gold, and shares that view: one "gbank"
 --     record per tab ("ana costa#1", "#2", ...). For each tab, the newest
 --     view wins, whoever took it. Shown as "seen by Ana, 2 h ago".
---   * Banker characters. Officers name them in Guild > Officers (rules
+--   * Banker characters. Officers name them in Officers > Officer tools (rules
 --     "bankers"). A banker's add-on shares its own bags (page #1) and its
 --     bank (page #2, refreshed each time the bank is opened). Records from
 --     a character that is not (or no longer) a banker are ignored.

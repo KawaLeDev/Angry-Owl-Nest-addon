@@ -1,11 +1,11 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - the charter, on three pages
---   Guild > Charter            the guild rules only, and "I accept". The window
---                              opens here until they are accepted (UI/Window.lua).
---   PvE > Roster rules        the raid roster rules, "I accept". Who accepted
---                              is on Guild > Officers (officers only).
---   PvE > Raiding elsewhere   tell the officers you use your lockout outside
---                              the guild (a week ahead); officers see every notice.
+-- Angry Owl Nest - Guild > Charter: every rule in one place (D86)
+-- A column on the left picks what to read:
+--   Guild rules           and "I accept". The window opens here until they
+--                         are accepted (UI/Window.lua).
+--   Raid roster rules     "I accept". Who accepted is on Officers > Officer tools.
+--   Raiding elsewhere     tell the officers you use your lockout outside
+--                         the guild (a week ahead); officers see every notice.
 -- Officers edit both texts from the Charter page (one editor); Roster rules
 -- has an "Edit the roster rules" button that opens it.
 ----------------------------------------------------------------------
@@ -130,16 +130,10 @@ local function buildGuild(page)
     end)
     g.editR:SetHeight(110)
 
-    ns.Bus.On("Charter.Changed", function()
-        if ns.Window.Current() == "guild/charter" and not g.edit then fillGuild() end
-    end)
 end
 
-ns.Window.AddPage({ section = "guild", key = "charter", title = "Charter", order = 6,
-    build = buildGuild, show = fillGuild })
-
 ----------------------------------------------------------------------
--- PvE > Roster rules
+-- Guild > Charter, Raid roster rules
 ----------------------------------------------------------------------
 local rr = {}
 
@@ -182,7 +176,7 @@ local function buildRoster(page)
     rr.ok:SetText(L["You accepted the raid roster rules."])
     -- Officers: the roster rules are the second box of the charter editor.
     rr.edit = W.Button(left, L["Edit the roster rules"], "ghost", function()
-        ns.Window.Show("guild", "charter")
+        g.view("rules")
         g.openEditor()
     end)
     rr.edit:SetSize(160, 26)
@@ -196,18 +190,13 @@ local function buildRoster(page)
     rr.text = W.ScrollText(box, "reading", "CENTER", true)
     rr.text:SetPoint("TOPLEFT", 28, -20)
     rr.text:SetPoint("BOTTOMRIGHT", -40, 20)
-
-    ns.Bus.On("Charter.Changed", function() if ns.Window.Current() == "raid/roster" then fillRoster() end end)
 end
 
-ns.Window.AddPage({ section = "raid", key = "roster", title = "Roster rules", order = 15,
-    build = buildRoster, show = fillRoster })
-
 ----------------------------------------------------------------------
--- PvE > Raiding elsewhere
+-- Guild > Charter, Raiding elsewhere
 ----------------------------------------------------------------------
 local aw = {}
-local FORM_W = 340
+local FORM_W = 290
 
 local function dayText(t) return (date and date("%d/%m", t)) or tostring(t) end
 
@@ -306,9 +295,63 @@ local function buildAway(page)
     aw.none = W.Text(right, "body", "inkMuted", "CENTER")
     aw.none:SetPoint("CENTER", aw.list, "CENTER")
     aw.none:SetText(L["No notice."])
-
-    ns.Bus.On("Charter.Changed", function() if ns.Window.Current() == "raid/away" then fillAway() end end)
 end
 
-ns.Window.AddPage({ section = "raid", key = "away", title = "Raiding elsewhere", order = 20,
-    build = buildAway, show = fillAway })
+----------------------------------------------------------------------
+-- The page: a column (Guild rules, Raid roster rules, Raiding elsewhere)
+-- and the picked one on the right. While the guild rules wait for "I accept"
+-- (first open), only they show.
+----------------------------------------------------------------------
+local VIEWS = {
+    { key = "rules", name = "Guild rules", icon = "Interface\\Icons\\INV_Scroll_03" },
+    { key = "roster", name = "Raid roster rules", icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01" },
+    { key = "away", name = "Raiding elsewhere", icon = "Interface\\Icons\\Ability_Rogue_Sprint" },
+}
+local FILL = { rules = function() fillGuild() end, roster = fillRoster, away = fillAway }
+local pg = { view = "rules", frames = {} }
+
+local function fillPage()
+    if not pg.col then return end
+    local gate = C.MustSign()
+    if gate then pg.view = "rules" end
+    local items = {}
+    for _, v in ipairs(VIEWS) do items[#items + 1] = { key = v.key, name = L[v.name], icon = v.icon } end
+    pg.col:Fill(items, pg.view)
+    pg.col:SetShown(not gate)
+    pg.body:ClearAllPoints()
+    if gate then pg.body:SetPoint("TOPLEFT") else pg.body:SetPoint("TOPLEFT", pg.col, "TOPRIGHT", 12, 0) end
+    pg.body:SetPoint("BOTTOMRIGHT")
+    for _, v in ipairs(VIEWS) do pg.frames[v.key]:SetShown(v.key == pg.view) end
+    FILL[pg.view]()
+end
+
+function g.view(key)
+    pg.view = key
+    if ns.Window.Current() ~= "guild/charter" then ns.Window.Show("guild", "charter") else fillPage() end
+end
+
+local function buildPage(page)
+    pg.col = W.IconColumn(page, function(key) pg.view = key; g.edit = false; fillPage() end)
+    pg.col:SetPoint("TOPLEFT", 0, -4)
+    pg.col:SetPoint("BOTTOMLEFT", 0, 8)
+    pg.body = CreateFrame("Frame", nil, page)
+    local builders = { rules = buildGuild, roster = buildRoster, away = buildAway }
+    for _, v in ipairs(VIEWS) do
+        local f = CreateFrame("Frame", nil, pg.body)
+        f:SetAllPoints()
+        f:Hide()
+        pg.frames[v.key] = f
+        builders[v.key](f)
+    end
+    ns.Bus.On("Charter.Changed", function()
+        if ns.Window.Current() == "guild/charter" and not g.edit then fillPage() end
+    end)
+end
+
+local function showPage(_, args)
+    if args and args.view then pg.view = args.view end
+    fillPage()
+end
+
+ns.Window.AddPage({ section = "guild", key = "charter", title = "Charter", order = 6,
+    build = buildPage, show = showPage })

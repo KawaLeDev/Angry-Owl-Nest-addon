@@ -292,9 +292,8 @@ local function show(_, args)
     fillList()
 end
 
-ns.Window.AddPage({ section = "banlist", key = "list", title = "Banlist", order = 10, build = build, show = show })
--- Coming: share the list with guilds the officers approve (docs/DECISIONS.md D15).
-ns.Window.AddPage({ section = "banlist", key = "alliances", title = "Alliances", order = 20, soon = true })
+-- A Guild page since D86 (it was its own menu, with a "soon" Alliances tab).
+ns.Window.AddPage({ section = "guild", key = "banlist", title = "Banlist", order = 7, build = build, show = show })
 ns.Bus.On("Banlist.Changed", function()
-    if ns.Window.Current and ns.Window.Current() == "banlist/list" then ns.Window.Redraw() end
+    if ns.Window.Current and ns.Window.Current() == "guild/banlist" then ns.Window.Redraw() end
 end)

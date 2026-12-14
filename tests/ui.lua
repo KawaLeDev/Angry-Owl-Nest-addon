@@ -19,6 +19,7 @@ local function stubObject(kind)
             if k == "SetSize" then self._w, self._h = ... return end
             if k == "GetStringWidth" then return #self._text * 6 end
             if k == "SetText" then self._text = tostring((...) or "") return end
+            if k == "SetTexture" then rawset(self, "_tex", (...)) return end
             if k == "GetText" then return self._text end
             if k == "IsShown" then return self._shown end
             if k == "Show" then self._shown = true return end
@@ -113,7 +114,7 @@ do
     for i, def in ipairs(ns.Window.Pages("guild")) do keys[i] = def.key end
     local order = table.concat(keys, ",")
     print("guild tabs: " .. order)
-    if order ~= "news,calendar,roster,friends,bank,charter,announce" then errors = errors + 1 end
+    if order ~= "news,calendar,roster,friends,bank,charter,banlist,recruit" then errors = errors + 1 end
     local enc = {}
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
@@ -122,7 +123,7 @@ do
     local pvp = {}
     for i, def in ipairs(ns.Window.Pages("pvp")) do pvp[i] = def.key end
     print("pvp tabs: " .. table.concat(pvp, ","))
-    if table.concat(pvp, ",") ~= "roster,events,kos" then errors = errors + 1 end
+    if table.concat(pvp, ",") ~= "roster,kos" then errors = errors + 1 end
 end
 -- First open (D64): at login the window opens by itself on the rules; even a
 -- click on the Guild section stays on them.
@@ -372,7 +373,13 @@ local invited = {}
 env.C_PartyInfo = { InviteUnit = function(name) invited[#invited + 1] = name end }
 env.SlashCmdList.ANGRYOWLNEST("event")
 clickAll("Dungeon")                  -- the filter and the kind
-clickAll("+30 min")
+clickAll("Now")
+-- Then 30 minutes later with the time arrows (the form has nothing to type, D86).
+for _ = 1, 2 do
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and f.tooltip == "15 minutes later" and f._shown then click(f) end
+    end
+end
 clickAll("5")
 -- No "my role" in the form: posting does not sign up (D65).
 clickAll("Post")
@@ -421,7 +428,7 @@ local listed = false
 for _, f in ipairs(tia.frames) do
     if type(f.item) == "table" and f.item.k == "OnyxiasLairNew" and f.size and f.text then listed = true; click(f); break end
 end
-clickAll("+2 h")
+clickAll(">")                        -- tomorrow (and 15 minutes later, and next month's view)
 clickAll("Post")
 local ony
 for _, ev in ipairs(ns.Events.List()) do if ev.instance == "OnyxiasLairNew" then ony = ev end end
@@ -642,6 +649,108 @@ end
 local newsOk = posted and covered and not ns.NewsView.Covering() and ns.News.Unread() == nil
 print("news covers the panel until closed: " .. tostring(newsOk) .. " (posted " .. tostring(posted) .. ", covered " .. tostring(covered) .. ")")
 if not newsOk then errors = errors + 1 end
+-- D86 simplify: the left menu, hidden menus, officer-only pages.
+do
+    local shown = {}
+    for _, sec in ipairs(ns.Window.SECTIONS) do if ns.Window.SectionShown(sec.key) then shown[#shown + 1] = sec.key end end
+    local officerSees = table.concat(shown, ",")
+    -- A member: same add-on, not an officer.
+    local isOff = ns.Guild.IsOfficer
+    ns.Guild.IsOfficer = function() return false end
+    local member = {}
+    for _, sec in ipairs(ns.Window.SECTIONS) do if ns.Window.SectionShown(sec.key) then member[#member + 1] = sec.key end end
+    local leaderHidden, announceHidden = true, true
+    for _, def in ipairs(ns.Window.Pages("raid")) do if def.key == "check" and ns.Window.PageVisible(def) then leaderHidden = false end end
+    for _, def in ipairs(ns.Window.Pages("officers")) do if def.key == "announce" and ns.Window.PageVisible(def) then announceHidden = false end end
+    ns.Window.Show("officers", "tools")                 -- nothing for a member there: Home
+    local toHome = ns.Window.Current() == "guild/news"
+    ns.Guild.IsOfficer = isOff
+    -- Settings > Menus I use: untick PvP.
+    clickAll("Settings")
+    ns.Store.Settings().hiddenMenus = { pvp = true }
+    ns.Window.RefreshNav()
+    local pvpHidden = not ns.Window.SectionShown("pvp") and ns.Window.SectionShown("guild")
+    ns.Store.Settings().hiddenMenus = nil
+    ns.Window.RefreshNav()
+    print(string.format("menus: officer %s | member %s | leader panel hidden %s, announcements hidden %s, officers -> home %s, PvP hidden %s",
+        officerSees, table.concat(member, ","), tostring(leaderHidden), tostring(announceHidden), tostring(toHome), tostring(pvpHidden)))
+    if officerSees ~= "guild,character,raid,pvp,crafting,shop,encyclopedia,officers,settings"
+        or table.concat(member, ",") ~= "guild,character,raid,pvp,crafting,shop,encyclopedia,settings"
+        or not (leaderHidden and announceHidden and toHome and pvpHidden) then errors = errors + 1 end
+end
+-- The week can wait (Later), the rules cannot.
+do
+    local filled = ns.Availability.Filled
+    ns.Availability.Filled = function() return false end
+    local gated = ns.Window.Gate() == "character"
+    ns.Window.weekLater = true
+    local open = ns.Window.Gate() == nil
+    ns.Window.weekLater = false
+    ns.Availability.Filled = filled
+    print(string.format("week gate: asked %s, Later lets in %s", tostring(gated), tostring(open)))
+    if not (gated and open) then errors = errors + 1 end
+end
+-- Calendar month: Onyxia's head on its day; a click on a day sets the form's day.
+do
+    local now = ns.Util.Now()
+    local key = ns.Events.Post({ kind = "raid", title = "Onyxia", at = now + 2 * 86400, max = 40, instance = "OnyxiasLairNew" })
+    W:run(1)
+    ns.Window.Show("guild", "calendar", { event = key })
+    local onyIcon = false
+    for _, f in ipairs(tia.frames) do
+        if f.dayStart and f.icons and f.icons[1]._shown and tostring(f.icons[1]._tex or ""):find("Dragon_Black") then onyIcon = true end
+    end
+    env.SlashCmdList.ANGRYOWLNEST("event")
+    local target = ns.Util.DayStart(now + 3 * 86400)
+    local tooFar = ns.Util.DayStart(now + 70 * 86400)
+    for _, f in ipairs(tia.frames) do if f.dayStart == target then click(f) end end
+    local dayLabel
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and f.tooltip == "Click a day in the month, or use < and >. Up to 8 weeks ahead." then dayLabel = f.label._text end
+    end
+    local farRefused = true
+    ns.Window.Show("guild", "calendar")
+    -- a day past 8 weeks is refused (no wrap back to today)
+    local before = dayLabel
+    for _, f in ipairs(tia.frames) do if f.dayStart == tooFar then click(f); farRefused = false end end
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and f.tooltip == "Click a day in the month, or use < and >. Up to 8 weeks ahead." then dayLabel = f.label._text end
+    end
+    farRefused = farRefused or dayLabel == before
+    local want = ns.Util.Day(target + 3600, true)
+    print(string.format("calendar month: Onyxia icon %s, day click -> %s (want %s), past 8 weeks refused %s",
+        tostring(onyIcon), tostring(before), want, tostring(farRefused)))
+    if not (onyIcon and before == want and farRefused) then errors = errors + 1 end
+    clickAll("Cancel")
+    ns.Events.Cancel(key)
+end
+-- Home: the For you cards.
+do
+    local cards = ns.NewsView.ForYou()
+    print("home: for you cards " .. #cards)
+    if #cards < 1 then errors = errors + 1 end
+end
+-- Master loot: no roll when the chat message does not go out.
+do
+    local saved = env.SendChatMessage
+    env.SendChatMessage = function() error("refused") end
+    local d = { id = 1, link = "[Thing]", state = "drop" }
+    local can = ns.MasterLoot.CanRun
+    ns.MasterLoot.CanRun = function() return true end
+    local gc = env.IsInGroup
+    env.IsInGroup = function() return true end
+    local ok = ns.MasterLoot.StartRoll(d, "ms")
+    env.SendChatMessage = function() end
+    local d2 = { id = 2, link = "[Other]", state = "drop" }
+    local ok2 = ns.MasterLoot.StartRoll(d2, "ms")
+    if not (ok2 and d2.state == "rolling") then print("master loot: a working chat should start the roll"); errors = errors + 1 end
+    d2.token = nil
+    ns.MasterLoot.CanRun = can
+    env.IsInGroup = gc
+    env.SendChatMessage = saved
+    print(string.format("master loot: roll refused when chat fails %s (state %s)", tostring(not ok), tostring(d.state)))
+    if ok or d.state == "rolling" then errors = errors + 1 end
+end
 -- Friend of the guild panel (/nest friend): built, an event picked and answered.
 local gs = ns.Guests.State()
 gs.guild, gs.at = "Other Guild", ns.Util.Now()

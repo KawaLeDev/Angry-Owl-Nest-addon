@@ -56,8 +56,9 @@ local function redraw()
             or L["%d player filled in their week"], players))
     else
         local gated = ns.Window.Gate() == "character"
+        if ui.later then ui.later:SetShown(gated) end
         if gated then
-            ui.info:SetText(Theme.Hex("goldBright", L["Last step: paint the hours you usually play, then click Save to enter the Nest."]))
+            ui.info:SetText(Theme.Hex("goldBright", L["Last step: paint the hours you usually play, then click Save. No time now? Click Later."]))
         else
             ui.info:SetText(st.dirty and Theme.Hex("goldBright", L["Not saved yet"])
                 or (A.Mine().u > 0 and string.format(L["Saved %s"], W.Ago(A.Mine().u)) or L["Paint your usual week, then save."]))
@@ -244,6 +245,15 @@ local function build(page)
     end)
     save:SetWidth(150)
     save:SetPoint("LEFT", ui.note, "RIGHT", 10, 0)
+    -- First open (D86): the week can wait; it is asked again at the next login.
+    ui.later = W.Button(bar, L["Later"], "ghost", function()
+        ns.Window.weekLater = true
+        redraw()
+        ns.Window.Next()
+    end)
+    ui.later:SetWidth(100)
+    ui.later:SetPoint("LEFT", save, "RIGHT", 10, 0)
+    ui.later.tooltip = L["Fill your week another time. The add-on asks again at your next login."]
     local undo = W.Button(bar, L["Undo changes"], "ghost", function() resetDraft(); redraw() end)
     undo:SetWidth(150)
     undo:SetPoint("TOPLEFT", save, "BOTTOMLEFT", 0, -6)

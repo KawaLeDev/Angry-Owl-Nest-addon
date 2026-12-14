@@ -405,7 +405,9 @@ function ML.StartRoll(d, mode)
         mode = "ms"
         text = string.format(ns.L["[Angry Owl] %s: main spec roll, /roll 100 (%d seconds). Off spec after."], d.link, ML.ROLL_TIME)
     end
-    if SendChatMessage then pcall(SendChatMessage, text, channel) end
+    -- The roll only starts when its message went out (review 2026-12-14).
+    local sent, why = ns.Chat(text, channel)
+    if not sent then return false, why end
     d.state, d.kind, d.rolls, d.winner, d.roll = "rolling", mode, {}, nil, nil
     d.who = mode == "sr" and ML.Contenders(d, ev) or nil
     d.max = mode == "os" and 99 or 100

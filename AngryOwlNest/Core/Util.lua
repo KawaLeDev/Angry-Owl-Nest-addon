@@ -247,6 +247,21 @@ function ns.Print(fmt, ...)
     if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cffcd9f43Angry Owl Nest|r " .. msg) end
 end
 
+-- Say something in a chat channel, from a button click only (Blizzard policy).
+-- One way for every button: C_ChatInfo.SendChatMessage (the modern client),
+-- else the old global. Returns true, or nil and a line for the player, so a
+-- button never fails silently (review 2026-12-14).
+function ns.Chat(text, channel, target)
+    local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+    if not (send and text and channel) then return nil, "The game does not let the add-on talk in chat here." end
+    local ok, err = pcall(send, text, channel, nil, target)
+    if not ok then
+        ns.Log("warn", "chat %s refused: %s", tostring(channel), tostring(err))
+        return nil, "The game refused the chat message."
+    end
+    return true
+end
+
 ----------------------------------------------------------------------
 -- Times and dates, the English way: "9:00 PM", "Dec 10", "Thu Dec 10".
 ----------------------------------------------------------------------
@@ -259,6 +274,22 @@ function Util.Hour12(h)
     local h12 = h % 12
     if h12 == 0 then h12 = 12 end
     return h12 .. (h < 12 and " AM" or " PM")
+end
+
+-- Hour and minute (24 h) as "9:00 PM".
+function Util.HourText(h, m)
+    h = (tonumber(h) or 0) % 24
+    local h12 = h % 12
+    if h12 == 0 then h12 = 12 end
+    return string.format("%d:%02d %s", h12, tonumber(m) or 0, h < 12 and "AM" or "PM")
+end
+
+-- Midnight (local time) of the day of `t`.
+function Util.DayStart(t)
+    if not (date and time and t) then return t end
+    local d = date("*t", t)
+    d.hour, d.min, d.sec = 0, 0, 0
+    return time(d)
 end
 
 -- A time: "9:00 PM".

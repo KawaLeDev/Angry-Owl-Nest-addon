@@ -766,3 +766,28 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
   officer, no other own character in that guild: `Store.Account().charGuild`) wipes that guild's data on the PC.
   A revoked player wipes once and stores nothing new except rules/ban/banmod (`Rules.StopStoring` in Replica.Put).
 - Recruitment role "Raid leader" -> "Raid officer".
+
+## D86. Simplify: 7 menus, page column, month calendar, Home (2026-12-14, 0.18.0)
+- From a fresh-eyes review of 0.17.0; Kawa: "do every suggestion", favour removing. Plan: docs/analysis/08-simplify.md.
+- Left menu (Window.SECTIONS): Guild, User, PvE, PvP, Crafting, Points (key `shop`), Encyclopedia, Officers
+  (shown only when one of its pages is visible), Settings. `core` menus cannot be hidden; the others can, in
+  Settings > Menus I use (`settings.hiddenMenus[key]`). The Banlist menu is gone (Guild > Banlist, key `banlist`).
+- Pages moved (keys changed): banlist/list -> guild/banlist, officers/recruit -> guild/recruit,
+  crafting/farm -> shop/farm, guild/announce -> officers/announce (officers only). Removed: character/schedule,
+  raid/events, pvp/events (UI/Pages/EventViews.lua), raid/roster and raid/away (now views of guild/charter,
+  `Window.Show("guild", "charter", { view = "roster" | "away" })`).
+- Cascading navigation step 2 (docs/analysis/07): the tab bar is replaced by a page column (`Window.PAGE_COL`,
+  icon per page in `Window.PAGE_ICON`), gold thread from the picked menu button (`W.GoldThread`, moved from
+  Encyclopedia.lua). `compact = true` (Encyclopedia) = icons only, name in the tooltip. No column during the
+  first-open steps. Window min width 980 -> 1120, default 88 % of the screen.
+- Guild > News is now **Home** (key `news` kept): For you cards (`NewsView.ForYou`) + the news; officers write
+  through "Write the news".
+- Calendar: month grid (`ns.CalendarMonth`, Monday first, 6 weeks, up to 4 icons a day, instance icon from
+  `ev.instance` then the title), filters All/Mine/kinds, list from the picked day. Form: day from the month or
+  < > (clamped 0..PLAN_DAYS, no wrap), time `st.form.min` with < > 15 min / mouse wheel, Now = exact.
+- Availability gate: `Window.weekLater` (session only) via the **Later** button; the rules gate stays.
+- `ns.Chat(text, channel)`: the one way to say something in chat (C_ChatInfo.SendChatMessage, else the
+  global), returns nil + reason. MasterLoot.StartRoll refuses to start a roll when it fails.
+- Leader panel `visible = RC.IsLeader`; Settings Sync now / Export only for officers.
+- Not done (left for later): a "what this page is for" line on every page; card redraw of Bank, Officer tools.
+

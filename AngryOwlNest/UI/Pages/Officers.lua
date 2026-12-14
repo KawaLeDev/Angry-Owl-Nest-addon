@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Shop > Contribution and Guild > Officers
+-- Angry Owl Nest - Points > Guild points and Officers > Officer tools
 --   Contribution  everyone's guild points (gifts and event attendance, valued
 --             by the officers' rules), and how they were earned.
 --   Officers  the guild rules (point values), editable by officers and
@@ -11,9 +11,9 @@ local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local P, R = ns.Points, ns.Rules
 
 local DETAIL_W = 310
-local OFFICER_TIPS = "Crafting > Guild farm: post what to farm.\n"
-    .. "Shop > Donations: record gifts (after a trade to you, the add-on asks).\n"
-    .. "Banlist: clear a name for the whole guild.\nSettings: export everything for the Discord bot."
+local OFFICER_TIPS = "Points > Guild farm: post what to farm.\n"
+    .. "Points > Donations: record gifts (after a trade to you, the add-on asks).\n"
+    .. "Guild > Banlist: clear a name for the whole guild.\nSettings: export everything for the Discord bot."
 
 local function itemName(id)
     if id == ns.Farm.GOLD then return L["Gold"], "Interface\\Icons\\INV_Misc_Coin_01" end
@@ -57,7 +57,7 @@ local function rulesText()
     if #ev > 0 then lines[#lines + 1] = L["Attendance: "] .. table.concat(ev, ", ") end
     local n = 0
     for _ in pairs(p.items) do n = n + 1 end
-    lines[#lines + 1] = string.format(L["%d items with their own value (Guild > Officers)"], n)
+    lines[#lines + 1] = string.format(L["%d items with their own value (Officers > Officer tools)"], n)
     return table.concat(lines, "\n")
 end
 
@@ -129,7 +129,7 @@ local function buildPoints(page)
     pui.none:SetPoint("CENTER", pui.list, "CENTER")
     pui.none:SetWidth(380)
     pui.none:SetWordWrap(true)
-    pui.none:SetText(L["No guild points yet. They come from gifts (Shop > Donations) and confirmed event attendance (Guild > Calendar)."])
+    pui.none:SetText(L["No guild points yet. They come from gifts (Points > Donations) and confirmed event attendance (Guild > Calendar)."])
 
     local panel = W.Panel(page, "surfaceRaised")
     panel:SetPoint("TOPRIGHT", -8, -4)
@@ -176,7 +176,7 @@ local function buildPoints(page)
 end
 
 ----------------------------------------------------------------------
--- Guild > Officers
+-- Officers > Officer tools
 ----------------------------------------------------------------------
 local oui = {}
 
@@ -205,7 +205,7 @@ local function versionsText()
     return text
 end
 
--- Who accepted the charter (officers only; PvE > Roster rules stays clean).
+-- Who accepted the charter (officers only; Guild > Charter, Raid roster rules stays clean).
 local function charterText()
     local noGuild, roster = {}, {}
     for _, x in ipairs(ns.Charter.Signatures()) do
@@ -454,7 +454,7 @@ end
 
 -- Guild points (contribution): a guild currency earned by giving and by coming
 -- to guild events; not PvP honor. Lives in the Guild section.
-ns.Window.AddPage({ section = "shop", key = "contribution", title = "Contribution", order = 20,
+ns.Window.AddPage({ section = "shop", key = "contribution", title = "Guild points", order = 5,      -- first: what you have (D86)
     build = buildPoints, show = fillPoints })
 ns.Window.AddPage({ section = "officers", key = "tools", title = "Officer tools", order = 30,
     visible = function() return ns.Rules.CanEdit() end,      -- hidden, not greyed, for members (Kawa 2026-12-14)

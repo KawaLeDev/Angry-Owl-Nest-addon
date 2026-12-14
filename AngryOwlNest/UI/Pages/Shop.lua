@@ -166,7 +166,7 @@ local function build(page)
     ui.none:SetPoint("CENTER", ui.list, "CENTER")
     ui.none:SetWidth(380)
     ui.none:SetWordWrap(true)
-    ui.none:SetText(L["No rewards yet. Officers put them here; you spend the guild points you earned (Shop > Contribution)."])
+    ui.none:SetText(L["No rewards yet. Officers put them here; you spend the guild points you earned (Points > Guild points)."])
 
     local panel = W.Panel(page, "surfaceRaised")
     panel:SetPoint("TOPRIGHT", -8, -4)

@@ -18,29 +18,57 @@
 -- the Friend of the guild panel instead (UI/GuestView.lua).
 ----------------------------------------------------------------------
 local _, ns = ...
-local Theme, W, L = ns.Theme, ns.Widgets, ns.L
+local W, L = ns.Widgets, ns.L
 local Window = ns:Module("Window", { deps = { "Players", "Economy", "Crafting" } })
 ns.Window = Window
 
-Window.WIDTH, Window.HEIGHT = 980, 620
+-- 1120 wide since D86: the page column (204 px) needs room; My availability
+-- (24 hours x 26 px + labels) must still fit at the smallest size.
+Window.WIDTH, Window.HEIGHT = 1120, 620
 Window.SIDEBAR = 184     -- 160 px buttons + 12 px each side (W.NAV_W, Kawa 2026-12-14: slightly narrower)
 Window.SEAL = 168        -- the full guild seal, top of the sidebar
 Window.HEADER = 56
 Window.NAV_STEP = 48     -- from one sidebar section button to the next (34 high + 14 apart)
+Window.THREAD_GAP = 20   -- room for the gold thread between the left menu and the page column
 
+-- The left menu (D86, review 2026-12-14: 10 buttons -> 7 for members).
+-- core = always shown; the others can be hidden in Settings > Menus I use.
+-- A menu with no page the player may open (Officers for members) is hidden.
+-- compact = its page column shows icons only (its pages have columns of their own).
 Window.SECTIONS = {
-    { key = "guild", icon = "INV_Shirt_GuildTabard_01", title = "Guild" },          -- first, and what the window opens on (the news)
-    { key = "character", icon = "INV_Misc_Head_Human_01", title = "User" },        -- what is yours: availability, characters, schedule
-    { key = "crafting", icon = "Trade_BlackSmithing", title = "Crafting" },
-    { key = "raid", icon = "INV_Misc_Head_Dragon_01", title = "PvE" },  -- was "Raid" (Kawa 2026-12-14); key kept
+    { key = "guild", icon = "INV_Shirt_GuildTabard_01", title = "Guild", core = true },   -- opens on Home
+    { key = "character", icon = "INV_Misc_Head_Human_01", title = "User", core = true },   -- availability, characters
+    { key = "raid", icon = "INV_Misc_Head_Dragon_01", title = "PvE" },        -- key kept ("Raid" before 0.16)
     { key = "pvp", icon = "Ability_DualWield", title = "PvP" },
-    { key = "encyclopedia", icon = "INV_Misc_Book_09", title = "Encyclopedia" },  -- spells, macros, hunter pets, guides (D54)
-    { key = "shop", icon = "INV_Misc_Coin_01", title = "Shop" },             -- the points chain: shop, contribution, donations (farm is under crafting)
-    { key = "officers", icon = "INV_Crown_01", title = "Officers" },  -- officers: their tools; members: officer recruitment (Kawa 2026-12-13)
-    -- Bottom group, stacked upwards: Settings at the very bottom, Banlist above it.
-    { key = "settings", icon = "INV_Misc_Gear_01", title = "Settings", bottom = true },
-    { key = "banlist", icon = "Spell_Holy_Silence", title = "Banlist", bottom = true },
+    { key = "crafting", icon = "Trade_BlackSmithing", title = "Crafting" },
+    { key = "shop", icon = "INV_Misc_Coin_01", title = "Points" },            -- the points chain: earn, give, spend (key kept)
+    { key = "encyclopedia", icon = "INV_Misc_Book_09", title = "Encyclopedia", compact = true },
+    { key = "officers", icon = "INV_Crown_01", title = "Officers", core = true },  -- officers only (pages hidden for others)
+    { key = "settings", icon = "INV_Misc_Gear_01", title = "Settings", bottom = true, core = true },
 }
+
+-- One game icon per page, for the page column (icon + word, docs/UI.md 6).
+Window.PAGE_ICON = {
+    ["guild/news"] = "INV_Misc_Note_01", ["guild/calendar"] = "INV_Misc_PocketWatch_01",
+    ["guild/roster"] = "INV_Shirt_GuildTabard_01", ["guild/friends"] = "INV_Misc_GroupNeedMore",
+    ["guild/bank"] = "INV_Misc_Bag_10_Black", ["guild/charter"] = "INV_Scroll_03",
+    ["guild/banlist"] = "Spell_Holy_Silence", ["guild/recruit"] = "INV_Crown_01",
+    ["character/availability"] = "INV_Misc_PocketWatch_02", ["character/mine"] = "INV_Misc_Head_Human_01",
+    ["character/passive"] = "INV_Misc_Coin_02", ["character/notepad"] = "INV_Misc_Note_06",
+    ["raid/loot"] = "INV_Misc_Bag_09", ["raid/masterloot"] = "INV_Misc_Bag_10_Black", ["raid/check"] = "Ability_Warrior_BattleShout",
+    ["pvp/roster"] = "Ability_DualWield", ["pvp/kos"] = "Ability_Rogue_Ambush",
+    ["crafting/recipes"] = "Trade_BlackSmithing", ["crafting/orders"] = "INV_Misc_Note_02", ["crafting/prices"] = "INV_Misc_Coin_04",
+    ["shop/shop"] = "INV_Misc_Coin_01", ["shop/contribution"] = "INV_Misc_Gem_Pearl_04",
+    ["shop/farm"] = "Trade_Herbalism", ["shop/donations"] = "INV_Box_01",
+    ["encyclopedia/raids"] = "INV_Misc_Head_Dragon_Black", ["encyclopedia/dungeons"] = "INV_Misc_Key_13",
+    ["encyclopedia/macros"] = "INV_Misc_Note_05", ["encyclopedia/spells"] = "INV_Misc_Book_11",
+    ["encyclopedia/professions"] = "Trade_Engineering", ["encyclopedia/pets"] = "Ability_Hunter_BeastCall",
+    ["encyclopedia/changes"] = "INV_Scroll_05",
+    ["officers/tools"] = "INV_Crown_01", ["officers/announce"] = "Spell_Holy_Resurrection", ["officers/access"] = "INV_Misc_Key_03",
+    ["settings/general"] = "INV_Misc_Gear_01", ["settings/feedback"] = "INV_Letter_15",
+}
+Window.PAGE_COL = 204          -- the page column: a nav button (160) + 12 px each side + 20 px for the gold thread
+Window.PAGE_COL_COMPACT = 64   -- icons only
 
 local pages = {}          -- [section] = { def, ... } sorted by order
 local frame
@@ -74,21 +102,36 @@ end
 function Window.LayoutNav(f, height)
     height = height or (f.side and f.side:GetHeight())
     if not height or height <= 0 then height = Window.HEIGHT - 16 end
-    local L_ = Window.NavLayout(height, #f.navMain, #f.navBottom)
+    -- Only the menus this player sees (officers only, hidden in Settings).
+    local mains, bottoms = {}, {}
+    for _, b in ipairs(f.navMain) do
+        b:SetShown(Window.SectionShown(b.sectionKey))
+        if b:IsShown() then mains[#mains + 1] = b end
+    end
+    for _, b in ipairs(f.navBottom) do
+        b:SetShown(Window.SectionShown(b.sectionKey))
+        if b:IsShown() then bottoms[#bottoms + 1] = b end
+    end
+    local L_ = Window.NavLayout(height, #mains, #bottoms)
     f.seal:SetSize(L_.seal, L_.seal)
-    for i, b in ipairs(f.navMain) do
+    for i, b in ipairs(mains) do
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", f.side, "TOPLEFT", 12, -(L_.mainY + (i - 1) * L_.step))
         b:SetPoint("RIGHT", f.side, "RIGHT", -12, 0)
         b:SetHeight(L_.bh)
     end
-    for i, b in ipairs(f.navBottom) do   -- stacked upwards: Settings at the very bottom
+    for i, b in ipairs(bottoms) do   -- stacked upwards: Settings at the very bottom
         b:ClearAllPoints()
         b:SetPoint("BOTTOMLEFT", f.side, "BOTTOMLEFT", 12, L_.bottomY + (i - 1) * L_.step)
         b:SetPoint("RIGHT", f.side, "RIGHT", -12, 0)
         b:SetHeight(L_.bh)
     end
     return L_
+end
+
+-- The left menu again, after Settings > Menus I use or a change of rank.
+function Window.RefreshNav()
+    if frame then Window.LayoutNav(frame) end
 end
 
 function Window.AddPage(def)
@@ -116,14 +159,41 @@ local function firstOpen(section)
     end
 end
 
--- Hidden tabs leave no gap: the visible ones are chained left to right.
-local function layoutTabs(sf, sectionKey)
-    if not sf.bar then return end
-    for _, def in ipairs(pages[sectionKey] or {}) do
-        local t = sf.bar.tabs[def.key]
-        if t then t:SetShown(visible(def)) end
+-- A menu the player sees: it has a page they may open, and (unless core)
+-- they did not hide it in Settings > Menus I use.
+function Window.SectionShown(sectionKey)
+    if not firstOpen(sectionKey) then return false end
+    for _, s in ipairs(Window.SECTIONS) do
+        if s.key == sectionKey and s.core then return true end
     end
-    sf.bar:Layout()
+    local hidden = ns.Store.Settings().hiddenMenus
+    return not (type(hidden) == "table" and hidden[sectionKey])
+end
+
+-- The page column: one nav button per visible page, top-down, no gaps.
+local function layoutColumn(sf, sectionKey)
+    if not sf.col then return end
+    local y, n = 10, 0
+    local compact = sf.compact
+    for _, def in ipairs(pages[sectionKey] or {}) do
+        local b = sf.col.buttons[def.key]
+        local on = visible(def) and not def.soon
+        b:SetShown(on)
+        if on then
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", sf.col, "TOPLEFT", compact and 4 or 12, -y)
+            b:SetSize(compact and (Window.PAGE_COL_COMPACT - Window.THREAD_GAP - 8) or W.NAV_W, W.NAV_H)
+            y, n = y + W.NAV_H + W.NAV_GAP, n + 1
+        end
+    end
+    sf.col.panel:SetHeight(math.max(20, y))
+    -- One page only, or a first-open step (rules, week): no column.
+    local on = n > 1 and not Window.Gate()
+    sf.col:SetShown(on)
+    sf.body:ClearAllPoints()
+    if on then sf.body:SetPoint("TOPLEFT", sf.col, "TOPRIGHT", 0, 0)
+    else sf.body:SetPoint("TOPLEFT") end
+    sf.body:SetPoint("BOTTOMRIGHT")
 end
 
 ----------------------------------------------------------------------
@@ -149,39 +219,54 @@ local function fitPage(pf, body)
     end
 end
 
+-- A menu's frame: the column of its pages on the left (cascading navigation,
+-- step 2, D86: it replaces the tab bar), the page on the right.
 local function buildSectionFrame(f, section)
     local sf = CreateFrame("Frame", nil, f.content)
     sf:SetAllPoints()
     sf:Hide()
     local list = pages[section.key] or {}
-    sf.frames = {}
-    -- A tab bar only when there is more than one page.
-    local top = 0
-    if #list > 1 then
-        local items = {}
-        for _, def in ipairs(list) do
-            items[#items + 1] = { key = def.key, text = L[def.title] .. (def.soon and ("  " .. Theme.Hex("muted", L["soon"])) or "") }
-        end
-        local bar = W.TabBar(sf, items, function(key) Window.Show(section.key, key) end)
-        bar:SetPoint("TOPLEFT", 16, -10)
-        bar:SetPoint("TOPRIGHT", -16, -10)
-        for _, def in ipairs(list) do
-            if def.soon then
-                local t = bar.tabs[def.key]
-                t:SetScript("OnClick", nil)
-                t:SetAlpha(0.6)
-            end
-        end
-        sf.bar = bar
-        top = 50
-    end
+    sf.frames, sf.compact = {}, section.compact
     local body = CreateFrame("Frame", nil, sf)
-    body:SetPoint("TOPLEFT", 0, -top)
+    sf.body = body
+    if #list > 1 then
+        local col = CreateFrame("Frame", nil, sf)
+        col:SetPoint("TOPLEFT", Window.THREAD_GAP, -8)
+        col:SetPoint("BOTTOMLEFT", Window.THREAD_GAP, 8)
+        col:SetWidth((section.compact and Window.PAGE_COL_COMPACT or Window.PAGE_COL) - Window.THREAD_GAP)
+        col.panel = W.Panel(col, "surfaceSunken")
+        col.panel:SetPoint("TOPLEFT")
+        col.panel:SetPoint("TOPRIGHT")
+        col.buttons = {}
+        for _, def in ipairs(list) do
+            local b = W.Button(col.panel, section.compact and "" or L[def.title], "nav",
+                function() Window.Show(section.key, def.key) end)
+            b.key = def.key
+            local ic = b:CreateTexture(nil, "ARTWORK")
+            ic:SetSize(20, 20)
+            ic:SetTexture("Interface\\Icons\\" .. (Window.PAGE_ICON[section.key .. "/" .. def.key] or "INV_Misc_QuestionMark"))
+            ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            if section.compact then
+                ic:SetPoint("CENTER")
+                b.tooltip = L[def.title]
+            else
+                ic:SetPoint("LEFT", 8, 0)
+                b.label:ClearAllPoints()
+                b.label:SetPoint("LEFT", ic, "RIGHT", 8, 0)
+                b.label:SetPoint("RIGHT", -6, 0)
+                b.label:SetJustifyH("LEFT")
+            end
+            b.icon = ic
+            col.buttons[def.key] = b
+        end
+        sf.col = col
+    end
+    body:SetPoint("TOPLEFT")
     body:SetPoint("BOTTOMRIGHT")
     body:SetScript("OnSizeChanged", function(self)
         for _, child in ipairs({ self:GetChildren() }) do fitPage(child, self) end
     end)
-    sf.body = body
+    layoutColumn(sf, section.key)
     return sf
 end
 
@@ -191,7 +276,7 @@ function Window.DefaultSize(scale)
     scale = scale or 1
     local sw = UIParent and UIParent.GetWidth and UIParent:GetWidth() or 0
     local sh = UIParent and UIParent.GetHeight and UIParent:GetHeight() or 0
-    local w = math.floor(math.min(2400, math.max(Window.WIDTH, sw * 0.8 / scale)))
+    local w = math.floor(math.min(2400, math.max(Window.WIDTH, sw * 0.88 / scale)))
     local h = math.floor(math.min(1500, math.max(Window.HEIGHT, sh * 0.82 / scale)))
     return w, h
 end
@@ -357,14 +442,16 @@ local function build()
             ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
             b.icon = ic
         end
-        if not firstOpen(section.key) then
-            b:SetDisabled(true)
-            b.tooltip = L["Coming soon"]
-        end
+        b.sectionKey = section.key
         f.nav[section.key] = b
         f.sections[section.key] = buildSectionFrame(f, section)
     end
     f.navMain, f.navBottom = mains, bottoms
+    -- From the picked menu to the picked page; on its own layer, over the panels.
+    local threadLayer = CreateFrame("Frame", nil, f)
+    threadLayer:SetAllPoints()
+    threadLayer:SetFrameLevel((f:GetFrameLevel() or 1) + 15)
+    f.thread = W.GoldThread(threadLayer)
     side:SetScript("OnSizeChanged", function() Window.LayoutNav(f) end)
     Window.LayoutNav(f, side:GetHeight())
     -- The resize grip, bottom-right. Double-click: back to the normal size.
@@ -434,9 +521,12 @@ end
 
 -- The step a member must finish before using the add-on, as section, page;
 -- nil when there is none. 1. accept the guild rules, 2. fill the week.
+-- The week can wait (review 2026-12-14): "Later" on the page lets the member in
+-- for this session; it is asked again at the next login.
+Window.weekLater = false
 function Window.Gate()
     if ns.Charter and ns.Charter.MustSign() then return "guild", "charter" end
-    if ns.Guild.InGuild() and ns.Availability and not ns.Availability.Filled() then
+    if ns.Guild.InGuild() and ns.Availability and not ns.Availability.Filled() and not Window.weekLater then
         return "character", "availability"
     end
     return nil
@@ -494,6 +584,8 @@ function Window.Next()
     elseif ns.Welcome and ns.Welcome.Due() then
         Window.Show("guild")
         ns.Welcome.Show()                    -- the tips, once
+    else
+        Window.Show("guild")                 -- Home
     end
 end
 
@@ -501,8 +593,7 @@ end
 -- the guild news is what people see first when they open the add-on).
 -- Where a section opens (a page key, or a function giving one).
 local LANDING = {
-    guild = "news",
-    officers = "recruit",          -- Recruitment (applications) first; Officer tools only for officers (Kawa 2026-12-14)
+    guild = "news",                -- Home: what is for me, then the guild news
 }
 local function landing(sectionKey)
     local l = LANDING[sectionKey]
@@ -525,6 +616,8 @@ function Window.Show(sectionKey, pageKey, args)
         sectionKey, pageKey, args = gs, gp, nil
     end
     if not frame then frame = build() end
+    -- A menu with nothing for this player (Officers for a member): Home instead.
+    if not firstOpen(sectionKey) then sectionKey, pageKey, args = "guild", nil, nil end
     if ns.Welcome then ns.Welcome.Hide() end     -- the tips close when a page is picked
     local sf = frame.sections[sectionKey]
     if not sf then return end
@@ -537,13 +630,15 @@ function Window.Show(sectionKey, pageKey, args)
         def = pageKey and findPage(sectionKey, pageKey)
     end
     if not def or def.soon then return end
-    layoutTabs(sf, sectionKey)
+    Window.LayoutNav(frame)
+    layoutColumn(sf, sectionKey)
 
     for key, other in pairs(frame.sections) do other:SetShown(key == sectionKey) end
     for key, b in pairs(frame.nav) do b:SetSelected(key == sectionKey) end
-    if sf.bar then
-        for key, t in pairs(sf.bar.tabs) do t:SetSelected(key == pageKey) end
+    if sf.col then
+        for key, b in pairs(sf.col.buttons) do b:SetSelected(key == pageKey) end
     end
+    frame.thread:Link(frame.nav[sectionKey], sf.col and sf.col:IsShown() and sf.col.buttons[pageKey] or nil)
     local id = sectionKey .. "/" .. pageKey
     for k, pf in pairs(frame.built) do
         if k:find("^" .. sectionKey .. "/") then pf:SetShown(k == id) end

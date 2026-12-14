@@ -100,7 +100,6 @@ UI\Pages\Officers.lua
 UI\Pages\Recruit.lua
 UI\Pages\Access.lua
 UI\Pages\Calendar.lua
-UI\Pages\EventViews.lua
 UI\Pages\Loot.lua
 UI\Pages\MasterLoot.lua
 UI\Pages\Raid.lua

@@ -57,10 +57,17 @@ invent a new look. If the direction changes, change this page first, then redraw
   docs/analysis/07-cascading-navigation.md): left menu -> column of pages -> categories -> cards, at most 3
   columns visible, older levels in a gold clickable breadcrumb. Columns have fixed widths and a fixed top-left
   anchor; only the last column reflows on resize (calm resizing). The left menu stays anchored at the top.
-- Until step 2 of that plan ships: **Sub-tab bars** (the tabs at the top of a section, `W.TabBar`): drawn like the left menu buttons (dark
-  box, gold outline and text when picked), 10 px apart, **centred** over the page. Hidden tabs leave no gap.
+- **Page column** (step 2, built in 0.18.0, D86): a menu's pages are `nav` buttons with a game icon and the
+  page name, in a column right of the left menu, linked to the picked menu button by the gold thread. A menu
+  whose pages have columns of their own (Encyclopedia) gets the **compact** column: icons only, the name in the
+  tooltip. One page only, or a first-open step: no column.
 - A page only an officer may use is **hidden** for others (`visible` in `Window.AddPage`), never greyed.
 - Header, top right, from right to left: close `X`, full screen, `?` (tips), Feedback.
+- **Fewer menus** (D86): 7 for members. A page for officers or leaders only is hidden; a menu with nothing for
+  the player is hidden; members hide menus they never use in Settings > Menus I use.
+- **Calendar**: a month grid of black glass day cells; each event shows as its game icon (the raid's own icon
+  first), details in the tooltip and in the list card under the month.
+- **Pickers instead of typing**: dates and times use < > buttons (and the mouse wheel), never a text box.
 - The window always fits the screen (`Window.Fit`); `/nest reset` brings it back.
 
 ## 5. Cards (the main look)
@@ -98,12 +105,12 @@ invent a new look. If the direction changes, change this page first, then redraw
 - `W.Box`, `W.Panel`, `W.Border`: boxes and outlines. `W.Button` (`ghost`, `primary`, `nav`).
 - `ns.GuideReader.Stack(parent)`: a scrolling column of cards. `ns.GuideReader.Cards`: raid and dungeon guides.
 - `W.IconColumn`: the left column to pick a category. `W.ClassIcon`: a round class icon.
-- `GoldThread(page)` and the macro card layout in `UI/Pages/Encyclopedia.lua`: the drill-down pattern.
+- `W.GoldThread(frame)` (the gold thread) and the macro card layout in `UI/Pages/Encyclopedia.lua`: the drill-down pattern.
 
 ## 10. Work rule
 1. The direction is decided here, once, with care.
 2. A redraw of a screen only applies this page: cards, icons, gold highlights. No new style per screen.
 3. Redraw a screen only when Kawa asks for that screen. Card screens so far: raid and dungeon guides,
-   Encyclopedia > Professions, Macros (drill-down), Hunter pets (family cards, Kawa likes it as is) and Game Changes, the tips (`?`), Officers > Recruitment,
-   the Calendar week strip.
+   Encyclopedia > Professions, Macros (drill-down), Hunter pets (family cards, Kawa likes it as is) and Game Changes, the tips (`?`), Guild > Recruitment,
+   the Calendar month, Guild > Home (For you cards).
 4. Always keep the text detail next to an icon.

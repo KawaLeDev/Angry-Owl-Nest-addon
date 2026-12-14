@@ -12,7 +12,7 @@ Kawa's idea: the whole add-on browses like the Macros page. Left menu -> a colum
 
 ## Build order (one release each, each tested in game before the next)
 1. Done in 0.17.0: Macros (class -> category -> cards), left menu anchored at the top, nav-style tabs.
-2. Section pages as column 2: replace the top tab bar by a column of page buttons next to the left menu
+2. **Done in 0.18.0 (D86)**. Section pages as column 2: replace the top tab bar by a column of page buttons next to the left menu
    (Window.lua: buildSectionFrame + Window.Show). Breadcrumb in the header. About 2 h.
 3. Pages with a category column (Spells, Macros, Guild recipes, Professions, Game Changes) fold the left
    menu into the breadcrumb so only 3 columns show. About 2 h.

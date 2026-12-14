@@ -62,7 +62,7 @@ Charter.DEFAULT = {
         .. "Building a raid roster takes time and energy, and the officers and raid leaders who organize it "
         .. "give their free time to do so. Please respect that.\n\n"
         .. "- You're free to raid outside the guild, but tell an officer at least one week before "
-        .. "(PvE > Raiding elsewhere).\n"
+        .. "(Guild > Charter, Raiding elsewhere).\n"
         .. "- If it happens often, we won't be able to count you as one of the guild's raiders.\n"
         .. "- Sign up for raids in the Calendar, be on time and ready (consumables, repairs).",
     f = "FRIENDS OF THE GUILD RULES\n\n"

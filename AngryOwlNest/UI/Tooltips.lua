@@ -141,7 +141,7 @@ local function addMenus()
                 return
             end
             root:CreateButton(ns.L["Report to the banlist"], function()
-                ns.Window.Show("banlist", "list", { add = name })
+                ns.Window.Show("guild", "banlist", { add = name })
             end)
             -- Someone outside my guild: invite them to our events (Friend of the guild, D58).
             if ns.Guild.InGuild() and not ns.Guild.IsMember(name) then

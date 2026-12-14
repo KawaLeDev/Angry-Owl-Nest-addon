@@ -89,7 +89,7 @@ commands.ban = function(rest)
     if not name and UnitExists and UnitExists("target") and UnitIsPlayer("target") then
         name = ns.Util.UnitName("target")
     end
-    W.Show("banlist", "list", { add = name or "" })
+    W.Show("guild", "banlist", { add = name or "" })
 end
 
 -- /nest kos [Name]: put Name (or my target) on kill on sight at once; without

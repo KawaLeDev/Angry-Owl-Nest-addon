@@ -75,7 +75,9 @@ local function build(page)
     start:SetPoint("TOPLEFT", 16, -10)
     ui.post = W.Button(body, L["Post what is missing in group chat"], "ghost", function()
         local text, channel = RC.Summary(), groupChannel()
-        if text and channel and SendChatMessage then pcall(SendChatMessage, text, channel) end
+        if not (text and channel) then return end
+        local ok, why = ns.Chat(text, channel)
+        if not ok then ui.status:SetText(Theme.Hex("danger", L[why])) end
     end)
     ui.post:SetWidth(260)
     ui.post:SetPoint("LEFT", start, "RIGHT", 8, 0)
@@ -105,9 +107,10 @@ local function build(page)
     local postBrief = W.Button(body, L["Post briefing in group chat"], "ghost", function()
         local boss, channel = BR.Current(), groupChannel()
         local lines = boss and BR.Text(boss.id)
-        if not (lines and channel and SendChatMessage) then return end
-        pcall(SendChatMessage, "[Angry Owl] " .. (boss.name or ""), channel)
-        for _, line in ipairs(lines) do pcall(SendChatMessage, line, channel) end
+        if not (lines and channel) then return end
+        local ok, why = ns.Chat("[Angry Owl] " .. (boss.name or ""), channel)
+        if not ok then ui.status:SetText(Theme.Hex("danger", L[why])); return end
+        for _, line in ipairs(lines) do ns.Chat(line, channel) end
     end)
     postBrief:SetWidth(220)
     postBrief:SetPoint("LEFT", pull, "RIGHT", 8, 0)
@@ -181,6 +184,7 @@ local function tick()
 end
 
 ns.Window.AddPage({ section = "raid", key = "check", title = "Leader panel", order = 10, build = build,
+    visible = function() return RC.IsLeader() end,     -- leaders, assistants, officers (members have nothing to do there)
     show = function()
         fill()
         if not ticking then ticking = true; ns.After(REFRESH, tick) end

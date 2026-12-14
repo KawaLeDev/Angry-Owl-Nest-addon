@@ -6,7 +6,7 @@
 ----------------------------------------------------------------------
 local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
-local ui = { diags = {} }
+local ui = { diags = {}, officerOnly = {} }
 
 local function toggle(parent, text, get, set)
     local b = CreateFrame("Button", nil, parent)
@@ -129,7 +129,39 @@ local function build(page)
     end)
     export:SetWidth(200)
     export:SetPoint("LEFT", sync, "RIGHT", 8, 0)
+    -- Officer tools (D86): members have nothing to sync or export by hand.
+    ui.officerOnly[#ui.officerOnly + 1] = sync
+    ui.officerOnly[#ui.officerOnly + 1] = export
 
+    -- Menus I use (D86): a member hides the menus they never open, so the
+    -- add-on stays small for them. Guild, User and Settings always stay.
+    local right = CreateFrame("Frame", nil, page)
+    right:SetPoint("TOPLEFT", left, "TOPRIGHT", 40, 0)
+    right:SetWidth(300)
+    right:SetHeight(300)
+    local hm = W.Text(right, "heading", "gold")
+    hm:SetPoint("TOPLEFT")
+    hm:SetText(L["Menus I use"])
+    local hmh = W.Text(right, "small", "inkMuted")
+    hmh:SetPoint("TOPLEFT", hm, "BOTTOMLEFT", 0, -4)
+    hmh:SetWidth(300)
+    hmh:SetWordWrap(true)
+    hmh:SetText(L["Untick a menu you never use: it leaves the left menu. Guild, User and Settings always stay."])
+    local prev = hmh
+    for _, sec in ipairs(ns.Window.SECTIONS) do
+        if not sec.core then
+            local key = sec.key
+            local t = toggle(right, L[sec.title],
+                function() return not (type(s.hiddenMenus) == "table" and s.hiddenMenus[key]) end,
+                function(v)
+                    if type(s.hiddenMenus) ~= "table" then s.hiddenMenus = {} end
+                    s.hiddenMenus[key] = (not v) or nil
+                    ns.Window.RefreshNav()
+                end)
+            t:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, prev == hmh and -10 or -6)
+            prev = t
+        end
+    end
 end
 
 local function show()
@@ -149,6 +181,8 @@ local function show()
     }
     if ns.Transport.readOnly then lines[#lines + 1] = L["This account cannot send addon messages (trial account): read only."] end
     for _, d in ipairs(ui.diags) do d:SetText(table.concat(lines, "\n")) end
+    local officer = ns.Rules.CanEdit()
+    for _, b in ipairs(ui.officerOnly) do b:SetShown(officer) end
 end
 
 -- For the game's options panel (UI/Options.lua): the same page, same saves.

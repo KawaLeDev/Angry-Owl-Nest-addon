@@ -72,6 +72,6 @@ end)
 
 ns.Bus.On("Firsts.CaughtUp", function(_, n)
     Toast.Show(string.format(n > 1 and L["+%d guild points - GG!"] or L["+%d guild point - GG!"], n),
-        L["For what you already did with the add-on. More in Shop > Reward shop."])
+        L["For what you already did with the add-on. More in Points > Reward shop."])
 end)
 

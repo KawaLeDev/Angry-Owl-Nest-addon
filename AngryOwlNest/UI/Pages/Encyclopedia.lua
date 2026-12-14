@@ -173,45 +173,7 @@ end
 local COL2_W = W.ICON_COLUMN_W          -- same size as every nav column (docs/UI.md)
 local THREAD_GAP = 26                -- room between the columns for the thread
 
--- A thin gold elbow line from the picked button of column 1 to the picked
--- button of column 2. thread:Link(a, b) draws it (or hides it).
-local function GoldThread(page)
-    local t, th = {}, {}
-    for i = 1, 3 do
-        local x = page:CreateTexture(nil, "OVERLAY")
-        x:SetTexture(Theme.WHITE)
-        x:SetVertexColor(Theme.Color("gold"))
-        x:Hide()
-        t[i] = x
-    end
-    local function draw(a, b)
-        for _, x in ipairs(t) do x:Hide() end
-        if not (a and b and a:IsShown() and b:IsShown()) then return end
-        local pl, pt = page:GetLeft(), page:GetTop()
-        local ax, bx = a:GetRight(), b:GetLeft()
-        local _, ay = a:GetCenter()
-        local _, by = b:GetCenter()
-        if not (pl and pt and ax and bx and ay and by) or bx <= ax then return end
-        local mx = math.floor((ax + bx) / 2)
-        t[1]:ClearAllPoints()
-        t[1]:SetPoint("TOPLEFT", page, "TOPLEFT", ax - pl, ay - pt + 1)
-        t[1]:SetSize(math.max(1, mx - ax + 1), 2)
-        t[2]:ClearAllPoints()
-        t[2]:SetPoint("TOPLEFT", page, "TOPLEFT", mx - pl, math.max(ay, by) - pt + 1)
-        t[2]:SetSize(2, math.abs(ay - by) + 2)
-        t[3]:ClearAllPoints()
-        t[3]:SetPoint("TOPLEFT", page, "TOPLEFT", mx - pl, by - pt + 1)
-        t[3]:SetSize(math.max(1, bx - mx), 2)
-        for _, x in ipairs(t) do x:Show() end
-    end
-    -- Positions settle after the layout pass: draw now and once more just after.
-    function th:Link(a, b)
-        self.a, self.b = a, b
-        pcall(draw, a, b)
-        ns.After(0.05, function() pcall(draw, self.a, self.b) end)
-    end
-    return th
-end
+local GoldThread = W.GoldThread        -- the drill-down gold thread (UI/Widgets.lua)
 
 local function pickedButton(col, key)
     for _, b in ipairs(col.buttons or {}) do if b:IsShown() and b.key == key then return b end end

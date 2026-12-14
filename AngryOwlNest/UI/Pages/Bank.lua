@@ -115,7 +115,7 @@ local function build(page)
     ui.none:SetPoint("CENTER", ui.list, "CENTER")
     ui.none:SetWidth(400)
     ui.none:SetWordWrap(true)
-    ui.none:SetText(L["Nothing seen yet. It fills itself: when anyone opens the guild bank, and from the banker characters officers name in Guild > Officers."])
+    ui.none:SetText(L["Nothing seen yet. It fills itself: when anyone opens the guild bank, and from the banker characters officers name in Officers > Officer tools."])
 
     local panel = W.Panel(page, "surfaceRaised")
     panel:SetPoint("TOPRIGHT", -8, -4)

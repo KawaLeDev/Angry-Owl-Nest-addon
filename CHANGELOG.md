@@ -1,8 +1,34 @@
 # Angry Owl Nest 0.18.0
 
+A simpler add-on: fewer menus, every page one click away, a real calendar.
+
+## Changed
+- **Fewer menus**: Guild, User, PvE, PvP, Crafting, Points, Encyclopedia and Settings (officers also get
+  Officers). Nothing was lost:
+  - **Guild > Home** (was News) opens first: **For you** shows your next event, the events waiting for your
+    answer, your reserves, your week and your points. Click a card to go there. The guild news is next to it.
+  - **Banlist** and **Recruitment** are now Guild pages.
+  - **Guild > Charter** holds every rule: Guild rules, Raid roster rules, Raiding elsewhere.
+  - **Points** (was Shop): Guild points, Reward shop, Guild farm, Donations.
+  - My schedule, Raid events and PvP events are gone: use the Calendar's **Mine**, **Raid** and **PvP** filters.
+- **Pages in a column**: the pages of a menu are now buttons in a column next to the left menu (icon and
+  name), linked to it by a thin gold line, instead of tabs at the top. The window is a little wider to fit them.
+- **Calendar = a month**: black day cells with each event's icon (Onyxia's head for Onyxia...), < and > for
+  other months, **Today**. Click a day to see its events in the card below. New **Mine** filter.
+- **Post an event, simpler**: click a day in the month (or < >), set the time with < and > (15 minutes a
+  step, or the mouse wheel) or **Now**. Nothing to type. Past 8 weeks it says so instead of jumping back to today.
+- **Settings > Menus I use**: hide the menus you never open (Guild, User and Settings always stay).
+- **Only what is yours**: members no longer see the Leader panel (leaders, assistants and officers do),
+  Announcements (officers send them), **Sync now** and **Export** in Settings.
+- **First open**: the guild rules still come first, but the availability week now has **Later**
+  (it is asked again at your next login).
+
 ## Fixed
-- **Post an event, Raid or Dungeon**: the **Pick the raid / Pick the dungeon** button now has its own row
-  above the title, and its list stays inside the card. Long grey hints in text boxes no longer spill out.
+- Texts that pointed to "Guild > Officers" (gone) now point to **Officers > Officer tools**.
+- Chat buttons (announce, master loot rolls, briefing, reserves) say so when the game refuses the message.
+  **Master loot** no longer starts a roll whose message did not reach the group.
+- **Post an event, Raid or Dungeon**: the **Pick the raid / Pick the dungeon** button has its own row above
+  the title, and its list stays inside the card. Long grey hints in text boxes no longer spill out.
 
 # Angry Owl Nest 0.17.0
 
