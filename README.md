@@ -62,12 +62,12 @@ Type `/nest reset`.
     (or `/nest ban` with the player targeted).
   - Every report is signed. You can withdraw yours; an officer can clear a name.
   - **Import my ignore list** (Banlist page): one click adds your whole in-game ignore list, signed by you.
-- **Charter** (Guild › Charter): the guild rules. On first open (and when officers change the text) the
-  add-on opens on it: one click on **I have read and accept the guild rules**. Officers edit it with
-  **Edit the charter**.
-- **First open**: the add-on opens by itself when you log in. 1. accept the guild rules, 2. paint your week in
-  User › My availability (at least one hour) and click **Save**, 3. read the tips (open them again any time with the **?** at the top right of the window). The rest of the
-  add-on stays locked until steps 1 and 2 are done.
+- **Charter** (Guild › Charter): the guild rules, the raid roster rules and Raiding elsewhere. You accept the
+  guild rules **once**: one click on **I have read and accept the guild rules**. When officers change them
+  later, Home shows a card to read them again (nothing is locked). Officers edit them with **Edit the charter**.
+- **First open**: the add-on opens by itself when you log in, on the guild rules. Accept them, read the tips
+  (the **?** at the top right opens them again), and you're in. Your usual week (User › My availability) is
+  not forced: Home and a gold dot on **User** remind you until you fill it (+1 guild point).
 - **Saving**: where a page has a **Save** button, nothing is saved until you click it (the button then reads
   **Saved** for 2 seconds). Everywhere else, a click saves at once (toggles, tags, sign-ups, delete **x**).
   My notepad saves as you type.

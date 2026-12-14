@@ -187,9 +187,11 @@ function Charter.Accepted(part)
     return s[part] ~= nil and s[part] >= Charter.Get().u
 end
 
--- Should the window open on the charter? (in a guild, guild rules not accepted)
+-- Should the window open on the charter? In a guild and never accepted any
+-- version of the guild rules (Kawa 2026-12-14: sign once; when officers change
+-- the rules later, members are told on Home, not blocked).
 function Charter.MustSign()
-    return Guild.InGuild() and not Charter.Accepted("g")
+    return Guild.InGuild() and mySign().g == nil
 end
 
 ----------------------------------------------------------------------

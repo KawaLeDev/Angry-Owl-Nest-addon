@@ -20,8 +20,9 @@ A simpler add-on: fewer menus, every page one click away, a real calendar.
 - **Settings > Menus I use**: hide the menus you never open (Guild, User and Settings always stay).
 - **Only what is yours**: members no longer see the Leader panel (leaders, assistants and officers do),
   Announcements (officers send them), **Sync now** and **Export** in Settings.
-- **First open**: the guild rules still come first, but the availability week now has **Later**
-  (it is asked again at your next login).
+- **First open, lighter**: you accept the guild rules **once**. When officers change them later, Home shows a
+  card to read them again; nothing is locked. Your usual week is no longer forced: a card on Home and a gold
+  dot on **User** remind you until you fill it (+1 guild point).
 
 ## Fixed
 - Texts that pointed to "Guild > Officers" (gone) now point to **Officers > Officer tools**.

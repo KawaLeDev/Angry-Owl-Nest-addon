@@ -144,36 +144,32 @@ if ns.Charter.MustSign() then
 else
     ns.Window.Show("guild")
 end
--- "I accept" opens the availability week at once (Kawa 2026-12-12).
-local nextIsWeek = ns.Window.Current() == "character/availability"
-print("I accept opens My availability: " .. tostring(nextIsWeek))
-if not nextIsWeek then errors = errors + 1 end
+-- "I accept" opens the tips, then Home. The week is not forced (Kawa 2026-12-14): a card on Home
+-- and a gold dot on User until it is filled.
+local notGated = ns.Window.Gate() == nil and not ns.Availability.Filled()
+print("I accept lets the member in, week not forced: " .. tostring(notGated))
+if not notGated then errors = errors + 1 end
+local weekCard = false
+for _, c in ipairs(ns.NewsView.ForYou()) do if c[2] == "MY USUAL WEEK" then weekCard = true end end
+print("home asks for the week: " .. tostring(weekCard))
+if not weekCard then errors = errors + 1 end
 W:run(1)
--- Every other page waits for the week.
-ns.Window.Show("shop", "shop")
-local gated = ns.Window.Current() == "character/availability"
-print("availability asked after the rules: " .. tostring(gated))
-if not gated then errors = errors + 1 end
--- Save with nothing painted: still locked.
+ns.Window.Show("character", "availability")
+-- Save with nothing painted: nothing saved.
 local function clickSave()
     for _, f in ipairs(tia.frames) do
         if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Save" and f._shown then click(f) end
     end
 end
-clickSave()
-W:run(1)
-local emptyRefused = ns.Window.Gate() == "character" and not ns.Availability.Filled()
-print("empty week refused: " .. tostring(emptyRefused))
-if not emptyRefused then errors = errors + 1 end
 env.IsMouseButtonDown = function() return true end
 for _, f in ipairs(tia.frames) do
     if f.index and f.day == 2 and f.hour == 20 then rawget(f, "_scripts").OnMouseDown(f) end
 end
-for _, f in ipairs(tia.frames) do
-    if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Save" and f._shown then click(f) end
-end
+clickSave()
 W:run(1)
-local welcomeOk = ns.Welcome.Shown() and ns.Welcome.Seen() and not ns.Welcome.Due()
+print("week saved: " .. tostring(ns.Availability.Filled()))
+if not ns.Availability.Filled() then errors = errors + 1 end
+local welcomeOk = ns.Welcome.Seen() and not ns.Welcome.Due()
 print("tips open once after the rules: " .. tostring(welcomeOk))
 if not welcomeOk then errors = errors + 1 end
 -- No Guild > Welcome tab any more; the "?" button opens and closes the tips.
@@ -678,17 +674,17 @@ do
         or table.concat(member, ",") ~= "guild,character,raid,pvp,crafting,shop,encyclopedia,settings"
         or not (leaderHidden and announceHidden and toHome and pvpHidden) then errors = errors + 1 end
 end
--- The week can wait (Later), the rules cannot.
+-- The rules are signed once: when officers change them, members are told on Home, not blocked.
 do
-    local filled = ns.Availability.Filled
-    ns.Availability.Filled = function() return false end
-    local gated = ns.Window.Gate() == "character"
-    ns.Window.weekLater = true
-    local open = ns.Window.Gate() == nil
-    ns.Window.weekLater = false
-    ns.Availability.Filled = filled
-    print(string.format("week gate: asked %s, Later lets in %s", tostring(gated), tostring(open)))
-    if not (gated and open) then errors = errors + 1 end
+    local get = ns.Charter.Get
+    local t = get()
+    ns.Charter.Get = function() return { g = t.g, r = t.r, u = ns.Util.Now() + 999 } end
+    local notBlocked = not ns.Charter.MustSign() and ns.Window.Gate() == nil and not ns.Charter.Accepted("g")
+    local card = false
+    for _, c in ipairs(ns.NewsView.ForYou()) do if c[2] == "THE GUILD RULES CHANGED" then card = true end end
+    ns.Charter.Get = get
+    print(string.format("changed rules: not blocking %s, Home card %s", tostring(notBlocked), tostring(card)))
+    if not (notBlocked and card) then errors = errors + 1 end
 end
 -- Calendar month: Onyxia's head on its day; a click on a day sets the form's day.
 do

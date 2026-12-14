@@ -145,9 +145,14 @@ function NewsView.ForYou()
             L["Nothing planned for you yet. Open the calendar to join an event or post one."],
             function() ns.Window.Show("guild", "calendar") end }
     end
+    if ns.Guild.InGuild() and not ns.Charter.MustSign() and not ns.Charter.Accepted("g") then
+        table.insert(out, 1, { I .. "INV_Scroll_03", L["THE GUILD RULES CHANGED"],
+            L["The officers updated the guild rules. Read them and click I accept."],
+            function() ns.Window.Show("guild", "charter") end })
+    end
     if ns.Guild.InGuild() and not ns.Availability.Filled() then
         out[#out + 1] = { I .. "INV_Misc_PocketWatch_02", L["MY USUAL WEEK"],
-            L["Paint the hours you usually play (1 minute): officers plan raids on them."],
+            L["Paint the hours you usually play (1 minute, +1 guild point): officers plan raids on them."],
             function() ns.Window.Show("character", "availability") end }
     end
     local me = ns.Players.OfChar(ns.Transport.MyKey() or "")

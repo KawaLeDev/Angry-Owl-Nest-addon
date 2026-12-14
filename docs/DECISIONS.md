@@ -785,7 +785,9 @@ history for at least a few weeks. Everyone may see the gold card, only the maste
 - Calendar: month grid (`ns.CalendarMonth`, Monday first, 6 weeks, up to 4 icons a day, instance icon from
   `ev.instance` then the title), filters All/Mine/kinds, list from the picked day. Form: day from the month or
   < > (clamped 0..PLAN_DAYS, no wrap), time `st.form.min` with < > 15 min / mouse wheel, Now = exact.
-- Availability gate: `Window.weekLater` (session only) via the **Later** button; the rules gate stays.
+- First open (Kawa 2026-12-14): the only gate is the guild rules, signed **once** (`Charter.MustSign` = never
+  signed any version). Changed rules: Home card "THE GUILD RULES CHANGED" + gold dot, not blocking. The week is
+  no longer a gate: Home card + gold dot on User / My availability (`Window.DOTS`).
 - `ns.Chat(text, channel)`: the one way to say something in chat (C_ChatInfo.SendChatMessage, else the
   global), returns nil + reason. MasterLoot.StartRoll refuses to start a roll when it fails.
 - Leader panel `visible = RC.IsLeader`; Settings Sync now / Export only for officers.

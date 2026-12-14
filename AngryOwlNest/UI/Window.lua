@@ -70,6 +70,30 @@ Window.PAGE_ICON = {
 Window.PAGE_COL = 204          -- the page column: a nav button (160) + 12 px each side + 20 px for the gold thread
 Window.PAGE_COL_COMPACT = 64   -- icons only
 
+-- A gold dot on a menu button or a page button: something waits for you there.
+Window.DOTS = {
+    character = function() return ns.Guild.InGuild() and not ns.Availability.Filled() end,
+    ["character/availability"] = function() return ns.Guild.InGuild() and not ns.Availability.Filled() end,
+    guild = function() return ns.Charter.MustSign() == false and ns.Guild.InGuild() and not ns.Charter.Accepted("g") end,
+    ["guild/charter"] = function() return ns.Guild.InGuild() and not ns.Charter.Accepted("g") end,
+}
+local function dotOn(key)
+    local fn = Window.DOTS[key]
+    if not fn then return false end
+    local ok, on = pcall(fn)
+    return ok and on == true
+end
+local function dot(b, on)
+    if not b.dot then
+        b.dot = b:CreateTexture(nil, "OVERLAY")
+        b.dot:SetSize(8, 8)
+        b.dot:SetPoint("RIGHT", -8, 0)
+        b.dot:SetTexture(W.Rounded() and "Interface\\AddOns\\AngryOwlNest\\Media\\Round4.tga" or ns.Theme.WHITE)
+        b.dot:SetVertexColor(ns.Theme.Color("goldBright"))
+    end
+    b.dot:SetShown(on)
+end
+
 local pages = {}          -- [section] = { def, ... } sorted by order
 local frame
 local current = { section = nil, page = {} }   -- page[section] = last page key
@@ -106,6 +130,7 @@ function Window.LayoutNav(f, height)
     local mains, bottoms = {}, {}
     for _, b in ipairs(f.navMain) do
         b:SetShown(Window.SectionShown(b.sectionKey))
+        dot(b, dotOn(b.sectionKey))
         if b:IsShown() then mains[#mains + 1] = b end
     end
     for _, b in ipairs(f.navBottom) do
@@ -179,6 +204,7 @@ local function layoutColumn(sf, sectionKey)
         local b = sf.col.buttons[def.key]
         local on = visible(def) and not def.soon
         b:SetShown(on)
+        if not compact then dot(b, dotOn(sectionKey .. "/" .. def.key)) end
         if on then
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", sf.col, "TOPLEFT", compact and 4 or 12, -y)
@@ -521,16 +547,13 @@ end
 
 -- The step a member must finish before using the add-on, as section, page;
 -- nil when there is none. 1. accept the guild rules, 2. fill the week.
--- The week can wait (review 2026-12-14): "Later" on the page lets the member in
--- for this session; it is asked again at the next login.
-Window.weekLater = false
+-- Only the guild rules, once (Kawa 2026-12-14). The week is not forced any
+-- more: Home shows a card and the menu a gold dot until it is filled.
 function Window.Gate()
     if ns.Charter and ns.Charter.MustSign() then return "guild", "charter" end
-    if ns.Guild.InGuild() and ns.Availability and not ns.Availability.Filled() and not Window.weekLater then
-        return "character", "availability"
-    end
     return nil
 end
+
 
 -- Only the Friend of the guild panel (events, sign-up lists, guides) when:
 -- not in a guild at all, or connected as a friend of another guild while
@@ -787,6 +810,8 @@ function Window.Redraw()
         if not cur then return end
         Window.RefreshHeader()
         local section, key = cur:match("^([^/]+)/(.*)$")
+        Window.LayoutNav(frame)                      -- the gold dots follow what is done
+        if frame.sections[section] then layoutColumn(frame.sections[section], section) end
         local def = findPage(section, key)
         if def then run(def, "show", frame.built[cur]) end
     end)

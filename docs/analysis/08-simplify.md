@@ -37,6 +37,7 @@ less to take in, favour removing over adding). One release.
 ## Smaller fixes
 - Officer-only things hidden from members: Leader panel, Settings Sync now and Export (JSON),
   the Officers menu (Recruitment moves to Guild; Announcements, which only officers can send, moves to Officers).
-- First open: the guild rules stay mandatory; the availability week gets **Later** (asked again next login).
+- First open: the guild rules, signed once (later changes: a Home card, not a block); the week is not forced
+  (Home card + gold dot on User until filled).
 - Dead "Guild > Officers" texts fixed. Every chat button uses one helper (`ns.Chat`): when the game refuses
   the message, the button says so; master loot no longer starts a roll whose message did not go out.

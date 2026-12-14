@@ -2,7 +2,7 @@
 -- Angry Owl Nest - Tips (the "?" button, top right of the window)
 --
 -- A panel of short tips over the page, as gold cards (docs/UI.md). It opens
--- by itself once, right after the guild rules and the availability week
+-- by itself once, right after the guild rules are accepted
 -- (setting welcomeSeen), then only from the "?" button. There is no Guild >
 -- Welcome tab any more (Kawa 2026-12-13).
 ----------------------------------------------------------------------
