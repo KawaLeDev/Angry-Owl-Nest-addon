@@ -33,8 +33,8 @@ Welcome.TIPS = {
       "The master looter opens PvE > Master loot: the items of each corpse, who reserved them, one-click rolls "
         .. "and Give to. Everyone can read the loot history at the bottom: who got what, kept 8 weeks." },
     { I .. "INV_Misc_Book_09", "ENCYCLOPEDIA",
-      "Raid and dungeon guides, spells, macros, hunter pets, profession leveling, "
-        .. "and Game Changes: what Blizzard changed in WoW Forever, newest first." },
+      "Raid and dungeon guides, macros, spells, profession leveling, hunter pets, "
+        .. "and the Changelog: what Blizzard changed in WoW Forever, newest first." },
     { I .. "INV_Crown_01", "OFFICERS",
       "The crown in the left menu. Officers find their tools there; members see who to ask for PvP, roleplay, crafting and raids." },
     { I .. "INV_Misc_Coin_01", "GUILD POINTS",

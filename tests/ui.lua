@@ -117,7 +117,7 @@ do
     local enc = {}
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
-    if table.concat(enc, ",") ~= "spells,macros,pets,raids,dungeons,professions,changes" then errors = errors + 1 end
+    if table.concat(enc, ",") ~= "raids,dungeons,macros,spells,professions,pets,changes" then errors = errors + 1 end
     -- PvP tabs in Kawa's order (D66): roster, events, kill on sight (with the sightings).
     local pvp = {}
     for i, def in ipairs(ns.Window.Pages("pvp")) do pvp[i] = def.key end

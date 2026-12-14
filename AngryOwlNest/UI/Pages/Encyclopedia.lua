@@ -626,9 +626,9 @@ local function buildPets(page)
     pt.body:SetPoint("BOTTOMRIGHT", -30, 12)
 end
 
-ns.Window.AddPage({ section = "encyclopedia", key = "spells", title = "Spells", order = 10,
+ns.Window.AddPage({ section = "encyclopedia", key = "spells", title = "Spells", order = 40,
     build = buildSpells, show = showSpells })
-ns.Window.AddPage({ section = "encyclopedia", key = "macros", title = "Macros", order = 20,
+ns.Window.AddPage({ section = "encyclopedia", key = "macros", title = "Macros", order = 30,
     build = buildMacros, show = showMacros })
-ns.Window.AddPage({ section = "encyclopedia", key = "pets", title = "Hunter pets", order = 30,
+ns.Window.AddPage({ section = "encyclopedia", key = "pets", title = "Pets", order = 60,
     build = buildPets, show = fillPets })

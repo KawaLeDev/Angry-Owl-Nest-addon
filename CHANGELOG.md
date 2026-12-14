@@ -5,6 +5,8 @@
   them), then a macro card. The macro opens right under its card with **Make the macro** and **Copy**
   (click the card again to close it). Nothing is stuck to the bottom of the window any more.
 - **Tabs at the top of each menu** now look like the left menu buttons, more spaced and centred.
+- **Encyclopedia tabs** in a new order with short names: Raids, Dungeons, Macros, Spells, Professions, Pets,
+  Changelog ("Hunter pets" is now **Pets**, "Game Changes" is now **Changelog**).
 - **One size for every menu button**: the left menu is a little narrower, and its buttons, the tabs and the
   columns (classes, categories, professions) now all have the same size.
 - **Calmer resizing**: the left menu buttons stay at the top (they no longer drift to the middle), and the
