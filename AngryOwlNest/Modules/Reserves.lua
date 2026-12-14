@@ -32,6 +32,9 @@ local Reserves = ns:Module("Reserves", { deps = { "Replica", "Players", "Events"
 ns.Reserves = Reserves
 
 Reserves.LOST_VALUE = 100          -- hundredths: one point per lost roll on a soft-reserved item
+-- Weekly events (Kawa 2026-12-14): my reserves carry over to the next week,
+-- still editable each week until the lock. false = reserve again every week.
+Reserves.CARRY_WEEKLY = true
 Reserves.WINDOW_BEFORE = 2 * 3600  -- an event is "running" from 2 h before its start...
 Reserves.WINDOW_AFTER = 2 * 3600   -- ...to 2 h after its expected end (4 h when unknown)
 Reserves.PAGE_SIZE = 80
@@ -272,7 +275,7 @@ function Reserves.Build()
             local pid = playerOf(who)
             for key, e in pairs(rec.d.r) do
                 local ev = ns.Events.Get(key)
-                if ev and ev.weekly and e.o and e.o ~= ev.at then ev = nil end
+                if ev and ev.weekly and not Reserves.CARRY_WEEKLY and e.o and e.o ~= ev.at then ev = nil end
                 if ev then
                     best[key] = best[key] or {}
                     local b = best[key][pid]
@@ -315,7 +318,7 @@ function Reserves.Build()
                 if not Guild.IsMember(gk) then
                     for key, a in pairs(gr.a) do
                         local ev = ns.Events.Get(key)
-                        if ev and ev.weekly and a.o and a.o ~= ev.at then ev = nil end
+                        if ev and ev.weekly and not Reserves.CARRY_WEEKLY and a.o and a.o ~= ev.at then ev = nil end
                         if ev and ev.guests and a.sr and a.s ~= "no" then
                             guestBest[key] = guestBest[key] or {}
                             local b = guestBest[key][gk]
@@ -370,7 +373,7 @@ function Reserves.Mine(key)
     local g = guildStore()
     local e = g and g.sr.r[key]
     local ev = ns.Events.Get(key)
-    if not (e and ev) or (ev.weekly and e.o and e.o ~= ev.at) then return {} end
+    if not (e and ev) or (ev.weekly and not Reserves.CARRY_WEEKLY and e.o and e.o ~= ev.at) then return {} end
     return Reserves.Clean(ev, e.i)
 end
 

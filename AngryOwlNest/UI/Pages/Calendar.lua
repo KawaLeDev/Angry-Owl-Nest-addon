@@ -182,6 +182,34 @@ local function syncForm()
     f.clock.label:SetText(s.exact and L["Now"] or ns.Util.HourText(math.floor(s.min / 60), s.min % 60))
     f.now:SetBorderColor(s.exact and "gold" or "line")
     if ui.month then ui.month:Fill() end        -- the form's day shows in the month
+    ui.fillAvail()
+end
+
+-- The availability strip of the form's day: each hour of my clock, the guild's
+-- usual week at that server hour (Availability.Heat is in server time).
+function ui.fillAvail()
+    local f, s = ui.form, st.form
+    if not (f and f.avail) then return end
+    local A = ns.Availability
+    local heat, players = A.Heat()
+    local off = A.ServerOffset() * 60
+    local d0 = ns.Util.DayStart(ns.Util.Now()) + (s.day or 0) * 86400
+    local best, counts = 0, {}
+    for h = 0, 23 do
+        local t = date and date("!*t", d0 + h * 3600 + 1800 + off)
+        local c = t and heat[A.Cell((t.wday + 5) % 7 + 1, t.hour)]
+        counts[h + 1] = c or { yes = {}, maybe = {} }
+        best = math.max(best, #counts[h + 1].yes + #counts[h + 1].maybe * 0.5)
+    end
+    local cur = s.exact and -1 or math.floor((s.min or 0) / 60)
+    for h = 0, 23 do
+        local cell, c = f.avail.cells[h + 1], counts[h + 1]
+        local score = best > 0 and (#c.yes + #c.maybe * 0.5) / best or 0
+        cell.yes, cell.maybe = c.yes, c.maybe
+        cell.fill:SetVertexColor(Theme.Color(h == cur and "goldBright" or (score > 0 and "gold" or "surfaceSunken")))
+        cell.fill:SetAlpha(h == cur and 1 or (score > 0 and (0.15 + 0.85 * score) or 1))
+    end
+    f.avail.label:SetText(players > 0 and string.format(L["Who can play (%d filled in)"], players) or L["Nobody filled in their week yet"])
 end
 
 local function setMode(mode)
@@ -913,6 +941,47 @@ local function build(page)
     W.Row({ f.earlier, f.clock, f.later, f.now }, INNER, 26, 4, function(b) b:SetPoint("TOPLEFT", f.prev, "BOTTOMLEFT", 0, -6) end)
     f.earlier:SetWidth(30); f.later:SetWidth(30); f.now:SetWidth(64)
     f.clock:SetWidth(INNER - 30 - 30 - 64 - 12)
+    -- Who can play that day (Kawa 2026-12-14): the guild's usual week (User >
+    -- My availability, Whole guild) for the picked day, one bar per hour of
+    -- your clock. Brighter = more players; a click sets the time.
+    f.avail = CreateFrame("Frame", nil, f)
+    f.avail:SetSize(INNER, 30)
+    f.avail:SetPoint("TOPLEFT", f.earlier, "BOTTOMLEFT", 0, -6)
+    f.avail.cells = {}
+    local cw = math.floor(INNER / 24)
+    for h = 0, 23 do
+        local hc = CreateFrame("Button", nil, f.avail)
+        hc:SetSize(cw - 1, 18)
+        hc:SetPoint("TOPLEFT", h * cw, 0)
+        hc.fill = hc:CreateTexture(nil, "ARTWORK")
+        hc.fill:SetAllPoints()
+        hc.fill:SetTexture(Theme.WHITE)
+        hc.hour = h
+        hc:SetScript("OnClick", function(self)
+            st.form.exact = nil
+            st.form.min = self.hour * 60
+            syncForm()
+        end)
+        hc:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(ns.Util.HourText(self.hour, 0), 1, 1, 1)
+            local yes, maybe = self.yes or {}, self.maybe or {}
+            if #yes > 0 then GameTooltip:AddLine(Theme.Hex("success", L["Available"] .. " : ") .. table.concat(yes, ", "), 1, 1, 1, true) end
+            if #maybe > 0 then GameTooltip:AddLine(Theme.Hex("gold", L["If needed"] .. " : ") .. table.concat(maybe, ", "), 1, 1, 1, true) end
+            if #yes + #maybe == 0 then GameTooltip:AddLine(L["Nobody"], 0.6, 0.6, 0.6) end
+            GameTooltip:AddLine(Theme.Hex("muted", L["Click: start at this hour."]))
+            GameTooltip:Show()
+        end)
+        hc:SetScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
+        f.avail.cells[h + 1] = hc
+    end
+    for _, h in ipairs({ 0, 6, 12, 18 }) do
+        local lb = W.Text(f.avail, "small", "inkMuted")
+        lb:SetPoint("TOPLEFT", h * cw, -19)
+        lb:SetText(ns.Util.Hour12(h))
+    end
+    f.avail.label = W.Text(f.avail, "small", "goldPale", "RIGHT")
+    f.avail.label:SetPoint("TOPRIGHT", 0, -19)
     f.weekly = W.Button(f, "", "ghost", function()
         st.form.weekly = not st.form.weekly
         syncForm()
@@ -932,7 +1001,7 @@ local function build(page)
         syncForm()
     end)
     f.guests.tooltip = L["Players outside the guild who have the add-on see this event and can sign up (Friend of the guild). On by default for every kind; untick for a guild-only event."]
-    W.Row({ f.weekly, f.audience, f.guests }, INNER, 26, 6, function(b) b:SetPoint("TOPLEFT", f.earlier, "BOTTOMLEFT", 0, -6) end)
+    W.Row({ f.weekly, f.audience, f.guests }, INNER, 26, 6, function(b) b:SetPoint("TOPLEFT", f.avail, "BOTTOMLEFT", 0, -8) end)
     local ls = label(L["GROUP SIZE"], f.weekly)
     f.sizes = {}
     btns = {}

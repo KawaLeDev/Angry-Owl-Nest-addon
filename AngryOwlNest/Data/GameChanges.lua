@@ -4,12 +4,13 @@
 local _, ns = ...
 ns.Data = ns.Data or {}
 ns.Data.GameChanges = {
-    updated = "2026-12-13",
+    updated = "2026-12-14",
     upcoming = {
         { due = "Dec 15 US / Dec 16 EU", a = { "Class:Paladin" }, t = "Holy: Holy Shock base healing +100%. Oath of Light bonus to Holy Shock 345 -> 600, to Flash of Light 175 -> 350, no mana cost. Infusion of Light: no charges, Holy Light 1 s faster for 15 s. Illumination refund 50% -> 70%. Light's Vigil mana cost -20%.", src = { "Blizzard forum", "Kami Labs" } },
         { due = "Dec 15 US / Dec 16 EU", a = { "Class:Priest" }, t = "Penance base healing +100%. Soul Warding: Power Word: Shield 60% cheaper (was 15%). Power Infusion also always buffs the Priest; PW:Shield benefits from it.", src = { "Blizzard forum", "Kami Labs" } },
         { due = "Dec 15 US / Dec 16 EU", a = { "Class:Shaman" }, t = "Resto: Riptide cooldown 12 -> 8 s, 20% SP per tick (was 10%), ticks on landing, Chain Heal bonus 25% -> 50%. Purification: Healing Wave and Chain Heal 0.1-0.5 s faster. Tidal Focus 2/4/6/8/10% (was 1-5%). Mana Tide Totem +25%.", src = { "Blizzard forum", "Kami Labs" } },
         { due = "Dec 15 US / Dec 16 EU", a = { "Class:Warrior" }, t = "Arms: Spearing Strike generates 15 Rage (was cost 15), bonus works on absorb shields; Mortal Strike 150% weapon damage (was 100%). Fury: Enrage procs reworked (30% on hit / 100% on crit, 12 s). Prot: Iron Will 3 points (5/10/15%). Blizzard cites PvP.", src = { "Blizzard forum", "Kami Labs" } },
+        { due = "Dec 15 2026 - Jan 2 2027 (06:00 realm time)", a = { "World", "Profession:Cooking", "Profession:Tailoring", "Profession:Leatherworking" }, t = "Feast of Winter Veil holiday event (Great-father Winter in Orgrimmar). Dates read from the game client by dataminers, not announced by Blizzard yet. Festive quests, Cooking recipes (Gingerbread Cookie, Egg Nog), Tailoring 250 winter clothes and Leatherworking 285 Winter Boots patterns.", src = { "Kami Labs", "Gfinity (needs Blizzard confirmation)" } },
         { due = "Dec 14 (US)", a = { "Raid:Barrow Deeps", "Raid:Hyjal Summit" }, t = "Raid loot revision: most drops changed. First-half bosses: more useful item stats; second-half bosses: also small item-level increases. No item list yet (Hyjal examples: Hood of Twisted Renewal, Spritewing Mantle, Dusksong Dungarees).", src = { "Blizzard forum", "Kami Labs" } },
         { due = "Not dated", a = { "Economy" }, t = "Auction house deposit change, announced for Nov 10-11, delayed to a later maintenance. Not seen live since.", src = { "warcraftmaps aggregator" } },
         { due = "Winter 2026/27", a = { "System" }, t = "Hardcore mode.", src = { "Blizzard roadmap via warcraft.wiki.gg" } },
@@ -47,6 +48,7 @@ ns.Data.GameChanges = {
         { d = "2026-12-01", s = "live", a = { "World" }, t = "Enemy damage +10% in level 50+ dungeons, +20% outdoors.", src = { "Blizzard hotfixes" } },
         { d = "2026-12-01", s = "live", a = { "Class:Mage", "Class:Rogue", "Class:Priest" }, t = "Fingers of Frost rolls once per Blizzard wave; Sap no longer raises weapon skill; Shadow Focus helps Mana Burn land.", src = { "Blizzard hotfixes" } },
         { d = "2026-12-01", s = "live", a = { "Profession:Cooking" }, t = "Skywall Souffle needs 1 Small Egg; Pincer Bites need Mild Spices.", src = { "Blizzard hotfixes" } },
+        { d = "2026-11-29", s = "undocumented", a = { "World" }, t = "Winter Veil found in the client calendar for Dec 15 - Jan 2 (see Upcoming).", src = { "Kami Labs" } },
         { d = "2026-11-25", s = "live", a = { "Class:Druid" }, t = "Balance talent tree reworked (Improved Starfire 2 points).", src = { "Blizzard hotfixes" } },
         { d = "2026-11-25", s = "live", a = { "PvP" }, t = "Alterac Valley: General honor/rep cut, objective rep raised, enemy NPCs tougher.", src = { "Blizzard hotfixes" } },
         { d = "2026-11-25", s = "live", a = { "Class:Paladin", "Class:Warlock" }, t = "Journeyman Riding now from class quests. Holy Oath of Light lasts 60 min.", src = { "Blizzard hotfixes" } },
