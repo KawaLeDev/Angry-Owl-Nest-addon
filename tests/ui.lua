@@ -49,15 +49,19 @@ local function stubObject(kind)
             if k == "GetCenter" then return 0, 0 end
             if k == "IsOwned" then return false end
             if k == "GetParent" then return rawget(self, "_parent") end
+            if k == "SetParent" then rawset(self, "_parent", (...)) return end
             -- Anchors are kept for the design audit (docs/UI.md: no card docked at the bottom).
             if k == "SetPoint" then
                 local pts = rawget(self, "_pts") or {}
                 rawset(self, "_pts", pts)
                 pts[#pts + 1] = (...)
+                local an = rawget(self, "_anch") or {}
+                rawset(self, "_anch", an)
+                an[#an + 1] = { ... }
                 return
             end
             if k == "SetAllPoints" then rawset(self, "_pts", { "TOPLEFT", "BOTTOMRIGHT" }) return end
-            if k == "ClearAllPoints" then rawset(self, "_pts", {}) return end
+            if k == "ClearAllPoints" then rawset(self, "_pts", {}); rawset(self, "_anch", {}) return end
             if k == "SetWordWrap" then rawset(self, "_wrap", (...) and true or false) return end
             if k == "SetScript" then
                 local what, fn = ...
@@ -127,6 +131,17 @@ do
         local at = debug.getinfo(2, "Sl")
         rawset(l, "_list", (at.short_src:match("[^/]+$") or "?") .. ":" .. at.currentline)
         return l
+    end
+    local column, input = Wd.IconColumn, Wd.Input
+    Wd.IconColumn = function(...)
+        local c = column(...)
+        rawset(c, "_col", true)
+        return c
+    end
+    Wd.Input = function(parent, hint, ...)
+        local i = input(parent, hint, ...)
+        rawset(i, "_input", tostring(hint))
+        return i
     end
     local area = Wd.TextArea
     Wd.TextArea = function(...)
@@ -316,6 +331,33 @@ do
                     if type(pt) == "string" and pt:find("^BOTTOM") then bottom = true end
                 end
                 if bottom and not top then found[#found + 1] = page .. ": a card docked at the bottom (" .. table.concat(rawget(f, "_pts"), ",") .. " " .. tostring(f._kind) .. ")" end
+            end
+        end
+    end
+    -- One gap between columns (docs/UI.md 4): a frame hung on a column's right side sits
+    -- W.COL_GAP away (or one more column further); a page's first column starts at x = 0.
+    local GAP, COLW = ns.Widgets.COL_GAP, ns.Widgets.ICON_COLUMN_W
+    for _, f in ipairs(tia.frames) do
+        local page = pageOf(f)
+        if page then
+            for _, a in ipairs(rawget(f, "_anch") or {}) do
+                local rel, relPoint, x = a[2], a[3], a[4]
+                if rawget(f, "_input") and type(x) == "number" then x = x - 6 end   -- its card (W.InCard) sits on the gap
+                if type(rel) == "table" and rawget(rel, "_col") and type(relPoint) == "string" and relPoint:find("RIGHT$")
+                    and type(a[1]) == "string" and a[1]:find("LEFT$") and type(x) == "number"
+                    and (x - GAP) % (GAP + COLW) ~= 0 then
+                    found[#found + 1] = page .. ": a column gap of " .. x .. " px (W.COL_GAP is " .. GAP .. ")"
+                end
+                if rawget(f, "_col") and pageFrames[rawget(f, "_parent")] and type(rel) == "number" and rel ~= 0 then
+                    found[#found + 1] = page .. ": first column starts at x = " .. rel
+                end
+            end
+            -- Search boxes and filters sit in a card too (Kawa 2026-12-14, Guild recipes).
+            -- Officer forms (Officer tools) are not redrawn yet: officers only, Kawa 2026-12-14.
+            if rawget(f, "_input") and not page:find("^officers/") then
+                local stop
+                for pf, id in pairs(pageFrames) do if id == page then stop = pf end end
+                if not inCard(f, stop) then found[#found + 1] = page .. ": a text box outside a card (" .. rawget(f, "_input") .. ")" end
             end
         end
     end

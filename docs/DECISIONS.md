@@ -927,5 +927,12 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   names). Class quests tab kept (shaman totems, druid quests to come there). Drill-down: Column 1 = W.IconColumn (Hunter pets, Hunter pet skills, Warlock demons, linked
   to the page column), column 2 = one scrolling column of nav-size buttons in a dark panel (search above it for
   skills), gold thread col 1 -> picked row while in view, gold card. The 2-column CardGrid is gone.
+- One column gap `W.COL_GAP` = 20 everywhere (menu card -> page column -> page -> columns -> card);
+  `Window.THREAD_GAP` = 16 (+4 px menu-card inset), `PAGE_INSET.x` = 20, first page columns at x = 0. Was 24/10/
+  12-26 mixed (Kawa).
+- Search boxes and filter rows in small cards (`W.InCard`): Guild recipes (search + filters card above the list,
+  Kawa), Spells, Companions, Raids/Dungeons, Friends of the guild, Banlist, Master loot, Loot "other item" row;
+  My availability brushes/note/Save bar and the News editor are cards. Audit fails on a text box outside a card
+  (Officer tools exempt for now) and on a column gap other than W.COL_GAP.
 - Not built: Spells split by talent tree. The shared spell record (`book`) has no tree; adding one changes the
-  shared format (schema field + migration), about 1-2 h. Offered to Kawa.
+  shared format (schema field + migration), about 1-2 h. Kawa declined ("too much work for something useless").

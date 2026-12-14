@@ -96,8 +96,8 @@ local function build(page)
         st.kind = key
         fill()
     end)
-    ui.col:SetPoint("TOPLEFT", 8, -4)
-    ui.col:SetPoint("BOTTOMLEFT", 8, 8)
+    ui.col:SetPoint("TOPLEFT", 0, -4)
+    ui.col:SetPoint("BOTTOMLEFT", 0, 8)
     -- Status buttons on top: All, Live, Announced, Undocumented, Reverted.
     ui.status = {}
     local prev
@@ -108,13 +108,13 @@ local function build(page)
             fill()
         end)
         b:SetSize(key == "undocumented" and 120 or 96, 26)
-        if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", ui.col, "TOPRIGHT", 12, 0) end
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", ui.col, "TOPRIGHT", W.COL_GAP, 0) end
         if S then b.tooltip = L[S.tip] end
         ui.status[key] = b
         prev = b
     end
     ui.stack = GR.Stack(page)
-    ui.stack:SetPoint("TOPLEFT", ui.col, "TOPRIGHT", 12, -36)
+    ui.stack:SetPoint("TOPLEFT", ui.col, "TOPRIGHT", W.COL_GAP, -36)
     ui.stack:SetPoint("BOTTOMRIGHT", -30, 8)
 end
 

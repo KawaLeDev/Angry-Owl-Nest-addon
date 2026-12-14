@@ -351,8 +351,8 @@ end
 local function build(page)
     -- Left: instances.
     local left = W.Panel(page, "surfaceSunken")
-    left:SetPoint("TOPLEFT", 8, -4)
-    left:SetPoint("BOTTOMLEFT", 8, 8)
+    left:SetPoint("TOPLEFT", 0, -4)
+    left:SetPoint("BOTTOMLEFT", 0, 8)
     left:SetWidth(LEFT_W)
     ui.instances = W.List(left, 24, function(row)
         row.bg = W.Surface(row, "surfaceRaised", "md")
@@ -381,7 +381,7 @@ local function build(page)
     ui.instances:SetPoint("BOTTOMRIGHT", -4, 8)
 
     local right = CreateFrame("Frame", nil, page)
-    right:SetPoint("TOPLEFT", left, "TOPRIGHT", 12, 0)
+    right:SetPoint("TOPLEFT", left, "TOPRIGHT", W.COL_GAP, 0)
     right:SetPoint("BOTTOMRIGHT", -8, 8)
 
     -- Event card.
@@ -474,7 +474,7 @@ local function build(page)
 
     -- Other items: any link (mats, recipes not in the table).
     ui.other = W.Input(right, L["Other item: shift-click it or type its id"])
-    ui.other:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 0, -8)
+    ui.other:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 6, -14)
     ui.other:SetWidth(300)
     local function otherDo(what)
         return function()
@@ -496,6 +496,7 @@ local function build(page)
     ui.otherHr = W.Button(right, "HR", "ghost", otherDo("hr"))
     ui.otherHr:SetSize(40, 24)
     ui.otherHr:SetPoint("LEFT", ui.otherOs, "RIGHT", 4, 0)
+    W.InCard(ui.other, 6, ui.otherHr, ui.otherMs, ui.otherOs)     -- the "other item" row in one small card
     ui.only = W.Button(right, "", "ghost", function()
         st.only = not st.only
         ui.list.offset = 0
@@ -515,7 +516,7 @@ local function build(page)
 
     -- Title + list.
     ui.title = W.Text(right, "title", "gold")
-    ui.title:SetPoint("TOPLEFT", ui.other, "BOTTOMLEFT", 0, -10)
+    ui.title:SetPoint("TOPLEFT", ui.other, "BOTTOMLEFT", -6, -16)
     ui.sub = W.Text(right, "small", "inkMuted")
     ui.sub:SetPoint("LEFT", ui.title, "RIGHT", 10, 0)
     local credit = W.Text(right, "small", "muted", "RIGHT")

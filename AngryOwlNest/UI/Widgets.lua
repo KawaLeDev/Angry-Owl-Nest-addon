@@ -108,6 +108,25 @@ function W.Card(parent)
     return f
 end
 
+-- Put a control (a search box, or a row of controls from `first` to `last`)
+-- in a small card hugging it, `pad` px around (docs/UI.md 5, Kawa 2026-12-14).
+-- The controls move into the card; showing or hiding `first` shows or hides
+-- the whole card. Anchor the controls first, then call this.
+function W.InCard(first, pad, last, ...)
+    pad = pad or 6
+    local parent = first:GetParent()
+    local c = W.Card(parent)
+    c:SetPoint("TOPLEFT", first, "TOPLEFT", -pad, pad)
+    c:SetPoint("BOTTOMRIGHT", last or first, "BOTTOMRIGHT", pad, -pad)
+    if c.SetFrameLevel and parent and parent.GetFrameLevel then c:SetFrameLevel(parent:GetFrameLevel() or 1) end
+    for _, f in ipairs({ first, last, ... }) do f:SetParent(c) end
+    function first:Show() c:Show() end
+    function first:Hide() c:Hide() end
+    function first:SetShown(on) c:SetShown(on) end
+    first.card = c
+    return c
+end
+
 -- A tick box in front of a button text (docs/UI.md 8): the game's own check box
 -- textures, the same look everywhere instead of "[x]" typed in the text.
 local TICK_ON = "|TInterface\\Buttons\\UI-CheckBox-Check:16:16|t "
@@ -396,6 +415,9 @@ end
 -- One size for every navigation button (Kawa 2026-12-14, docs/UI.md): left menu,
 -- category columns and tabs: 160 x 32, "heading" text, 10 px apart.
 W.NAV_W, W.NAV_H, W.NAV_GAP = 160, 32, 10
+-- One gap between two columns everywhere (Kawa 2026-12-14): left menu card ->
+-- page column -> page columns -> detail card. Room for the gold thread too.
+W.COL_GAP = 20
 W.ICON_COLUMN_W = W.NAV_W + 20       -- 10 px margin each side
 function W.IconColumn(parent, onPick, width)
     local STEP, H = W.NAV_H + W.NAV_GAP, W.NAV_H      -- from one button to the next; button height

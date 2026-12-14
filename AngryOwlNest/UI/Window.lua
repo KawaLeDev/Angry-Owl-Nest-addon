@@ -29,7 +29,7 @@ Window.SIDEBAR = 184     -- 160 px buttons + 12 px each side (W.NAV_W, Kawa 2026
 Window.SEAL = 150        -- the full guild seal, top of the sidebar (Kawa 2026-12-14: about 10% smaller than 168)
 Window.HEADER = 56
 Window.NAV_STEP = 48     -- from one sidebar section button to the next (34 high + 14 apart)
-Window.THREAD_GAP = 20   -- room for the gold thread between the left menu and the page column
+Window.THREAD_GAP = W.COL_GAP - 4   -- page column offset: the menu card ends 4 px before the sidebar edge, so the gap is W.COL_GAP
 
 -- The left menu (D87, Kawa 2026-12-14: 7 menus -> 3 for members).
 -- Rule a player gets at first glance: Me = about you, Guild = with the guild.
@@ -80,7 +80,7 @@ Window.PAGE_ICON = {
     ["officers/inbox"] = "INV_Letter_15",
     ["character/settings"] = "INV_Misc_Gear_01", ["character/feedback"] = "INV_Letter_15",
 }
-Window.PAGE_COL = 204          -- the page column: a nav button (160) + 12 px each side + 20 px for the gold thread
+Window.PAGE_COL = 184 + Window.THREAD_GAP   -- the page column: a nav button (160) + 12 px each side, after the gap
 Window.PAGE_COL_COMPACT = 64   -- icons only
 
 -- A gold dot on a menu button or a page button: something waits for you there.
@@ -284,7 +284,7 @@ end
 -- Every page also keeps a margin from the header and the sides (Kawa: content
 -- was crammed against the top and left).
 Window.PAGE_MAX = 1200
-Window.PAGE_INSET = { x = 10, top = 14, bottom = 6 }
+Window.PAGE_INSET = { x = W.COL_GAP, top = 14, bottom = 6 }   -- page column -> page: the column gap
 local function fitPage(pf, body)
     local I = Window.PAGE_INSET
     local w = (body:GetWidth() or 0) - 2 * I.x

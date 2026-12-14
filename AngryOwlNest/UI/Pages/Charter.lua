@@ -322,7 +322,7 @@ local function fillPage()
     pg.col:Fill(items, pg.view)
     pg.col:SetShown(not gate)
     pg.body:ClearAllPoints()
-    if gate then pg.body:SetPoint("TOPLEFT") else pg.body:SetPoint("TOPLEFT", pg.col, "TOPRIGHT", 12, 0) end
+    if gate then pg.body:SetPoint("TOPLEFT") else pg.body:SetPoint("TOPLEFT", pg.col, "TOPRIGHT", W.COL_GAP, 0) end
     pg.body:SetPoint("BOTTOMRIGHT")
     for _, v in ipairs(VIEWS) do pg.frames[v.key]:SetShown(v.key == pg.view) end
     FILL[pg.view]()

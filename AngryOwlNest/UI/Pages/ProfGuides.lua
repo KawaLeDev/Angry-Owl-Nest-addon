@@ -94,10 +94,10 @@ local function build(page)
         st.line, st.picked = key, true
         fill()
     end)
-    ui.col:SetPoint("TOPLEFT", 8, -4)
-    ui.col:SetPoint("BOTTOMLEFT", 8, 8)
+    ui.col:SetPoint("TOPLEFT", 0, -4)
+    ui.col:SetPoint("BOTTOMLEFT", 0, 8)
     ui.stack = GR.Stack(page)
-    ui.stack:SetPoint("TOPLEFT", ui.col, "TOPRIGHT", 12, 0)
+    ui.stack:SetPoint("TOPLEFT", ui.col, "TOPRIGHT", W.COL_GAP, 0)
     ui.stack:SetPoint("BOTTOMRIGHT", -30, 8)
 end
 

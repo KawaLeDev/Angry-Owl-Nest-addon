@@ -67,10 +67,11 @@ end
 local function buildSpells(page)
     sp.picker = classPicker(page, function(c) sp.class = c; fillSpells() end)
     sp.search = W.Input(page, L["Search a spell"], 220)
-    sp.search:SetPoint("TOPLEFT", sp.picker, "TOPRIGHT", 16, -4)
+    sp.search:SetPoint("TOPLEFT", sp.picker, "TOPRIGHT", W.COL_GAP + 6, -6)
     sp.search:SetScript("OnTextChanged", function(self) sp.text = self:GetText() or ""; fillSpells() end)
+    W.InCard(sp.search)
     sp.title = W.Text(page, "heading", "gold")
-    sp.title:SetPoint("TOPLEFT", sp.search, "BOTTOMLEFT", 0, -12)
+    sp.title:SetPoint("TOPLEFT", sp.search, "BOTTOMLEFT", -6, -18)
     local note = W.Text(page, "small", "inkMuted")
     note:SetPoint("TOPLEFT", sp.title, "BOTTOMLEFT", 0, -4)
     note:SetPoint("RIGHT", -16, 0)
@@ -121,7 +122,7 @@ end
 -- a thin gold thread links the two picks, column 3 shows the items.
 ----------------------------------------------------------------------
 local COL2_W = W.ICON_COLUMN_W          -- same size as every nav column (docs/UI.md)
-local THREAD_GAP = 26                -- room between the columns for the thread
+local THREAD_GAP = W.COL_GAP          -- one gap between columns (docs/UI.md 4)
 
 local GoldThread = W.GoldThread        -- the drill-down gold thread (UI/Widgets.lua)
 
@@ -331,7 +332,7 @@ local function buildMacros(page)
     mc.catCol:SetPoint("BOTTOMLEFT", mc.picker, "BOTTOMRIGHT", THREAD_GAP, 0)
 
     mc.scroll = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
-    mc.scroll:SetPoint("TOPLEFT", mc.catCol, "TOPRIGHT", 14, 0)
+    mc.scroll:SetPoint("TOPLEFT", mc.catCol, "TOPRIGHT", W.COL_GAP, 0)
     mc.scroll:SetPoint("BOTTOMRIGHT", -26, 8)
     mc.cardsBox = CreateFrame("Frame", nil, mc.scroll)
     mc.cardsBox:SetSize(400, 10)
@@ -577,7 +578,7 @@ local function fillPets()
     end
     pt.search:SetShown(pt.mode == "skills")
     pt.listCard:ClearAllPoints()       -- under the search box when it shows
-    pt.listCard:SetPoint("TOPLEFT", pt.modeCol, "TOPRIGHT", THREAD_GAP, pt.mode == "skills" and -36 or 0)
+    pt.listCard:SetPoint("TOPLEFT", pt.modeCol, "TOPRIGHT", THREAD_GAP, pt.mode == "skills" and -46 or 0)
     pt.listCard:SetPoint("BOTTOMLEFT", pt.modeCol, "BOTTOMRIGHT", THREAD_GAP, 0)
     pt.listCard:SetWidth(COL2_W)
     pt.list:SetItems(items)
@@ -588,16 +589,17 @@ end
 local function buildPets(page)
     pt.thread = GoldThread(page)
     pt.modeCol = W.IconColumn(page, function(key) pt.mode = key; fillPets() end)
-    pt.modeCol:SetPoint("TOPLEFT", 8, -4)
-    pt.modeCol:SetPoint("BOTTOMLEFT", 8, 8)
+    pt.modeCol:SetPoint("TOPLEFT", 0, 0)
+    pt.modeCol:SetPoint("BOTTOMLEFT", 0, 0)
     local src = W.Text(page, "label", "inkMuted", "RIGHT")
     src:SetPoint("BOTTOMRIGHT", -16, 12)
     src:SetText(L["Data: AllTheThings (MIT), WoW Forever."])
     pt.src = src
     -- Search (Beast training only): above column 2.
-    pt.search = W.Input(page, L["Skill, beast, family or zone"], COL2_W)
-    pt.search:SetPoint("TOPLEFT", pt.modeCol, "TOPRIGHT", THREAD_GAP, 0)
+    pt.search = W.Input(page, L["Skill, beast, family or zone"], COL2_W - 12)
+    pt.search:SetPoint("TOPLEFT", pt.modeCol, "TOPRIGHT", THREAD_GAP + 6, -6)
     pt.search:SetScript("OnTextChanged", function(self) pt.text = self:GetText() or ""; if pt.mode == "skills" then fillPets() end end)
+    W.InCard(pt.search)                -- its card is exactly as wide as column 2
 
     -- Column 2: one column of menu-size buttons in a dark panel, scrolling.
     local STEP = W.NAV_H + W.NAV_GAP
@@ -654,7 +656,7 @@ local function buildPets(page)
     end
     local panel = CreateFrame("Frame", nil, page)
     W.Box(panel, "glass", "lineGold", "md")
-    panel:SetPoint("TOPLEFT", pt.modeCol, "TOPRIGHT", THREAD_GAP + COL2_W + 12, 0)
+    panel:SetPoint("TOPLEFT", pt.modeCol, "TOPRIGHT", THREAD_GAP + COL2_W + W.COL_GAP, 0)
     panel:SetPoint("BOTTOMRIGHT", -8, 30)        -- the data credit sits under it
     pt.none = W.Text(panel, "body", "inkMuted", "CENTER")
     pt.none:SetPoint("CENTER")
@@ -747,7 +749,7 @@ local function buildClassQuests(page)
     cq.col:SetPoint("BOTTOMLEFT", 0, 0)
     local panel = CreateFrame("Frame", nil, page)
     W.Box(panel, "glass", "lineGold", "md")
-    panel:SetPoint("TOPLEFT", cq.col, "TOPRIGHT", 12, 0)
+    panel:SetPoint("TOPLEFT", cq.col, "TOPRIGHT", W.COL_GAP, 0)
     panel:SetPoint("BOTTOMRIGHT", -8, 8)
     cq.icon = panel:CreateTexture(nil, "ARTWORK")
     cq.icon:SetSize(36, 36)

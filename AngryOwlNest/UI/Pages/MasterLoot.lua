@@ -359,7 +359,7 @@ local function build(page)
     -- Right: the drop picked.
     local card = CreateFrame("Frame", nil, page)
     W.Box(card, "glass", "lineGold", "md")
-    card:SetPoint("TOPLEFT", left, "TOPRIGHT", 12, 0)
+    card:SetPoint("TOPLEFT", left, "TOPRIGHT", W.COL_GAP, 0)
     card:SetPoint("BOTTOM", left, "BOTTOM")
     card:SetPoint("RIGHT", -8, 0)
     ui.detail = { parts = {} }
@@ -426,11 +426,12 @@ local function build(page)
     ui.histTitle:SetPoint("TOPLEFT", left, "BOTTOMLEFT", 2, -14)
     ui.search = W.Input(page, L["Search a player or an item"])
     ui.search:SetWidth(240)
-    ui.search:SetPoint("LEFT", ui.histTitle, "RIGHT", 14, 0)
+    ui.search:SetPoint("LEFT", ui.histTitle, "RIGHT", 20, 0)
     ui.search:SetScript("OnTextChanged", function(self)
         st.filter = self:GetText() or ""
         ns.Coalesce("ml.search", 0.3, fill)
     end)
+    W.InCard(ui.search)
     ui.clear = W.Button(page, L["Clear history"], "ghost", function(self)
         if self.armed then
             self.armed = nil

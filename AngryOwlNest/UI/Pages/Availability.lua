@@ -194,10 +194,10 @@ local function build(page)
     end
 
     -- My week: brushes, note, save
-    local bar = CreateFrame("Frame", nil, page)
+    local bar = W.Card(page)                 -- brushes, note and Save in one card (docs/UI.md 5)
     bar:SetPoint("TOPLEFT", grid, "BOTTOMLEFT", 0, -16)
     bar:SetPoint("RIGHT", -16, 0)
-    bar:SetHeight(90)
+    bar:SetHeight(90 + 24)
     ui.mineBar = bar
     ui.brushes = {}
     prev = nil
@@ -213,7 +213,7 @@ local function build(page)
         sw:SetSize(10, 10)
         sw:SetPoint("LEFT", 8, 0)
         b.v = br.v
-        if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT") end
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 12, -12) end
         ui.brushes[#ui.brushes + 1] = b
         prev = b
     end

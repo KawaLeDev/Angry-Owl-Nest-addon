@@ -4,6 +4,10 @@
 - **My panel** replaces "Me". Its pages in order: My hub, My availability, My characters, My loot & reserves,
   My feathers, My notepad, My settings.
 - The raid roster rules card is now the same size as the guild rules card.
+- **Same spacing everywhere**: the gap between columns is now the same on every page, from the left menu to
+  the last card.
+- **Guild recipes**: the search and filters sit in their own small card above the recipe list. Search boxes on
+  other pages got their small card too.
 - **Macros**: the open macro card grows with its text (no more overlap on the cards below), scrolls into view
   when you open one low in the list, and the gold thread now goes to it without passing under other cards.
 - **My hub** is now a short **To do** list: only what needs you (rules changed, events to answer, next event,

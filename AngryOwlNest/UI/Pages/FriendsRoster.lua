@@ -38,11 +38,12 @@ local function build(page)
     head:SetPoint("TOPLEFT", 16, -8)
     head:SetText(L["Players outside the guild who sign up to our events with the add-on."])
     ui.search = W.Input(page, L["Search a name or a guild"], 220)
-    ui.search:SetPoint("TOPRIGHT", -16, -4)
+    ui.search:SetPoint("TOPRIGHT", -22, -10)
     ui.search:SetScript("OnTextChanged", function(self)
         ui.filter = self:GetText() or ""
         ns.Coalesce("friends.search", 0.3, fill)
     end)
+    W.InCard(ui.search)
     ui.count = W.Text(page, "label", "inkMuted")
     ui.count:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -6)
 

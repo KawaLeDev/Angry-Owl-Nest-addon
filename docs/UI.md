@@ -71,7 +71,11 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
 - **The thread is thin and rounded** (Kawa 2026-12-14): 1 px, as thin as a card or button border
   (`W.THREAD_W`); where it turns, the corner is rounded like the borders (a quarter of `Media/Ring8.tga`, 8 px
   radius, smaller when the columns are close; square when Rounded corners is off).
-- Every page keeps a margin: 14 px from the header, 10 px from the sides (`Window.PAGE_INSET`).
+- **One gap between columns, everywhere** (Kawa 2026-12-14): `W.COL_GAP` = 20 px from the left menu card to the
+  page column, from the page column to the page, between two columns of a page, and from the last column to its
+  card. A page's first column starts at x = 0 (the page inset already is the gap). Cards side by side keep 10 px.
+  **Checked automatically** (tests/ui.lua design audit).
+- Every page keeps a margin: 14 px from the header, `W.COL_GAP` from the sides (`Window.PAGE_INSET`).
   Pages grow with the window up to 1200 px wide, then stop, packed on the left next to the page column
   (`Window.PAGE_MAX`; centring them opened a gap between the columns on a full-screen window).
 - Cards: 12 px inner padding, 10 px between cards (`GuideReader` PAD / GAP).
@@ -123,8 +127,11 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
 ## 5. Cards (the main look)
 - **Every group of information sits inside a card** (global rule, Kawa 2026-12-14). No list, grid or block of
   text floats on the bare page: lists, item grids, detail panels and forms each get their own card.
-  Lists go in `W.Card(parent)` with the list 8 px inside, unless each row is itself a card. **Checked
-  automatically**: tests/ui.lua "design audit" fails on a list outside a card or a card docked at the bottom.
+  Lists go in `W.Card(parent)` with the list 8 px inside, unless each row is itself a card.
+  A search box or a row of filters sits in a small card too (`W.InCard(first, pad, last, ...)`), above the list
+  card (Guild recipes: search + filters card, then the recipes card). Officer tool forms: not redrawn yet. **Checked
+  automatically**: tests/ui.lua "design audit" fails on a list or a text box outside a card, a card docked at the
+  bottom, or a column gap other than `W.COL_GAP`.
 - A card = one subject (Bosses, Tips, Hotfixes, Gear, one game change...). Use them to separate content.
 - Look: black glass 60 % + thin gold border + rounded corners: `W.Box(f, "glass", "lineGold", "md")`.
 - Inside: one game icon + a title in capitals, then the text.
