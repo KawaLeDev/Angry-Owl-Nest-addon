@@ -206,5 +206,5 @@ end
 -- For the game's options panel (UI/Options.lua): the same page, same saves.
 ns.SettingsPage = { Build = build, Refresh = function() W.Safe(show)() end }
 
-ns.Window.AddPage({ section = "character", key = "settings", title = "My settings", order = 40, build = build, show = show })
+ns.Window.AddPage({ section = "character", key = "settings", title = "My settings", order = 40, group = "Notes & settings", build = build, show = show })
 

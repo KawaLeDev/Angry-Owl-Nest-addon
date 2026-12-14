@@ -56,7 +56,7 @@ Window.MOVED = {
 
 -- The labelled groups of a page column, in order (D87, Kawa's idea): a page
 -- with def.group sits under that gold label; no group = top, no label.
-Window.GROUPS = { "Home", "People", "Raid leading", "Craft" }
+Window.GROUPS = { "Home", "People", "Raid leading", "Craft", "Notes & settings" }
 
 -- One game icon per page, for the page column (icon + word, docs/UI.md 6).
 Window.PAGE_ICON = {

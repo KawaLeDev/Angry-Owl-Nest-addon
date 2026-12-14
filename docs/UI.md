@@ -18,8 +18,7 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
 2. **Flat, not deep.** Any page at most 3 clicks from the left menu. A long page column is split into small
    groups under gold labels (Home, People, Raid leading, Craft...).
 3. **Specific names.** A label says what is inside ("Loot & reserves"), never "Other", "Misc" or "Tools".
-   A menu name is a clear noun ("My panel", Kawa 2026-12-14: never a bare "Me"). No group label for a
-   group that does not belong together (Notepad is not a setting).
+   A menu name is a clear noun ("My panel", Kawa 2026-12-14: never a bare "Me").
 4. **Most used first.** Order by importance and how often it changes. My panel: My hub, My availability,
    My characters, then the rest. The window opens on My panel > My hub: a short **To do** list (rules changed,
    events to answer, next event, reserves left to pick, week to fill in). It never copies a page of the same

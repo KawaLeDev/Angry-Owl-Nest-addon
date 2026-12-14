@@ -28,7 +28,7 @@ The add-on is in English only.
 
 | Menu | Pages |
 |---|---|
-| **My panel** (the window opens on My hub) | My hub · My availability · My characters (with Tags) · My loot & reserves · My feathers · My notepad · My settings |
+| **My panel** (the window opens on My hub) | My hub · My availability · My characters (with Tags) · My loot & reserves · My feathers · *Notes & settings:* My notepad · My settings |
 | **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Guild farm · Guild recipes · Orders · Donations |
 | **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Pets · Class quests · Changelog |
 | **Officers** *(officers only)* | Inbox (applications and ideas) · Officer tools · Announcements · Access |

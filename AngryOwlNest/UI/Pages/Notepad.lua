@@ -31,4 +31,4 @@ local function show()
     area:SetText(type(text) == "string" and text or "")
 end
 
-ns.Window.AddPage({ section = "character", key = "notepad", title = "My notepad", order = 30, build = build, show = show })
+ns.Window.AddPage({ section = "character", key = "notepad", title = "My notepad", order = 30, group = "Notes & settings", build = build, show = show })

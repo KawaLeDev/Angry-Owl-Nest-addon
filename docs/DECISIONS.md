@@ -915,7 +915,8 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Liked: thin rounded gold thread, compact left menu, Guild groups.
 - Left menu card ends 8 px after the last button (`NavLayout().cardH`), not at the window bottom.
 - "Me" renamed **My panel** (key `character` unchanged). Order: My hub, My availability, My characters, My loot &
-  reserves, My feathers, My notepad, My settings. Group "Notes & settings" removed (Notepad is not a setting).
+  reserves, My feathers, My notepad, My settings. Group "Notes & settings" kept (Kawa: Notepad stays there).
+- Charter > Raid roster rules framed like the guild rules (same margins, same card width).
 - My hub = **To do**: rules changed, events to answer, next event, reserves left to pick (only while some are
   left), week to fill in. No feathers card (it copied My feathers in the same column).
 - Encyclopedia > Pets: drill-down. Column 1 = W.IconColumn (Hunter pets, Hunter pet skills, Warlock demons, linked
