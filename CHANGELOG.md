@@ -1,3 +1,9 @@
+# Angry Owl Nest 0.18.0
+
+## Fixed
+- **Post an event, Raid or Dungeon**: the **Pick the raid / Pick the dungeon** button now has its own row
+  above the title, and its list stays inside the card. Long grey hints in text boxes no longer spill out.
+
 # Angry Owl Nest 0.17.0
 
 ## Changed

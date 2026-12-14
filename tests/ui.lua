@@ -416,7 +416,7 @@ if not (att and #att.present == 1 and att.present[1] == "tia fil") then errors =
 -- D82: Raid kind -> pick the instance in a list: title, size and loot list follow.
 env.SlashCmdList.ANGRYOWLNEST("event")
 clickAll("Raid")
-clickAll("Pick instance")
+clickAll("Pick the raid")
 local listed = false
 for _, f in ipairs(tia.frames) do
     if type(f.item) == "table" and f.item.k == "OnyxiasLairNew" and f.size and f.text then listed = true; click(f); break end

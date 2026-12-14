@@ -304,6 +304,9 @@ function W.Input(parent, placeholder, width)
     W.Box(box, "surfaceSunken", "line", "md")
     local hint = W.Text(box, "body", "inkMuted")
     hint:SetPoint("LEFT", 8, 0)
+    hint:SetPoint("RIGHT", -8, 0)           -- a long hint is cut, never drawn past the box
+    hint:SetJustifyH("LEFT")
+    hint:SetWordWrap(false)
     hint:SetText(placeholder or "")
     box.placeholder = placeholder
     box:SetScript("OnEditFocusGained", function(self) self:SetBorderColor("gold") end)
