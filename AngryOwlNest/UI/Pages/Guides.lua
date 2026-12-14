@@ -2,7 +2,8 @@
 -- Angry Owl Nest - Encyclopedia > Raids and Encyclopedia > Dungeons
 -- (one "Guides" page until Kawa split it, 2026-12-11; PvE > Guides before D54).
 -- Two pages made by the same code: each lists only its own kind.
--- Left: raids (or dungeons), click one to see its bosses, with a search.
+-- Left: raids (or dungeons) in a column, then the picked one's bosses in a
+-- second column, linked by the gold thread (Kawa 2026-12-14), with a search.
 -- Right: the page in boxes (UI/GuideReader.lua, D72): bosses with pictures and
 -- damage icons, entrances, the text, tips, hotfixes, gear, consumables. Members propose a
 -- change; officers edit directly, add a boss or a dungeon, and review the
@@ -12,7 +13,14 @@ local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local G = ns.Guides
 
-local LIST_W = 250
+local I = "Interface\\Icons\\"
+local INST_ICON = {                       -- the raids' own icons (as in the Calendar)
+    ["onyxias-lair"] = "INV_Misc_Head_Dragon_Black", ["barrow-deeps"] = "Spell_Shadow_Metamorphosis",
+    ["hyjal-summit"] = "Spell_Fire_Burnout",
+}
+local function instIcon(p)
+    return I .. (INST_ICON[p.id] or (p.kind == "raid" and "INV_Misc_Head_Dragon_01" or "INV_Misc_Key_13"))
+end
 
 -- The kind ("raid" or "dungeon") of a page, a boss taking its instance's kind.
 local function kindOf(p)
@@ -23,7 +31,7 @@ end
 
 local function makePage(KIND, KEY)
 local PATH = "encyclopedia/" .. KEY
-local st = { selected = nil, open = {}, text = "", mode = "read", edit = nil }
+local st = { selected = nil, inst = nil, text = "", mode = "read", edit = nil }
 local ui = {}
 
 local function kindLabel(p)
@@ -69,16 +77,33 @@ end
 -- The left list (instances, and the bosses of the open one)
 ----------------------------------------------------------------------
 local function fillList()
-    local items = {}
+    local insts, picked = {}, nil
     for _, inst in ipairs(G.Search(st.text)) do
         if inst.kind == KIND then
-            items[#items + 1] = inst
-            if st.open[inst.id] or st.text ~= "" then
-                for _, b in ipairs(inst.bosses) do items[#items + 1] = b end
-            end
+            insts[#insts + 1] = { key = inst.id, name = inst.name, icon = instIcon(inst), count = #inst.bosses }
+            if inst.id == st.inst then picked = inst end
         end
     end
-    ui.list:SetItems(items)
+    ui.instCol:Fill(insts, picked and picked.id)
+    local bosses = {}
+    for _, b in ipairs(picked and picked.bosses or {}) do
+        bosses[#bosses + 1] = { key = b.id, name = b.name, icon = I .. "INV_Misc_Bone_HumanSkull_01", dim = not b.o }
+    end
+    ui.bossCol:SetShown(#bosses > 0)
+    ui.bossCol:Fill(bosses, st.selected ~= st.inst and st.selected or nil)
+    -- The thread runs on from the raid to the boss shown (docs/UI.md 4).
+    local function btn(col, key)
+        for _, b in ipairs(col.buttons) do if b:IsShown() and b.key == key then return b end end
+    end
+    ui.thread:Link(picked and btn(ui.instCol, picked.id), st.selected ~= st.inst and btn(ui.bossCol, st.selected) or nil)
+end
+
+-- Open a guide page (an instance or a boss): its instance is the one picked.
+local function pick(id)
+    local p = G.Get(id)
+    if not p then return end
+    st.selected = id
+    st.inst = p.kind == "boss" and p.parent and p.parent.id or id
 end
 
 local function refresh()
@@ -130,7 +155,7 @@ local function saveEditor()
     else ok, err = G.Propose(id, fields, ed.kind, ed.parent) end
     if not ok then e.err:SetText(L[err or "Unknown page."]); return end
     if not G.CanEdit() then ns.Print(L["Proposal sent: an officer will check it."]) end
-    if G.Get(id) then st.selected = id end
+    if G.Get(id) then pick(id) end
     setMode(ed.proposal and "review" or "read")
 end
 
@@ -154,11 +179,11 @@ end
 
 ----------------------------------------------------------------------
 local function build(page)
-    -- Left
+    -- Left: raids, then the bosses of the picked one.
     local left = CreateFrame("Frame", nil, page)
-    left:SetPoint("TOPLEFT", 8, -4)
-    left:SetPoint("BOTTOMLEFT", 8, 8)
-    left:SetWidth(LIST_W)
+    left:SetPoint("TOPLEFT", 0, -4)
+    left:SetPoint("BOTTOMLEFT", 0, 8)
+    left:SetWidth(2 * W.ICON_COLUMN_W + ns.Window.THREAD_GAP)
     local search = W.Input(left, KIND == "raid" and L["Search a raid or boss"] or L["Search a dungeon or boss"])
     search:SetPoint("TOPLEFT")
     search:SetPoint("RIGHT")
@@ -172,48 +197,24 @@ local function build(page)
     addInst:SetHeight(26)
     addInst:SetPoint("BOTTOMLEFT")
     addInst:SetPoint("RIGHT")
-    ui.list = W.List(left, 26, function(row)
-        row.bg = W.Surface(row, "surfaceRaised", "md")
-        row.bg:SetAlpha(0)
-        row.label = W.Text(row, "body")
-        row.label:SetPoint("LEFT", 8, 0)
-        row.label:SetPoint("RIGHT", -30, 0)
-        row.n = W.Text(row, "small", "inkMuted", "RIGHT")
-        row.n:SetPoint("RIGHT", -6, 0)
-        row:SetScript("OnEnter", function(self) if self.item and not self.item.header then self.bg:SetAlpha(0.5) end end)
-        row:SetScript("OnLeave", function(self)
-            self.bg:SetAlpha(self.item and self.item.id == st.selected and 1 or 0)
-        end)
-        row:SetScript("OnClick", function(self)
-            local it = self.item
-            if not it or it.header then return end
-            if it.kind ~= "boss" then st.open[it.id] = not (st.selected == it.id and st.open[it.id]) end
-            st.selected = it.id
-            setMode("read")
-        end)
-    end, function(row, it)
-        if it.header then
-            row.label:SetText(Theme.Hex("gold", it.text))
-            row.n:SetText("")
-            row.bg:SetAlpha(0)
-            return
-        end
-        if it.kind == "boss" then
-            row.label:SetText("     " .. it.name)
-            row.label:SetTextColor(Theme.Color(it.o and "ink" or "inkMuted"))
-            row.n:SetText("")
-        else
-            row.label:SetText((st.open[it.id] and "- " or "+ ") .. it.name)
-            row.label:SetTextColor(Theme.Color("ink"))
-            row.n:SetText(#it.bosses > 0 and tostring(#it.bosses) or "")
-        end
-        row.bg:SetAlpha(it.id == st.selected and 1 or 0)
+    ui.instCol = W.IconColumn(left, function(id)
+        pick(id)
+        setMode("read")
     end)
-    ui.list:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -8)
-    ui.list:SetPoint("BOTTOMRIGHT", addInst, "TOPRIGHT", 0, 8)
+    ui.instCol:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -8)
+    ui.instCol:SetPoint("BOTTOM", addInst, "TOP", 0, 8)
+    ui.bossCol = W.IconColumn(left, function(id)
+        pick(id)
+        setMode("read")
+    end)
+    ui.bossCol.inner = true
+    ui.bossCol:SetPoint("TOPLEFT", ui.instCol, "TOPRIGHT", ns.Window.THREAD_GAP, 0)
+    ui.bossCol:SetPoint("BOTTOMLEFT", ui.instCol, "BOTTOMRIGHT", ns.Window.THREAD_GAP, 0)
+    ui.thread = W.GoldThread(page)
 
-    -- Right
-    local panel = W.Panel(page, "surfaceRaised")
+    -- Right: the guide in one gold card (docs/UI.md 5).
+    local panel = CreateFrame("Frame", nil, page)
+    W.Box(panel, "glass", "lineGold", "md")
     panel:SetPoint("TOPLEFT", left, "TOPRIGHT", 12, 0)
     panel:SetPoint("BOTTOMRIGHT", -8, 8)
 
@@ -258,16 +259,14 @@ local function build(page)
         end
         r.remove.armed = nil
         r.remove.label:SetText(L["Remove"])
-        if G.Remove(p.id) then st.selected = p.parent and p.parent.id or nil end
+        if G.Remove(p.id) then st.selected = p.parent and p.parent.id or nil; st.inst = st.selected end
         setMode("read")
     end)
     W.Row({ r.edit, r.addBoss, r.review, r.remove }, 460, 28, 6, function(b) b:SetPoint("BOTTOMLEFT") end)
     -- The page as boxes (UI/GuideReader.lua); a click on a boss opens its page.
     r.body = ns.GuideReader.Cards(c, function(id)
-        local p = G.Get(id)
-        if not p then return end
-        if p.kind ~= "boss" then st.open[p.id] = true end
-        st.selected = id
+        if not G.Get(id) then return end
+        pick(id)
         setMode("read")
     end)
     r.body:SetPoint("TOPLEFT", r.by, "BOTTOMLEFT", 0, -12)
@@ -382,8 +381,8 @@ local function build(page)
 end
 
 local function show(_, args)
-    if args and args.page and kindOf(G.Get(args.page)) == KIND then st.selected = args.page end
-    if kindOf(G.Get(st.selected)) ~= KIND then st.selected = nil end
+    if args and args.page and kindOf(G.Get(args.page)) == KIND then pick(args.page) end
+    if kindOf(G.Get(st.selected)) ~= KIND then st.selected, st.inst = nil, nil end
     if st.mode ~= "edit" then setMode(st.mode == "review" and "review" or "read") end
 end
 

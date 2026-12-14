@@ -432,6 +432,7 @@ function W.IconColumn(parent, onPick, width)
     box:SetScript("OnSizeChanged", layout)
 
     function box:Fill(items, selected)
+        local picked
         self.items = items
         for _, b in ipairs(self.buttons) do b:Hide() end
         for i, it in ipairs(items) do
@@ -447,8 +448,13 @@ function W.IconColumn(parent, onPick, width)
             b:SetSelected(it.key == selected)
             if it.dim and it.key ~= selected then b.label:SetTextColor(Theme.Color("inkMuted")) end
             b:Show()
+            if it.key == selected then picked = b end
         end
         layout()
+        -- The page's first column hangs on the page column by the gold thread
+        -- (docs/UI.md 4: the whole picked path is linked). Inner columns
+        -- (box.inner = true) are linked by their page.
+        if not self.inner and ns.Window and ns.Window.LinkPage then ns.Window.LinkPage(self, picked) end
     end
     return box
 end

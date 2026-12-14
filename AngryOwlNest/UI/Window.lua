@@ -493,6 +493,7 @@ local function build()
     threadLayer:SetAllPoints()
     threadLayer:SetFrameLevel((f:GetFrameLevel() or 1) + 15)
     f.thread = W.GoldThread(threadLayer)
+    f.pageThread = W.GoldThread(threadLayer)   -- page column -> the page's own first column
     side:SetScript("OnSizeChanged", function() Window.LayoutNav(f) end)
     Window.LayoutNav(f, side:GetHeight())
     -- The resize grip, bottom-right. Double-click: back to the normal size.
@@ -693,6 +694,7 @@ function Window.Show(sectionKey, pageKey, args)
         run(def, "build", pf)
     end
     pf:Show()
+    frame.pageThread:Link(nil, nil)          -- the page links its own first column again (LinkPage)
     if ns.Usage and Window.Current() ~= id then ns.Usage.Count(id) end
     current.section, current.page[sectionKey] = sectionKey, pageKey
     run(def, "show", pf, args)
@@ -759,6 +761,22 @@ leaving = function(nextId, cur)
     local sec, key = cur:match("^([^/]+)/(.*)$")
     local def = sec and findPage(sec, key)
     if def then run(def, "leave", frame.built[cur]) end
+end
+
+-- A page's first column (W.IconColumn) and its picked button: the gold thread
+-- runs on from the picked page button (or the menu button when the section has
+-- a single page) to it, so the whole picked path stays linked (docs/UI.md 4).
+function Window.LinkPage(col, picked)
+    if not (frame and col and current.section) then return end
+    local id = current.section .. "/" .. (current.page[current.section] or "")
+    local pf = frame.built[id]
+    local p = col
+    while p and p ~= pf do p = p.GetParent and p:GetParent() or nil end
+    if not p then return end                 -- not the page on screen
+    local sf = frame.sections[current.section]
+    local from = sf and sf.col and sf.col:IsShown() and sf.col.buttons[current.page[current.section]]
+        or frame.nav[current.section]
+    frame.pageThread:Link(from, picked)
 end
 
 function Window.Current()

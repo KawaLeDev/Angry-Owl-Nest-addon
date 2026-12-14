@@ -326,6 +326,7 @@ local function buildMacros(page)
     mc.thread = GoldThread(page)
     mc.picker = classPicker(page, function(c) mc.class = c; mc.selected = nil; fillMacros() end)
     mc.catCol = W.IconColumn(page, function(cat) mc.cat = cat; mc.selected = nil; fillMacros() end, COL2_W)
+    mc.catCol.inner = true
     mc.catCol:SetPoint("TOPLEFT", mc.picker, "TOPRIGHT", THREAD_GAP, 0)
     mc.catCol:SetPoint("BOTTOMLEFT", mc.picker, "BOTTOMRIGHT", THREAD_GAP, 0)
 
