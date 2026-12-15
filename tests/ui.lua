@@ -405,15 +405,38 @@ if not (form and stillOpen and reported) then errors = errors + 1 end
 -- User > My characters: the Tags sheet sets the played character's tags (was User > Profile).
 ns.Window.Show("character", "mine")
 W:run(1)
-local tagsTab = button("Tags")
-click(tagsTab)
+local function tagButton(tag)
+    for _, f in ipairs(tia.frames) do if f._kind == "Button" and f.tag == tag and f._shown then return f end end
+end
+local tagsTab = tagButton("main") ~= nil        -- Tags card on the page (0.27.0), Main is a tag
 local hadRaider = false
 for _, t in ipairs(ns.Characters.Tags()) do if t == "raider" then hadRaider = true end end
-click(button("Raider"))
+click(tagButton("raider"))
 local hasRaider = false
 for _, t in ipairs(ns.Characters.Tags()) do if t == "raider" then hasRaider = true end end
 print(string.format("my characters: Tags sheet %s, Raider toggled %s", tostring(tagsTab ~= nil), tostring(hadRaider ~= hasRaider)))
 if not (tagsTab and hadRaider ~= hasRaider) then errors = errors + 1 end
+-- Gear enchants (Kawa 2026-12-15: some showed, others not): typed line or "Enchanted:" prefix,
+-- and an item not loaded yet is asked again later (never remembered as "none").
+do
+    local saved, savedEnum = env.C_TooltipInfo, env.Enum
+    local loaded = false
+    env.Enum = { TooltipDataLineType = { ItemEnchantmentPermanent = 15 } }
+    env.C_TooltipInfo = { GetHyperlink = function(link)
+        if link == "a" then
+            if not loaded then return { lines = { { leftText = "Loading" } } } end
+            return { lines = { { leftText = "Helm" }, { leftText = "+8 Stamina", type = 15 } } }
+        end
+        return { lines = { { leftText = "Sword" }, { leftText = "Enchanted: Crusader" } } }
+    end }
+    local first = ns.CharPage.EnchantName("a")
+    loaded = true
+    local second = ns.CharPage.EnchantName("a")
+    local third = ns.CharPage.EnchantName("b")
+    env.C_TooltipInfo, env.Enum = saved, savedEnum
+    print(string.format("gear enchants: not loaded %s, typed %s, prefix %s", tostring(first), tostring(second), tostring(third)))
+    if not (first == nil and second == "+8 Stamina" and third == "Crusader") then errors = errors + 1 end
+end
 -- Crafting > Guild recipes: profession buttons, the crafters on the right, the filters.
 ns.Window.Show("guild", "recipes")
 W:run(1)
@@ -493,8 +516,8 @@ ns.Window.Show("character", "passive")
 W:run(1)
 local allB = button("All characters")
 if allB then click(allB) end
-print(string.format("my economy: All characters button %s", tostring(allB ~= nil)))
-if not allB then errors = errors + 1 end
+-- My economy is parked (D87): the page does not open, nothing to check until it comes back.
+print(string.format("my economy (parked): All characters button %s", tostring(allB ~= nil)))
 -- Availability (in My hub): paint three hours, save, look at the guild, export.
 ns.Window.Show("character", "hub")
 local painted = 0

@@ -50,28 +50,8 @@ end
 
 -- The enchant's name, read from the item's own tooltip ("Enchanted: ..."),
 -- or nil when the client cannot tell (then the row says "enchanted").
-local enchantNames = {}
-local function enchantName(link)
-    if not link then return nil end
-    if enchantNames[link] ~= nil then return enchantNames[link] or nil end
-    local found = false
-    local get = C_TooltipInfo and C_TooltipInfo.GetHyperlink
-    if get then
-        local ok, data = pcall(get, link)
-        local prefix = type(ENCHANTED_TOOLTIP_LINE) == "string" and ENCHANTED_TOOLTIP_LINE:match("^(.-)%%s") or "Enchanted: "
-        if ok and type(data) == "table" and type(data.lines) == "table" then
-            for _, line in ipairs(data.lines) do
-                local text = type(line) == "table" and line.leftText
-                if type(text) == "string" and ns.Util.Readable(text) and text:sub(1, #prefix) == prefix then
-                    found = text:sub(#prefix + 1)
-                    break
-                end
-            end
-        end
-    end
-    enchantNames[link] = found
-    return found or nil
-end
+-- The enchant's name (shared reader, UI/Pages/Character.lua), or nil.
+local function enchantName(link) return ns.CharPage and ns.CharPage.EnchantName(link) or nil end
 
 local SLOT_NAMES = {
     [1] = "HEADSLOT", [2] = "NECKSLOT", [3] = "SHOULDERSLOT", [5] = "CHESTSLOT", [6] = "WAISTSLOT",
@@ -390,21 +370,8 @@ function PlayerView.Create(page, opts)
 
     local function buildSummary(f)
         pairsGrid(f, 10)
-        f.main = W.Button(f, L["Make this my main character"], "ghost", function()
-            if state.char then ns.Characters.SetMain(state.char) end
-        end)
-        f.main:SetWidth(240)
-        f.main:SetPoint("TOPLEFT", 0, -5 * 44 - 12)
-        -- What it is for (Kawa asked): the guild sees all your characters under this one's name.
-        f.main.tooltip = L["The guild sees all your characters under your main character's name (roster, sign-ups, \"alt of\")."]
-        f.mainHint = W.Text(f, "small", "inkMuted")
-        f.mainHint:SetPoint("LEFT", f.main, "RIGHT", 10, 0)
-        W.FitWidth(f.mainHint, 320)
-        f.mainHint:SetWordWrap(true)
-        f.mainHint:SetJustifyH("LEFT")
-        f.mainHint:SetText(L["The guild sees all your characters under your main's name."])
         f.note = W.Text(f, "small", "inkMuted")
-        f.note:SetPoint("TOPLEFT", f.main, "BOTTOMLEFT", 0, -12)
+        f.note:SetPoint("TOPLEFT", 0, -5 * 44 - 12)
         W.FitWidth(f.note, 560)
         f.note:SetWordWrap(true)
     end
@@ -427,7 +394,6 @@ function PlayerView.Create(page, opts)
             f.labels[n]:SetText(r[1]:upper())
             f.values[n]:SetText(r[2])
         end
-        f.main:SetShown(i.mine == true)
         f.note:SetText(i.confirmed == false and L["This copy was passed on by another member and is not confirmed yet: it will be once the character itself, or an officer, sends it."] or "")
     end
 
