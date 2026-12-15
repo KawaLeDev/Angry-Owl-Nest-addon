@@ -98,7 +98,7 @@ local function rowsFor(instKey, ctx, only, extra)
     end
     for _, b in ipairs(inst and inst.b or {}) do
         local n0 = #items
-        items[#items + 1] = { header = true, text = b.n, icon = I .. (b.t and "INV_Misc_Bone_HumanSkull_01" or "INV_Misc_Head_Dragon_01") }
+        items[#items + 1] = { header = true, text = b.n, icon = I .. (b.t and "INV_Misc_Bone_HumanSkull_01" or "INV_Crown_01") }
         for _, id in ipairs(b.i) do add(id) end
         if #items == n0 + 1 then items[#items] = nil end            -- nothing shown under this boss
     end

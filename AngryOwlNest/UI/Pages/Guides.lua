@@ -87,7 +87,7 @@ local function fillList()
     ui.instCol:Fill(insts, picked and picked.id)
     local bosses = {}
     for _, b in ipairs(picked and picked.bosses or {}) do
-        bosses[#bosses + 1] = { key = b.id, name = b.name, icon = I .. "INV_Misc_Bone_HumanSkull_01", dim = not b.o }
+        bosses[#bosses + 1] = { key = b.id, name = b.name, icon = I .. "INV_Crown_01", dim = not b.o }
     end
     ui.bossCol:SetShown(#bosses > 0)
     ui.bossCol:Fill(bosses, st.selected ~= st.inst and st.selected or nil)

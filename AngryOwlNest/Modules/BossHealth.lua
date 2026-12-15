@@ -88,9 +88,11 @@ function BossHealth.Instance()
 end
 
 -- Is this unit a boss? "??" level, world boss, the game's boss flag, or a
--- boss named in our guides.
+-- boss named in our guides or in the loot tables (AtlasLoot Forever names
+-- every boss of every dungeon and raid; bug 2026-12-15: Barrow Deeps bosses
+-- were not recognised, they are not "??" and not in the guides).
 local guideBosses
-local function isGuideBoss(name)
+local function isNamedBoss(name)
     if not guideBosses then
         guideBosses = {}
         for _, inst in ipairs(ns.GuideData or {}) do
@@ -98,15 +100,46 @@ local function isGuideBoss(name)
                 if type(b.name) == "string" then guideBosses[Util.Lower(b.name)] = true end
             end
         end
+        for _, inst in ipairs((ns.LootData and ns.LootData.instances) or {}) do
+            for _, b in ipairs(inst.b or {}) do
+                if type(b.n) == "string" and not b.t then guideBosses[Util.Lower(b.n)] = true end
+            end
+        end
     end
     return guideBosses[Util.Lower(name)] == true
 end
+BossHealth._IsNamedBoss = isNamedBoss
 
 local function isBoss(unit, name, level, class)
     if level == -1 or class == "worldboss" then return true end
     local flag = call(UnitIsBossMob, unit)
     if readable(flag, "boolean") and flag then return true end
-    return isGuideBoss(name)
+    -- The boss frames (boss1..5) only show bosses.
+    if type(unit) == "string" and unit:match("^boss%d$") then return true end
+    return isNamedBoss(name)
+end
+
+-- Why the last tries noted nothing (/nest boss, and kept in the saved data
+-- for checking: account.bossDiag, at most 12 lines).
+local function why(name, reason, unit)
+    local a = Store.Account()
+    a.bossDiag = type(a.bossDiag) == "table" and a.bossDiag or {}
+    local d = a.bossDiag
+    local last1 = d[#d]
+    if last1 and last1.n == name and last1.w == reason then last1.t = Util.Now(); return end
+    d[#d + 1] = { n = name, w = reason, u = unit, t = Util.Now() }
+    while #d > 12 do table.remove(d, 1) end
+end
+BossHealth._Why = why
+
+-- A number id for a boss: from its GUID when the game shows it, else from its
+-- name (a stable hash above 2^30, never a real creature id).
+local function idOf(guid, name)
+    local npc = BossHealth.NpcID(guid)
+    if npc then return npc end
+    local h = 0
+    for i = 1, #name do h = (h * 31 + name:byte(i)) % 1000000007 end
+    return 2 ^ 30 + h % (2 ^ 30)
 end
 
 local function publishSoon()
@@ -139,20 +172,24 @@ function BossHealth.Read(unit)
     local class = call(UnitClassification, unit)
     local name = call(UnitName, unit)
     local guid = call(UnitGUID, unit)
-    if not (readable(level, "number") and readable(class, "string") and readable(name, "string")
-        and readable(guid, "string")) then return false end
+    if not readable(name, "string") then return false end
+    if not (readable(level, "number") and readable(class, "string")) then
+        if isNamedBoss(name) then why(name, "level hidden", unit) end
+        return false
+    end
     -- In a dungeon or a raid; outside, only world bosses.
     if not zone and level ~= -1 and class ~= "worldboss" then return false end
     if not isBoss(unit, name, level, class) then return false end
-    local npc = BossHealth.NpcID(guid)
-    if not npc then return false end
+    local npc = math.floor(idOf(readable(guid, "string") and guid or nil, name))
     if InCombatLockdown and InCombatLockdown() then
         if unit == "target" then last = { name = name, why = "in combat" } end
+        why(name, "in combat", unit)
         return false
     end
     local hp = call(UnitHealthMax, unit)
     if not readable(hp, "number") or hp < 1 then
         if unit == "target" then last = { name = name, why = "hidden" } end
+        why(name, readable(hp, "number") and "no health" or "health hidden", unit)
         return false
     end
     hp = math.floor(hp)
@@ -167,6 +204,7 @@ function BossHealth.Read(unit)
         z = zone and Util.CleanText(zone, 40) or nil,
     }
     if unit == "target" then last = { name = name, hp = hp } end
+    why(name, "noted", unit)
     local m = mine()
     if not m then return false end
     local old = m.m[npc]
@@ -191,6 +229,10 @@ function BossHealth.SawCast(unit, spellID)
     local guid = call(UnitGUID, unit)
     if not readable(guid, "string") then return false end
     local npc = BossHealth.NpcID(guid)
+    if not npc then
+        local nm = call(UnitName, unit)
+        npc = readable(nm, "string") and math.floor(idOf(nil, nm)) or nil
+    end
     local m = mine()
     local r = npc and m and m.m[npc]
     if not r then return false end
@@ -270,6 +312,19 @@ end)
 function BossHealth:OnEnable()
     Bus.On("PLAYER_TARGET_CHANGED", function() pcall(BossHealth.Read, "target") end)
     Bus.On("UPDATE_MOUSEOVER_UNIT", function() pcall(BossHealth.Read, "mouseover") end)
+    -- Nobody needs to target the boss (bug 2026-12-15: nothing was noted
+    -- because raiders only target it in combat): its name plate shows up
+    -- when the raid walks near it, before the pull.
+    Bus.On("NAME_PLATE_UNIT_ADDED", function(_, unit) pcall(BossHealth.Read, unit) end)
+    Bus.On("INSTANCE_ENCOUNTER_ENGAGE_UNIT", function()
+        for i = 1, 5 do pcall(BossHealth.Read, "boss" .. i) end
+    end)
+    -- Group members' targets, out of combat (someone usually targets the boss before the pull).
+    Bus.On("UNIT_TARGET", function(_, unit)
+        if type(unit) == "string" and (unit:match("^party%d$") or unit:match("^raid%d+$")) then
+            pcall(BossHealth.Read, unit .. "target")
+        end
+    end)
     -- Targeted during the fight: try again once it is over.
     Bus.On("PLAYER_REGEN_ENABLED", function() ns.After(1, function() pcall(BossHealth.Read, "target") end) end)
     local function cast(_, unit, _, spellID) pcall(BossHealth.SawCast, unit, spellID) end

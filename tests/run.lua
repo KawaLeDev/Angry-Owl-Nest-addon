@@ -1109,6 +1109,22 @@ check("told once in chat", said[#said]:find("1,234,567") ~= nil, said[#said])
 check("its spells are noted", bB.ns.BossHealth.SawCast("target", 12345) == true
     and bB.ns.BossHealth.SawCast("target", 12345) == false)
 check("a hidden spell is not", bB.ns.BossHealth.SawCast("target", SECRET) == false)
+-- Bug 2026-12-15 (nothing noted in game): name plates, a hidden GUID, a boss only the loot tables name.
+do
+    local saveG = target.guid
+    target.name, target.guid = "Elder Tangleclaw", SECRET
+    local ex = e.UnitExists
+    e.UnitExists = function(u) return u == "nameplate3" or ex(u) end
+    local un, ul = e.UnitName, e.UnitLevel
+    e.UnitName = function(u) if u == "nameplate3" then return target.name end return un(u) end
+    e.UnitLevel = function(u) if u == "nameplate3" then return 62 end return ul(u) end
+    check("a boss named only in the loot tables is known", bB.ns.BossHealth._IsNamedBoss("Elder Tangleclaw") == true)
+    check("read from its name plate, GUID hidden", bB.ns.BossHealth.Read("nameplate3") == true)
+    local diag = bB.ns.Store.Account().bossDiag
+    check("tries are kept for checking", diag and diag[#diag].w == "noted" and diag[#diag].n == "Elder Tangleclaw")
+    e.UnitExists, e.UnitName, e.UnitLevel = ex, un, ul
+    target.name, target.guid = "Chillhowl", saveG
+end
 target.level, target.class, target.name, target.guid = 58, "elite", "Deepscar Brute", "Creature-0-1-2-3-201999-0000ABCD"
 check("trash not recorded", bB.ns.BossHealth.Read() == false)
 Wb:run(30)

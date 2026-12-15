@@ -42,7 +42,7 @@ GuideReader.DAMAGE = {
     unknown = { icon = ICON .. "INV_Misc_QuestionMark", label = "More not known yet" },
 }
 GuideReader.CARD_ICON = {
-    bosses = ICON .. "INV_Misc_Bone_HumanSkull_01",
+    bosses = ICON .. "INV_Crown_01",
     entrances = ICON .. "INV_Misc_Map_01",
     text = ICON .. "INV_Misc_Book_09",
     tips = ICON .. "INV_Misc_Note_01",
