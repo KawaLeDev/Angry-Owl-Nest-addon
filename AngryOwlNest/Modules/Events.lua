@@ -484,7 +484,8 @@ function Events.Answer(key, status, role, char, at, every)
     for k in pairs(r) do
         local b2, wat = splitWeek(k)
         local e2 = Events.Get(b2 or k)
-        if not e2 or (wat and wat < e2.at) then r[k] = nil else n = n + 1 end
+        local justSet = k == key or (b2 == key)
+        if (not e2 and not justSet) or (e2 and wat and wat < e2.at) then r[k] = nil else n = n + 1 end
     end
     if n > 60 then           -- the record holds 64: drop the furthest weeks
         local weeks = {}

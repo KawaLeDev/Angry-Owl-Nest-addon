@@ -29,7 +29,7 @@ The add-on is in English only.
 | Menu | Pages |
 |---|---|
 | **My panel** (the window opens on My hub) | My hub (your week + your events) · My characters (with Tags) · My loot & reserves · My feathers · *Notes & settings:* My notepad · My settings |
-| **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Guild farm · Guild recipes · Orders · Donations |
+| **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Farm · Recipes · Orders · Donations |
 | **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Companions · Class quests · Changelog |
 | **Officers** *(officers only)* | Inbox (applications and ideas) · Officer tools · Announcements · Access |
 
@@ -47,7 +47,7 @@ Type `/nest reset`.
 
 ## What it does
 
-- **Guild recipes**: every recipe known in the guild. Pick a profession with its icon button on the left.
+- **Recipes**: every recipe known in the guild. Pick a profession with its icon button on the left.
   Search, and the filters **Someone online**, **Nobody has it**, **I know it** and **Skill** (click to change
   the range). With no recipe picked, the right side lists the profession's crafters ranked by skill: click
   one to see only their recipes. A recipe shows the skill needed, the reagents with what is in your bags, the
@@ -95,9 +95,9 @@ Type `/nest reset`.
     guild gets "X seen at this place".
   - One alert per name every 2 minutes. Can be turned off in Settings.
   - No automatic skull: WoW Forever forbids add-ons from marking targets.
-- **Guild farm**: officers post what to farm (item, quantity, where it drops), or a crafted item with all
+- **Farm**: officers post what to farm (item, quantity, where it drops), or a crafted item with all
   its reagents. Everyone sees the item's real tooltip, links it in chat (Shift+click), opens its Wowhead page,
-  and sees the progress and who gave. The item's tooltip, anywhere in the game, shows "Guild farm: 120 / 500".
+  and sees the progress and who gave. The item's tooltip, anywhere in the game, shows "Farm: 120 / 500".
 - **Donations**: who gave what, recorded **by officers only** (a member cannot inflate their own gifts).
   After a trade where an officer receives something from a member and gives nothing back, a small window asks
   "record as a guild donation?": one click. Service trades (enchanting, lockpicking) are never offered. Mail

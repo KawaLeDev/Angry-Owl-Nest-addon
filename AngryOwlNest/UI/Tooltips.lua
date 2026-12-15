@@ -28,7 +28,7 @@ end
 function Tooltips.FarmLine(itemID)
     local g = ns.Farm.GoalOfItem(itemID)
     if not g then return nil end
-    return Theme.Hex("gold", ns.L["Guild farm"] .. " : ") .. string.format("%d / %d", g.have, g.want)
+    return Theme.Hex("gold", ns.L["Farm"] .. " : ") .. string.format("%d / %d", g.have, g.want)
         .. (g.note and ("\n" .. Theme.Hex("goldPale", g.note)) or "")
 end
 

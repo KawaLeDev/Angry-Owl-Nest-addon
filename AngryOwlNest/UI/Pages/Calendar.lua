@@ -117,21 +117,25 @@ local function fillDetail()
     local at = (st.selAt and ev.weekly and st.selAt > ev.at) and st.selAt or ev.at
     st.detailAt = at
     d.when:SetText(E.When(at) .. (ev.duration and string.format(L[", about %d min"], ev.duration) or "")
-        .. (at ~= ev.at and ("\n" .. Theme.Hex("muted", string.format(L["Every week. Sign-ups for this date open after %s."], E.When(ev.at)))) or ""))
+        .. (ev.weekly and ("  " .. Theme.Hex("muted", L["(every week)"])) or ""))
+    -- That week's own sign-ups (Kawa 2026-12-15: one answer per week).
+    local wev = E.Week(ev.key, at) or ev
     d.by:SetText(string.format(L["Posted by %s"], (ns.Players.CharInfo(ev.author) or {}).name or ev.author))
     d.note:SetText(ev.note or "")
-    d.count:SetText(string.format(ev.max and "%d / %d" or "%d", #ev.going, ev.max or 0)
-        .. "   " .. Theme.Hex("muted", string.format(L["T %d  H %d  D %d"], ev.roles.tank, ev.roles.heal, ev.roles.dps)))
-    local who, mine = signupChar(ev)
+    d.count:SetText(string.format(ev.max and "%d / %d" or "%d", #wev.going, ev.max or 0)
+        .. "   " .. Theme.Hex("muted", string.format(L["T %d  H %d  D %d"], wev.roles.tank, wev.roles.heal, wev.roles.dps)))
+    local who, mine = signupChar(wev)
     d.as.label:SetText(who and (L["Sign up as: "] .. Theme.ClassText(who.class, who.name)
         .. Theme.Hex("muted", string.format(L["  (level %d)"], who.level or 0))
         .. (#mine > 1 and Theme.Hex("goldPale", "  " .. L["- change"]) or "")) or "")
     d.as.tooltip = #mine > 1 and L["Click to sign up another of your characters."] or nil
-    for k, b in pairs(d.answers) do b:SetBorderColor(ev.myAnswer == k and "gold" or "line") end
-    for k, b in pairs(d.roles) do b:SetBorderColor(ev.myRole == k and "gold" or "line") end
+    for k, b in pairs(d.answers) do b:SetBorderColor(wev.myAnswer == k and "gold" or "line") end
+    for k, b in pairs(d.roles) do b:SetBorderColor(wev.myRole == k and "gold" or "line") end
+    d.every:SetShown(ev.weekly and not ev.cancelled)
+    d.every.label:SetText(W.Tick(E.EveryWeek(ev.key), L["Every week"]))
     local people = {}
-    for _, x in ipairs(ev.going) do people[#people + 1] = { who = x, status = "yes" } end
-    for _, x in ipairs(ev.maybe) do people[#people + 1] = { who = x, status = "maybe" } end
+    for _, x in ipairs(wev.going) do people[#people + 1] = { who = x, status = "yes" } end
+    for _, x in ipairs(wev.maybe) do people[#people + 1] = { who = x, status = "maybe" } end
     d.people:SetItems(people)
     d.announce:SetShown(ev.mine and not ev.cancelled)
     d.cancel:SetShown(E.CanEdit(ev))
@@ -162,7 +166,7 @@ local function fillDetail()
     -- The buttons shown, stacked under the answers, full width; the card
     -- ends with them. Who comes is in its own card below (scrolls, 40 fit).
     local last = d.roles[E.ROLES[1]]
-    for _, b in ipairs({ d.confirm, d.loot, d.announce, d.edit, d.cancel, d.whisper }) do
+    for _, b in ipairs({ d.every, d.confirm, d.loot, d.announce, d.edit, d.cancel, d.whisper }) do
         if b:IsShown() then
             b:ClearAllPoints()
             b:SetHeight(28)
@@ -760,7 +764,8 @@ local function build(page)
         local nxt = mine[1]
         for i, x in ipairs(mine) do if who and x.key == who.key then nxt = mine[i % #mine + 1] end end
         st.as = nxt.key
-        if ev.myAnswer then E.Answer(ev.key, ev.myAnswer, ev.myRole, nxt.key) end
+        local wev = E.Week(ev.key, st.detailAt) or ev
+        if wev.myAnswer then E.Answer(ev.key, wev.myAnswer, wev.myRole or nil, nxt.key, st.detailAt) end
         fillDetail()
     end)
     d.as:SetHeight(24)
@@ -773,8 +778,9 @@ local function build(page)
         local b = W.Button(c, L[k], "ghost", function()
             local ev = E.Get(st.selected)
             if not ev then return end
-            local who = signupChar(ev)
-            E.Answer(ev.key, k, ev.myRole, who and who.key)
+            local wev = E.Week(ev.key, st.detailAt) or ev
+            local who = signupChar(wev)
+            E.Answer(ev.key, k, wev.myRole or nil, who and who.key, st.detailAt)
             fillDetail()            -- the gold mark right away, not at the next redraw
         end)
         d.answers[k] = b
@@ -786,14 +792,27 @@ local function build(page)
         local b = W.Button(c, L[k], "ghost", function()
             local ev = E.Get(st.selected)
             if not ev then return end
-            local who = signupChar(ev)
-            E.Answer(ev.key, ev.myAnswer or "yes", k, who and who.key)
+            local wev = E.Week(ev.key, st.detailAt) or ev
+            local who = signupChar(wev)
+            E.Answer(ev.key, wev.myAnswer or "yes", k, who and who.key, st.detailAt)
             fillDetail()
         end)
         d.roles[k] = b
         btns[#btns + 1] = b
     end
     W.Row(btns, INNER, 24, 6, function(b) b:SetPoint("TOPLEFT", d.answers[E.STATUS[1]], "BOTTOMLEFT", 0, -6) end)
+    -- Weekly events: the same answer every week, until untick (each week can still differ).
+    d.every = W.Button(c, "", "ghost", function()
+        local ev = E.Get(st.selected)
+        if not (ev and ev.weekly) then return end
+        local wev = E.Week(ev.key, st.detailAt) or ev
+        local who = signupChar(wev)
+        local on = not E.EveryWeek(ev.key)
+        E.Answer(ev.key, wev.myAnswer or "yes", wev.myRole or nil, who and who.key, nil, on)
+        fillDetail()
+    end)
+    d.every.label:SetJustifyH("LEFT")
+    d.every.tooltip = L["Ticked: you answer the same for every week of this event. You can still change one week: pick it in the calendar and answer."]
     d.count = W.Text(pc, "heading", "gold")
     d.count:SetPoint("TOPLEFT", 12, -10)
     d.hint = W.Text(pc, "small", "inkMuted")

@@ -395,7 +395,7 @@ local function buildFarm(page)
     ok:SetPoint("BOTTOMRIGHT")
 end
 
-ns.Window.AddPage({ section = "guild", key = "farm", title = "Guild farm", order = 30, group = "Craft",  -- what the guild needs to progress (Kawa 2026-12-14)
+ns.Window.AddPage({ section = "guild", key = "farm", title = "Farm", order = 30, group = "Craft",  -- what the guild needs to progress (Kawa 2026-12-14)
     build = buildFarm, show = function() if fs.mode ~= "add" then farmMode("view") end; fillFarm() end })
 
 ----------------------------------------------------------------------
