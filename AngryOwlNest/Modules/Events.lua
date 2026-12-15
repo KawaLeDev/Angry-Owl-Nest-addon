@@ -104,7 +104,9 @@ Events.SCHEMA = S.Obj({ u = STAMP, e = S.List(EVENT, 32), ed = S.Opt(S.List(EDIT
 -- o: the occurrence answered (start time), for weekly events; older versions leave it out.
 -- c: the character who comes, when the player signs up an alt (0.9.0-dev44 on; older
 -- builds drop it and show the character who sent the record).
-local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), c = S.Opt(S.Str(64)) })
+-- a: "every week" (Kawa 2026-12-15): a standing answer for all weeks of a weekly event,
+-- until changed; one week can still be answered on its own ("<key>#<start>", below).
+local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), c = S.Opt(S.Str(64)), a = S.Opt(S.Bool()) })
 Events.RSVP_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(80, "^.+#%d+$"), ANSWER, 64) })
 
 -- Friends of the guild: their answers, kept by the member they signed up through.
@@ -406,9 +408,43 @@ local function isMyChar(key)
     return false
 end
 
+-- Weekly events, one answer per week (Kawa 2026-12-15: signing up once must
+-- not sign you up for every week). Where an answer is kept in my record:
+--   r[key]           this week's answer (o = its start), as older versions read it;
+--                    with a = true it stands for every week ("Every week" ticked)
+--   r[key .. "#" .. at]  one week's own answer (a later week, or a week that
+--                    differs from my standing "every week" answer)
+local function weekKey(key, at) return key .. "#" .. math.floor(at) end
+local function splitWeek(k)
+    local base, at = k:match("^(.+#%d+)#(%d+)$")
+    return base, tonumber(at)
+end
+Events._WeekKey, Events._SplitWeek = weekKey, splitWeek
+
+-- The answer that counts for one week of an event, from a record's answers.
+-- `r` keyed by the event's own key (see Build: copies are mapped first).
+local function answerFor(r, ev, at, cur)
+    cur = cur or ev.at                -- the current week's start (ev may be a later week's copy)
+    at = at or cur
+    if ev.weekly then
+        local own = r[weekKey(ev.key, at)]
+        if own then return own end
+        local base = r[ev.key]
+        if not base then return nil end
+        if base.a then return base end                    -- every week
+        if base.o and base.o ~= at then return nil end    -- another week's answer
+        if not base.o and at ~= cur then return nil end   -- an older version: this week only
+        return base
+    end
+    return r[ev.key]
+end
+Events._AnswerFor = answerFor
+
 -- My answer to an event: status yes | maybe | no, role tank | heal | dps,
 -- char = which of my characters comes (default: the one I am playing).
-function Events.Answer(key, status, role, char)
+-- at = which week of a weekly event (default: this week). every = true:
+-- the same answer for every week from now on; false: stop that.
+function Events.Answer(key, status, role, char, at, every)
     if type(key) ~= "string" or not key:find("^.+#%d+$") then return false end
     if not isIn(Events.STATUS, status) then return false end
     if role ~= nil and not isIn(Events.ROLES, role) then role = nil end
@@ -416,20 +452,59 @@ function Events.Answer(key, status, role, char)
     if not g then return false end
     local me = ns.Characters.Me()
     if not (char and isMyChar(char)) then char = me and me.key or nil end
-    local ev = ensure().byKey[key]
-    g.rsvp.r[key] = { s = status, r = role, o = ev and ev.weekly and ev.at or nil, c = char }
-    -- Forget answers to events that no longer exist.
-    local live = ensure().byKey
+    local ev = Events.Get(key)
+    if ev then key = ev.key end
+    local r = g.rsvp.r
+    if ev and ev.weekly then
+        local cur = ev.at
+        if not at or at < cur then at = cur end
+        local base = r[key]
+        if every == true then
+            -- Every week: one standing answer; the weeks' own answers go.
+            r[key] = { s = status, r = role, o = cur, c = char, a = true }
+            for k in pairs(r) do
+                local b2 = splitWeek(k)
+                if b2 == key then r[k] = nil end
+            end
+        elseif every == false and base and base.a then
+            base.a = nil                                       -- this week's answer stays
+            base.o = cur
+            if at ~= cur then r[weekKey(key, at)] = { s = status, r = role, o = at, c = char } end
+        elseif at == cur and not (base and base.a) then
+            r[key] = { s = status, r = role, o = cur, c = char }
+            r[weekKey(key, cur)] = nil
+        else
+            r[weekKey(key, at)] = { s = status, r = role, o = at, c = char }
+        end
+    else
+        r[key] = { s = status, r = role, o = nil, c = char }
+    end
+    -- Forget answers to events that are gone, and weeks that are over.
     local n = 0
-    for k in pairs(g.rsvp.r) do
-        n = n + 1
-        if k ~= key and not live[k] then g.rsvp.r[k] = nil end
+    for k in pairs(r) do
+        local b2, wat = splitWeek(k)
+        local e2 = Events.Get(b2 or k)
+        if not e2 or (wat and wat < e2.at) then r[k] = nil else n = n + 1 end
+    end
+    if n > 60 then           -- the record holds 64: drop the furthest weeks
+        local weeks = {}
+        for k in pairs(r) do local _, wat = splitWeek(k); if wat then weeks[#weeks + 1] = { k = k, at = wat } end end
+        table.sort(weeks, function(x, y) return x.at > y.at end)
+        for i = 1, math.min(#weeks, n - 60) do r[weeks[i].k] = nil end
     end
     bump(g.rsvp)
     Replica.Publish("rsvp", g.rsvp)
     invalidate()
     if ev and not ev.mine and status ~= "no" and ns.Firsts then ns.Firsts.Done("join") end
     return true
+end
+
+-- Do I answer every week of this weekly event?
+function Events.EveryWeek(key)
+    local g = guildData()
+    local ev = Events.Get(key)
+    local base = g and ev and g.rsvp.r[ev.key]
+    return base ~= nil and base.a == true
 end
 
 ----------------------------------------------------------------------
@@ -504,26 +579,42 @@ function Events.Build()
     -- player, the newest record wins. The character who comes (c) counts only
     -- when it is one of the sender's own linked characters.
     local myPlayer = me and playerOf(me) or nil
-    local best = {}                 -- [eventKey] = { [playerId] = { r, who, a } }
+    -- Each record's answers keyed by the event's own key (a copy's key maps to it).
+    local recs = {}
     for who, rec in Replica.Each("rsvp") do
         if Guild.IsMember(who) then
-            local pid = playerOf(who)
-            for key0, a in pairs(rec.d.r) do
-                local key = alias[key0] or key0
-                local ev = byKey[key]
-                -- A weekly event: only answers to this week's occurrence (or from older versions).
-                if ev and ev.weekly and a.o and a.o ~= ev.at then ev = nil end
-                if ev and isIn(Events.STATUS, a.s) then
-                    best[key] = best[key] or {}
-                    local b = best[key][pid]
-                    if not b or rec.r > b.r then best[key][pid] = { r = rec.r, who = who, a = a } end
+            local rr = {}
+            for k0, a in pairs(rec.d.r) do
+                local base, wat = splitWeek(k0)
+                local k = alias[base or k0] or base or k0
+                if isIn(Events.STATUS, a.s) then rr[wat and weekKey(k, wat) or k] = a end
+            end
+            recs[#recs + 1] = { who = who, pid = playerOf(who), r = rec.r, rr = rr }
+        end
+    end
+    -- Friends of the guild: their answers kept in members' records.
+    local guestRecs = {}
+    for who, rec in Replica.Each("gst") do
+        if Guild.IsMember(who) then
+            for gk, gr in pairs(rec.d.r) do
+                if not Guild.IsMember(gk) and not ns.Rules.Revoked(gk) then     -- revoked friends: dropped (D84)
+                    guestRecs[#guestRecs + 1] = { gk = gk, gr = gr }
                 end
             end
         end
     end
-    for key, players in pairs(best) do
-        local ev = byKey[key]
-        for pid, b in pairs(players) do
+    -- Fill going / maybe / no of one week of an event.
+    local function fillAnswers(ev, at)
+        local cur = byKey[ev.key] and byKey[ev.key].at or ev.at
+        local best = {}
+        for _, x in ipairs(recs) do
+            local a = answerFor(x.rr, ev, at, cur)
+            if a then
+                local b = best[x.pid]
+                if not b or x.r > b.r then best[x.pid] = { r = x.r, who = x.who, a = a } end
+            end
+        end
+        for pid, b in pairs(best) do
             local a, char = b.a, b.who
             if a.c and a.c ~= b.who and playerOf(a.c) == pid and Guild.IsMember(a.c) then char = a.c end
             local role = isIn(Events.ROLES, a.r or "") and a.r or nil
@@ -533,41 +624,34 @@ function Events.Build()
             local bucket = (a.s == "yes" and ev.going) or (a.s == "maybe" and ev.maybe) or ev.no
             bucket[#bucket + 1] = entry
             if a.s == "yes" and role then ev.roles[role] = ev.roles[role] + 1 end
-            if pid == myPlayer then ev.myAnswer, ev.myRole, ev.myChar = a.s, role, char end
+            if pid == myPlayer then ev.myAnswer, ev.myRole, ev.myChar, ev.myEvery = a.s, role, char, a.a == true end
         end
-    end
-    -- Friends of the guild: per event and guest, the newest answer among the
-    -- members' records. A guest is never a member (a member's own answer wins).
-    local guestBest = {}            -- [eventKey] = { [guestKey] = { n, a } }
-    for who, rec in Replica.Each("gst") do
-        if Guild.IsMember(who) then
-            for gk, gr in pairs(rec.d.r) do
-                if not Guild.IsMember(gk) and not ns.Rules.Revoked(gk) then     -- revoked friends: dropped (D84)
-                    for key0, a in pairs(gr.a) do
-                        local key = alias[key0] or key0
-                        local ev = byKey[key]
-                        if ev and ev.weekly and a.o and a.o ~= ev.at then ev = nil end
-                        if ev and ev.guests and isIn(Events.STATUS, a.s) then
-                            guestBest[key] = guestBest[key] or {}
-                            local b = guestBest[key][gk]
-                            if not b or a.t > b.a.t then guestBest[key][gk] = { n = gr.n, c = gr.c, a = a } end
-                        end
+        -- Friends: per guest, the newest answer among the members' records.
+        if ev.guests then
+            local gb = {}
+            for _, x in ipairs(guestRecs) do
+                for key0, a in pairs(x.gr.a) do
+                    if (alias[key0] or key0) == ev.key and isIn(Events.STATUS, a.s)
+                        and (not ev.weekly or not a.o or a.o == at) and (a.o or at == cur) then
+                        local b = gb[x.gk]
+                        if not b or a.t > b.a.t then gb[x.gk] = { n = x.gr.n, c = x.gr.c, a = a } end
                     end
                 end
             end
+            for gk, b in pairs(gb) do
+                local role = isIn(Events.ROLES, b.a.r or "") and b.a.r or nil
+                local entry = { key = gk, name = Util.DisplayName(b.n) or gk, class = b.c, role = role, guest = true,
+                    whisper = (b.n:gsub(" ", "-")), player = "guest:" .. gk }
+                local bucket = (b.a.s == "yes" and ev.going) or (b.a.s == "maybe" and ev.maybe) or ev.no
+                bucket[#bucket + 1] = entry
+                if b.a.s == "yes" and role then ev.roles[role] = ev.roles[role] + 1 end
+            end
         end
+        table.sort(ev.going, function(x, y) return x.name < y.name end)
+        ev.full = ev.max and #ev.going >= ev.max or false
     end
-    for key, guests in pairs(guestBest) do
-        local ev = byKey[key]
-        for gk, b in pairs(guests) do
-            local role = isIn(Events.ROLES, b.a.r or "") and b.a.r or nil
-            local entry = { key = gk, name = Util.DisplayName(b.n) or gk, class = b.c, role = role, guest = true,
-                whisper = (b.n:gsub(" ", "-")), player = "guest:" .. gk }
-            local bucket = (b.a.s == "yes" and ev.going) or (b.a.s == "maybe" and ev.maybe) or ev.no
-            bucket[#bucket + 1] = entry
-            if b.a.s == "yes" and role then ev.roles[role] = ev.roles[role] + 1 end
-        end
-    end
+    for _, ev in ipairs(list) do fillAnswers(ev, ev.at) end
+    Events._fillAnswers = fillAnswers
     for _, ev in ipairs(list) do
         -- The organiser is not counted unless they signed up (no auto sign-up, weekly or not).
         table.sort(ev.going, function(a, b) return a.name < b.name end)
@@ -577,7 +661,7 @@ function Events.Build()
         if a.at ~= b.at then return a.at < b.at end
         return a.key < b.key
     end)
-    cache = { list = list, byKey = byKey, at = now, edits = edits }
+    cache = { list = list, byKey = byKey, at = now, edits = edits, weeks = {} }
     return cache
 end
 
@@ -588,6 +672,24 @@ ensure = function()
     return Events.Build()
 end
 function Events.List() return ensure().list end
+-- One week of a weekly event (a later week): a copy with that week's start
+-- and its own sign-ups. The current week (or any other event): the event.
+function Events.Week(key, at)
+    local ev = Events.Get(key)
+    if not ev or not ev.weekly or not at or at <= ev.at then return ev end
+    if (at - ev.at) % Events.WEEK ~= 0 then return ev end
+    local c = ensure()
+    local id = ev.key .. "#" .. at
+    local w = c.weeks[id]
+    if w then return w end
+    w = setmetatable({ at = at, later = true, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 },
+        myAnswer = false, myRole = false, myChar = false, myEvery = false, locked = false }, { __index = ev })
+    if Events._fillAnswers then Events._fillAnswers(w, at) end
+    -- (my* stay false, not nil, when I did not answer that week: nil would show this week's.)
+    c.weeks[id] = w
+    return w
+end
+
 function Events.Get(key)
     local c = ensure()
     return c.byKey[key] or (Events._alias and Events._alias[key] and c.byKey[Events._alias[key]]) or nil

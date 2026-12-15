@@ -113,7 +113,11 @@ local function fillDetail()
     -- Just posted by me: a green tick, so the organiser knows it is live.
     d.title:SetText(ev.title .. ((st.published == ev.key and not ev.cancelled)
         and ("  " .. Theme.Hex("success", "|TInterface\\RaidFrame\\ReadyCheck-Ready:16|t " .. L["Online"])) or ""))
-    d.when:SetText(E.When(ev.at) .. (ev.duration and string.format(L[", about %d min"], ev.duration) or ""))
+    -- A later week of a weekly event, picked in the list: its own date.
+    local at = (st.selAt and ev.weekly and st.selAt > ev.at) and st.selAt or ev.at
+    st.detailAt = at
+    d.when:SetText(E.When(at) .. (ev.duration and string.format(L[", about %d min"], ev.duration) or "")
+        .. (at ~= ev.at and ("\n" .. Theme.Hex("muted", string.format(L["Every week. Sign-ups for this date open after %s."], E.When(ev.at)))) or ""))
     d.by:SetText(string.format(L["Posted by %s"], (ns.Players.CharInfo(ev.author) or {}).name or ev.author))
     d.note:SetText(ev.note or "")
     d.count:SetText(string.format(ev.max and "%d / %d" or "%d", #ev.going, ev.max or 0)
@@ -137,7 +141,7 @@ local function fillDetail()
     local res = ns.Reserves.On(ev)
     d.loot:SetShown(res or (ev.mine and not ev.cancelled and (ev.kind == "raid" or ev.kind == "dungeon" or ev.kind == "farm")))
     if res and (ev.reserves or 0) > 0 then
-        d.loot.label:SetText(string.format(L["Loot & reserves (%d / %d)"], #ns.Reserves.Mine(ev.key), ev.reserves))
+        d.loot.label:SetText(string.format(L["Loot & reserves (%d / %d)"], #ns.Reserves.Mine(ev.key, st.detailAt), ev.reserves))
     else
         d.loot.label:SetText(res and L["Loot & reserves"] or L["Set up loot reserves"])
     end
@@ -307,7 +311,7 @@ local function submit()
             weekly = s.weekly, audience = s.audience or false, guests = s.guests,
             instance = inst or false, reserves = s.reserves or 0, hr = hr })
         if not ok then f.err:SetText(L[err or "Pick a time."]); return end
-        st.selected, st.day, st.published = ev.key, ns.Util.DayStart(at), ev.key
+        st.selected, st.day, st.published, st.selAt = ev.key, ns.Util.DayStart(at), ev.key, nil
         setMode("view")
         ui.fill()
         return
@@ -319,7 +323,7 @@ local function submit()
         note = f.note:GetText(), weekly = s.weekly, audience = s.audience, guests = s.guests,
         instance = inst, reserves = s.reserves, hr = inst and ns.Reserves.DefaultHr(inst) or nil })
     if not key then f.err:SetText(L[err or "Pick a time."]); return end
-    st.selected = key
+    st.selected, st.selAt = key, nil
     st.published = key           -- the detail shows "Online" in green (Kawa: was it posted?)
     setMode("view")
     ui.fill()
@@ -550,10 +554,14 @@ function ns.CalendarMonth(parent, onDay)
             placeEvents(c, list)
             for _, ev in ipairs(list) do
                 local _, raid = eventIcon(ev)
-                tips[#tips + 1] = ns.Util.Clock(ev.at) .. "  " .. ev.title .. (raid and raid ~= ev.title and (" (" .. raid .. ")") or "")
-                    .. (ev.max and not ev.later and string.format("  %d/%d", #ev.going, ev.max) or "")
-                    .. (ev.later and ("  " .. L["(every week)"]) or "")
-                    .. ((ev.myAnswer == "yes" or ev.myAnswer == "maybe") and ("  " .. L["(you go)"]) or "")
+                -- One line per event, the same on every day (Kawa 2026-12-15): time, name
+                -- once, sign-ups. A later week of a weekly event has its own sign-ups (none yet).
+                local named = raid and ns.Util.Lower(ev.title):find(ns.Util.Lower(raid), 1, true)
+                local going = ev.later and 0 or #ev.going
+                local mine = not ev.later and (ev.myAnswer == "yes" or ev.myAnswer == "maybe")
+                tips[#tips + 1] = ns.Util.Clock(ev.at) .. "  " .. ev.title .. ((raid and not named) and (" - " .. raid) or "")
+                    .. Theme.Hex("muted", "  " .. (ev.max and string.format("%d/%d", going, ev.max) or tostring(going)))
+                    .. (mine and ("  " .. Theme.Hex("success", L["(you go)"])) or "")
             end
             c.tip = (t and ns.Util.Day(d0 + 3600, true) or "") .. (#tips > 0 and ("\n" .. table.concat(tips, "\n")) or "")
             local picked = (formDay and d0 == formDay) or (not formDay and st.day == d0)
@@ -673,6 +681,7 @@ local function build(page)
         row:SetScript("OnClick", function(self)
             if not self.item or self.item.header then return end
             st.selected = self.item.key
+            st.selAt = self.item.at
             ui.list:Refresh()
             setMode("view")
         end)
@@ -817,7 +826,7 @@ local function build(page)
     d.edit.tooltip = L["Change the day, time, size, instance or text. The organiser and the officers can."]
     d.loot = W.Button(c, L["Loot & reserves"], "primary", function()
         local ev = E.Get(st.selected)
-        if ev then ns.Window.Show("character", "loot", { event = ev.key }) end
+        if ev then ns.Window.Show("character", "loot", { event = ev.key, at = st.detailAt }) end
     end)
     d.loot.tooltip = L["The instance's loot list: reserve your items (MS or OS), see who reserved what."]
     d.whisper = W.Button(c, L["Whisper the organiser"], "ghost", function()
@@ -1106,7 +1115,7 @@ local function show(_, args)
         local t = date and date("*t", ev.at)
         if t then st.month = { t.year, t.month } end
         st.day = ns.Util.DayStart(ev.at)
-        st.selected = args.event
+        st.selected, st.selAt = args.event, args.at
         setMode("view")
     elseif args and args.post then setMode("add")
     elseif st.mode ~= "add" then setMode("view") end

@@ -245,41 +245,6 @@ check("main and alt grouped for others", p and #p.chars == 2, p and #p.chars)
 check("same player for the alt", other.ns.Players.OfChar("kael ombre") == p)
 
 ----------------------------------------------------------------------
-section("one event per post with two characters on one account (bug 2026-12-15)")
-----------------------------------------------------------------------
-;(function()
-    local W = World.new()
-    local m1 = W:client("Kae Vent", { rank = 0 })
-    local viewer = W:client("Lio Mer", { rank = 4 })
-    W:run(60)
-    local key = m1.ns.Events.Post({ kind = "raid", title = "Raid : Onyxia's Lair", at = W.now + 7200, max = 40 })
-    W:run(30)
-    -- Simulate the old version: the account-wide list, published by the alt too.
-    local sv = m1:logout()
-    local g = sv.guilds["angry owl"]
-    g.events = g.evc["kae vent"]; g.evc = nil
-    local alt = W:client("Kae Ombre", { rank = 4, saved = sv })
-    W:run(60)
-    alt.ns.Replica.Publish("evt", { u = W.now, e = { g.events and g.events.e[1] or sv.guilds["angry owl"].evc["kae ombre"].e[1] } })
-    W:run(60)
-    local sv2 = alt:logout()
-    local mineAlt = sv2.guilds["angry owl"].evc
-    m1 = W:client("Kae Vent", { rank = 0, saved = sv2 })      -- back on the main: both linked as one player
-    W:run(120)
-    viewer.ns.Players._Invalidate(); viewer.ns.Events._Invalidate()
-    local n = 0
-    for _, ev in ipairs(viewer.ns.Events.List()) do if ev.title == "Raid : Onyxia's Lair" then n = n + 1 end end
-    check("the guild sees the event once, not twice", n == 1, n)
-    local altKey = "kae ombre#" .. key:match("#(%d+)$")
-    viewer.ns.Events.Answer(altKey, "yes", "dps")
-    W:run(30)
-    viewer.ns.Events._Invalidate()
-    local ev = viewer.ns.Events.Get(key) or viewer.ns.Events.Get(altKey)
-    check("an answer to the other copy counts for the event", ev and #ev.going == 1, ev and #ev.going)
-    check("each character keeps its own list now", mineAlt and mineAlt["kae ombre"] ~= nil)
-end)()
-
-----------------------------------------------------------------------
 section("professions and income")
 ----------------------------------------------------------------------
 local W4 = World.new()
@@ -2689,6 +2654,159 @@ section("the add-on is ours: another guild never uses it (security, Kawa 2026-12
     W2:run(30)
     check("a forged invitation to one of our members does nothing", kawa.ns.Guests.lastInvite == nil)
     check("guild name match ignores case and spaces", kawa.ns.Guild.IsHome(" angry owl ") and not kawa.ns.Guild.IsHome("Angry Owls"))
+end)()
+
+----------------------------------------------------------------------
+section("one event per post with two characters on one account (bug 2026-12-15)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local m1 = W:client("Kae Vent", { rank = 0 })
+    local viewer = W:client("Lio Mer", { rank = 4 })
+    W:run(60)
+    local key = m1.ns.Events.Post({ kind = "raid", title = "Raid : Onyxia's Lair", at = W.now + 7200, max = 40 })
+    W:run(30)
+    -- Simulate the old version: the account-wide list, published by the alt too.
+    local sv = m1:logout()
+    local g = sv.guilds["angry owl"]
+    g.events = g.evc["kae vent"]; g.evc = nil
+    local alt = W:client("Kae Ombre", { rank = 4, saved = sv })
+    W:run(60)
+    alt.ns.Replica.Publish("evt", { u = W.now, e = { g.events and g.events.e[1] or sv.guilds["angry owl"].evc["kae ombre"].e[1] } })
+    W:run(60)
+    local sv2 = alt:logout()
+    local mineAlt = sv2.guilds["angry owl"].evc
+    m1 = W:client("Kae Vent", { rank = 0, saved = sv2 })      -- back on the main: both linked as one player
+    W:run(120)
+    viewer.ns.Players._Invalidate(); viewer.ns.Events._Invalidate()
+    local n = 0
+    for _, ev in ipairs(viewer.ns.Events.List()) do if ev.title == "Raid : Onyxia's Lair" then n = n + 1 end end
+    check("the guild sees the event once, not twice", n == 1, n)
+    local altKey = "kae ombre#" .. key:match("#(%d+)$")
+    viewer.ns.Events.Answer(altKey, "yes", "dps")
+    W:run(30)
+    viewer.ns.Events._Invalidate()
+    local ev = viewer.ns.Events.Get(key) or viewer.ns.Events.Get(altKey)
+    check("an answer to the other copy counts for the event", ev and #ev.going == 1, ev and #ev.going)
+    check("each character keeps its own list now", mineAlt and mineAlt["kae ombre"] ~= nil)
+end)()
+
+----------------------------------------------------------------------
+section("weekly raid: reserves carry over and stay editable every week (Kawa 2026-12-15)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local org = W:client("Org Anizer", { rank = 0 })
+    local mem = W:client("Mem Ber", { rank = 4 })
+    for _, c in ipairs({ org, mem }) do c.env.date, c.env.time = os.date, os.time end
+    W:run(60)
+    local t0 = org.ns.Util.Now() + 3600
+    local key = org.ns.Events.Post({ kind = "raid", title = "Raid : Onyxia's Lair", at = t0, weekly = true, max = 40,
+        instance = "OnyxiasLairNew", reserves = 1 })
+    W:run(30)
+    mem.ns.Events.Answer(key, "yes", "dps")
+    local item = mem.ns.Loot.Items("OnyxiasLairNew")[1]
+    local item2 = mem.ns.Loot.Items("OnyxiasLairNew")[2]
+    check("week 1: reserve", mem.ns.Reserves.SetSpec(key, item, "ms") == true)
+    W:run(30)
+    org.ns.Reserves.SetLock(key, true)               -- the raid starts: locked
+    W:run(30)
+    check("week 1 locked", mem.ns.Reserves.SetSpec(key, item2, "ms") == false)
+    W:run(7 * 24 * 3600)                             -- next week
+    mem.ns.Events._Invalidate(); mem.ns.Reserves._Reset()
+    local ev = mem.ns.Events.Get(key)
+    check("next week's occurrence", ev and ev.at == t0 + 7 * 24 * 3600)
+    check("next week is not locked", not mem.ns.Reserves.Locked(ev))
+    local mine = mem.ns.Reserves.Mine(key)
+    check("my reserve carried over", #mine == 1 and mine[1] == item)
+    local ok, err = mem.ns.Reserves.SetSpec(key, item, nil)
+    check("week 2: take it back", ok == true, err)
+    ok, err = mem.ns.Reserves.SetSpec(key, item2, "ms")
+    check("week 2: reserve another item", ok == true, err)
+    -- A later week: its own list, this week's untouched.
+    local later = ev.at + 7 * 24 * 3600
+    check("later week starts with this week's list", mem.ns.Reserves.Mine(key, later)[1] == item2)
+    ok, err = mem.ns.Reserves.SetSpec(key, item2, nil, later)
+    check("later week: take it back", ok == true, err)
+    ok, err = mem.ns.Reserves.SetSpec(key, item, "os", later)
+    check("later week: another item", ok == true and mem.ns.Reserves.MineOs(key, later)[item] == true, err)
+    check("this week unchanged", mem.ns.Reserves.Mine(key)[1] == item2 and #mem.ns.Reserves.Mine(key) == 1)
+    org.ns.Reserves.SetLock(key, true)
+    W:run(30)
+    check("this week locked does not lock the later week", mem.ns.Reserves.SetSpec(key, item, nil, later) == true)
+    W:run(30)
+    org.ns.Reserves._Reset()
+    local who = org.ns.Reserves.WhoFor(key, item2)
+    check("the guild sees this week's reserve", #who == 1)
+end)()
+
+----------------------------------------------------------------------
+section("weekly events: sign up one week, every week, or skip a week (Kawa 2026-12-15)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local org = W:client("Org Anizer", { rank = 0 })
+    local a = W:client("Ann Weekly", { rank = 4 })
+    local b = W:client("Ben Once", { rank = 4 })
+    for _, c in ipairs({ org, a, b }) do c.env.date, c.env.time = os.date, os.time end
+    W:run(60)
+    local WEEK = 7 * 24 * 3600
+    local t0 = org.ns.Util.Now() + 3600
+    local key = org.ns.Events.Post({ kind = "raid", title = "Raid : Onyxia's Lair", at = t0, weekly = true, max = 40 })
+    W:run(30)
+    local E = org.ns.Events
+    local function going(c, at)
+        c.ns.Events._Invalidate()
+        local ev = c.ns.Events.Week(key, at)
+        local names = {}
+        for _, x in ipairs(ev.going) do names[#names + 1] = x.name end
+        table.sort(names)
+        return table.concat(names, ",")
+    end
+    check("Ben: this week only", b.ns.Events.Answer(key, "yes", "dps") == true)
+    check("Ann: every week", a.ns.Events.Answer(key, "yes", "heal", nil, nil, true) == true)
+    W:run(30)
+    check("this week: both going", going(org, t0) == "Ann Weekly,Ben Once", going(org, t0))
+    check("next week: only the every-week one", going(org, t0 + WEEK) == "Ann Weekly", going(org, t0 + WEEK))
+    check("in 3 weeks: still her", going(org, t0 + 3 * WEEK) == "Ann Weekly", going(org, t0 + 3 * WEEK))
+    check("every week shown as mine", a.ns.Events.EveryWeek(key) == true)
+    -- Ann skips week 2 only.
+    check("skip one week", a.ns.Events.Answer(key, "no", nil, nil, t0 + WEEK) == true)
+    W:run(30)
+    check("week 2 without her", going(org, t0 + WEEK) == "", going(org, t0 + WEEK))
+    check("week 3 still with her", going(org, t0 + 2 * WEEK) == "Ann Weekly", going(org, t0 + 2 * WEEK))
+    check("this week still with her", going(org, t0):find("Ann") ~= nil)
+    -- Ben signs up for week 3 only, ahead of time.
+    b.ns.Events.Answer(key, "yes", "tank", nil, t0 + 2 * WEEK)
+    W:run(30)
+    check("a later week answered ahead", going(org, t0 + 2 * WEEK) == "Ann Weekly,Ben Once", going(org, t0 + 2 * WEEK))
+    check("not the week before it", going(org, t0 + WEEK) == "", going(org, t0 + WEEK))
+    -- Time passes: week 2 becomes the current week.
+    W:run(WEEK + 3600 * 8)
+    org.ns.Events._Invalidate()
+    local cur = org.ns.Events.Get(key)
+    check("week 2 is current now", cur.at == t0 + WEEK)
+    check("week 2 (current): Ann skipped, Ben was once", going(org, cur.at) == "", going(org, cur.at))
+    W:run(WEEK)
+    org.ns.Events._Invalidate()
+    cur = org.ns.Events.Get(key)
+    check("week 3 current: Ann (every week) and Ben (ahead)", going(org, cur.at) == "Ann Weekly,Ben Once", going(org, cur.at))
+    -- Ann stops "every week": this week's answer stays, later weeks are empty.
+    a.ns.Events.Answer(key, "yes", "heal", nil, nil, false)
+    W:run(30)
+    check("stop every week: this week kept", going(org, cur.at):find("Ann") ~= nil)
+    check("stop every week: next week empty", going(org, cur.at + WEEK) == "", going(org, cur.at + WEEK))
+    -- An older version's answer (no week) counts for the current week only.
+    local g = b.ns.Store.Guild("Angry Owl")
+    g.rsvp = { u = b.ns.Util.Now() + 5, r = { [key] = { s = "maybe" } } }
+    b.ns.Replica.Publish("rsvp", g.rsvp)
+    W:run(30)
+    org.ns.Events._Invalidate()
+    local w0 = org.ns.Events.Week(key, cur.at)
+    local w1 = org.ns.Events.Week(key, cur.at + WEEK)
+    check("old answer: this week", #w0.maybe == 1, #w0.maybe)
+    check("old answer: not next week", #w1.maybe == 0, #w1.maybe .. " " .. tostring(w1.maybe[1] and w1.maybe[1].name))
+    E = nil
 end)()
 
 print(string.format("%d passed, %d failed", pass, fail))

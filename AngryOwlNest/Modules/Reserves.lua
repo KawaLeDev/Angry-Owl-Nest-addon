@@ -100,6 +100,26 @@ end
 
 local function bump(t) t.u = math.max(Util.Now(), (t.u or 0) + 1) end
 
+-- Weekly events (Kawa 2026-12-15): each week has its own reserves. The
+-- current week is stored under the event key (as before); a later week under
+-- "<event key>#<its start time>" (older versions find no such event and skip
+-- it). A week with nothing of its own carries the last list over.
+local function occKey(key, at) return key .. "#" .. math.floor(at) end
+local function baseOf(k)
+    local base, at = k:match("^(.+#%d+)#(%d+)$")
+    return base, tonumber(at)
+end
+Reserves._OccKey, Reserves._BaseOf = occKey, baseOf
+-- The entry for one week of an event, from a list of entries (r).
+local function entryOf(r, ev, at)
+    at = at or ev.at
+    local own = ev.weekly and r[occKey(ev.key, at)]
+    if own then return own end
+    local e = r[ev.key]
+    if e and ev.weekly and not Reserves.CARRY_WEEKLY and e.o and e.o ~= at then return nil end
+    return e
+end
+
 Replica.OnRestore("sr", function(_, data)
     local g = guildStore()
     if g and Replica.TakeBack(g, "sr", data) then invalidate() end
@@ -125,8 +145,9 @@ end
 -- started. Locked by the organiser (button, or their first boss pull), or on
 -- my own screen when I see the first boss pull of the event.
 local LOCKED = "Reserves are locked: the raid has started."
-function Reserves.Locked(ev)
+function Reserves.Locked(ev, at)
     if not ev then return false end
+    if at and at ~= ev.at then return false end      -- a later week of a weekly event
     if ev.locked then return true end
     local g = guildStore()
     return g ~= nil and type(g.srPulled) == "table" and g.srPulled[ev.key] == ev.at
@@ -181,25 +202,32 @@ end
 ----------------------------------------------------------------------
 -- Set my reserves for an event (a full list; empty = none). char: which of
 -- my characters comes (default: the one signed up, else the one I play).
-function Reserves.Set(key, items, char, offspec)
+function Reserves.Set(key, items, char, offspec, at)
     local ev = ns.Events.Get(key)
     if not Reserves.On(ev) or (ev.reserves or 0) == 0 then return false, "This event has no soft reserves." end
-    if Reserves.Locked(ev) then return false, LOCKED end
+    key = ev.key
+    if at and (not ev.weekly or at == ev.at) then at = nil end
+    if Reserves.Locked(ev, at) then return false, LOCKED end
     local g = guildStore()
     if not g then return false, "Not in a guild" end
     local list = Reserves.Clean(ev, items)
     local me = ns.Characters.Me()
     char = char or ev.myChar or (me and me.key)
-    if #list == 0 then
-        g.sr.r[key] = nil
+    local slot = at and occKey(key, at) or key
+    if #list == 0 and not at then
+        g.sr.r[slot] = nil
     else
         local os = {}
         for _, id in ipairs(list) do if offspec and offspec[id] then os[#os + 1] = id end end
-        g.sr.r[key] = { i = list, o = ev.weekly and ev.at or nil, c = char, os = #os > 0 and os or nil }
+        g.sr.r[slot] = { i = list, o = ev.weekly and (at or ev.at) or nil, c = char, os = #os > 0 and os or nil }
     end
-    -- Forget reserves for events that are gone.
+    -- This week's own list wins over an older "later week" one.
+    if not at and ev.weekly then g.sr.r[occKey(key, ev.at)] = nil end
+    -- Forget reserves for events that are gone, and weeks that are over.
     for k in pairs(g.sr.r) do
-        if k ~= key and not ns.Events.Get(k) then g.sr.r[k] = nil end
+        local base, kat = baseOf(k)
+        local e2 = ns.Events.Get(base or k)
+        if k ~= slot and (not e2 or (kat and kat < e2.at)) then g.sr.r[k] = nil end
     end
     bump(g.sr)
     Replica.Publish("sr", g.sr)
@@ -208,21 +236,22 @@ function Reserves.Set(key, items, char, offspec)
 end
 
 -- My off-spec reserves for an event: { [itemID] = true }.
-function Reserves.MineOs(key)
+function Reserves.MineOs(key, at)
     local g = guildStore()
-    local e = g and g.sr.r[key]
+    local ev = ns.Events.Get(key)
+    local e = g and ev and entryOf(g.sr.r, ev, at)
     local out = {}
     for _, id in ipairs(e and e.os or {}) do out[id] = true end
     return out
 end
 
 -- Reserve an item as main spec ("ms") or off spec ("os"), or take it back (nil).
-function Reserves.SetSpec(key, itemID, spec)
+function Reserves.SetSpec(key, itemID, spec, at)
     local ev = ns.Events.Get(key)
     if not ev then return false, "This event is no longer listed." end
-    if Reserves.Locked(ev) then return false, LOCKED end
+    if Reserves.Locked(ev, at) then return false, LOCKED end
     if Reserves.IsHard(ev, itemID) then return false, "This item is hard reserved." end
-    local mine, os = Reserves.Mine(key), Reserves.MineOs(key)
+    local mine, os = Reserves.Mine(key, at), Reserves.MineOs(key, at)
     local list = {}
     for _, id in ipairs(mine) do if id ~= itemID then list[#list + 1] = id end end
     os[itemID] = nil
@@ -233,7 +262,7 @@ function Reserves.SetSpec(key, itemID, spec)
         list[#list + 1] = itemID
         if spec == "os" then os[itemID] = true end
     end
-    return Reserves.Set(key, list, nil, os)
+    return Reserves.Set(key, list, nil, os, at)
 end
 
 -- Add or take back one item (main spec). Returns true, or false and an error text.
@@ -273,10 +302,19 @@ function Reserves.Build()
     for who, rec in Replica.Each("sr") do
         if Guild.IsMember(who) then
             local pid = playerOf(who)
-            for key, e in pairs(rec.d.r) do
-                local ev = ns.Events.Get(key)
-                if ev and ev.weekly and not Reserves.CARRY_WEEKLY and e.o and e.o ~= ev.at then ev = nil end
+            -- Entries by the event's own key (another copy's key maps to it).
+            local rr, evs = {}, {}
+            for k, e in pairs(rec.d.r) do
+                local base, at = baseOf(k)
+                local ev = ns.Events.Get(base or k)
                 if ev then
+                    rr[at and occKey(ev.key, at) or ev.key] = e
+                    evs[ev.key] = ev
+                end
+            end
+            for key, ev in pairs(evs) do
+                local e = entryOf(rr, ev)
+                if e then
                     best[key] = best[key] or {}
                     local b = best[key][pid]
                     if not b or rec.r > b.r then best[key][pid] = { r = rec.r, who = who, e = e } end
@@ -316,8 +354,9 @@ function Reserves.Build()
         if Guild.IsMember(who) then
             for gk, gr in pairs(rec.d.r) do
                 if not Guild.IsMember(gk) then
-                    for key, a in pairs(gr.a) do
-                        local ev = ns.Events.Get(key)
+                    for key0, a in pairs(gr.a) do
+                        local ev = ns.Events.Get(key0)
+                        local key = ev and ev.key
                         if ev and ev.weekly and not Reserves.CARRY_WEEKLY and a.o and a.o ~= ev.at then ev = nil end
                         if ev and ev.guests and a.sr and a.s ~= "no" then
                             guestBest[key] = guestBest[key] or {}
@@ -365,15 +404,23 @@ local function ensure() return cache or Reserves.Build() end
 
 -- Who reserved what for an event: { list = { {name, class, items, guest, mine} }, byItem = { [id] = { who... } } }.
 function Reserves.Of(key)
-    return ensure().byEvent[key] or { list = {}, byItem = {} }
+    local ev = ns.Events.Get(key)
+    return ensure().byEvent[ev and ev.key or key] or { list = {}, byItem = {} }
 end
 
 -- My reserved item ids for an event (my own record, what I last chose).
-function Reserves.Mine(key)
+function Reserves.Mine(key, at)
     local g = guildStore()
-    local e = g and g.sr.r[key]
     local ev = ns.Events.Get(key)
-    if not (e and ev) or (ev.weekly and not Reserves.CARRY_WEEKLY and e.o and e.o ~= ev.at) then return {} end
+    if not (g and ev) then return {} end
+    local e = entryOf(g.sr.r, ev, at)
+    if not e then
+        -- Made on another copy of the same event (two characters, bug 2026-12-15).
+        for k, x in pairs(g.sr.r) do
+            if not baseOf(k) and k ~= ev.key and ns.Events.Get(k) == ev then e = x end
+        end
+    end
+    if not e then return {} end
     return Reserves.Clean(ev, e.i)
 end
 
