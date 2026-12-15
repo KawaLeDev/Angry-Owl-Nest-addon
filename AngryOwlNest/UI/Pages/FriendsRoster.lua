@@ -59,9 +59,20 @@ local function build(page)
         row.sub:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -3)
         row.sub:SetPoint("RIGHT", row, "CENTER", 40, 0)
         row.sub:SetJustifyH("LEFT")
+        -- Officers: trust a friend to post raids (0.27.0, Kawa 2026-12-15).
+        row.trust = W.Button(row, "", "ghost", function(self)
+            local f = self:GetParent().item
+            if not f then return end
+            local ok, err = ns.Rules.SetTrustedFriend(f.key, not ns.Rules.TrustedFriend(f.key))
+            if not ok then ns.Print(L[err] or err) end
+            fill()
+        end)
+        row.trust:SetSize(150, 26)
+        row.trust:SetPoint("RIGHT", -12, 0)
+        row.trust.tooltip = L["Trusted friend: may post raids for the guild. Every friend posts the other kinds of events."]
         row.loot = W.Text(row, "small", "goldPale")
         row.loot:SetPoint("LEFT", row, "CENTER", 56, 0)
-        row.loot:SetPoint("RIGHT", -14, 0)
+        row.loot:SetPoint("RIGHT", row.trust, "LEFT", -10, 0)
         row.loot:SetJustifyH("LEFT")
         row.loot:SetWordWrap(true)
         row:SetScript("OnEnter", function(self)
@@ -82,10 +93,14 @@ local function build(page)
         row:SetScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
     end, function(row, f)
         row.icon:SetClass(f.class)
+        local trusted = ns.Rules.TrustedFriend(f.key)
+        row.trust:SetShown(ns.Rules.CanEdit())
+        row.trust.label:SetText(W.Tick(trusted, L["Trusted friend"]))
         row.name:SetText(Theme.ClassText(f.class, f.name or f.key)
             .. (f.guild and Theme.Hex("muted", "  <" .. f.guild .. ">") or Theme.Hex("muted", "  " .. L["no guild"])))
         local sub = (f.level and string.format(L["Level %d %s"], f.level, className(f.class)) or className(f.class))
         if #f.specs > 0 then sub = sub .. "  -  " .. table.concat(f.specs, " / ") end
+        if trusted then sub = sub .. "  -  " .. Theme.Hex("goldPale", L["trusted: posts raids"]) end
         sub = sub .. "  -  " .. string.format(L["seen %s"], W.Ago(f.seen))
         row.sub:SetText(sub)
         local loot
@@ -106,7 +121,7 @@ local function build(page)
     ui.none:SetWordWrap(true)
     ui.none:SetText(L["No friend of the guild yet. Right-click a player > Invite as friend of the guild: once they connect, they show up here."])
     local function redraw() if ns.Window.Current() == "guild/friends" then ns.Coalesce("friends.page", 0.5, fill) end end
-    ns.Bus.On("Replica.Changed", function(_, kind) if kind == "gst" or kind == "lh" then redraw() end end)
+    ns.Bus.On("Replica.Changed", function(_, kind) if kind == "gst" or kind == "lh" or kind == "rules" then redraw() end end)
     ns.Bus.On("GET_ITEM_INFO_RECEIVED", redraw)
 end
 

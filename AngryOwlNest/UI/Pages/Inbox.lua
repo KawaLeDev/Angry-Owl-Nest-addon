@@ -14,7 +14,12 @@ local ui = {}
 local APPLY = "^Application %("     -- Recruit.lua's prefix
 
 local function line(e)
-    return Theme.Hex("muted", ns.Util.Day(e.at, true)) .. "  " .. Theme.ClassText(e.class, e.name) .. "\n" .. e.text
+    local who = Theme.ClassText(e.class, e.name)
+    if e.friend then
+        who = who .. Theme.Hex("goldPale", "  " .. (e.guild and string.format(L["(friend of the guild, %s)"], e.guild)
+            or L["(friend of the guild)"]))
+    end
+    return Theme.Hex("muted", ns.Util.Day(e.at, true)) .. "  " .. who .. "\n" .. e.text
 end
 
 -- Applications and ideas, newest first, and the newest time.
@@ -24,6 +29,12 @@ function Inbox.Split()
         if e.text:find(APPLY) then apps[#apps + 1] = e else ideas[#ideas + 1] = e end
         if e.at > newest then newest = e.at end
     end
+    -- Friends of the guild apply from their own panel (0.27.0): same list.
+    for _, x in ipairs(ns.Guests and ns.Guests.Applications() or {}) do
+        apps[#apps + 1] = { name = x.name, class = x.class, guild = x.guild, text = x.text, at = x.at, friend = true }
+        if x.at > newest then newest = x.at end
+    end
+    table.sort(apps, function(a, b) return a.at > b.at end)
     return apps, ideas, newest
 end
 
@@ -41,7 +52,7 @@ local function fill()
     for _, e in ipairs(ideas) do i[#i + 1] = line(e) end
     ui.appsCount:SetText(string.format(L["%d in the last 3 months"], #apps))
     ui.ideasCount:SetText(string.format(L["%d in the last 3 months"], #ideas))
-    ui.apps:SetText(#a > 0 and table.concat(a, "\n\n") or Theme.Hex("muted", L["No application yet. Members apply in Guild > Recruitment."]))
+    ui.apps:SetText(#a > 0 and table.concat(a, "\n\n") or Theme.Hex("muted", L["No application yet. Members apply in Guild > Recruitment, friends of the guild in their own panel."]))
     ui.ideas:SetText(#i > 0 and table.concat(i, "\n\n") or Theme.Hex("muted", L["No ideas yet."]))
     ns.Store.Settings().inboxSeen = newest
     if ns.Window.RefreshNav then ns.Window.RefreshNav() end
@@ -69,6 +80,9 @@ local function build(page)
     left:SetPoint("BOTTOMRIGHT", page, "BOTTOM", -6, 8)
     right:SetPoint("TOPLEFT", page, "TOP", 6, -8)
     right:SetPoint("BOTTOMRIGHT", -8, 8)
+    ns.Bus.On("Events.Changed", function()
+        if ns.Window.Current() == "officers/inbox" then fill() end
+    end)
     ns.Bus.On("Feedback.Changed", function()
         if ns.Window.Current() == "officers/inbox" then fill() elseif ns.Window.RefreshNav then ns.Window.RefreshNav() end
     end)

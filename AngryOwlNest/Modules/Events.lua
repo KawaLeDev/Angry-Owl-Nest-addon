@@ -115,6 +115,20 @@ Events.GUEST_ANSWERS = 8           -- events answered per guest
 local GUEST_ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), t = STAMP,
     sr = S.Opt(S.List(S.Int(1, 2 ^ 31 - 1), 4)),               -- the guest's soft reserves (D78, 0.13.0 on)
     so = S.Opt(S.List(S.Int(1, 2 ^ 31 - 1), 4)) })              -- the ones that are off spec
+-- Events a friend of the guild posts (0.27.0 on, Kawa 2026-12-15): kept by the
+-- member they came through, like their answers. Raids only for trusted friends
+-- (Rules.FriendMayPost); soft reserves on, no hard reserves.
+Events.GUEST_EVENTS = 3
+Events.GUEST_EVENT = S.Obj({
+    id = STAMP, k = S.Tag(), t = S.Text(Events.TITLE_MAX), at = STAMP,
+    d = S.Opt(S.Int(0, 24 * 60)), n = S.Opt(S.Text(Events.NOTE_MAX)), max = S.Opt(S.Int(1, 40)),
+    w = S.Opt(S.Bool()), x = S.Opt(S.Bool()),
+    ins = S.Opt(S.Str(40, "^[%w':]+$")), sr = S.Opt(S.Int(0, 3)),
+    u = STAMP,                                   -- last change (the newest copy wins)
+})
+-- A friend's application to join the guild (Recruitment page of the friend panel).
+Events.APPLY_MAX = 300
+Events.GUEST_APPLY = S.Obj({ t = S.Text(Events.APPLY_MAX), u = STAMP })
 Events.GUEST_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(64), S.Obj({
     n = S.Text(48),                                          -- the guest's name, as the game writes it
     c = S.Opt(S.Str(16, "^%u+$")),                           -- the guest's class (WARRIOR...), 0.9.0-dev95 on
@@ -122,6 +136,9 @@ Events.GUEST_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(64), S.Obj({
     -- Friends roster (D83, 0.16.0 on; older builds drop these): their own guild, level,
     -- the 2 specs they play (of their class's 3), when they last came by.
     g = S.Opt(S.Text(48)), l = S.Opt(S.Int(1, 100)), sp = S.Opt(S.List(S.Text(24), 3)), t = S.Opt(STAMP),
+    -- 0.27.0 on (older builds drop these): the friend's own events and application.
+    e = S.Opt(S.List(Events.GUEST_EVENT, Events.GUEST_EVENTS)),
+    ap = S.Opt(Events.GUEST_APPLY),
 }), Events.GUESTS_MAX) })
 
 Replica.Kind("evt", { schema = Events.SCHEMA, max = 300 })
@@ -573,6 +590,37 @@ function Events.Build()
                 end
               end
             end
+        end
+    end
+    -- Events posted by friends of the guild (0.27.0): per friend and id, the
+    -- newest copy among the members' records. Raids only from trusted friends.
+    local gevents = {}
+    for who, rec in Replica.Each("gst") do
+        if Guild.IsMember(who) then
+            for gk, gr in pairs(rec.d.r) do
+                for _, e0 in ipairs(gr.e or {}) do
+                    local k = gk .. "#" .. e0.id
+                    if not gevents[k] or e0.u > gevents[k].e.u then gevents[k] = { gk = gk, n = gr.n, e = e0 } end
+                end
+            end
+        end
+    end
+    for k, x in pairs(gevents) do
+        local e0 = {}
+        for f, v in pairs(x.e) do e0[f] = v end
+        e0.eu = x.e.u                             -- the friend's own last change
+        local e = Events._Edited(e0, edits[k])
+        local kind = isIn(Events.KINDS, e.k) and e.k or "other"
+        local at = Events.Occurrence(e, now)
+        if ns.Rules.FriendMayPost(kind, x.gk) and at + Events.KEEP >= now then
+            local ev = { key = k, author = x.gk, authorName = Util.DisplayName(x.n) or x.n, byFriend = true,
+                kind = kind, title = e.t, at = at, weekly = e.w == true, firstAt = e.at, guests = true,
+                duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,
+                instance = e.ins, reserves = e.sr or 0, hr = {}, srPlus = false,
+                locked = e.lk ~= nil and e.lk == at,
+                mine = false, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
+            list[#list + 1] = ev
+            byKey[ev.key] = ev
         end
     end
     -- Answers. A player's characters share one list of answers (the account's

@@ -2825,5 +2825,90 @@ section("weekly events: sign up one week, every week, or skip a week (Kawa 2026-
     E = nil
 end)()
 
+----------------------------------------------------------------------
+section("friends of the guild post events and apply (0.27.0)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local off = W:client("Ana Costa", { rank = 0 })
+    local mem = W:client("Bob Doe", { rank = 4 })
+    local fr = W:client("Gus Pug", { inGuild = false })
+    for _, c in ipairs({ off, mem, fr }) do c.env.date, c.env.time = os.date, os.time end
+    W:run(120)
+    local G = fr.ns.Guests
+    G.Refresh("Ana Costa")
+    W:run(20)
+    if G.MustSign() then G.AcceptCharter() end
+    local now = fr.ns.Util.Now()
+    check("friend cannot post a raid", G.PostEvent({ kind = "raid", title = "Ony", at = now + 7200 }) == nil)
+    local id = G.PostEvent({ kind = "dungeon", title = "Strat run", at = now + 7200, max = 5, instance = "Stratholme", reserves = 1 })
+    check("friend posts a dungeon", id ~= nil, id)
+    W:run(30)
+    local key = "gus pug#" .. tostring(id)
+    local fk = fr.ns.Transport.MyKey()
+    if fk then key = fk .. "#" .. id end
+    local ev = mem.ns.Events.Get(key)
+    check("members see the friend's event", ev and ev.title == "Strat run" and ev.byFriend and ev.authorName == "Gus Pug",
+        ev and ev.title)
+    check("open to friends, reserves on", ev and ev.guests and (ev.instance == nil or ev.reserves == 1))
+    check("member signs up to the friend's event", mem.ns.Events.Answer(key, "yes", "tank") ~= false)
+    W:run(30)
+    G.Refresh()
+    W:run(20)
+    local seen
+    for _, e in ipairs(G.State().events) do if e.k == key then seen = e end end
+    check("friend sees their event with the sign-ups", seen and seen.y == 1, seen and seen.y)
+    check("friend's own event marked by the guild", seen and seen.by == "Gus Pug", seen and seen.by)
+    -- A forged raid from a friend (modified add-on): members drop it.
+    local mine = G.MyEvents()
+    mine[#mine + 1] = { id = now + 99, k = "raid", t = "Fake raid", at = now + 9000, u = now + 5 }
+    G.Refresh()
+    W:run(20)
+    check("untrusted friend's raid dropped", mem.ns.Events.Get(fk .. "#" .. (now + 99)) == nil)
+    -- The officer trusts the friend: raids go through.
+    check("member cannot trust a friend", mem.ns.Rules.SetTrustedFriend(fk, true) == nil)
+    check("officer trusts the friend", off.ns.Rules.SetTrustedFriend(fk, true) == true)
+    W:run(30)
+    G.Refresh()
+    W:run(20)
+    check("friend learns they are trusted", G.State().trusted == true and G.CanPost("raid"))
+    mem.ns.Events._Invalidate()
+    check("trusted friend's raid listed", mem.ns.Events.Get(fk .. "#" .. (now + 99)) ~= nil)
+    check("third event ok", G.PostEvent({ kind = "farm", title = "Herbs", at = now + 3000 }) ~= nil)
+    check("3 events at most", G.PostEvent({ kind = "farm", title = "x", at = now + 3000 }) == nil)
+    -- Cancel.
+    check("friend cancels", G.CancelEvent(id) == true)
+    W:run(30)
+    mem.ns.Events._Invalidate()
+    check("cancel reaches members", mem.ns.Events.Get(key).cancelled == true)
+    -- Officer untrusts: the raid goes away.
+    off.ns.Rules.SetTrustedFriend(fk, false)
+    W:run(30)
+    mem.ns.Events._Invalidate()
+    check("untrusted again: raid hidden", mem.ns.Events.Get(fk .. "#" .. (now + 99)) == nil)
+    -- Apply.
+    check("too short application refused", G.Apply("hi") == nil)
+    check("friend applies", G.Apply("Healer priest, I play every evening, I love your raids.") == true)
+    W:run(30)
+    local apps = off.ns.Guests.Applications()
+    check("officers get the application", #apps == 1 and apps[1].text:find("Healer priest", 1, true) ~= nil and apps[1].name == "Gus Pug")
+    local inbox = off.ns.Inbox and select(1, off.ns.Inbox.Split()) or {}
+    local inInbox = false
+    for _, a in ipairs(inbox) do if a.friend then inInbox = true end end
+    check("application in Officers > Inbox", inInbox)
+    G.Refresh()
+    W:run(20)
+    local _, _, got = G.MyApplication()
+    check("friend sees it was received", got == true)
+    -- Recruitment text from Officers > Announcements.
+    off.ns.Announce.Save(nil, "Recruitment", "Angry Owl recruits healers for Onyxia and Hyjal.")
+    W:run(30)
+    G.Refresh()
+    W:run(20)
+    check("friend gets the recruitment text", (G.State().ad or ""):find("recruits healers", 1, true) ~= nil, G.State().ad)
+    -- A member never posts as a friend.
+    check("member cannot use the friend post", mem.ns.Guests.PostEvent({ kind = "dungeon", title = "x", at = now + 3000 }) == nil)
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

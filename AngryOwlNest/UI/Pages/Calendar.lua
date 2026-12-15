@@ -120,7 +120,8 @@ local function fillDetail()
         .. (ev.weekly and ("  " .. Theme.Hex("muted", L["(every week)"])) or ""))
     -- That week's own sign-ups (Kawa 2026-12-15: one answer per week).
     local wev = E.Week(ev.key, at) or ev
-    d.by:SetText(string.format(L["Posted by %s"], (ns.Players.CharInfo(ev.author) or {}).name or ev.author))
+    d.by:SetText(string.format(L["Posted by %s"], ev.authorName and (ev.authorName .. " " .. L["(friend of the guild)"])
+        or (ns.Players.CharInfo(ev.author) or {}).name or ev.author))
     d.note:SetText(ev.note or "")
     d.count:SetText(string.format(ev.max and "%d / %d" or "%d", #wev.going, ev.max or 0)
         .. "   " .. Theme.Hex("muted", string.format(L["T %d  H %d  D %d"], wev.roles.tank, wev.roles.heal, wev.roles.dps)))
@@ -700,7 +701,7 @@ local function build(page)
         end
         row.kind:SetText(kindText(ev.kind) .. (ev.weekly and Theme.Hex("muted", " *") or ""))
         row.title:SetText(ev.title .. (ev.cancelled and Theme.Hex("danger", "  " .. L["(cancelled)"]) or ""))
-        row.sub:SetText(E.When(ev.at) .. "  -  " .. ((ns.Players.CharInfo(ev.author) or {}).name or ev.author))
+        row.sub:SetText(E.When(ev.at) .. "  -  " .. (ev.authorName or (ns.Players.CharInfo(ev.author) or {}).name or ev.author))
         row.n:SetText(ev.max and string.format("%d / %d", #ev.going, ev.max) or tostring(#ev.going))
         row.mine:SetText(ev.myAnswer == "yes" and L["You go"] or (ev.myAnswer == "maybe" and L["maybe"] or ""))
         row:SetAlpha(ev.cancelled and 0.55 or 1)
@@ -850,7 +851,7 @@ local function build(page)
     d.loot.tooltip = L["The instance's loot list: reserve your items (MS or OS), see who reserved what."]
     d.whisper = W.Button(c, L["Whisper the organiser"], "ghost", function()
         local ev = E.Get(st.selected)
-        if ev and ChatFrame_OpenChat then ChatFrame_OpenChat("/w " .. ns.Guild.WhisperName(ev.author) .. " ") end
+        if ev and ChatFrame_OpenChat then ChatFrame_OpenChat("/w " .. (ev.authorName and ev.authorName:gsub(" ", "-") or ns.Guild.WhisperName(ev.author)) .. " ") end
     end)
     d.people = W.List(pc, 22, function(row)
         row.name = W.Text(row, "body")

@@ -43,6 +43,15 @@ function Announce.List()
     return best and best.d.m or {}
 end
 
+-- The guild's recruitment text (Kawa 2026-12-15): the message whose name
+-- has "recruit" in it. Friends of the guild read it on their Recruitment page.
+function Announce.Recruitment()
+    for _, m in ipairs(Announce.List()) do
+        if Util.Lower(m.n):find("recruit", 1, true) then return m.t end
+    end
+    return nil
+end
+
 function Announce.CanEdit()
     local me = ns.Transport.MyKey()
     return me ~= nil and Guild.IsOfficer(me)

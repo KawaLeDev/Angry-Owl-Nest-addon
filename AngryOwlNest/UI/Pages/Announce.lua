@@ -96,7 +96,9 @@ local function build(page)
     hint:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -4)
     hint:SetPoint("RIGHT", -16, 0)
     hint:SetWordWrap(true)
-    hint:SetText(L["The guild's ready-made chat messages: recruitment, looking for players for an event... One click sends one, from any officer."])
+    hint:SetText(L["The guild's ready-made chat messages: recruitment, looking for players for an event... "
+        .. "One click sends one, from any officer. The message named \"Recruitment\" also shows on the "
+        .. "friends of the guild's Recruitment page."])
     ui.name = W.Input(right, L["Name (e.g. Recruitment)"])
     ui.name:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -12)
     ui.name:SetPoint("RIGHT", -16, 0)

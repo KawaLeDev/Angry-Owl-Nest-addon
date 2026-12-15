@@ -60,6 +60,9 @@ Guests.QUERY_SCHEMA = S.Obj({
     fv = S.Opt(STAMP),                                -- version of the friends' rules I hold (D67)
     -- Friends roster (D83, 0.16.0 on): my own guild, my level, the 2 specs I play.
     gg = S.Opt(S.Text(48)), lv = S.Opt(S.Int(1, 100)), sp = S.Opt(S.List(S.Text(24), 3)),
+    -- 0.27.0 on (Kawa 2026-12-15): the events I post, my application to join.
+    e = S.Opt(S.List(ns.Events.GUEST_EVENT, ns.Events.GUEST_EVENTS)),
+    ap = S.Opt(ns.Events.GUEST_APPLY),
 })
 
 -- The three specs of each class (talent trees); a friend picks the 2 they play.
@@ -77,6 +80,10 @@ Guests.EVENTS_SCHEMA = S.Obj({
     h = S.List(S.Str(64), Guests.CONTACTS_MAX),       -- members to ask next time
     fc = S.Opt(S.Obj({ u = STAMP, t = S.Opt(S.Text(1800)) })),   -- the friends' rules, when the guest lacks them (D67)
     rv = S.Opt(S.Bool()),                             -- the officers revoked my access (D84)
+    -- 0.27.0 on: I am a trusted friend (I may post raids); the guild's recruitment
+    -- text (Officers > Announcements, the message named "Recruitment"); the
+    -- version of my application the guild holds.
+    tf = S.Opt(S.Bool()), ra = S.Opt(S.Text(255)), apu = S.Opt(STAMP),
     e = S.List(S.Obj({
         k = EVENT_KEY, kd = S.Tag(), t = S.Text(48), at = STAMP,
         d = S.Opt(S.Int(0, 24 * 60)), n = S.Opt(S.Text(120)), max = S.Opt(S.Int(1, 40)),
@@ -139,7 +146,7 @@ function Guests.OpenEvents()
         if ev.guests and not ev.cancelled and #out < Guests.EVENTS_MAX then
             out[#out + 1] = { k = ev.key, kd = ev.kind, t = ev.title, at = ev.at, d = ev.duration, n = ev.note,
                 max = ev.max, w = ev.weekly or nil, x = ev.cancelled or nil,
-                by = (ns.Players.CharInfo(ev.author) or {}).name, y = math.min(99, #ev.going), m = math.min(99, #ev.maybe),
+                by = ev.authorName or (ns.Players.CharInfo(ev.author) or {}).name, y = math.min(99, #ev.going), m = math.min(99, #ev.maybe),
                 p = roster(ev), ins = ev.instance, sr = ev.reserves > 0 and ev.reserves or nil,
                 hr = #ev.hr > 0 and ev.hr or nil, lk = ns.Reserves and ns.Reserves.Locked(ev) or nil }
         end
@@ -149,8 +156,16 @@ end
 
 -- The answer to a guest, kept under the size of one whisper message: the
 -- lists of the latest events go first (the soonest events keep theirs).
-function Guests.Reply(heldVersion)
+function Guests.Reply(heldVersion, guestKey)
     local data = { g = Guild.Name(), h = contacts(), e = Guests.OpenEvents() }
+    if guestKey then
+        data.tf = ns.Rules.TrustedFriend(guestKey) or nil
+        local g = myRecord()
+        local gr = g and g.guests.r[guestKey]
+        data.apu = gr and gr.ap and gr.ap.u or nil
+    end
+    local ad = ns.Announce and ns.Announce.Recruitment()
+    if ad then data.ra = ad end
     local fc = ns.Charter and ns.Charter.Friend()
     if fc and heldVersion ~= fc.u then data.fc = { u = fc.u, t = ns.Charter.Wrap(fc.t) } end
     local function size()
@@ -203,12 +218,31 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
         if #psp == 0 then psp = nil end
     end
     local hasProfile = pg ~= nil or pl ~= nil or psp ~= nil
-    if n == 0 and not old and not hasProfile then return false end
+    -- The friend's own events (0.27.0): kinds they may post, at most GUEST_EVENTS.
+    local evs = {}
+    for _, e in ipairs(type(pf.e) == "table" and pf.e or {}) do
+        if #evs < ns.Events.GUEST_EVENTS and ns.Rules.FriendMayPost(e.k, guestKey) and Util.StampOk(e.u) then
+            local inst = e.ins
+            if inst and not (ns.LootData and ns.LootData.instances and ns.LootData.instances[inst]) then inst = nil end
+            evs[#evs + 1] = { id = e.id, k = e.k, t = e.t, at = e.at, d = e.d, n = e.n, max = e.max,
+                w = e.w or nil, x = e.x or nil, ins = inst, sr = inst and e.sr or nil, u = e.u }
+        end
+    end
+    if #evs == 0 then evs = nil end
+    local ap = type(pf.ap) == "table" and Util.StampOk(pf.ap.u) and pf.ap or (old and old.ap) or nil
+    if ap and old and old.ap and old.ap.u > ap.u then ap = old.ap end
+    if n == 0 and not old and not hasProfile and not evs and not ap then return false end
     class = type(class) == "string" and class:match("^%u+$") and #class <= 16 and class or (old and old.c) or nil
     local seen = (old and old.t) or 0
     if hasProfile and Util.Now() - seen > 86400 then seen = Util.Now() end
+    local function sig(list)
+        local out = {}
+        for _, e in ipairs(list or {}) do out[#out + 1] = e.id .. ":" .. e.u .. ":" .. tostring(e.x) end
+        return table.concat(out, ",")
+    end
     local same = old ~= nil and old.c == class and old.g == pg and old.l == pl and old.t == (seen > 0 and seen or nil)
         and table.concat(old.sp or {}, ",") == table.concat(psp or {}, ",")
+        and sig(old.e) == sig(evs) and (old.ap and old.ap.u) == (ap and ap.u)
     if same and n == 0 then
         for _ in pairs(old.a) do same = false end
     end
@@ -222,14 +256,15 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
         for key in pairs(old.a) do if not clean[key] then same = false end end
     end
     if same then return false end
-    r[guestKey] = (n > 0 or hasProfile) and { n = Util.CleanText(guestName, 48) or guestKey, c = class, a = clean,
-        g = pg, l = pl, sp = psp, t = seen > 0 and seen or nil } or nil
+    r[guestKey] = (n > 0 or hasProfile or evs or ap) and { n = Util.CleanText(guestName, 48) or guestKey, c = class, a = clean,
+        g = pg, l = pl, sp = psp, t = seen > 0 and seen or nil, e = evs,
+        ap = ap and { t = Util.CleanText(ap.t, ns.Events.APPLY_MAX), u = ap.u } or nil } or nil
     -- Forget answers to events that are gone, then guests with none, then the oldest past the limit.
     local count = 0
     for gk, gr in pairs(r) do
         for key in pairs(gr.a) do if not ns.Events.Get(key) then gr.a[key] = nil end end
         local recent = gr.t and Util.Now() - gr.t < Guests.FRIEND_DAYS * 86400
-        if next(gr.a) == nil and not recent then r[gk] = nil else count = count + 1 end
+        if next(gr.a) == nil and not recent and not gr.e then r[gk] = nil else count = count + 1 end
     end
     while count > ns.Events.GUESTS_MAX do
         local oldest, ot
@@ -279,7 +314,7 @@ local function onQuery(msg)
         return
     end
     if msg.data then Guests.Keep(msg.senderKey, msg.sender, msg.data.a, msg.data.c, msg.data) end
-    ns.Protocol.Send("gev", Guests.Reply(msg.data and msg.data.fv), { channel = "WHISPER", target = msg.replyTo })
+    ns.Protocol.Send("gev", Guests.Reply(msg.data and msg.data.fv, msg.senderKey), { channel = "WHISPER", target = msg.replyTo })
 end
 
 ----------------------------------------------------------------------
@@ -318,8 +353,11 @@ local function ask(name)
     local lv = UnitLevel and UnitLevel("player")
     if not (type(lv) == "number" and Util.Readable(lv) and lv >= 1 and lv <= 100) then lv = nil end
     local sp = Guests.MySpecs(class)
+    local mine = Guests.MyEvents()
+    local apl = Guests.State().ap
     ns.Protocol.Send("gq", { a = next(answers) and answers or nil, c = class, fv = fc and fc.u or nil,
-        gg = gg and Util.CleanText(gg, 48) or nil, lv = lv, sp = #sp > 0 and sp or nil },
+        gg = gg and Util.CleanText(gg, 48) or nil, lv = lv, sp = #sp > 0 and sp or nil,
+        e = #mine > 0 and mine or nil, ap = apl },
         { channel = "WHISPER", target = name })
 end
 
@@ -432,6 +470,9 @@ local function onEvents(msg)
     if st.guild ~= msg.data.g then st.fc = nil end            -- another guild: its own rules
     st.guild, st.events, st.at = msg.data.g, msg.data.e, Util.Now()
     st.revoked = msg.data.rv == true or nil             -- D84: the friend panel shows "Access removed"
+    st.trusted = msg.data.tf == true or nil              -- 0.27.0: may post raids
+    st.ad = msg.data.ra                                  -- the guild's recruitment text
+    st.apu = msg.data.apu                                -- the guild holds my application of then
     if msg.data.fc then st.fc = { u = msg.data.fc.u, t = ns.Charter.Unwrap(msg.data.fc.t or "") } end
     -- The member who answered first, then the ones they named.
     local list = { asked }
@@ -447,6 +488,128 @@ local function onEvents(msg)
     for key in pairs(st.answers) do if not live[key] then st.answers[key] = nil end end
     Guests.status = "ok"
     Bus.Emit("Guests.Changed")
+end
+
+----------------------------------------------------------------------
+-- Friend side (0.27.0, Kawa 2026-12-15): post events, apply to join
+----------------------------------------------------------------------
+-- My own events (account-wide, like my answers), the ones not over yet.
+function Guests.MyEvents()
+    local st = Guests.State()
+    st.mine = type(st.mine) == "table" and st.mine or {}
+    local now, out = Util.Now(), {}
+    for _, e in ipairs(st.mine) do
+        local at = ns.Events.Occurrence(e, now)
+        if at + ns.Events.KEEP >= now then out[#out + 1] = e end
+    end
+    st.mine = out
+    return out
+end
+
+-- The kinds I may post: everything members may post, raids only when the
+-- officers made me a trusted friend.
+function Guests.CanPost(kind)
+    if not isIn(ns.Events.KINDS, kind) then return false end
+    if kind == "raid" then return Guests.State().trusted == true end
+    return true
+end
+
+-- Post an event as a friend. o: kind, title, at, duration, note, max, weekly,
+-- instance, reserves (0..3). Returns the event's id, or nil and an error.
+function Guests.PostEvent(o)
+    local st = Guests.State()
+    if Guild.InGuild() then return nil, "Members post in the Calendar." end
+    if not st.guild or #st.contacts == 0 then return nil, "Connect to the guild first." end
+    if Guests.Revoked() then return nil, "Your access was removed." end
+    if Guests.MustSign() then return nil, "Accept the rules first." end
+    if not Guests.CanPost(o.kind) then
+        return nil, o.kind == "raid" and "Only trusted friends post raids: ask an officer." or "Pick a kind of event."
+    end
+    local title = Util.CleanText(o.title or "", ns.Events.TITLE_MAX)
+    if title == "" then return nil, "Give it a title." end
+    local now = Util.Now()
+    local at = tonumber(o.at)
+    if not at or at < now - 3600 or at > now + ns.Events.PLAN_DAYS * 86400 then return nil, "Pick a time." end
+    local mine = Guests.MyEvents()
+    if #mine >= ns.Events.GUEST_EVENTS then
+        return nil, string.format("%d events at most: cancel one first.", ns.Events.GUEST_EVENTS)
+    end
+    local id = now
+    for _, e in ipairs(mine) do if e.id >= id then id = e.id + 1 end end
+    local note = Util.CleanText(o.note or "", ns.Events.NOTE_MAX)
+    local inst = o.instance
+    if inst and not (ns.LootData and ns.LootData.instances[inst]) then inst = nil end
+    local sr = inst and math.max(0, math.min(ns.Events.SR_MAX, tonumber(o.reserves) or 0)) or nil
+    local e = { id = id, k = o.kind, t = title, at = math.floor(at),
+        d = tonumber(o.duration) and math.floor(tonumber(o.duration)) or nil,
+        n = note ~= "" and note or nil, max = tonumber(o.max) and math.max(1, math.min(40, math.floor(tonumber(o.max)))) or nil,
+        w = o.weekly and true or nil, ins = inst, sr = sr and sr > 0 and sr or nil, u = now }
+    if not Schema.Validate(ns.Events.GUEST_EVENT, e) then return nil, "Invalid value." end
+    mine[#mine + 1] = e
+    Guests.Refresh()
+    Bus.Emit("Guests.Changed")
+    return id
+end
+
+-- Cancel (or bring back) one of my events.
+function Guests.CancelEvent(id, cancelled)
+    for _, e in ipairs(Guests.MyEvents()) do
+        if e.id == id then
+            e.x = cancelled ~= false or nil
+            e.u = math.max(Util.Now(), e.u + 1)
+            Guests.Refresh()
+            Bus.Emit("Guests.Changed")
+            return true
+        end
+    end
+    return false
+end
+
+-- My event's key as the guild knows it (to open its reserves).
+function Guests.MyEventKey(id)
+    local me = ns.Transport.MyKey()
+    return me and (me .. "#" .. id) or nil
+end
+
+-- Apply to join the guild (the Recruitment page): one text the officers read
+-- in Officers > Inbox. Sending again replaces it.
+function Guests.Apply(text)
+    local t = Util.CleanText(text or "", ns.Events.APPLY_MAX)
+    if #t < 10 then return nil, "Write a few words about you first." end
+    local st = Guests.State()
+    if not st.guild or #st.contacts == 0 then return nil, "Connect to the guild first." end
+    if Guests.Revoked() then return nil, "Your access was removed." end
+    st.ap = { t = t, u = math.max(Util.Now(), (st.ap and st.ap.u or 0) + 1) }
+    Guests.Refresh()
+    Bus.Emit("Guests.Changed")
+    return true
+end
+
+-- My application and whether the guild has it: text, sent at, received.
+function Guests.MyApplication()
+    local st = Guests.State()
+    if not st.ap then return nil end
+    return st.ap.t, st.ap.u, st.apu ~= nil and st.apu >= st.ap.u
+end
+
+-- Members' side: friends' applications, newest copy per friend, newest first:
+-- { { key, name, class, guild, text, at } }. Officers read them in the Inbox.
+function Guests.Applications()
+    local by = {}
+    for who, rec in Replica.Each("gst") do
+        if Guild.IsMember(who) then
+            for gk, gr in pairs(rec.d.r or {}) do
+                if gr.ap and not Guild.IsMember(gk) and not ns.Rules.Revoked(gk) and (not by[gk] or gr.ap.u > by[gk].at) then
+                    by[gk] = { key = gk, name = Util.DisplayName(gr.n) or gr.n, class = gr.c, guild = gr.g,
+                        text = gr.ap.t, at = gr.ap.u }
+                end
+            end
+        end
+    end
+    local out = {}
+    for _, x in pairs(by) do out[#out + 1] = x end
+    table.sort(out, function(a, b) return a.at > b.at end)
+    return out
 end
 
 -- Member: invite a player outside the guild (one click, their add-on shows a card).

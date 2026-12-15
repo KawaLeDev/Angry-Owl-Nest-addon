@@ -40,9 +40,13 @@ Rules.SCHEMA = S.Obj({
     keep = S.Opt(S.List(S.Str(64), 100)),
     -- Revoked access (D84, 0.16.0 on): character keys every guild add-on ignores.
     rv = S.Opt(S.List(S.Str(64), 120)),
+    -- Trusted friends of the guild (0.27.0 on, Kawa 2026-12-15): character keys of
+    -- friends the officers allow to post raids. Other friends post the other kinds.
+    tf = S.Opt(S.List(S.Str(64), 60)),
     -- Later: shop, tasks per rank... (new optional fields; older versions ignore them)
 })
 Rules.REVOKE_MAX = 100
+Rules.TRUSTED_FRIENDS_MAX = 50
 Replica.Kind("rules", { schema = Rules.SCHEMA, max = 50 })
 
 Rules.DEFAULTS = {
@@ -88,6 +92,7 @@ function Rules.Get()
         bankers = Util.Copy(d.bankers or {}),
         keep = Util.Copy(d.keep or {}),
         rv = Util.Copy(d.rv or {}),
+        tf = Util.Copy(d.tf or {}),
         author = current and current.author or nil, at = current and current.at or nil,
     }
 end
@@ -144,7 +149,8 @@ function Rules.Edit(fn)
     if not Rules.CanEdit() then return nil, "Only officers can change the guild rules." end
     local cur = Rules.Get()
     local copy = { u = 0, pts = Util.Copy(cur.pts), perm = Util.Copy(cur.perm), bankers = Util.Copy(cur.bankers),
-        keep = Util.Copy(cur.keep), rv = Util.Copy(cur.rv) }
+        keep = Util.Copy(cur.keep), rv = Util.Copy(cur.rv),
+        tf = Util.Copy(cur.tf) }
     fn(copy)
     local n = 0
     for _ in pairs(copy.pts.items or {}) do n = n + 1 end
@@ -153,6 +159,8 @@ function Rules.Edit(fn)
     if copy.bankers and #copy.bankers == 0 then copy.bankers = nil end
     if copy.keep and #copy.keep == 0 then copy.keep = nil end
     if copy.rv and #copy.rv == 0 then copy.rv = nil end
+    if copy.tf and #copy.tf == 0 then copy.tf = nil end
+    if copy.tf and #copy.tf > Rules.TRUSTED_FRIENDS_MAX then return nil, "Too many trusted friends." end
     if copy.rv and #copy.rv > Rules.REVOKE_MAX then return nil, "Too many revoked players." end
     copy.u = math.max(Util.Now(), (cur.at or 0) + 1)
     local clean, err = Schema.Validate(Rules.SCHEMA, copy)
@@ -169,6 +177,34 @@ end
 function Rules.MayPost(kind, charKey)
     if Rules.Get().perm[kind] == "officers" then return Guild.IsOfficer(charKey) end
     return Guild.IsMember(charKey)
+end
+
+-- Friends of the guild (0.27.0, Kawa 2026-12-15): a friend posts any kind of
+-- event members may post, except raids; a trusted friend (officers pick them
+-- in Guild > Friends of the guild) posts raids too. Revoked friends: nothing.
+function Rules.TrustedFriend(charKey)
+    if type(charKey) ~= "string" or Guild.IsMember(charKey) then return false end
+    for _, k in ipairs(Rules.Get().tf) do if k == charKey then return true end end
+    return false
+end
+
+function Rules.FriendMayPost(kind, charKey)
+    if type(charKey) ~= "string" or Guild.IsMember(charKey) or Rules.Revoked(charKey) then return false end
+    if Rules.Get().perm[kind] == "officers" then return false end
+    if kind == "raid" then return Rules.TrustedFriend(charKey) end
+    return true
+end
+
+-- Officer: trust (on = true) or untrust a friend of the guild to post raids.
+function Rules.SetTrustedFriend(charKey, on)
+    if type(charKey) ~= "string" or charKey == "" then return nil, "Pick a friend." end
+    if on and Guild.IsMember(charKey) then return nil, "Only friends of the guild can be trusted friends." end
+    return Rules.Edit(function(c)
+        local out = {}
+        for _, k in ipairs(c.tf or {}) do if k ~= charKey then out[#out + 1] = k end end
+        if on then out[#out + 1] = charKey end
+        c.tf = out
+    end)
 end
 
 -- Is this character one of the guild's banker characters?
