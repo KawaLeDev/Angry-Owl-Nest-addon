@@ -776,22 +776,40 @@ function W.ScrollText(parent, style, justify, centerV)
     end
     -- In-game links in the text (W.SpellLink...): hover = the game's tooltip,
     -- shift-click = put the link in chat (docs/UI.md: hyperlinks wherever we can).
-    function scroll:EnableLinks()
-        if not child.SetHyperlinksEnabled then return end
-        child:EnableMouse(true)
-        child:SetHyperlinksEnabled(true)
-        child:SetScript("OnHyperlinkEnter", function(frame, link)
-            if not GameTooltip then return end
-            GameTooltip:SetOwner(frame, "ANCHOR_CURSOR")
-            pcall(GameTooltip.SetHyperlink, GameTooltip, link)
-            GameTooltip:Show()
-        end)
-        child:SetScript("OnHyperlinkLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-        child:SetScript("OnHyperlinkClick", function(_, _, linkText)
-            if IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink then ChatEdit_InsertLink(linkText) end
-        end)
-    end
+    -- Links (item, spell, quest) in the text always work: hover, shift-click.
+    function scroll:EnableLinks() W.EnableLinks(child) end
+    W.EnableLinks(child)
     return scroll
+end
+
+-- In-game links in any text of `frame` (W.SpellLink, W.ItemLink...): hover =
+-- the game's own tooltip, shift-click = put the link in chat (docs/UI.md:
+-- hyperlinks wherever we can). Safe to call twice.
+function W.EnableLinks(frame)
+    if not frame or not frame.SetHyperlinksEnabled or frame.aonLinks then return end
+    frame.aonLinks = true
+    frame:EnableMouse(true)
+    frame:SetHyperlinksEnabled(true)
+    frame:SetScript("OnHyperlinkEnter", function(f, link)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(f, "ANCHOR_CURSOR")
+        pcall(GameTooltip.SetHyperlink, GameTooltip, link)
+        GameTooltip:Show()
+    end)
+    frame:SetScript("OnHyperlinkLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    frame:SetScript("OnHyperlinkClick", function(_, _, linkText)
+        if IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink then ChatEdit_InsertLink(linkText) end
+    end)
+end
+
+function W.HasLinks(text) return type(text) == "string" and text:find("|H", 1, true) ~= nil end
+
+-- Turn the links of a pooled card on or off (its mouse too, so a card
+-- without links never catches clicks meant for what is under it).
+function W.LinksOn(frame, on)
+    W.EnableLinks(frame)
+    if frame.SetHyperlinksEnabled then frame:SetHyperlinksEnabled(on and true or false) end
+    if frame.EnableMouse then frame:EnableMouse(on and true or false) end
 end
 
 -- A spell as an in-game link: "[Name]" in the game's spell blue; hover shows

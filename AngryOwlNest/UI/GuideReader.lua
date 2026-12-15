@@ -221,6 +221,7 @@ function GuideReader.Cards(parent, onPick)
         c.body:SetWordWrap(true)
         c.body:SetJustifyV("TOP")
         if c.body.SetSpacing then c.body:SetSpacing(3) end
+        W.EnableLinks(c)        -- spell/item/quest links in the text: hover = game tooltip
         return c
     end
 
@@ -239,7 +240,9 @@ function GuideReader.Cards(parent, onPick)
         c.body:ClearAllPoints()
         c.body:SetPoint("TOPLEFT", PAD, -(PAD + 26))
         c.body:SetWidth(w - 2 * PAD)
-        c.body:SetText(text or "")
+        c.body:SetText(W.LinkText(text))
+        -- Mouse only on cards with links and no boss tiles (tiles stay clickable).
+        W.LinksOn(c, (extraH or 0) == 0 and W.HasLinks(c.body:GetText()))
         local th = (text and text ~= "") and (c.body:GetStringHeight() or 0) or 0
         local h = PAD + 26 + th + (extraH or 0) + PAD
         c:SetHeight(h)
@@ -503,6 +506,7 @@ function GuideReader.Stack(parent)
             c.body:SetJustifyV("TOP")
             if c.body.SetSpacing then c.body:SetSpacing(3) end
             c.body:SetPoint("TOPLEFT", PAD, -(PAD + 26))
+            W.EnableLinks(c)
             pool[used] = c
         end
         local w = width()
@@ -513,7 +517,8 @@ function GuideReader.Stack(parent)
         c.head:SetText(title or "")
         c.head:SetTextColor(Theme.Color(color or "gold"))
         c.body:SetWidth(w - 2 * PAD)
-        c.body:SetText(text or "")
+        c.body:SetText(W.LinkText(text))
+        W.LinksOn(c, W.HasLinks(c.body:GetText()))
         local h = PAD + 26 + (c.body:GetStringHeight() or 0) + PAD
         c:SetHeight(h)
         c:Show()
