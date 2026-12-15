@@ -23,6 +23,17 @@ local count = 0
 
 function Guild.Name() return guildName end
 function Guild.InGuild() return guildName ~= nil end
+
+-- The add-on works for one guild only (Kawa 2026-12-15): the one named in
+-- Brand.guild. A player in any other guild counts as guildless here: no
+-- guild data, no sync, no invitations; they get the Friend of the guild panel.
+function Guild.IsHome(name)
+    if type(name) ~= "string" or not Util.Readable(name) then return false end
+    local function norm(x) return (x:gsub("^%s+", ""):gsub("%s+$", ""):lower()) end
+    return norm(name) == norm(ns.Brand.guild)
+end
+-- The name of the other guild I am in (not ours), or nil.
+function Guild.OtherGuild() return Guild.other end
 function Guild.Count() return count end
 
 -- A member's roster entry by any spelling of their name, or nil.
@@ -103,13 +114,22 @@ end
 
 function Guild.Refresh()
     if not (IsInGuild and IsInGuild()) then
-        guildName, count = nil, 0
+        guildName, count, Guild.other = nil, 0, nil
         for k in pairs(members) do members[k] = nil end
         Bus.Emit("Guild.Changed")
         return
     end
     local name = GetGuildInfo and GetGuildInfo("player")
     if type(name) ~= "string" or not Util.Readable(name) then return end   -- not ready yet
+    if not Guild.IsHome(name) then
+        -- Another guild: the add-on is not theirs (security, Kawa 2026-12-15).
+        Guild.other = name
+        guildName, count = nil, 0
+        for k in pairs(members) do members[k] = nil end
+        Bus.Emit("Guild.Changed")
+        return
+    end
+    Guild.other = nil
     guildName = name
     local n = GetNumGuildMembers and GetNumGuildMembers() or 0
     if not Util.Readable(n) then return end

@@ -245,6 +245,41 @@ check("main and alt grouped for others", p and #p.chars == 2, p and #p.chars)
 check("same player for the alt", other.ns.Players.OfChar("kael ombre") == p)
 
 ----------------------------------------------------------------------
+section("one event per post with two characters on one account (bug 2026-12-15)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local m1 = W:client("Kae Vent", { rank = 0 })
+    local viewer = W:client("Lio Mer", { rank = 4 })
+    W:run(60)
+    local key = m1.ns.Events.Post({ kind = "raid", title = "Raid : Onyxia's Lair", at = W.now + 7200, max = 40 })
+    W:run(30)
+    -- Simulate the old version: the account-wide list, published by the alt too.
+    local sv = m1:logout()
+    local g = sv.guilds["angry owl"]
+    g.events = g.evc["kae vent"]; g.evc = nil
+    local alt = W:client("Kae Ombre", { rank = 4, saved = sv })
+    W:run(60)
+    alt.ns.Replica.Publish("evt", { u = W.now, e = { g.events and g.events.e[1] or sv.guilds["angry owl"].evc["kae ombre"].e[1] } })
+    W:run(60)
+    local sv2 = alt:logout()
+    local mineAlt = sv2.guilds["angry owl"].evc
+    m1 = W:client("Kae Vent", { rank = 0, saved = sv2 })      -- back on the main: both linked as one player
+    W:run(120)
+    viewer.ns.Players._Invalidate(); viewer.ns.Events._Invalidate()
+    local n = 0
+    for _, ev in ipairs(viewer.ns.Events.List()) do if ev.title == "Raid : Onyxia's Lair" then n = n + 1 end end
+    check("the guild sees the event once, not twice", n == 1, n)
+    local altKey = "kae ombre#" .. key:match("#(%d+)$")
+    viewer.ns.Events.Answer(altKey, "yes", "dps")
+    W:run(30)
+    viewer.ns.Events._Invalidate()
+    local ev = viewer.ns.Events.Get(key) or viewer.ns.Events.Get(altKey)
+    check("an answer to the other copy counts for the event", ev and #ev.going == 1, ev and #ev.going)
+    check("each character keeps its own list now", mineAlt and mineAlt["kae ombre"] ~= nil)
+end)()
+
+----------------------------------------------------------------------
 section("professions and income")
 ----------------------------------------------------------------------
 local W4 = World.new()
@@ -1366,7 +1401,7 @@ W15:run(30)
 local bobP = wC.ns.Points.Of(wC.ns.Players.OfChar("bob doe").id)
 check("two weeks, two attendances", bobP and bobP.attended == 2 and bobP.points - bobP.fromFirsts == 1000,
     bobP and bobP.points)
-check("weekly event kept by its author", #wA.ns.Store.Guild("Angry Owl").events.e == 1)
+check("weekly event kept by its author", #wA.ns.Store.Guild("Angry Owl").evc[wA.ns.Transport.MyKey()].e == 1)
 end
 
 ----------------------------------------------------------------------
@@ -2195,7 +2230,7 @@ do
     Wg:run(30)
     check("pvp and farm events open to friends by default",
         gM.ns.Events.Get(pvp).guests == true and gM.ns.Events.Get(farm).guests == true)
-    local mine = gO.ns.Store.Guild(gO.ns.Guild.Name()).events.e
+    local mine = gO.ns.Store.Guild(gO.ns.Guild.Name()).evc[gO.ns.Transport.MyKey()].e
     for _, e in ipairs(mine) do if e.t == "Herbs" then e.g = nil end end
     gO.ns.Events._Invalidate()
     check("an old post without the flag is open", gO.ns.Events.Get(farm).guests == true)
@@ -2612,26 +2647,32 @@ section("forgery: records named after someone else (dev review v0.19.0, #1-#3)")
 end)()
 
 ----------------------------------------------------------------------
-section("friend in another guild: friend panel, not the full window (bug 2026-12-15)")
+section("the add-on is ours: another guild never uses it (security, Kawa 2026-12-15)")
 ----------------------------------------------------------------------
 ;(function()
     local Wo = World.new({ guild = "Other Guild" })
-    local mate = Wo:client("Mia Mate", { rank = 4 })       -- in the friend's guild, no add-on
-    mate.online = false
+    local mate = Wo:client("Mia Mate", { rank = 0 })        -- their guild master, add-on on
     local pal = Wo:client("Pal Friend", { rank = 4 })
-    Wo:run(30)
-    local Wn = pal.ns.Window
-    check("guildmate without the add-on is not an add-on user", Wn.GuildmatesOnAddon() == false)
-    check("not connected as a friend: the full window", Wn.GuestOnly() == false)
-    pal.ns.Guests.State().guild = "Angry Owl"               -- connected to Kawa's guild
-    check("friend of another guild: friend panel only", Wn.GuestOnly() == true)
-    pal.ns.Guests.State().guild = "Other Guild"
-    check("connected to my own guild: the full window", Wn.GuestOnly() == false)
-    pal.ns.Guests.State().guild = "Angry Owl"
-    local mate2 = Wo:client("Max Mate", { rank = 4 })       -- a guildmate who runs the add-on
     Wo:run(120)
-    check("guildmate on the add-on is seen", Wn.GuildmatesOnAddon() == true and mate2 ~= nil)
-    check("my guild uses the add-on too: the full window", Wn.GuestOnly() == false)
+    check("player of another guild: friend panel only", pal.ns.Window.GuestOnly() == true)
+    check("their guild master too: friend panel only", mate.ns.Window.GuestOnly() == true)
+    check("another guild counts as no guild here", pal.ns.Guild.InGuild() == false and pal.ns.Guild.OtherGuild() == "Other Guild")
+    check("no guild data synced between them", pal.ns.Replica.Get("char", "mia mate") == nil)
+    check("they cannot invite anyone as friend of the guild", mate.ns.Guests.Invite("Pal Friend") == false)
+    check("they cannot post an event for their guild", (mate.ns.Events.Post({ kind = "dungeon", title = "X",
+        at = Wo.now + 3600 })) == nil)
+    -- A friend's invite reaching a member of ours is ignored (the bug: a friend right-clicked Kawa).
+    local W2 = World.new({})
+    local kawa = W2:client("Kawa Doe", { rank = 0 })
+    local friend = W2:client("Fred Out", { inGuild = false })
+    W2:run(60)
+    check("our member: full window", kawa.ns.Window.GuestOnly() == false and kawa.ns.Guild.InGuild() == true)
+    check("guildless friend: friend panel", friend.ns.Window.GuestOnly() == true)
+    check("a friend cannot invite (not in our guild)", friend.ns.Guests.Invite("Kawa Doe") == false)
+    friend.ns.Protocol.Send("ginv", { g = "Evil Guild" }, { channel = "WHISPER", target = "Kawa-Doe" })
+    W2:run(30)
+    check("a forged invitation to one of our members does nothing", kawa.ns.Guests.lastInvite == nil)
+    check("guild name match ignores case and spaces", kawa.ns.Guild.IsHome(" angry owl ") and not kawa.ns.Guild.IsHome("Angry Owls"))
 end)()
 
 print(string.format("%d passed, %d failed", pass, fail))

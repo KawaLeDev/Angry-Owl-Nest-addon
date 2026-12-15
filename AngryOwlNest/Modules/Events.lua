@@ -140,7 +140,22 @@ local function guildData()
     local name = Guild.Name()
     if not name then return nil end
     local g = Store.Guild(name)
-    g.events = (type(g.events) == "table" and Schema.Validate(Events.SCHEMA, g.events)) or { u = 0, e = {} }
+    -- My events are per CHARACTER (bug 2026-12-15, "double events"): the guild
+    -- table is account-wide, so every character of the account used to publish
+    -- the same list under its own name and each event showed twice. Old
+    -- account-wide list: given to the first character that loads this version.
+    local me = ns.Transport.MyKey()
+    g.evc = type(g.evc) == "table" and g.evc or {}
+    if me and g.evc[me] == nil then
+        g.evc[me] = g.events or { u = 0, e = {} }
+        g.events = nil
+        Events._migrated = true          -- publish my own list once (see OnEnable)
+    end
+    local mine = me and g.evc[me]
+    mine = (type(mine) == "table" and Schema.Validate(Events.SCHEMA, mine)) or { u = 0, e = {} }
+    if not me then return nil end
+    g.evc[me] = mine
+    g = setmetatable({ events = mine }, { __index = g, __newindex = g })
     g.rsvp = (type(g.rsvp) == "table" and Schema.Validate(Events.RSVP_SCHEMA, g.rsvp)) or { u = 0, r = {} }
     return g
 end
@@ -433,9 +448,40 @@ function Events.Build()
             end
         end
     end
+    local function playerOf(key)
+        local p = ns.Players.OfChar(key)
+        return p and p.id or key
+    end
+    -- One event posted once, even when several characters of the same player
+    -- published it (bug 2026-12-15: the account-wide list went out under each
+    -- character's name). Same player + same id = the same event: the newest
+    -- record keeps it, answers to the other copy count for it (alias).
+    local owner, alias = {}, {}
     for author, rec in Replica.Each("evt") do
         if Guild.IsMember(rec.a) then
+            local pid = playerOf(author)
             for _, e0 in ipairs(rec.d.e) do
+                local k = pid .. "#" .. e0.id
+                local o = owner[k]
+                if not o or rec.r > o.r or (rec.r == o.r and author < o.author) then owner[k] = { author = author, r = rec.r } end
+            end
+        end
+    end
+    for author, rec in Replica.Each("evt") do
+        if Guild.IsMember(rec.a) then
+            local pid = playerOf(author)
+            for _, e0 in ipairs(rec.d.e) do
+                local o = owner[pid .. "#" .. e0.id]
+                if o.author ~= author then alias[author .. "#" .. e0.id] = o.author .. "#" .. e0.id end
+            end
+        end
+    end
+    Events._alias = alias
+    for author, rec in Replica.Each("evt") do
+        if Guild.IsMember(rec.a) then
+            local pid = playerOf(author)
+            for _, e0 in ipairs(rec.d.e) do
+              if owner[pid .. "#" .. e0.id].author == author then
                 local e = Events._Edited(e0, edits[author .. "#" .. e0.id])
                 local kind = isIn(Events.KINDS, e.k) and e.k or "other"
                 local at = Events.Occurrence(e, now)
@@ -449,6 +495,7 @@ function Events.Build()
                     list[#list + 1] = ev
                     byKey[ev.key] = ev
                 end
+              end
             end
         end
     end
@@ -456,16 +503,13 @@ function Events.Build()
     -- database), so several records may answer the same event: per event and
     -- player, the newest record wins. The character who comes (c) counts only
     -- when it is one of the sender's own linked characters.
-    local function playerOf(key)
-        local p = ns.Players.OfChar(key)
-        return p and p.id or key
-    end
     local myPlayer = me and playerOf(me) or nil
     local best = {}                 -- [eventKey] = { [playerId] = { r, who, a } }
     for who, rec in Replica.Each("rsvp") do
         if Guild.IsMember(who) then
             local pid = playerOf(who)
-            for key, a in pairs(rec.d.r) do
+            for key0, a in pairs(rec.d.r) do
+                local key = alias[key0] or key0
                 local ev = byKey[key]
                 -- A weekly event: only answers to this week's occurrence (or from older versions).
                 if ev and ev.weekly and a.o and a.o ~= ev.at then ev = nil end
@@ -499,7 +543,8 @@ function Events.Build()
         if Guild.IsMember(who) then
             for gk, gr in pairs(rec.d.r) do
                 if not Guild.IsMember(gk) and not ns.Rules.Revoked(gk) then     -- revoked friends: dropped (D84)
-                    for key, a in pairs(gr.a) do
+                    for key0, a in pairs(gr.a) do
+                        local key = alias[key0] or key0
                         local ev = byKey[key]
                         if ev and ev.weekly and a.o and a.o ~= ev.at then ev = nil end
                         if ev and ev.guests and isIn(Events.STATUS, a.s) then
@@ -543,7 +588,10 @@ ensure = function()
     return Events.Build()
 end
 function Events.List() return ensure().list end
-function Events.Get(key) return ensure().byKey[key] end
+function Events.Get(key)
+    local c = ensure()
+    return c.byKey[key] or (Events._alias and Events._alias[key] and c.byKey[Events._alias[key]]) or nil
+end
 
 -- The events a list shows me (Kawa 2026-12-12, D71): members don't see
 -- cancelled events; officers and the event's author still do (greyed, "cancelled").
@@ -668,6 +716,16 @@ function Events:OnEnable()
         end
     end)
     Bus.On("Guild.Changed", invalidate)
+    -- First login with per-character lists: send mine, so the copy this
+    -- character published of the account's list goes away.
+    Bus.On("Guild.Changed", function()
+        if not Guild.InGuild() then return end
+        local g = guildData()
+        if g and Events._migrated then
+            Events._migrated = nil
+            ns.After(5, function() local g2 = guildData(); if g2 then publishMine(g2) end end)
+        end
+    end)
     Bus.On("Rules.Changed", invalidate)
     -- Linked characters decide whose answer is whose: rebuild quietly.
     Bus.On("Players.Changed", function() cache = nil end)

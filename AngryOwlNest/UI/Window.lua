@@ -640,29 +640,15 @@ function Window.Gate()
 end
 
 
--- Only the Friend of the guild panel (events, sign-up lists, guides) when:
--- not in a guild at all, or connected as a friend of another guild while
--- nobody else in my own guild runs the add-on (Kawa 2026-12-14: friends must
--- not see every page greyed out, only what is for them).
+-- Only the Friend of the guild panel (events, sign-up lists, guides,
+-- recruitment) for anyone who is not in our guild (Brand.guild): guildless
+-- players and players of any other guild alike (Kawa 2026-12-15: the add-on
+-- is ours; another guild can never use it for itself).
 function Window.GuestOnly()
     if not (IsInGuild and IsInGuild()) then return true end
-    local gs = ns.Guests and ns.Guests.State()
-    if not (gs and gs.guild) then return false end
-    local mine = GetGuildInfo and GetGuildInfo("player")
-    if mine and mine == gs.guild then return false end
-    return not Window.GuildmatesOnAddon()
-end
-
--- Does someone else in my guild run the add-on? Only their character
--- records say so: the guild roster lists every member, add-on or not
--- (bug 2026-12-15: a friend in another guild got the full window because
--- their guild had other members).
-function Window.GuildmatesOnAddon()
-    local own = ns.Store.Account().chars
-    for key in ns.Replica.Each("char") do
-        if not own[key] and ns.Guild.IsMember(key) then return true end
-    end
-    return false
+    local name = GetGuildInfo and GetGuildInfo("player")
+    if type(name) ~= "string" or not ns.Util.Readable(name) then return false end   -- not known yet
+    return not ns.Guild.IsHome(name)
 end
 
 -- Access revoked by the officers (D84): a small notice instead of the window.

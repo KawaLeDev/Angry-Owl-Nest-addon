@@ -135,6 +135,9 @@ local function addMenus()
             -- Enemy: nothing (Kawa 2026-12-12: the banlist is for our side; the
             -- kill list is parked since 0.21.0, D87).
             if enemy then return end
+            -- Only members of our guild get these entries (a friend of the guild
+            -- could invite people: bug 2026-12-15).
+            if not ns.Guild.InGuild() then return end
             root:CreateDivider()
             root:CreateButton(ns.L["Report to the banlist"], function()
                 ns.Window.Show("guild", "banlist", { add = name })

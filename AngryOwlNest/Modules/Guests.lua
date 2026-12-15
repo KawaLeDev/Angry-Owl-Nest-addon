@@ -426,6 +426,7 @@ local function onEvents(msg)
     if not pending then return end
     local asked = pending.list[pending.i]
     if not asked or Util.CharKey(asked) ~= msg.senderKey then return end
+    if Guild.InGuild() or not Guild.IsHome(msg.data.g) then return end     -- only our guild, only for outsiders
     pending = nil
     local st = Guests.State()
     if st.guild ~= msg.data.g then st.fc = nil end            -- another guild: its own rules
@@ -451,6 +452,8 @@ end
 -- Member: invite a player outside the guild (one click, their add-on shows a card).
 function Guests.Invite(name)
     local w = Util.CleanText(name, 64)
+    -- Only a member of our guild (Brand.guild) invites; Guild.InGuild() is false
+    -- in any other guild (security, Kawa 2026-12-15).
     if not (w and Guild.InGuild()) or Guild.IsMember(w) then return false end
     w = w:gsub(" ", "-")
     local ok = ns.Protocol.Send("ginv", { g = Guild.Name() }, { channel = "WHISPER", target = w })
@@ -472,7 +475,10 @@ end
 
 local invitedBy = {}
 local function onInvite(msg)
-    if Guild.IsMember(msg.senderKey) then return end          -- from my own guild: nothing to do
+    -- A member of ours never becomes someone's friend of the guild, and only
+    -- our guild invites (a friend running the add-on could send one: bug 2026-12-15).
+    if Guild.InGuild() or Guild.IsMember(msg.senderKey) then return end
+    if not Guild.IsHome(msg.data.g) then return end
     local now = clock()
     if now - (invitedBy[msg.senderKey] or -math.huge) < Guests.INVITE_GAP then return end
     invitedBy[msg.senderKey] = now

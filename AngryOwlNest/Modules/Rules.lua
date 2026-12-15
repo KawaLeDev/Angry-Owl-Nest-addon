@@ -322,7 +322,7 @@ local function checkLeft()
     if not was or was.off then return end
     if ((GetTime and GetTime()) or 0) - loginAt < 60 then return end
     ns.After(30, function()
-        if IsInGuild and IsInGuild() then return end
+        if Guild.InGuild() then return end
         local cur = memberships()[me]
         if not cur or cur.off then return end
         cur = cur.g
