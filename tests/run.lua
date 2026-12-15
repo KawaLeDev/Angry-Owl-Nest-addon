@@ -2611,5 +2611,28 @@ section("forgery: records named after someone else (dev review v0.19.0, #1-#3)")
     check("unconfirmed officer-only records are not read", not read)
 end)()
 
+----------------------------------------------------------------------
+section("friend in another guild: friend panel, not the full window (bug 2026-12-15)")
+----------------------------------------------------------------------
+;(function()
+    local Wo = World.new({ guild = "Other Guild" })
+    local mate = Wo:client("Mia Mate", { rank = 4 })       -- in the friend's guild, no add-on
+    mate.online = false
+    local pal = Wo:client("Pal Friend", { rank = 4 })
+    Wo:run(30)
+    local Wn = pal.ns.Window
+    check("guildmate without the add-on is not an add-on user", Wn.GuildmatesOnAddon() == false)
+    check("not connected as a friend: the full window", Wn.GuestOnly() == false)
+    pal.ns.Guests.State().guild = "Angry Owl"               -- connected to Kawa's guild
+    check("friend of another guild: friend panel only", Wn.GuestOnly() == true)
+    pal.ns.Guests.State().guild = "Other Guild"
+    check("connected to my own guild: the full window", Wn.GuestOnly() == false)
+    pal.ns.Guests.State().guild = "Angry Owl"
+    local mate2 = Wo:client("Max Mate", { rank = 4 })       -- a guildmate who runs the add-on
+    Wo:run(120)
+    check("guildmate on the add-on is seen", Wn.GuildmatesOnAddon() == true and mate2 ~= nil)
+    check("my guild uses the add-on too: the full window", Wn.GuestOnly() == false)
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

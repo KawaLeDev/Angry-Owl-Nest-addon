@@ -650,10 +650,19 @@ function Window.GuestOnly()
     if not (gs and gs.guild) then return false end
     local mine = GetGuildInfo and GetGuildInfo("player")
     if mine and mine == gs.guild then return false end
-    for _, p in pairs(ns.Players.All()) do
-        if not p.mine then return false end     -- my guild uses the add-on too: the full window
+    return not Window.GuildmatesOnAddon()
+end
+
+-- Does someone else in my guild run the add-on? Only their character
+-- records say so: the guild roster lists every member, add-on or not
+-- (bug 2026-12-15: a friend in another guild got the full window because
+-- their guild had other members).
+function Window.GuildmatesOnAddon()
+    local own = ns.Store.Account().chars
+    for key in ns.Replica.Each("char") do
+        if not own[key] and ns.Guild.IsMember(key) then return true end
     end
-    return true
+    return false
 end
 
 -- Access revoked by the officers (D84): a small notice instead of the window.

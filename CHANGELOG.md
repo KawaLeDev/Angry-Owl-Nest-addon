@@ -6,6 +6,10 @@
   give on average, and every level at a glance. **Good to know** explains what decides the result (armor type and
   slot don't matter) and how to disenchant on Forever.
 
+## Fixed
+- A **friend of the guild** who is in another guild now gets the **Friend of the guild** panel, not the full guild
+  window. (Their own guild's members were counted as add-on users even without the add-on.)
+
 # Angry Owl Nest 0.25.0
 
 ## Changed
