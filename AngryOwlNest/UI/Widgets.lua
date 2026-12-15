@@ -133,6 +133,36 @@ local TICK_ON = "|TInterface\\Buttons\\UI-CheckBox-Check:16:16|t "
 local TICK_OFF = "|TInterface\\Buttons\\UI-CheckBox-Up:16:16|t "
 function W.Tick(on, text) return (on and TICK_ON or TICK_OFF) .. (text or "") end
 
+-- Work in progress (Kawa 2026-12-15, docs/UI.md 8): ONE icon for everything
+-- not finished yet: a page, a menu entry, a column button. W.WipIcon(size) is
+-- the inline icon for a text; W.WorkInProgress(parent, text) the gold card a
+-- page shows instead of its content; IconColumn items take `wip = true`.
+W.WIP_ICON = "Interface\\Icons\\INV_Misc_Wrench_01"
+function W.WipIcon(size)
+    size = size or 14
+    return "|T" .. W.WIP_ICON .. ":" .. size .. ":" .. size .. ":0:0:64:64:5:59:5:59|t"
+end
+function W.WorkInProgress(parent, text)
+    local c = W.Card(parent)
+    c:SetHeight(84)
+    c.icon = c:CreateTexture(nil, "ARTWORK")
+    c.icon:SetSize(32, 32)
+    c.icon:SetPoint("TOPLEFT", 14, -14)
+    c.icon:SetTexture(W.WIP_ICON)
+    c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    c.title = W.Text(c, "heading", "gold")
+    c.title:SetPoint("TOPLEFT", c.icon, "TOPRIGHT", 10, 0)
+    c.title:SetText(ns.L["WORK IN PROGRESS"])
+    c.text = W.Text(c, "body", "ink")
+    c.text:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -4)
+    c.text:SetPoint("RIGHT", -14, 0)
+    c.text:SetJustifyH("LEFT")
+    c.text:SetWordWrap(true)
+    function c:SetText(t) self.text:SetText(t or "") end
+    c:SetText(text)
+    return c
+end
+
 -- A horizontal rule that fades out at both ends (Media/Rule.tga), softer
 -- than a hard line. Anchor it like any texture.
 function W.Rule(parent, color)
@@ -479,7 +509,7 @@ function W.IconColumn(parent, onPick, width)
             local c = it.coords or { 0.08, 0.92, 0.08, 0.92 }
             b.icon:SetTexCoord(c[1], c[2], c[3], c[4])
             if b.icon.SetDesaturated then b.icon:SetDesaturated(it.dim == true) end
-            b.count:SetText(it.count and it.count > 0 and tostring(it.count) or "")
+            b.count:SetText(it.wip and W.WipIcon(14) or (it.count and it.count > 0 and tostring(it.count)) or "")
             b.tooltip = it.tip and (it.name .. "\n" .. it.tip) or nil
             b:SetSelected(it.key == selected)
             if it.dim and it.key ~= selected then b.label:SetTextColor(Theme.Color("inkMuted")) end

@@ -2,7 +2,7 @@
 ## Title: |cffcd9f43Angry Owl Nest|r
 ## Notes: The Angry Owl guild hub: guild recipes, calendar, banlist, guild farm and donations, points, availability.
 ## Author: Angry Owl
-## Version: 0.27.0
+## Version: 0.29.0
 ## SavedVariables: AngryOwlNestDB
 ## IconTexture: Interface\AddOns\AngryOwlNest\Media\Emblem
 ## X-License: GPL-2.0-or-later
@@ -37,6 +37,7 @@ Data\PetSkills.lua
 Data\DemonSkills.lua
 Data\Demons.lua
 Data\ClassQuests.lua
+Data\QuestBags.lua
 Data\Disenchant.lua
 Data\GameChanges.lua
 
@@ -112,6 +113,7 @@ UI\Pages\Raid.lua
 UI\Pages\Guides.lua
 UI\Pages\Encyclopedia.lua
 UI\Pages\Disenchant.lua
+UI\Pages\QuestBags.lua
 UI\Pages\GameChanges.lua
 UI\Pages\Shop.lua
 UI\Pages\Settings.lua

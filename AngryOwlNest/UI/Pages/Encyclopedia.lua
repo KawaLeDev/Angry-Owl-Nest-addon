@@ -545,6 +545,8 @@ local PET_MODES = {
     { key = "families", name = "Beasts", icon = "Interface\\Icons\\Ability_Hunter_BeastTaming" },
     { key = "skills", name = "Beast training", icon = "Interface\\Icons\\Ability_Hunter_BeastTraining" },
     { key = "demons", name = "Demons", icon = "Interface\\Icons\\Spell_Shadow_SummonImp" },
+    -- Kawa 2026-12-15: cats, frogs... researched (knowledge/items/vanity-pets-forever.md), built later.
+    { key = "vanity", name = "Vanity pets", icon = "Interface\\Icons\\INV_Box_PetCarrier_01", wip = true },
 }
 
 local function petPicked(it)
@@ -563,9 +565,19 @@ end
 
 local function fillPets()
     local modes = {}
-    for _, m in ipairs(PET_MODES) do modes[#modes + 1] = { key = m.key, name = L[m.name], icon = m.icon } end
+    for _, m in ipairs(PET_MODES) do modes[#modes + 1] = { key = m.key, name = L[m.name], icon = m.icon, wip = m.wip } end
     pt.modeCol:Fill(modes, pt.mode)
     local items
+    local vanity = pt.mode == "vanity"         -- work in progress: only its card shows
+    pt.wip:SetShown(vanity)
+    pt.listCard:SetShown(not vanity)
+    pt.panel:SetShown(not vanity)
+    pt.src:SetShown(not vanity)
+    if vanity then
+        pt.search:SetShown(false)
+        pt.thread:Link(pickedButton(pt.modeCol, pt.mode), pt.wip)
+        return
+    end
     if pt.mode == "demons" then
         items = Enc.Demons()
         pt.demon = pt.demon or items[1]
@@ -658,6 +670,11 @@ local function buildPets(page)
     W.Box(panel, "glass", "lineGold", "md")
     panel:SetPoint("TOPLEFT", pt.modeCol, "TOPRIGHT", THREAD_GAP + COL2_W + W.COL_GAP, 0)
     panel:SetPoint("BOTTOMRIGHT", -8, 30)        -- the data credit sits under it
+    pt.panel = panel
+    pt.wip = W.WorkInProgress(page, L["Vanity pets are coming: every cat, frog, owl, whelpling and other little companion on Forever, and how to get it (vendor, drop, quest, profession, event)."])
+    pt.wip:SetPoint("TOPLEFT", pt.modeCol, "TOPRIGHT", THREAD_GAP, 0)
+    pt.wip:SetWidth(520)
+    pt.wip:Hide()
     pt.none = W.Text(panel, "body", "inkMuted", "CENTER")
     pt.none:SetPoint("CENTER")
     W.FitWidth(pt.none, 380)

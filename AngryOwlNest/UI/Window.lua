@@ -77,6 +77,7 @@ Window.PAGE_ICON = {
     ["encyclopedia/macros"] = "INV_Misc_Note_05", ["encyclopedia/spells"] = "INV_Misc_Book_11",
     ["encyclopedia/professions"] = "Trade_Engineering", ["encyclopedia/pets"] = "Ability_Hunter_BeastCall", ["encyclopedia/classquests"] = "Ability_Mount_Dreadsteed",
     ["encyclopedia/disenchant"] = "Spell_Holy_RemoveCurse",
+    ["encyclopedia/bags"] = "INV_Misc_Bag_08", ["encyclopedia/useful"] = "INV_Misc_PocketWatch_02",
     ["encyclopedia/changes"] = "INV_Scroll_05",
     ["officers/tools"] = "INV_Crown_01", ["officers/announce"] = "Spell_Holy_Resurrection", ["officers/access"] = "INV_Misc_Key_03",
     ["officers/inbox"] = "INV_Letter_15",
@@ -344,8 +345,17 @@ local function buildSectionFrame(f, section)
                 ic:SetPoint("LEFT", 8, 0)
                 b.label:ClearAllPoints()
                 b.label:SetPoint("LEFT", ic, "RIGHT", 8, 0)
-                b.label:SetPoint("RIGHT", -6, 0)
+                b.label:SetPoint("RIGHT", def.wip and -26 or -6, 0)
                 b.label:SetJustifyH("LEFT")
+            end
+            -- Unfinished page (def.wip): the one Work in progress icon (docs/UI.md 8).
+            if def.wip then
+                b.wip = b:CreateTexture(nil, "ARTWORK")
+                b.wip:SetSize(14, 14)
+                b.wip:SetPoint(section.compact and "TOPRIGHT" or "RIGHT", section.compact and -2 or -8, section.compact and -2 or 0)
+                b.wip:SetTexture(W.WIP_ICON)
+                b.wip:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                b.tooltip = L[def.title] .. "\n" .. L["Work in progress"]
             end
             b.icon = ic
             col.buttons[def.key] = b

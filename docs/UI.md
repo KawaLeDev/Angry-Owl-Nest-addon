@@ -162,9 +162,15 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
 - Nothing goes to chat without a click (Blizzard policy).
 - Chosen ghost buttons show it: gold border, bronze fill, bright gold text.
 - Tips for players live behind the `?` button; keep `Welcome.TIPS` true to the code.
+- **Work in progress** (Kawa 2026-12-15): anything not finished yet (a page, a menu entry, a column
+  button, a fact we could not confirm) shows the ONE wrench icon `W.WIP_ICON` (INV_Misc_Wrench_01), never
+  another picture or wording. Page: `AddPage{ wip = true }` puts the icon on its page-column button.
+  Column button: IconColumn item `wip = true`. Page content: `W.WorkInProgress(parent, text)` = gold card
+  "WORK IN PROGRESS" + one line on what is coming. Inside a text: `W.WipIcon(size)`.
 
 ## 9. Reusable pieces
 - `W.Card(parent)`: a card frame (glass + thin gold line). `W.Tick(on, text)`: a tick box in a button text.
+- `W.WorkInProgress(parent, text)`, `W.WipIcon(size)`, `W.WIP_ICON`: the work in progress card and icon (8).
 - `W.Box`, `W.Panel`, `W.Border`: boxes and outlines. `W.Button` (`ghost`, `primary`, `nav`).
 - `ns.GuideReader.Stack(parent)`: a scrolling column of cards. `ns.GuideReader.Cards`: raid and dungeon guides.
 - `W.IconColumn`: the left column to pick a category. `W.ClassIcon`: a round class icon.

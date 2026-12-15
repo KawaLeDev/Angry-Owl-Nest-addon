@@ -30,7 +30,7 @@ The add-on is in English only.
 |---|---|
 | **My panel** (the window opens on My hub) | My hub (your week + your events) · My characters (with Tags) · My loot & reserves · My feathers · *Notes & settings:* My notepad · My settings |
 | **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Farm · Recipes · Orders · Donations |
-| **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Companions · Class quests · Changelog |
+| **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Companions · Class quests · Quest bags · Useful items · Changelog |
 | **Officers** *(officers only)* | Inbox (applications and ideas) · Officer tools · Announcements · Access |
 
 Simple rule: **My panel** is about you, **Guild** is what you do with the guild.
@@ -83,6 +83,8 @@ Type `/nest reset`.
   (Esc › Macros), ready to drag to a bar. **Copy** shows it for Ctrl+C. Spell names follow your game's language.
 - **Companions** (Encyclopedia): Beasts and Beast training (hunter pet skills, their ranks and the beasts that teach them); Demons (warlock), how to get each one, their skills and Grimoires.
 - **Class quests** (Encyclopedia): Felsteed, Dreadsteed, Warhorse and Charger (Undead paladin lines too), step by step with materials.
+- **Quest bags** (Encyclopedia): every quest reward bag of 12 slots or more on Forever (quivers and soul bags too): slots, level, faction, and the quests step by step.
+- A wrench icon means **work in progress**: Useful items and Vanity pets (Companions) are coming.
 - **Raids** and **Dungeons** (Encyclopedia): Forever's raid and dungeon guides, readable in game. Click a raid: its overview and
   bosses; click a boss: strategy, gear and consumables.
   - A member clicks **Propose a change**: an officer checks it, fixes it if needed, and approves it

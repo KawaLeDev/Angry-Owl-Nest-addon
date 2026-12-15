@@ -982,3 +982,14 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   everyone; HR -> announce only. `ML.OtherTools()` lists Gargul/RCLootCouncil/... to warn (never acts by itself).
 - **Main** is an optional tag (Store.Account().main, nil allowed).
 - "Raid leading" group name/place unchanged (Kawa still deciding).
+
+## D95. Encyclopedia > Quest bags + one Work in progress icon (Kawa 2026-12-15, 0.29.0)
+- **Quest bags** (key `bags`): every quest reward bag of 12+ slots on Forever (Data/QuestBags.lua, 12 entries:
+  general bags, warlock soul bags, hunter quivers). Slots from Wowhead Forever + Metaforge (Forever made many
+  quest bags bigger than Classic); quests from ATT's Forever db. Column of bags (count = slots) + gold card,
+  your faction's steps first. Supply Bag flagged unconfirmed on Forever. Notes: knowledge/items/quest-bags-forever.md.
+- **Work in progress**: one wrench icon `W.WIP_ICON` everywhere (docs/UI.md 8): `AddPage{ wip = true }`,
+  IconColumn item `wip = true`, `W.WorkInProgress(parent, text)` card, `W.WipIcon(size)` inline.
+  Used by Encyclopedia > Useful items and Companions > Vanity pets (researched, built later:
+  knowledge/items/useful-items-forever.md, vanity-pets-forever.md), My feathers and Rewards cards.
+- Kawa released v0.28.0 on the 0.27.0 code; this work is released as v0.29.0 by Claude (Kawa's go, asleep).
