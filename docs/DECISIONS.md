@@ -964,3 +964,21 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   bonus not published); green weapons ilvl 21-30 may give Greater Magic Essence (player reports, shown as a note,
   not in the table).
 
+
+## D94. v0.27.0: friends of the guild, weekly events, loot (Kawa 2026-12-15)
+- **Home guild lock**: `Guild.IsHome(name)` compares with `ns.Brand.guild` ("Angry Owl"). In any other guild
+  the add-on behaves as guildless (`Guild.other`): friend panel only, no sync, no invites (`ginv` only from a
+  member of the home guild, only received outside it).
+- **Events per character**: `g.evc[charKey]` instead of the account-wide `g.events` (that list was published by
+  every character of the account = double events). Build dedupes same player + same id, newest record wins;
+  answers/reserves to the other copy count via `Events._alias`.
+- **Weekly answers**: rsvp entries `key#weekStart` for one week; `a = true` = every week (standing). Default =
+  this week only. Reserves the same (`key#weekStart`, else the carried base list).
+- **Friends' events**: in the member's `gst` record (`e`, max 3 per friend, `u` = last change, newest copy wins);
+  raids only when the officers list the friend in Rules `tf` (Guild > Friends of the guild > Trusted friend).
+  Friends' applications in `gst.ap` (300 chars) -> Officers > Inbox. Recruitment text = Announcements message
+  whose name contains "recruit" (sent as `gev.ra`).
+- **Master loot**: `ML.Announce(d)` = one click: SR -> reservers roll; nobody -> "free" OS roll /roll 100 for
+  everyone; HR -> announce only. `ML.OtherTools()` lists Gargul/RCLootCouncil/... to warn (never acts by itself).
+- **Main** is an optional tag (Store.Account().main, nil allowed).
+- "Raid leading" group name/place unchanged (Kawa still deciding).

@@ -1,3 +1,47 @@
+# Angry Owl Nest 0.27.0
+
+## Fixed
+- **Events created twice**: an event posted from one of your characters showed up a second time under your
+  other character's name (with its own sign-up count). One post is now one event, on every character.
+- **Weekly events**: sign up for **this week only** (the default), tick **Every week** to come every week, and
+  still answer **No** for one week. The Calendar shows each week's own sign-ups.
+- **Weekly raid reserves**: your soft reserves carry over from week to week and can be changed for any week.
+- **Loot & reserves**: the buttons at the top right no longer overlap. The "Use ... for this event" button is gone
+  (picking the raid in the event form does it).
+- **Gear**: enchant names now show on every enchanted item (some showed "enchanted" only).
+- **Boss data** is collected from more places (name plates, boss frames, group targets) and the add-on keeps a
+  short list of why a boss was skipped.
+- **Links** (items, spells, quests): hover shows the game's tooltip and shift-click puts the link in chat, in
+  every guide card and text box.
+
+## Security
+- A **friend of the guild** can no longer invite other players as friends of the guild.
+- The add-on works only for **Angry Owl**: players in another guild only get the friend panel, never a full
+  window for their own guild, and see none of our data beyond what friends see.
+
+## New
+- **Friend panel** redrawn like the guild window: menu card on the left, gold thread, cards. Pages: **Events**,
+  **Post an event**, **Recruitment**, **Guides**, **Rules**.
+- **Friends post events** (3 at a time). Raids only for **trusted friends**: officers tick **Trusted friend** in
+  Guild > Friends of the guild. Friends turn on soft reserves on their own raids and dungeons.
+- **Recruitment** for friends: the officers' message named **Recruitment** (Officers > Announcements) and an
+  **Apply** card. Applications arrive in **Officers > Inbox**.
+- **Master loot**: one card per item. One click on **Roll** announces it in the raid and starts the roll: its
+  soft reservers roll, or everyone rolls OS when nobody reserved it. A note warns when Gargul, RCLootCouncil or
+  another loot add-on is on too.
+- **My characters** redrawn: your characters in a column, the picked one in cards (who it is, tags, gear in two
+  columns with enchants, professions with icons, nickname). **Main** is now a tag (one character at most,
+  optional) instead of a button.
+
+## Changed
+- Bosses use a **crown** icon (not Onyxia's head).
+- **Loot & reserves**: bigger reserve card, smaller item list, raids / new Forever dungeons / dungeons grouped in
+  the instance column.
+- Calendar hover: the time, the title and the sign-ups, the same way on every day.
+- Renamed **Guild recipes** to **Recipes** and **Guild farm** to **Farm**.
+- **Guild > Recruitment**: one inviting line, a bigger text box, **Apply** at the bottom right.
+- Notepad and the roster's summary in gold cards.
+
 # Angry Owl Nest 0.26.0
 
 ## New
