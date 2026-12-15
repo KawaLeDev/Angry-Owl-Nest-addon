@@ -47,10 +47,25 @@ Events.SR_MAX = 3                  -- soft reserves per player, at most
 function Events.Occurrence(e, now)
     if not e.w then return e.at end
     local t = e.at
-    if t + Events.KEEP < now then
-        t = t + math.ceil((now - Events.KEEP - t) / Events.WEEK) * Events.WEEK
+    local span = Events.Span(e)
+    if t + span < now then
+        t = t + math.ceil((now - span - t) / Events.WEEK) * Events.WEEK
     end
     return t
+end
+
+-- How long an event stays listed after it starts (Kawa 2026-12-15: Monday's
+-- raid still showed on Tuesday evening): its length (3 hours when not given)
+-- plus 1 hour, never more than Events.KEEP. Then it is over for everyone.
+Events.DEFAULT_LENGTH = 180
+function Events.Span(e)
+    local d = tonumber(e and (e.d or e.duration)) or Events.DEFAULT_LENGTH
+    return math.min(Events.KEEP, (d + 60) * 60)
+end
+
+-- Is this event (at its occurrence `at`) over?
+function Events.Over(e, at, now)
+    return (at or e.at) + Events.Span(e) < (now or Util.Now())
 end
 
 -- When an event happens between d0 and d1 (start times), or nil. A weekly
@@ -578,7 +593,7 @@ function Events.Build()
                 local e = Events._Edited(e0, edits[author .. "#" .. e0.id])
                 local kind = isIn(Events.KINDS, e.k) and e.k or "other"
                 local at = Events.Occurrence(e, now)
-                if ns.Rules.MayPost(kind, rec.a) and at + Events.KEEP >= now then
+                if ns.Rules.MayPost(kind, rec.a) and not Events.Over(e, at, now) then
                     local ev = { key = author .. "#" .. e.id, author = rec.a, kind = kind, title = e.t, at = at,
                         weekly = e.w == true, audience = e.aud, firstAt = e.at, guests = e.g ~= false,
                         duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,
@@ -612,7 +627,7 @@ function Events.Build()
         local e = Events._Edited(e0, edits[k])
         local kind = isIn(Events.KINDS, e.k) and e.k or "other"
         local at = Events.Occurrence(e, now)
-        if ns.Rules.FriendMayPost(kind, x.gk) and at + Events.KEEP >= now then
+        if ns.Rules.FriendMayPost(kind, x.gk) and not Events.Over(e, at, now) then
             local ev = { key = k, author = x.gk, authorName = Util.DisplayName(x.n) or x.n, byFriend = true,
                 kind = kind, title = e.t, at = at, weekly = e.w == true, firstAt = e.at, guests = true,
                 duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,

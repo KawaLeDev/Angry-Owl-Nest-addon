@@ -2798,7 +2798,7 @@ section("weekly events: sign up one week, every week, or skip a week (Kawa 2026-
     check("a later week answered ahead", going(org, t0 + 2 * WEEK) == "Ann Weekly,Ben Once", going(org, t0 + 2 * WEEK))
     check("not the week before it", going(org, t0 + WEEK) == "", going(org, t0 + WEEK))
     -- Time passes: week 2 becomes the current week.
-    W:run(WEEK + 3600 * 8)
+    W:run(WEEK + 3600 * 2)          -- week 2 started 1 hour ago (an event is over 4 hours after it starts)
     org.ns.Events._Invalidate()
     local cur = org.ns.Events.Get(key)
     check("week 2 is current now", cur.at == t0 + WEEK)
@@ -2909,6 +2909,33 @@ section("friends of the guild post events and apply (0.27.0)")
     check("friend gets the recruitment text", (G.State().ad or ""):find("recruits healers", 1, true) ~= nil, G.State().ad)
     -- A member never posts as a friend.
     check("member cannot use the friend post", mem.ns.Guests.PostEvent({ kind = "dungeon", title = "x", at = now + 3000 }) == nil)
+end)()
+
+----------------------------------------------------------------------
+section("finished events leave every list (Kawa 2026-12-15)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local off = W:client("Ana Costa", { rank = 0 })
+    local mem = W:client("Bob Doe", { rank = 4 })
+    local fr = W:client("Gus Pug", { inGuild = false })
+    for _, c in ipairs({ off, mem, fr }) do c.env.date, c.env.time = os.date, os.time end
+    W:run(60)
+    local now = off.ns.Util.Now()
+    local short = off.ns.Events.Post({ kind = "dungeon", title = "Quick run", at = now + 600, duration = 60 })
+    local raid = off.ns.Events.Post({ kind = "raid", title = "Onyxia", at = now + 600 })
+    W:run(30)
+    fr.ns.Guests.Refresh("Ana Costa")
+    W:run(20)
+    check("friend sees both", #fr.ns.Guests.Live() == 2, #fr.ns.Guests.Live())
+    W:run(600 + 2 * 3600 + 60)       -- the 1-hour run ended over an hour ago
+    mem.ns.Events._Invalidate()
+    check("short event over: gone for members", mem.ns.Events.Get(short) == nil)
+    check("3-hour raid still on", mem.ns.Events.Get(raid) ~= nil)
+    W:run(3 * 3600)
+    mem.ns.Events._Invalidate()
+    check("raid over (3 h + 1 h): gone", mem.ns.Events.Get(raid) == nil)
+    check("friend offline since: their copy hides them too", #fr.ns.Guests.Live() == 0, #fr.ns.Guests.Live())
 end)()
 
 print(string.format("%d passed, %d failed", pass, fail))

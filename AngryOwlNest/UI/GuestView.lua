@@ -34,7 +34,7 @@ local MENU = {
     { key = "rules", name = "Rules", icon = I .. "INV_Scroll_08" },
 }
 
-local function events() return ns.Guests.State().events end
+local function events() return ns.Guests.Live() end
 local function find(key)
     for _, e in ipairs(events()) do if e.k == key then return e end end
 end
@@ -574,6 +574,11 @@ local function build()
     local close = W.Button(f, "X", "ghost", function() f:Hide() end)
     close:SetSize(26, 26)
     close:SetPoint("TOPRIGHT", -10, -10)
+    -- The add-on's version, like the guild window's footer (Kawa 2026-12-15: a
+    -- friend's screenshot did not say which version they run).
+    f.version = W.Text(f, "small", "inkMuted")
+    f.version:SetPoint("LEFT", f.sub, "RIGHT", 12, 0)
+    f.version:SetText("v" .. tostring(ns.VERSION))
 
     -- My specs (D83): the 2 I play of my class's 3; the guild sees them on its friends roster.
     f.specs = {}

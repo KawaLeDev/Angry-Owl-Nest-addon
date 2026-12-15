@@ -322,6 +322,16 @@ end
 ----------------------------------------------------------------------
 -- The guest's state, account-wide: { contacts = { "Bob-Doe", ... },
 -- guild, events, at (when they came), answers = { [key] = answer } }.
+-- The guild's events as I last got them, without the ones that are over
+-- (a friend who has not connected since still sees only what is to come).
+function Guests.Live()
+    local now, out = Util.Now(), {}
+    for _, e in ipairs(Guests.State().events) do
+        if not ns.Events.Over(e, e.at, now) then out[#out + 1] = e end
+    end
+    return out
+end
+
 function Guests.State()
     local a = Store.Account()
     local st = type(a.guest) == "table" and a.guest or {}
@@ -500,7 +510,7 @@ function Guests.MyEvents()
     local now, out = Util.Now(), {}
     for _, e in ipairs(st.mine) do
         local at = ns.Events.Occurrence(e, now)
-        if at + ns.Events.KEEP >= now then out[#out + 1] = e end
+        if not ns.Events.Over(e, at, now) then out[#out + 1] = e end
     end
     st.mine = out
     return out
