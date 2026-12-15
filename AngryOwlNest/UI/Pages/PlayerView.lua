@@ -353,17 +353,23 @@ function PlayerView.Create(page, opts)
         buildFn(f)
     end
 
-    -- Two columns of "label  value".
+    -- Small cards of "label / value", two per row (uniformity pass 0.27.0:
+    -- Kawa disliked the bare grey/white grid).
     local function pairsGrid(f, n)
         f.labels, f.values = {}, {}
         for i = 1, n do
             local col = (i - 1) % 2
             local rowIdx = math.floor((i - 1) / 2)
-            local l = W.Text(f, "label", "inkMuted")
-            l:SetPoint("TOPLEFT", col * 300, -rowIdx * 44)
-            local v = W.Text(f, "heading", "ink")
-            v:SetPoint("TOPLEFT", l, "BOTTOMLEFT", 0, -4)
-            v:SetWidth(280)
+            local box = CreateFrame("Frame", nil, f)
+            W.Box(box, "panel", "line", "md")
+            box:SetSize(290, 40)
+            box:SetPoint("TOPLEFT", col * 300, -rowIdx * 44)
+            local l = W.Text(box, "label", "inkMuted")
+            l:SetPoint("TOPLEFT", 10, -5)
+            local v = W.Text(box, "heading", "ink")
+            v:SetPoint("TOPLEFT", l, "BOTTOMLEFT", 0, -3)
+            v:SetWidth(270)
+            v:SetWordWrap(false)
             f.labels[i], f.values[i] = l, v
         end
     end

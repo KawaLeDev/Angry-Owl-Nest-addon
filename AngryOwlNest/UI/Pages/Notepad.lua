@@ -11,6 +11,14 @@ local area
 ns.Notepad = { MAX = MAX }
 
 local function build(page)
+    -- In a gold card like every page (uniformity pass 0.27.0), at most 900 wide.
+    local card = W.Card(page)
+    card:SetPoint("TOPLEFT", 0, 0)
+    card:SetPoint("BOTTOM", 0, 8)
+    card:SetWidth(900)
+    page = CreateFrame("Frame", nil, card)
+    page:SetPoint("TOPLEFT", 14, -12)
+    page:SetPoint("BOTTOMRIGHT", -14, 12)
     local title = W.Text(page, "title", "gold")
     title:SetPoint("TOPLEFT", 0, 0)
     title:SetText(L["My notepad"])
