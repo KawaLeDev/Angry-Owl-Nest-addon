@@ -2256,9 +2256,9 @@ do
         return out
     end
     local KOS = m.ns.L["Add to kill on sight"]
-    -- Kill on sight is parked since 0.21.0 (D87): no entry on enemies either.
-    check("no kill list entry on a Horde player (parked)", labels("MENU_UNIT_PLAYER", "Horde")[KOS] == nil)
-    check("no kill list entry from the enemy menu (parked)", labels("MENU_UNIT_ENEMY_PLAYER", "Horde")[KOS] == nil)
+    -- Kill on sight is back since 0.29.0 (Kawa 2026-12-15): the entry on enemies only.
+    check("kill list entry on a Horde player", labels("MENU_UNIT_PLAYER", "Horde")[KOS] == true)
+    check("kill list entry from the enemy menu", labels("MENU_UNIT_ENEMY_PLAYER", "Horde")[KOS] == true)
     check("no kill list entry on a friendly player", labels("MENU_UNIT_PLAYER", nil)[KOS] == nil)
     check("no banlist entry on an enemy (kill list instead)",
         labels("MENU_UNIT_PLAYER", "Horde")[m.ns.L["Report to the banlist"]] == nil)

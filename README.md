@@ -91,7 +91,7 @@ Type `/nest reset`.
     (**Proposals** button on the Raids or Dungeons page). Then the whole guild sees it.
   - An officer edits directly, adds a boss or a dungeon.
   - The notes on the new raids (opened on 9 December) are marked **UNVERIFIED** until the guild confirms them.
-- **Kill on sight** (PvP): the list of enemies. To add one: right-click them › "Add to kill on sight", or
+- **Kill on sight** (Guild > People): the list of enemies. To add one: right-click them › "Add to kill on sight", or
   `/nest kos` with them targeted (works in a macro).
   - When a member meets them (nameplate, mouse-over, target): a sound, an on-screen message, and the whole
     guild gets "X seen at this place".

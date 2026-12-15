@@ -73,7 +73,7 @@ local function build(page)
             function() return s.share.gear end, function(v) s.share.gear = v; ns.Characters.Update() end),
     }, 4)
 
-    -- INTERFACE. (Kill on sight is parked since 0.21.0, D87: no toggle for it.)
+    -- INTERFACE.
     local alpha, scale
     local STEPS = { 1, 0.9, 0.8, 0.7 }               -- background opacity, one button cycles
     alpha = W.Button(page, "", "ghost", function()
@@ -93,7 +93,7 @@ local function build(page)
         ns.Window.SetScale(nextS)
         scale.label:SetText(string.format(L["Window size: %d%%"], math.floor(nextS * 100 + 0.5)))
     end)
-    local inter = card(page, L["Interface"], CW, height(7, 0))
+    local inter = card(page, L["Interface"], CW, height(8, 0))
     inter:SetPoint("TOPLEFT", share, "BOTTOMLEFT", 0, -10)
     alpha:SetParent(inter)
     scale:SetParent(inter)
@@ -110,6 +110,8 @@ local function build(page)
             function() return s.tooltips end, function(v) s.tooltips = v end),
         toggle(inter, L["Banlist warnings (tooltip, group, whispers)"],
             function() return s.banAlerts end, function(v) s.banAlerts = v end),
+        toggle(inter, L["Kill on sight: alert, sound, guild sightings"],
+            function() return s.kos ~= false end, function(v) s.kos = v end),
         toggle(inter, L["Alerts for crafting orders"],
             function() return s.orderAlerts ~= false end, function(v) s.orderAlerts = v end),
         toggle(inter, L["Rounded corners (after /reload)"],

@@ -100,4 +100,4 @@ local function build(page)
 end
 
 -- A Guild page since D86: the Officers menu is for officers only.
-ns.Window.AddPage({ section = "guild", key = "recruit", title = "Recruitment", order = 12, group = "People", build = build, show = fill })
+ns.Window.AddPage({ section = "guild", key = "recruit", title = "Recruitment", order = 5, group = "Home", build = build, show = fill })

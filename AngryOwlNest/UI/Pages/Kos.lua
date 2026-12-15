@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - PvP > Kill on sight
+-- Angry Owl Nest - Guild > Kill on sight (People group; back in 0.29.0)
 -- Left, top: every enemy on the list, last sightings first. Left, bottom:
 -- the sightings since I logged in (was its own page until D66). Right: add
 -- one (name or my target, optional note), then the selected name: who added
@@ -61,14 +61,18 @@ local function build(page)
     local left = CreateFrame("Frame", nil, page)
     left:SetPoint("TOPLEFT", 8, -4)
     left:SetPoint("BOTTOMRIGHT", -(DETAIL_W + 20), 8)
-    local search = W.Input(left, L["Search a name"])
-    search:SetPoint("TOPLEFT")
-    search:SetPoint("RIGHT")
+    local search = W.Input(left, L["Search a name"], 260)
+    search:SetPoint("TOPLEFT", 6, -6)
     search:HookScript("OnTextChanged", function(self)
         st.text = self:GetText() or ""
         fill()
     end)
-    ui.list = W.List(left, 36, function(row)
+    W.InCard(search)
+    -- The list in a card (docs/UI.md 5), the sightings card under it.
+    local listCard = W.Card(left)
+    listCard:SetPoint("TOPLEFT", 0, -44)
+    listCard:SetPoint("BOTTOMRIGHT", 0, SIGHT_H + 10)
+    ui.list = W.List(listCard, 36, function(row)
         row.bg = W.Surface(row, "surfaceRaised", "md")
         row.bg:SetAlpha(0)
         row.skull = row:CreateTexture(nil, "ARTWORK")
@@ -97,8 +101,8 @@ local function build(page)
         row.seen:SetText(seenText(k.key))
         row.bg:SetAlpha(k.key == st.selected and 1 or 0)
     end)
-    ui.list:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -8)
-    ui.list:SetPoint("BOTTOMRIGHT", 0, SIGHT_H + 8)
+    ui.list:SetPoint("TOPLEFT", 8, -8)
+    ui.list:SetPoint("BOTTOMRIGHT", -8, 8)
     ui.none = W.Text(left, "body", "inkMuted", "CENTER")
     ui.none:SetPoint("CENTER", ui.list, "CENTER")
     W.FitWidth(ui.none, 400)
@@ -106,9 +110,9 @@ local function build(page)
     ui.none:SetText(L["No one yet. Add an enemy: when anyone in the guild sees them, they get an alert, a sound, and the guild is told where."])
 
     -- Sightings since I logged in (bottom of the left column).
-    local sight = W.Panel(left, "surfaceSunken")
-    sight:SetPoint("BOTTOMLEFT")
-    sight:SetPoint("BOTTOMRIGHT")
+    local sight = W.Card(left)
+    sight:SetPoint("TOPLEFT", listCard, "BOTTOMLEFT", 0, -10)
+    sight:SetPoint("RIGHT", listCard, "RIGHT")
     sight:SetHeight(SIGHT_H)
     local sh = W.Text(sight, "heading", "gold")
     sh:SetPoint("TOPLEFT", 12, -10)
@@ -197,7 +201,7 @@ local function build(page)
     end)
     W.Row({ d.withdraw, d.clear }, INNER, 26, 8, function(b) b:SetPoint("BOTTOMLEFT") end)
 
-    ns.Bus.On("Kos.Changed", function() if ns.Window.Current() == "pvp/kos" then fill() end end)
+    ns.Bus.On("Kos.Changed", function() if ns.Window.Current() == "guild/kos" then fill() end end)
 end
 
 local function show(_, args)
@@ -205,5 +209,6 @@ local function show(_, args)
     fill()
 end
 
-ns.Window.AddPage({ section = "pvp", key = "kos", title = "Kill on sight", order = 30, parked = true,  -- D87
+-- Back (Kawa 2026-12-15, 0.29.0): Guild > People, after the Banlist.
+ns.Window.AddPage({ section = "guild", key = "kos", title = "Kill on sight", order = 14, group = "People",
     build = build, show = show })

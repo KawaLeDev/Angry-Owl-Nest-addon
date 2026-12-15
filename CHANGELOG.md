@@ -13,3 +13,9 @@
   none was set), for members and friends of the guild. A weekly event moves on to next week at the same time.
   Before, it stayed listed for a whole day after it started.
 - The **Friend of the guild** panel shows the add-on's version next to its title, like the guild window.
+
+## Changed
+- **Kill on sight is back**: Guild > People > **Kill on sight**, right after the Banlist. Right-click an enemy
+  player > **Add to kill on sight**, or type `/nest kos` (your target) or `/nest kos Name`. The alert can be
+  turned off in My settings.
+- **Recruitment** moved to Guild > Home, right after the Charter.

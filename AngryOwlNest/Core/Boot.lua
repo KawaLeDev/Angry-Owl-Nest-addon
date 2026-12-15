@@ -92,9 +92,20 @@ commands.ban = function(rest)
     W.Show("guild", "banlist", { add = name or "" })
 end
 
--- /nest kos: kill on sight is parked since 0.21.0 (D87, nobody plays PvP yet).
-commands.kos = function()
-    ns.Print(L["Kill on sight is set aside for now."])
+-- /nest kos [Name]: put Name (or my target) on kill on sight at once; without
+-- either, open the page (Guild > Kill on sight). Works in a macro: one key on the target.
+commands.kos = function(rest)
+    local name = rest ~= "" and rest or nil
+    if not name and UnitExists and UnitExists("target") and UnitIsPlayer("target") then
+        name = ns.Util.UnitName("target")
+    end
+    if name and ns.Kos then
+        local ok, err = ns.Kos.Add(name)
+        ns.Print(ok and string.format(L["%s is now kill on sight."], (ns.Banlist.CleanName(name))) or L[err])
+        return
+    end
+    local W = ns:Get("Window")
+    if W then W.Show("guild", "kos") end
 end
 
 -- /nest event: the form to post a guild event.

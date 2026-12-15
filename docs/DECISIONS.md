@@ -993,3 +993,8 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   Used by Encyclopedia > Useful items and Companions > Vanity pets (researched, built later:
   knowledge/items/useful-items-forever.md, vanity-pets-forever.md), My feathers and Rewards cards.
 - Kawa released v0.28.0 on the 0.27.0 code; this work is released as v0.29.0 by Claude (Kawa's go, asleep).
+
+## D96. Kill on sight back, Recruitment in Home (Kawa 2026-12-15, 0.29.0)
+- Kill on sight un-parked (was D87): page `guild/kos` in Guild > People after Banlist (`pvp/kos` maps to it),
+  enemy right-click entry, `/nest kos [Name]`, alert toggle in My settings.
+- Recruitment moved to Guild > Home after Charter.

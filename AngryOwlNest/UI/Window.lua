@@ -53,6 +53,7 @@ Window.MOVED = {
     ["crafting/recipes"] = "guild/recipes", ["crafting/orders"] = "guild/orders",
     ["shop/donations"] = "guild/donations",
     ["character/availability"] = "character/hub", -- 0.25.0: the week is the first card of My hub
+    ["pvp/kos"] = "guild/kos",                    -- 0.29.0: Kill on sight back, in Guild > People
 }
 
 -- The labelled groups of a page column, in order (D87, Kawa's idea): a page
@@ -71,7 +72,7 @@ Window.PAGE_ICON = {
     ["character/mine"] = "INV_Misc_Head_Human_01",
     ["character/contribution"] = "INV_Misc_Gem_Pearl_04", ["character/passive"] = "INV_Misc_Coin_02",
     ["character/notepad"] = "INV_Misc_Note_06",
-    ["pvp/roster"] = "Ability_DualWield", ["pvp/kos"] = "Ability_Rogue_Ambush",
+    ["pvp/roster"] = "Ability_DualWield", ["pvp/kos"] = "Ability_Rogue_Ambush", ["guild/kos"] = "Ability_Rogue_Ambush",
     ["crafting/prices"] = "INV_Misc_Coin_04", ["shop/shop"] = "INV_Misc_Coin_01",
     ["encyclopedia/raids"] = "INV_Misc_Head_Dragon_Black", ["encyclopedia/dungeons"] = "INV_Misc_Key_13",
     ["encyclopedia/macros"] = "INV_Misc_Note_05", ["encyclopedia/spells"] = "INV_Misc_Book_11",
