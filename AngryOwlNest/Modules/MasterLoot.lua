@@ -401,6 +401,8 @@ function ML.StartRoll(d, mode)
         text = text .. " " .. string.format(ns.L["(%d seconds)"], ML.ROLL_TIME)
     elseif mode == "os" then
         text = string.format(ns.L["[Angry Owl] %s: off spec roll, /roll 99 (%d seconds)."], d.link, ML.ROLL_TIME)
+    elseif mode == "free" then
+        text = string.format(ns.L["[Angry Owl] %s: nobody reserved it. OS roll for everyone, /roll 100 (%d seconds)."], d.link, ML.ROLL_TIME)
     else
         mode = "ms"
         text = string.format(ns.L["[Angry Owl] %s: main spec roll, /roll 100 (%d seconds). Off spec after."], d.link, ML.ROLL_TIME)
@@ -410,7 +412,7 @@ function ML.StartRoll(d, mode)
     if not sent then return false, why end
     d.state, d.kind, d.rolls, d.winner, d.roll = "rolling", mode, {}, nil, nil
     d.who = mode == "sr" and ML.Contenders(d, ev) or nil
-    d.max = mode == "os" and 99 or 100
+    d.max = mode == "os" and 99 or 100       -- "free": /roll 100, anyone
     d.ends = Util.Now() + ML.ROLL_TIME
     rolling = d
     local token = {}
@@ -420,6 +422,45 @@ function ML.StartRoll(d, mode)
     end)
     Bus.Emit("MasterLoot.Drops")
     return true
+end
+
+-- One click on an item card (Kawa 2026-12-15): announce it in the group
+-- and start the right roll. Soft reserved: its reservers roll (main spec
+-- first). Nobody reserved it: an OS roll for everyone. Hard reserved: only
+-- announced (the looter gives it to the player it is kept for).
+-- Nothing goes to the chat without this click (Blizzard add-on policy).
+function ML.Announce(d)
+    if not d or d.state == "given" then return false end
+    local ev = ns.Reserves.Running()
+    local kind = ML.KindOf(d.id, ev)
+    if kind == "sr" then return ML.StartRoll(d, "sr") end
+    if kind == "hr" then
+        if not ML.CanRun() then return false, "Only the master looter can start a roll." end
+        local channel = groupChannel()
+        if not channel then return false, "Not in a group." end
+        local text = (ev and ns.Reserves.AnnounceText(ev, d.id, d.link))
+            or string.format(ns.L["[Angry Owl] %s: hard reserved."], d.link)
+        local sent, why = ns.Chat(text, channel)
+        if not sent then return false, why end
+        d.announced = true
+        Bus.Emit("MasterLoot.Drops")
+        return true
+    end
+    return ML.StartRoll(d, "free")
+end
+
+-- Other loot add-ons running (Gargul, RCLootCouncil...): ours never acts on
+-- its own, but two tools announcing the same item confuse a raid.
+ML.OTHER_TOOLS = { "Gargul", "RCLootCouncil", "RCLootCouncil_Classic", "BigDumbLootCouncil", "CEPGP", "SoftRes" }
+function ML.OtherTools()
+    local out = {}
+    local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or _G.IsAddOnLoaded
+    if not loaded then return out end
+    for _, name in ipairs(ML.OTHER_TOOLS) do
+        local ok, on = pcall(loaded, name)
+        if ok and on then out[#out + 1] = name end
+    end
+    return out
 end
 
 -- The best roll so far: name, roll (ties: the first to roll).
@@ -465,6 +506,7 @@ function ML._OnLoot(text)
             local ev = ns.Reserves.Running()
             local kind = ML.KindOf(id, ev)
             if kind == "free" and (d.kind == "ms" or d.kind == "os") then kind = d.kind end
+            if kind == "free" and d.kind == "free" then kind = "os" end      -- the one-click OS roll
             local inst = d.instance and ns.Loot.Get(d.instance)
             if ML.CanRun() then
                 ML.Record({ item = id, winner = who, roll = d.roll, kind = kind,

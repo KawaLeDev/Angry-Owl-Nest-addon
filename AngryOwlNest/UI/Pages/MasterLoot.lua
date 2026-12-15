@@ -28,7 +28,7 @@ local function coloredName(id)
     return string.format("|cff%02x%02x%02x%s|r", (r or 1) * 255, (g or 1) * 255, (b or 1) * 255, name)
 end
 
-local KIND_TEXT = { hr = "HR", sr = "SR", ms = "MS", os = "OS", free = "Free" }
+local KIND_TEXT = { hr = "HR", sr = "SR", ms = "MS", os = "OS", free = "OS" }
 local function kindText(k)
     if k == "hr" then return Theme.Hex("danger", "HR") end
     if k == "sr" then return Theme.Hex("goldBright", "SR") end
@@ -168,7 +168,7 @@ local function fillDetail()
     local kind = ML.KindOf(d.id)
     local res = reserversText(d)
     ui.detail.kind:SetText(kindText(kind) .. "  " .. (kind == "hr" and Theme.Hex("muted", L["hard reserved: give it to the player who should get it"])
-        or res ~= "" and (L["Reserved by "] .. res) or Theme.Hex("muted", L["nobody reserved it: main spec roll, then off spec"])))
+        or res ~= "" and (L["Reserved by "] .. res) or Theme.Hex("muted", L["nobody reserved it: OS roll for everyone"])))
     -- Status: rolls and winner.
     local status
     if d.state == "given" then
@@ -196,8 +196,8 @@ local function fillDetail()
     for _ in pairs(contenders or {}) do nCont = nCont + 1 end
     local open = d.state ~= "given"
     ui.rollSr:SetShown(open and kind == "sr" and nCont > 1)
-    ui.rollMs:SetShown(open and kind ~= "hr" and not (kind == "sr" and nCont > 0))
-    ui.rollOs:SetShown(open and kind ~= "hr" and not (kind == "sr" and nCont > 0))
+    ui.rollMs:SetShown(open and kind ~= "hr" and not (kind == "sr" and nCont > 0) and d.state ~= "rolling")
+    ui.rollOs:SetShown(open and kind ~= "hr" and not (kind == "sr" and nCont > 0) and d.state ~= "rolling")
     ui.endRoll:SetShown(open and d.state == "rolling")
     local single
     if kind == "sr" and nCont == 1 then for _, name in pairs(contenders) do single = name end end
@@ -244,6 +244,11 @@ local function fill()
     ui.state:SetText(can and Theme.Hex("success", unit and L["You are the master looter."] or L["You lead the group."])
         or Theme.Hex("muted", unit and L["Only the master looter can use the buttons. You can watch."]
             or L["No master loot in your group. Group leader: set Master Looter in the loot options."]))
+    local others = ML.OtherTools()
+    if #others > 0 then
+        ui.state:SetText(ui.state:GetText() .. "  " .. Theme.Hex("goldPale", string.format(
+            L["%s is on too: announce each item with one tool only."], table.concat(others, ", "))))
+    end
     local locked = ev and ns.Reserves.Locked(ev)
     ui.event:SetText(ev and (string.format(L["Event: %s"], ev.title)
         .. (locked and ("  -  " .. Theme.Hex("danger", L["reserves LOCKED"])) or ("  -  " .. Theme.Hex("muted", L["reserves open"]))))
@@ -332,8 +337,50 @@ local function build(page)
     ui.dropsEmpty:SetPoint("RIGHT", -10, 0)
     ui.dropsEmpty:SetJustifyH("LEFT")
     ui.dropsEmpty:SetText(L["Nothing yet. Drops appear here when the master looter opens a corpse."])
-    ui.drops = W.List(left, 36, function(row)
-        itemRow(row)
+    -- One card per drop (Kawa 2026-12-15): click the card to see it on the
+    -- right; its gold button announces it in the group and starts the roll
+    -- (reservers only when soft reserved, else an OS roll for everyone).
+    ui.drops = W.List(left, 62, function(row)
+        local c = CreateFrame("Frame", nil, row)
+        c:SetPoint("TOPLEFT", 2, -2)
+        c:SetPoint("BOTTOMRIGHT", -2, 4)
+        W.Box(c, "glass", "lineGold", "md")
+        row.cardBox = c
+        row.icon = c:CreateTexture(nil, "ARTWORK")
+        row.icon:SetSize(34, 34)
+        row.icon:SetPoint("LEFT", 8, 0)
+        row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        row.name = W.Text(c, "body")
+        row.name:SetPoint("TOPLEFT", 50, -8)
+        row.name:SetPoint("RIGHT", -96, 0)
+        row.name:SetJustifyH("LEFT")
+        row.sub = W.Text(c, "small", "inkMuted")
+        row.sub:SetPoint("BOTTOMLEFT", 50, 8)
+        row.sub:SetPoint("RIGHT", -96, 0)
+        row.sub:SetJustifyH("LEFT")
+        row.roll = W.Button(c, L["Roll"], "primary", function(self)
+            local d = self:GetParent():GetParent().item
+            if not d then return end
+            st.pick = d
+            local ok, err = ML.Announce(d)
+            if not ok and err then ns.Print(L[err]) end
+            fill()
+        end)
+        row.roll:SetSize(80, 26)
+        row.roll:SetPoint("RIGHT", -8, 0)
+        row:SetScript("OnEnter", function(self)
+            local id = self.item and self.item.id
+            if not id then return end
+            self.cardBox:SetBorderColor("goldBright")
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            if GameTooltip.SetItemByID then GameTooltip:SetItemByID(id) else GameTooltip:SetText(info(id)) end
+            GameTooltip:AddLine(Theme.Hex("muted", L["Shift-click: link in chat"]))
+            GameTooltip:Show()
+        end)
+        row:SetScript("OnLeave", function(self)
+            self.cardBox:SetBorderColor(self.item and self.item == st.pick and "gold" or "lineGold")
+            if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+        end)
         row:SetScript("OnClick", function(self)
             if not self.item then return end
             if shiftLink(self.item.id) then return end
@@ -349,9 +396,15 @@ local function build(page)
         if d.state == "given" then tail = Theme.Hex("success", string.format(L["given to %s"], d.winner or "?"))
         elseif d.state == "rolling" then tail = Theme.Hex("goldBright", L["rolling..."])
         elseif d.state == "rolled" then tail = Theme.Hex("goldBright", string.format(L["won by %s"], d.winner or "?"))
-        else tail = reserversText(d) end
+        else tail = kind == "free" and Theme.Hex("muted", L["no reserve"]) or reserversText(d) end
         row.sub:SetText(kindText(kind) .. (d.boss and Theme.Hex("muted", "  " .. d.boss) or "") .. "  " .. tail)
-        row.bg:SetAlpha(d == st.pick and 1 or 0)
+        row.cardBox:SetBorderColor(d == st.pick and "gold" or "lineGold")
+        local open = d.state ~= "given" and d.state ~= "rolling"
+        row.roll:SetShown(open and ML.CanRun())
+        row.roll.label:SetText(kind == "hr" and L["Announce"] or (d.state == "rolled" and L["Reroll"]) or L["Roll"])
+        row.roll.tooltip = kind == "sr" and L["Announces the item and its reservers in the group: only they roll (main spec first)."]
+            or kind == "hr" and L["Announces that the item is hard reserved."]
+            or L["Nobody reserved it: announces an OS roll for everyone (/roll 100, 30 seconds)."]
     end)
     ui.drops:SetPoint("TOPLEFT", 4, -30)
     ui.drops:SetPoint("BOTTOMRIGHT", -4, 6)

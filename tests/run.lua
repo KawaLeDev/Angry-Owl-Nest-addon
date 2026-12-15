@@ -2468,6 +2468,22 @@ section("loot tables and reserves (D78)")
     ML.SetKeep(56, true)
     Wr:run(20)
     check("clear hides everything", #member.History() == 0)
+    -- One-click card (Kawa 2026-12-15): announce + the right roll.
+    ML._Reset()
+    rO:event("LOOT_OPENED")
+    local cards = ML.Drops()
+    local before = #said
+    check("member click: no chat", member.Announce(cards[1]) == false and #said == before)
+    check("click on a reserved item: reservers roll", ML.Announce(cards[1]) == true and cards[1].kind == "sr"
+        and #said == before + 1, said[#said])
+    ML.EndRoll(cards[1])
+    check("click on an unreserved item: OS roll for everyone", ML.Announce(cards[2]) == true and cards[2].kind == "free"
+        and said[#said]:find("nobody reserved it", 1, true) ~= nil and cards[2].max == 100, said[#said])
+    ML._OnSystem("Gus Pug rolls 63 (1-100)")
+    ML.EndRoll(cards[2])
+    check("anyone may roll on a free item", cards[2].winner == "Gus Pug", cards[2].winner)
+    check("given item: no announce", ML.Announce({ id = 1, state = "given" }) == false)
+    check("other loot add-ons listed", type(ML.OtherTools()) == "table")
     e.GetLootMethod = function() return "group" end
     e.IsInRaid, e.IsInGroup = function() return false end, function() return false end
     -- Roll pattern.
