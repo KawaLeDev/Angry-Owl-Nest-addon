@@ -174,6 +174,6 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
 1. The direction is decided here, once, with care.
 2. A redraw of a screen only applies this page: cards, icons, gold highlights. No new style per screen.
 3. Redraw a screen only when Kawa asks for that screen. Card screens so far: raid and dungeon guides,
-   Encyclopedia > Professions, Macros (drill-down), Companions (drill-down) and Game Changes, the tips (`?`), Guild > Recruitment,
+   Encyclopedia > Professions, Macros (drill-down), Companions (drill-down), Disenchanting (drill-down) and Game Changes, the tips (`?`), Guild > Recruitment,
    the Calendar month, My panel > My hub (To do cards), My panel > My settings (one card per group).
 4. Always keep the text detail next to an icon.

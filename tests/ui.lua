@@ -190,7 +190,7 @@ do
     local enc = {}
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
-    if table.concat(enc, ",") ~= "raids,dungeons,macros,spells,professions,pets,classquests,changes" then errors = errors + 1 end
+    if table.concat(enc, ",") ~= "raids,dungeons,macros,spells,professions,disenchant,pets,classquests,changes" then errors = errors + 1 end
     -- PvP, Crafting, Feathers menus gone (D87): their pages moved or parked.
     for _, gone in ipairs({ "pvp", "raid", "crafting", "shop" }) do
         if #ns.Window.Pages(gone) > 0 then print("menu still has pages: " .. gone); errors = errors + 1 end
@@ -1055,6 +1055,42 @@ do
         and body:find("Hitem:16302", 1, true) ~= nil and body:find("comes with the demon", 1, true) ~= nil
     print("pets: warlock demon card with quest, spell and grimoire links: " .. tostring(ok))
     if not ok or os.getenv("SHOW") then print(body) end
+    if not ok then errors = errors + 1 end
+end
+-- Encyclopedia > Disenchanting: green weapons, item level 36-40 -> chance bars and
+-- material links; every mode opens; Good to know names the Forever spell.
+do
+    ns.Window.Show("encyclopedia", "disenchant")
+    W:run(1)
+    local function bodyWith(word)
+        for _, f in ipairs(tia.frames) do
+            for _, fs in ipairs(rawget(f, "_strings") or {}) do
+                local t = rawget(fs, "_text")
+                if type(t) == "string" and t:find(word, 1, true) then return t end
+            end
+        end
+    end
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and f.key == "weapon" then click(f) end
+    end
+    W:run(1)
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and f.key == 36 and f:IsShown() then click(f) end
+    end
+    W:run(1)
+    local body = bodyWith("WHAT YOU GET")
+    local ok = body ~= nil and body:find("Hitem:11135", 1, true) ~= nil and body:find("WHITE8X8", 1, true) ~= nil
+        and body:find("75%", 1, true) ~= nil and body:find("EVERY LEVEL", 1, true) ~= nil
+    for _, key in ipairs({ "armor", "blue", "purple", "rules" }) do
+        for _, f in ipairs(tia.frames) do
+            if f._kind == "Button" and f.key == key then click(f) end
+        end
+        W:run(1)
+    end
+    local rules = bodyWith("WHAT DECIDES THE RESULT")
+    ok = ok and rules ~= nil and rules:find("Hspell:13262", 1, true) ~= nil and rules:find("Hitem:279985", 1, true) ~= nil
+    print("disenchanting: weapon card with bars and links, rules card: " .. tostring(ok))
+    if not ok or os.getenv("SHOW") then print(body); print(rules) end
     if not ok then errors = errors + 1 end
 end
 -- Encyclopedia > Class quests: the Charger card shows both factions' steps (Forsaken Charger

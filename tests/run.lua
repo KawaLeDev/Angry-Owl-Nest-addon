@@ -1955,6 +1955,36 @@ do
         for _, m in ipairs(q.mats or {}) do if not (m[1] > 0 and m[2] > 0 and m[3]) then check("mat in " .. q.key, false) end end
     end
     end)()
+    -- Disenchanting (Kawa 2026-12-15): chances add up to 100, brackets follow each other,
+    -- every material is known, and an item finds its bracket by quality, class and item level.
+    ;(function()
+    local DE, DD = eA.ns.Disenchant, eA.ns.DisenchantData
+    for _, kind in ipairs({ "armor", "weapon", "blue", "purple" }) do
+        local prev
+        for _, row in ipairs(DE.Brackets(kind)) do
+            local sum = 0
+            for _, r in ipairs(DE.Results(kind, row)) do
+                sum = sum + r[2]
+                if not DD.MATS[r[1]] then check("disenchant material known " .. r[1], false) end
+                if not (r[3] >= 1 and r[4] >= r[3]) then check("disenchant count " .. kind .. row.lo, false) end
+            end
+            if math.abs(sum - 100) > 0.01 then check("disenchant chances add to 100: " .. kind .. " " .. row.lo, false, sum) end
+            if prev and row.lo ~= prev + 1 then check("disenchant brackets follow: " .. kind .. " " .. row.lo, false) end
+            prev = row.hi
+        end
+    end
+    local kind, row, res = DE.ForItem(2, 4, 38)
+    check("green armor ilvl 38 = vision dust 75%", kind == "armor" and row.lo == 36 and res[1][1] == 11137 and res[1][2] == 75)
+    kind, row, res = DE.ForItem(2, 2, 38)
+    check("green weapon ilvl 38 = greater mystic 75%", kind == "weapon" and res[1][1] == 11135 and res[1][2] == 75)
+    kind, row, res = DE.ForItem(3, 4, 60)
+    check("blue ilvl 60 = large brilliant + nexus", kind == "blue" and #res == 2 and res[2][1] == 20725)
+    kind, row, res = DE.ForItem(4, 2, 70)
+    check("purple ilvl 70 = nexus 1-2", kind == "purple" and res[1][1] == 20725 and res[1][4] == 2)
+    check("white items and trinkets don't disenchant here", DE.ForItem(1, 4, 30) == nil and DE.ForItem(2, 15, 30) == nil)
+    local avg = DE.Average(DE.Results("armor", DE.Brackets("armor")[6]))
+    check("average vision dust per item 1.125", math.abs(avg[1][2] - 1.125) < 1e-9, avg[1][2])
+    end)()
 end
 
 ----------------------------------------------------------------------

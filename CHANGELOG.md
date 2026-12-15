@@ -1,3 +1,11 @@
+# Angry Owl Nest 0.26.0
+
+## New
+- **Encyclopedia > Disenchanting**: what your items turn into. Pick **Green armor**, **Green weapons**, **Blue items**
+  or **Purple items**, then the item level: chance bars, the materials (hover for the tooltip), how many 10 items
+  give on average, and every level at a glance. **Good to know** explains what decides the result (armor type and
+  slot don't matter) and how to disenchant on Forever.
+
 # Angry Owl Nest 0.25.0
 
 ## Changed

@@ -37,6 +37,7 @@ Data\PetSkills.lua
 Data\DemonSkills.lua
 Data\Demons.lua
 Data\ClassQuests.lua
+Data\Disenchant.lua
 Data\GameChanges.lua
 
 Modules\Characters.lua
@@ -67,6 +68,7 @@ Modules\Feedback.lua
 Modules\Usage.lua
 Modules\BossHealth.lua
 Modules\Encyclopedia.lua
+Modules\Disenchant.lua
 Modules\GameChanges.lua
 Modules\News.lua
 Modules\Announce.lua
@@ -109,6 +111,7 @@ UI\Pages\MasterLoot.lua
 UI\Pages\Raid.lua
 UI\Pages\Guides.lua
 UI\Pages\Encyclopedia.lua
+UI\Pages\Disenchant.lua
 UI\Pages\GameChanges.lua
 UI\Pages\Shop.lua
 UI\Pages\Settings.lua

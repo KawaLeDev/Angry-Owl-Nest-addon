@@ -76,6 +76,7 @@ Window.PAGE_ICON = {
     ["encyclopedia/raids"] = "INV_Misc_Head_Dragon_Black", ["encyclopedia/dungeons"] = "INV_Misc_Key_13",
     ["encyclopedia/macros"] = "INV_Misc_Note_05", ["encyclopedia/spells"] = "INV_Misc_Book_11",
     ["encyclopedia/professions"] = "Trade_Engineering", ["encyclopedia/pets"] = "Ability_Hunter_BeastCall", ["encyclopedia/classquests"] = "Ability_Mount_Dreadsteed",
+    ["encyclopedia/disenchant"] = "Spell_Holy_RemoveCurse",
     ["encyclopedia/changes"] = "INV_Scroll_05",
     ["officers/tools"] = "INV_Crown_01", ["officers/announce"] = "Spell_Holy_Resurrection", ["officers/access"] = "INV_Misc_Key_03",
     ["officers/inbox"] = "INV_Letter_15",

@@ -945,3 +945,22 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   max 8, icon = Calendar's `ns.CalendarIcon`), then To do cards. NEXT EVENT and FILL IN YOUR WEEK cards dropped
   (both are now on the same page).
 - `Window.MOVED["character/availability"] = "character/hub"`; the gold "fill your week" dot moved to My hub.
+
+## D93. Encyclopedia > Disenchanting (Kawa 2026-12-15, 0.26.0)
+
+- Kawa: "gather stats about disenchantment drops by level, armor type, slot, green, blue... the most accurate and
+  up-to-date data in a nice menu with the new graphical rules, maybe in guide".
+- Facts (research 2026-12-15, project file knowledge/professions/disenchanting-forever.md): the result depends on
+  quality, ITEM level (not required level) and, for greens, armor vs weapon. Armor type and slot change nothing;
+  any Enchanting skill can disenchant. Tables = original game, confirmed for Forever by forevermastery.com (reads
+  the 1.60.1 ItemDisenchantLoot table), wow-professions.com and forevergoldcraft.com. Item ids checked in the
+  ATT Forever item db. Chances are server-side averages (not read from the game).
+- Page: Encyclopedia > Disenchanting (UI/Pages/Disenchant.lua), drill-down: column 1 Green armor / Green weapons /
+  Blue items / Purple items / Good to know, column 2 item level brackets (icon = main material), gold thread to one
+  gold card: chance bars (inline WHITE8X8 textures, fixed total width), item links, average per 10 items, every
+  bracket of the quality with the picked one in gold. Data/Disenchant.lua, Modules/Disenchant.lua
+  (`DE.ForItem(quality, classID, itemLevel)` ready for a tooltip line later; not built).
+- Forever notes shown: Disenchant lives in the Professions window (K); Arcane Salvager (Enchanting 140 camp item,
+  bonus not published); green weapons ilvl 21-30 may give Greater Magic Essence (player reports, shown as a note,
+  not in the table).
+
