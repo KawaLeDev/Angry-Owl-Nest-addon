@@ -27,7 +27,7 @@ local ui = { role = nil }
 -- the officers like an idea (Settings > Feedback), so nothing new to sync.
 local APPLY_ROLES = { { "PvE officer", "PVE OFFICER" }, { "PvP officer", "PVP OFFICER" },
     { "Craft officer", "CRAFT OFFICER" }, { "Roleplay officer", "ROLEPLAY OFFICER" } }
-local APPLY_H = 150
+local APPLY_H = 230
 local PREFIX = "Application (%s): "
 local function syncApply()
     for _, b in ipairs(ui.roleBtns or {}) do b:SetBorderColor(b.role == ui.role and "gold" or "line") end
@@ -76,16 +76,22 @@ local function build(page)
         b:SetSize(130, 24)
         if i == 1 then b:SetPoint("LEFT", h, "RIGHT", 16, 0) else b:SetPoint("LEFT", ui.roleBtns[i - 1], "RIGHT", 6, 0) end
     end
+    -- One inviting line, a bigger box, Apply bottom-right (Kawa 2026-12-15).
+    local invite = W.Text(card, "body", "goldPale")
+    invite:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -14)
+    invite:SetText(L["Tell us about yourself and why you'd like to join."])
     ui.box = W.TextArea(card, ns.Feedback.TEXT_MAX - 40)
-    ui.box:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -12)
+    ui.box:SetPoint("TOPLEFT", invite, "BOTTOMLEFT", 0, -8)
     ui.box:SetPoint("RIGHT", -12, 0)
-    ui.box:SetHeight(64)
+    ui.box:SetHeight(110)
     ui.send = W.Button(card, L["Apply"], "primary", apply)
-    ui.send:SetSize(140, 26)
-    ui.send:SetPoint("TOPLEFT", ui.box, "BOTTOMLEFT", 0, -8)
+    ui.send:SetSize(140, 30)
+    ui.send:SetPoint("BOTTOMRIGHT", -12, 12)
     ui.status = W.Text(card, "body")
-    ui.status:SetPoint("LEFT", ui.send, "RIGHT", 12, 0)
-    ui.status:SetText(Theme.Hex("muted", L["A few lines: who you are, when you play, why this role."]))
+    ui.status:SetPoint("RIGHT", ui.send, "LEFT", -12, 0)
+    ui.status:SetPoint("LEFT", 12, 0)
+    ui.status:SetJustifyH("LEFT")
+    ui.status:SetText("")
     syncApply()
     ui.stack = GR.Stack(page)
     ui.stack:SetPoint("TOPLEFT", 40, -4)
