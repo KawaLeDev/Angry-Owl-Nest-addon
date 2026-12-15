@@ -7,3 +7,9 @@
   Your faction's steps come first.
 - **Work in progress** icon (a wrench): shows what is coming next. **Encyclopedia > Useful items** (speed items,
   mount speed, root breakers...) and **Companions > Vanity pets** (cats, frogs, owls...) are on the way.
+
+## Fixed
+- **Finished events leave every list**: an event disappears 1 hour after it ends (its length, or 3 hours when
+  none was set), for members and friends of the guild. A weekly event moves on to next week at the same time.
+  Before, it stayed listed for a whole day after it started.
+- The **Friend of the guild** panel shows the add-on's version next to its title, like the guild window.
