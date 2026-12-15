@@ -223,7 +223,7 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
     for _, e in ipairs(type(pf.e) == "table" and pf.e or {}) do
         if #evs < ns.Events.GUEST_EVENTS and ns.Rules.FriendMayPost(e.k, guestKey) and Util.StampOk(e.u) then
             local inst = e.ins
-            if inst and not (ns.LootData and ns.LootData.instances and ns.LootData.instances[inst]) then inst = nil end
+            if inst and not ns.Loot.Get(inst) then inst = nil end
             evs[#evs + 1] = { id = e.id, k = e.k, t = e.t, at = e.at, d = e.d, n = e.n, max = e.max,
                 w = e.w or nil, x = e.x or nil, ins = inst, sr = inst and e.sr or nil, u = e.u }
         end
@@ -538,7 +538,7 @@ function Guests.PostEvent(o)
     for _, e in ipairs(mine) do if e.id >= id then id = e.id + 1 end end
     local note = Util.CleanText(o.note or "", ns.Events.NOTE_MAX)
     local inst = o.instance
-    if inst and not (ns.LootData and ns.LootData.instances[inst]) then inst = nil end
+    if inst and not ns.Loot.Get(inst) then inst = nil end
     local sr = inst and math.max(0, math.min(ns.Events.SR_MAX, tonumber(o.reserves) or 0)) or nil
     local e = { id = id, k = o.kind, t = title, at = math.floor(at),
         d = tonumber(o.duration) and math.floor(tonumber(o.duration)) or nil,

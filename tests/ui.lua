@@ -1032,6 +1032,30 @@ print("friend panel: sign-up list rows shown: " .. listed)
 local guestOk = env.AngryOwlNestGuest ~= nil and ga ~= nil and ga.s == "yes" and ga.r == "heal" and listed == 3
 print("friend panel: built and answered: " .. tostring(guestOk))
 if not guestOk then errors = errors + 1 end
+-- Friend panel, new pages (0.27.0): post an event, apply.
+do
+    gs.contacts = { "Ana-Costa" }
+    local G = ns.Guests
+    local savedRefresh, savedIn = G.Refresh, ns.Guild.InGuild
+    G.Refresh = function() return true end
+    ns.Guild.InGuild = function() return false end        -- as a friend outside the guild
+    ns.GuestView._Page("post")
+    W:run(1)
+    ns.GuestView._Title("Strat run")
+    clickAll("Post")
+    local posted = #G.MyEvents()
+    ns.GuestView._Page("recruit")
+    W:run(1)
+    G.Apply("I heal on my priest every evening and love your raids.")
+    ns.GuestView._Page("recruit")
+    ns.GuestView._Page("rules")
+    ns.GuestView._Page("events")
+    G.Refresh, ns.Guild.InGuild = savedRefresh, savedIn
+    local text = G.MyApplication()
+    local ok = posted == 1 and text ~= nil
+    print(string.format("friend panel: post page posted %d event, application kept %s", posted, tostring(text ~= nil)))
+    if not ok then errors = errors + 1 end
+end
 -- Encyclopedia > Pets > Warlock demons: the Imp card shows how to get it, its skills as spell
 -- links and the Grimoires as item links.
 do

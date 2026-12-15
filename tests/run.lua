@@ -2850,7 +2850,8 @@ section("friends of the guild post events and apply (0.27.0)")
     local ev = mem.ns.Events.Get(key)
     check("members see the friend's event", ev and ev.title == "Strat run" and ev.byFriend and ev.authorName == "Gus Pug",
         ev and ev.title)
-    check("open to friends, reserves on", ev and ev.guests and (ev.instance == nil or ev.reserves == 1))
+    check("open to friends, reserves on", ev and ev.guests and ev.instance == "Stratholme" and ev.reserves == 1,
+        ev and tostring(ev.instance))
     check("member signs up to the friend's event", mem.ns.Events.Answer(key, "yes", "tank") ~= false)
     W:run(30)
     G.Refresh()
