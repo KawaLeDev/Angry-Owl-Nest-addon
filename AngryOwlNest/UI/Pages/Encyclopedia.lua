@@ -137,6 +137,7 @@ end
 local mc = { class = nil, selected = nil, cat = nil }
 local EVERY = "Every class"
 local CARD_H, CARD_MIN_W, MGAP, DETAIL_MIN = 54, 220, 6, 130     -- detail: at least the buttons' height
+local ACT_W = 170                -- the detail card's action column (Make + ?, Copy, result)
 
 local function macrosOf(class, cat)
     local out = {}
@@ -172,15 +173,16 @@ end
 -- Left: icon + title, the description, the macro text box; right: the buttons.
 local function detailHeight(w)
     local d = mc.detail
-    local tw = math.max(120, w - 12 - 28 - 10 - 190)
+    local right = ACT_W + 24                 -- the action column + 12 px each side
+    local tw = math.max(120, w - 12 - 28 - 10 - right)
     d.desc:SetWidth(tw)
-    d.body:SetWidth(math.max(100, w - 12 - 190 - 16))
+    d.body:SetWidth(math.max(100, w - 12 - right - 16))
     local descH = d.desc:GetStringHeight() or 14
     local bodyH = d.body:GetStringHeight() or 60
     local boxTop = math.max(10 + 28, 10 + 21 + descH) + 10
     d.box:ClearAllPoints()
     d.box:SetPoint("TOPLEFT", 12, -boxTop)
-    d.box:SetPoint("RIGHT", -190, 0)
+    d.box:SetPoint("RIGHT", -right, 0)
     d.box:SetHeight(bodyH + 14)
     return math.max(DETAIL_MIN, boxTop + bodyH + 14 + 26)
 end
@@ -351,7 +353,7 @@ local function buildMacros(page)
     d.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     d.title = W.Text(d, "title", "gold")
     d.title:SetPoint("TOPLEFT", d.icon, "TOPRIGHT", 10, 0)
-    d.title:SetPoint("RIGHT", -190, 0)
+    d.title:SetPoint("RIGHT", -(ACT_W + 24), 0)
     d.title:SetJustifyH("LEFT")
     d.desc = W.Text(d, "small", "ink")
     d.desc:SetPoint("TOPLEFT", d.title, "BOTTOMLEFT", 0, -3)      -- width set by detailHeight()
@@ -363,11 +365,13 @@ local function buildMacros(page)
         d.status:SetText(ok and Theme.Hex("success", L["Done: it is in your character's macros (Esc > Macros). Drag it to a bar."])
             or Theme.Hex("danger", L[err]))
     end)
-    d.make:SetSize(150, 28)
-    d.make:SetPoint("TOPRIGHT", -44, -10)
+    -- The actions: one column on the right, its own width (Kawa 2026-12-16: the
+    -- buttons ran into the macro text). Make + ?, then Copy, then the result.
     d.rules = W.Button(d, "?", "ghost")
-    d.rules:SetSize(26, 28)
-    d.rules:SetPoint("LEFT", d.make, "RIGHT", 6, 0)
+    d.rules:SetSize(28, 28)
+    d.rules:SetPoint("TOPRIGHT", -12, -10)
+    d.make:SetSize(ACT_W - 28 - 6, 28)
+    d.make:SetPoint("RIGHT", d.rules, "LEFT", -6, 0)
     d.rules.tooltip = L["WOW FOREVER MACRO RULES"] .. "\n" .. L["One spell with a global cooldown per press. No rank needed: you cast your best rank (re-drag a spell "
         .. "from the spellbook after training). 255 characters at most. Shift/Ctrl/Alt pick another spell where the text says so."]
         .. "\n\n" .. L["Our own macros. Ideas cross-checked with kami-labs.fr (Kami, French, WoW Forever macros) and the game's macro rules."]
@@ -376,11 +380,11 @@ local function buildMacros(page)
         W.CopyWindow(page, mc.selected.t, (Enc.MacroText(mc.selected)),
             L["The macro is selected: Ctrl+C, then paste it in a new macro (Esc > Macros)."])
     end)
-    d.copy:SetSize(150, 26)
-    d.copy:SetPoint("TOPRIGHT", d.make, "BOTTOMRIGHT", 0, -6)
+    d.copy:SetSize(ACT_W, 28)
+    d.copy:SetPoint("TOPRIGHT", d.rules, "BOTTOMRIGHT", 0, -6)
     d.status = W.Text(d, "small")
     d.status:SetPoint("TOPRIGHT", d.copy, "BOTTOMRIGHT", 0, -6)
-    d.status:SetWidth(170)
+    d.status:SetWidth(ACT_W)
     d.status:SetWordWrap(true)
     d.status:SetJustifyH("RIGHT")
     local box = CreateFrame("Frame", nil, d)      -- placed by detailHeight()

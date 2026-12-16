@@ -58,6 +58,7 @@ local function extras(ev)
     if ev.weekly then parts[#parts + 1] = L["weekly"] end
     if ev.audience then parts[#parts + 1] = string.format(L["for %s"], ns.Characters.TagLabel(ev.audience) or ev.audience) end
     if ev.guests then parts[#parts + 1] = L["friends welcome"] end
+    if ev.minLevel then parts[#parts + 1] = string.format(L["level %d+"], ev.minLevel) end
     return #parts > 0 and Theme.Hex("muted", "  " .. table.concat(parts, " - ")) or ""
 end
 
@@ -131,6 +132,14 @@ local function fillDetail()
         .. (#mine > 1 and Theme.Hex("goldPale", "  " .. L["- change"]) or "")) or "")
     d.as.tooltip = #mine > 1 and L["Click to sign up another of your characters."] or nil
     for k, b in pairs(d.answers) do b:SetBorderColor(wev.myAnswer == k and "gold" or "line") end
+    -- Level requirement (Kawa 2026-12-16): too low = Yes and Maybe greyed, with the reason.
+    local low = who and E.TooLow(ev, E.CharLevel(who.key) or who.level)
+    for _, k in ipairs({ "yes", "maybe" }) do
+        if d.answers[k] then
+            d.answers[k]:SetDisabled(low and true or false)
+            d.answers[k].tooltip = low and string.format(L["Level %d at least for this event."], ev.minLevel) or nil
+        end
+    end
     for k, b in pairs(d.roles) do b:SetBorderColor(wev.myRole == k and "gold" or "line") end
     d.every:SetShown(ev.weekly and not ev.cancelled)
     d.every.label:SetText(W.Tick(E.EveryWeek(ev.key), L["Every week"]))
@@ -199,6 +208,7 @@ local function syncForm()
         b.tooltip = (not may) and L["Only officers can post this kind of event."] or nil
     end
     for n, b in pairs(f.sizes) do b:SetBorderColor(s.max == n and "gold" or "line") end
+    for n, b in pairs(f.levels) do b:SetBorderColor((s.minLevel or 0) == n and "gold" or "line") end
     for n, b in pairs(f.reserves) do b:SetBorderColor((s.reserves or 0) == n and "gold" or "line") end
     local pick = s.kind == "raid" or s.kind == "dungeon"
     f.inst:SetShown(pick)
@@ -297,6 +307,7 @@ function ui.editEvent(ev)
     s.min = t and (t.hour * 60 + t.min) or s.min
     s.max, s.weekly, s.audience, s.guests = ev.max, ev.weekly, ev.audience, ev.guests
     s.instance, s.reserves = ev.instance, ev.reserves or 0
+    s.minLevel = ev.minLevel
     ui.form.title:SetText(ev.title)
     ui.form.note:SetText(ev.note or "")
     ui.form.ok.label:SetText(L["Save"])
@@ -313,7 +324,7 @@ local function submit()
         local hr = ev.hr
         if inst ~= ev.instance then hr = inst and ns.Reserves.DefaultHr(inst) or {} end
         local ok, err = E.Edit(ev.key, { title = f.title:GetText(), at = at, max = s.max or false, note = f.note:GetText(),
-            weekly = s.weekly, audience = s.audience or false, guests = s.guests,
+            weekly = s.weekly, audience = s.audience or false, guests = s.guests, minLevel = s.minLevel or 0,
             instance = inst or false, reserves = s.reserves or 0, hr = hr })
         if not ok then f.err:SetText(L[err or "Pick a time."]); return end
         st.selected, st.day, st.published, st.selAt = ev.key, ns.Util.DayStart(at), ev.key, nil
@@ -325,7 +336,7 @@ local function submit()
     -- The instance picked in the form, else the one the title names.
     local inst = s.instance or ns.Loot.Guess(f.title:GetText())
     local key, err = E.Post({ kind = s.kind, title = f.title:GetText(), at = at, max = s.max,
-        note = f.note:GetText(), weekly = s.weekly, audience = s.audience, guests = s.guests,
+        note = f.note:GetText(), weekly = s.weekly, audience = s.audience, guests = s.guests, minLevel = s.minLevel,
         instance = inst, reserves = s.reserves, hr = inst and ns.Reserves.DefaultHr(inst) or nil })
     if not key then f.err:SetText(L[err or "Pick a time."]); return end
     st.selected, st.selAt = key, nil
@@ -1092,9 +1103,23 @@ local function build(page)
         btns[#btns + 1] = b
     end
     W.Row(btns, INNER, 24, 4, function(b) b:SetPoint("TOPLEFT", ls, "BOTTOMLEFT", 0, -4) end)
+    -- Level requirement (Kawa 2026-12-16): characters under it can't sign up.
+    local ll = label(L["MINIMUM LEVEL"], f.sizes[SIZES[1]])
+    f.levels = {}
+    btns = {}
+    for _, n in ipairs(E.LEVEL_STEPS) do
+        local b = W.Button(f, n == 0 and L["Any"] or tostring(n), "ghost", function()
+            st.form.minLevel = n > 0 and n or nil
+            syncForm()
+        end)
+        b.tooltip = L["Characters under this level can't sign up (Yes or Maybe)."]
+        f.levels[n] = b
+        btns[#btns + 1] = b
+    end
+    W.Row(btns, INNER, 24, 4, function(b) b:SetPoint("TOPLEFT", ll, "BOTTOMLEFT", 0, -4) end)
     -- Loot reserves (D78): optional; soft reserves per player. The instance comes
     -- from the title; hard reserves and the rest on the Loot & reserves page.
-    local lr = label(L["SOFT RESERVES PER PLAYER"], f.sizes[SIZES[1]])
+    local lr = label(L["SOFT RESERVES PER PLAYER"], f.levels[0])
     f.reserves = {}
     btns = {}
     for n = 0, 3 do

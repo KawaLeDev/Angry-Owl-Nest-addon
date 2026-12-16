@@ -2938,5 +2938,88 @@ section("finished events leave every list (Kawa 2026-12-15)")
     check("friend offline since: their copy hides them too", #fr.ns.Guests.Live() == 0, #fr.ns.Guests.Live())
 end)()
 
+----------------------------------------------------------------------
+section("event level requirement (Kawa 2026-12-16)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local off = W:client("Ana Costa", { rank = 0, level = 60 })
+    local low = W:client("Tim Small", { rank = 4, level = 22 })
+    local fr = W:client("Gus Pug", { inGuild = false, level = 30 })
+    for _, c in ipairs({ off, low, fr }) do c.env.date, c.env.time = os.date, os.time end
+    W:run(60)
+    local key = off.ns.Events.Post({ kind = "raid", title = "Onyxia", at = W.now + 7200, minLevel = 55 })
+    check("event posted with a level", key ~= nil)
+    W:run(30)
+    low.ns.Events._Invalidate()
+    local ev = low.ns.Events.Get(key)
+    check("members see the level", ev and ev.minLevel == 55, ev and ev.minLevel)
+    local ok, err = low.ns.Events.Answer(key, "yes", "dps")
+    check("level 22 cannot sign up Yes", ok == false and tostring(err):find("55", 1, true) ~= nil, err)
+    check("level 22 cannot say Maybe", low.ns.Events.Answer(key, "maybe") == false)
+    check("level 22 may still say No", low.ns.Events.Answer(key, "no") == true)
+    check("the officer (60) signs up", off.ns.Events.Answer(key, "yes", "tank") == true)
+    -- An older version let a low character sign up: listed with the no's.
+    local g = low.ns.Store.Guild("Angry Owl")
+    g.rsvp = g.rsvp or { u = 0, r = {} }
+    low.ns.Replica.Publish("rsvp", { u = W.now + 5, r = { [key] = { s = "yes", r = "dps" } } })
+    W:run(30)
+    off.ns.Events._Invalidate()
+    ev = off.ns.Events.Get(key)
+    local lowIn = false
+    for _, x in ipairs(ev.going) do if x.name == "Tim Small" then lowIn = true end end
+    check("a forced low sign-up is not counted as going", not lowIn and #ev.going == 1, #ev.going)
+    -- Friends of the guild: the level travels and blocks their Yes.
+    fr.ns.Guests.Refresh("Ana Costa")
+    W:run(20)
+    if fr.ns.Guests.MustSign() then fr.ns.Guests.AcceptCharter() end
+    local fe
+    for _, e in ipairs(fr.ns.Guests.State().events) do if e.k == key then fe = e end end
+    check("the friend gets the level", fe and fe.lv == 55, fe and fe.lv)
+    local fok = fr.ns.Guests.Answer(key, "yes", "heal")
+    check("level 30 friend cannot sign up", fok == false)
+    -- The officer lowers it: everyone may come.
+    check("officer edits the level off", off.ns.Events.Edit(key, { minLevel = 0 }) == true)
+    W:run(30)
+    low.ns.Events._Invalidate()
+    check("level 22 signs up once the level is off", low.ns.Events.Answer(key, "yes", "dps") == true)
+end)()
+
+----------------------------------------------------------------------
+section("friend application per character (bug Kawa 2026-12-16)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local off = W:client("Ana Costa", { rank = 0 })
+    local fr = W:client("Gus Pug", { inGuild = false })
+    W:run(60)
+    fr.ns.Guests.Refresh("Ana Costa")
+    W:run(20)
+    if fr.ns.Guests.MustSign() then fr.ns.Guests.AcceptCharter() end
+    check("main applies", fr.ns.Guests.Apply("Gus the hunter, I play every evening with my friends.") == true)
+    W:run(30)
+    local sv = fr:logout()
+    -- An old save: one account-wide application, no owner.
+    sv.account = sv.account or {}
+    local alt = W:client("Gus Alt", { inGuild = false, saved = sv })
+    W:run(30)
+    check("the alt does not show the main's application", alt.ns.Guests.MyApplication() == nil)
+    alt.ns.Guests.Refresh("Ana Costa")
+    W:run(30)
+    local apps = off.ns.Guests.Applications()
+    local altApp = false
+    for _, a in ipairs(apps) do if a.name == "Gus Alt" then altApp = true end end
+    check("the guild gets no copy under the alt's name", not altApp and #apps == 1, #apps)
+    check("the alt applies with its own text", alt.ns.Guests.Apply("Gus Alt, a priest healer, level 40 now.") == true)
+    W:run(30)
+    alt.ns.Guests.Refresh()
+    W:run(30)
+    apps = off.ns.Guests.Applications()
+    local texts = {}
+    for _, a in ipairs(apps) do texts[a.name] = a.text end
+    check("two applications, each its own text", (texts["Gus Pug"] or ""):find("hunter", 1, true) ~= nil
+        and (texts["Gus Alt"] or ""):find("priest", 1, true) ~= nil, #apps)
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

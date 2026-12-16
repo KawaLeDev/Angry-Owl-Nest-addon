@@ -639,40 +639,62 @@ function W.ClassIcon(parent, size)
 end
 
 ----------------------------------------------------------------------
--- A big read-only text window over a page (exports): the text is selected,
--- ready for Ctrl+C. One window per page, reused.
+-- A read-only text window (macros, exports): the text is selected, ready for
+-- Ctrl+C. Since 0.29.0 (Kawa 2026-12-16: Copy on a macro opened a huge
+-- see-through gold window, unreadable over the cards) it is ONE solid black
+-- dialog centred on the screen, above everything, sized to its text.
+-- `page` is kept for old callers; it is not the parent any more.
 ----------------------------------------------------------------------
-function W.CopyWindow(page, title, text, hint)
-    local f = page._copyWindow
+W.COPY_W, W.COPY_MIN_H, W.COPY_MAX_H = 560, 170, 520
+local copyWindow
+function W.CopyWindow(_, title, text, hint)
+    local f = copyWindow
     if not f then
-        f = W.Panel(page, "surfaceRaised")
-        f:SetPoint("TOPLEFT", 40, -30)
-        f:SetPoint("BOTTOMRIGHT", -40, 20)
-        f:SetFrameLevel((page:GetFrameLevel() or 1) + 30)
+        f = CreateFrame("Frame", "AngryOwlNestCopy", UIParent)
+        f:SetFrameStrata("DIALOG")
+        f:SetToplevel(true)
+        f:SetClampedToScreen(true)
+        f:EnableMouse(true)
+        f:SetPoint("CENTER")
+        W.Box(f, "surface", "gold", "lg")                 -- opaque black, gold line
+        table.insert(UISpecialFrames, "AngryOwlNestCopy")  -- Escape closes it
         f.title = W.Text(f, "title", "gold")
-        f.title:SetPoint("TOPLEFT", 14, -12)
-        f.hint = W.Text(f, "small", "inkMuted")
-        f.hint:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4)
+        f.title:SetPoint("TOPLEFT", 16, -14)
+        f.title:SetPoint("RIGHT", -130, 0)
+        f.title:SetJustifyH("LEFT")
+        f.hint = W.Text(f, "small", "goldPale")
+        f.hint:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -6)
         f.hint:SetPoint("RIGHT", -130, 0)
+        f.hint:SetJustifyH("LEFT")
+        f.hint:SetWordWrap(true)
         local close = W.Button(f, ns.L["Close"], "ghost", function() f:Hide() end)
-        close:SetWidth(100)
-        close:SetPoint("TOPRIGHT", -12, -12)
-        local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
-        scroll:SetPoint("TOPLEFT", 14, -60)
-        scroll:SetPoint("BOTTOMRIGHT", -34, 14)
+        close:SetSize(100, 26)
+        close:SetPoint("TOPRIGHT", -14, -14)
+        local well = CreateFrame("Frame", nil, f)       -- the text, in a sunken box
+        W.Box(well, "surfaceSunken", "line", "md")
+        well:SetPoint("TOPLEFT", 14, -68)
+        well:SetPoint("BOTTOMRIGHT", -14, 14)
+        local scroll = CreateFrame("ScrollFrame", nil, well, "UIPanelScrollFrameTemplate")
+        scroll:SetPoint("TOPLEFT", 8, -8)
+        scroll:SetPoint("BOTTOMRIGHT", -28, 8)
         local box = CreateFrame("EditBox", nil, scroll)
         box:SetMultiLine(true)
         box:SetAutoFocus(false)
         if box.SetMaxLetters then box:SetMaxLetters(0) end
-        box:SetFont(Theme.FONT_BODY, Theme.SIZE.small, "")
+        box:SetFont(Theme.FONT_BODY, Theme.SIZE.body, "")
         box:SetTextColor(Theme.Color("ink"))
-        box:SetWidth(600)
+        box:SetWidth(W.COPY_W - 14 * 2 - 8 - 28)
         box:SetScript("OnEscapePressed", function() f:Hide() end)
         scroll:SetScrollChild(box)
         f.box = box
-        page._copyWindow = f
+        copyWindow = f
     end
-    f.title:SetText(title)
+    text = tostring(text or "")
+    local lines = 1
+    for _ in text:gmatch("\n") do lines = lines + 1 end
+    lines = lines + math.floor(#text / 70)                -- long lines wrap
+    f:SetSize(W.COPY_W, math.max(W.COPY_MIN_H, math.min(W.COPY_MAX_H, 68 + 16 + lines * 16 + 14)))
+    f.title:SetText(title or "")
     f.hint:SetText(hint or ns.L["The text is selected: Ctrl+C to copy, then paste it where you want (Discord, a file, Claude)."])
     f.box:SetText(text)
     f:Show()

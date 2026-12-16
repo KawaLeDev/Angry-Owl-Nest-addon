@@ -536,12 +536,16 @@ click(button("Whole guild"))
 for _, f in ipairs(tia.frames) do
     if f.index == ns.Availability.Cell(5, 21) then rawget(f, "_scripts").OnEnter(f) end
 end
-for _, f in ipairs(tia.frames) do   -- Availability and Donations both have one
-    if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Export (JSON)" then click(f) end
-end
+-- Availability and Donations both have one; since 0.29.0 they share ONE copy
+-- window (the last click wins), so look right after each click.
 local exported
+local function lookExport()
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "EditBox" and f._text:find("angry-owl-nest/export", 1, true) and f._text:find("\"availability\"", 1, true) then exported = true end
+    end
+end
 for _, f in ipairs(tia.frames) do
-    if f._kind == "EditBox" and f._text:find("angry-owl-nest/export", 1, true) and f._text:find("\"availability\"", 1, true) then exported = true end
+    if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Export (JSON)" then click(f); lookExport() end
 end
 print(string.format("availability: painted %d, saved friday 20-22h = %s, export shown %s", painted, friday, tostring(exported)))
 if friday ~= "222" or not exported then errors = errors + 1 end

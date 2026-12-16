@@ -79,6 +79,24 @@ function Events.OccursIn(ev, d0, d1, now)
     return t
 end
 
+-- Level requirement (Kawa 2026-12-16): the organiser sets the lowest level that
+-- may sign up; lower characters can't answer Yes or Maybe.
+Events.MAX_LEVEL = 60              -- WoW Forever's level cap
+Events.LEVEL_STEPS = { 0, 10, 20, 30, 40, 50, 55, 60 }    -- the form's choices (0 = any level)
+function Events.CleanLevel(v)
+    v = tonumber(v)
+    if not v then return nil end
+    v = math.floor(v)
+    if v < 2 or v > Events.MAX_LEVEL then return nil end    -- 1 or less = no requirement
+    return v
+end
+-- Is this level under the event's requirement? Unknown levels pass (we can't tell).
+function Events.TooLow(ev, level)
+    local need = ev and (ev.minLevel or ev.lv)
+    level = tonumber(level)
+    return need ~= nil and level ~= nil and level < need
+end
+
 local S = Schema
 local STAMP = S.Int(0, 2 ^ 40)
 local EVENT = S.Obj({
@@ -102,6 +120,7 @@ local EVENT = S.Obj({
     lk = S.Opt(STAMP),                           -- reserves locked for the occurrence starting then (0.19.0 on;
                                                  -- older builds drop it and keep reserves open)
     eu = S.Opt(STAMP),                           -- last edited by the author (0.19.0 on)
+    lv = S.Opt(S.Int(1, Events.MAX_LEVEL)),      -- lowest level that may sign up (0.29.0 on; older builds drop it)
 })
 -- An officer's edit of someone else's event (0.19.0 on; older builds drop it
 -- and show the author's version). The newest edit wins, the author's or an officer's.
@@ -111,10 +130,10 @@ local EDIT = S.Obj({
     t = S.Opt(S.Text(Events.TITLE_MAX)), at = S.Opt(STAMP), d = S.Opt(S.Int(0, 24 * 60)),
     n = S.Opt(S.Text(Events.NOTE_MAX)), max = S.Opt(S.Int(1, 40)), x = S.Opt(S.Bool()), w = S.Opt(S.Bool()),
     ins = S.Opt(S.Str(40, "^[%w':]+$")), sr = S.Opt(S.Int(0, 3)), hr = S.Opt(S.List(S.Int(1, 2 ^ 31 - 1), 48)),
-    lk = S.Opt(STAMP), aud = S.Opt(S.Tag()), g = S.Opt(S.Bool()),
+    lk = S.Opt(STAMP), aud = S.Opt(S.Tag()), g = S.Opt(S.Bool()), lv = S.Opt(S.Int(1, Events.MAX_LEVEL)),
     clr = S.Opt(S.List(S.Tag(), 8)),             -- fields taken off (an optional field set back to none)
 })
-Events.EDIT_FIELDS = { "t", "at", "d", "n", "max", "x", "w", "ins", "sr", "hr", "lk", "aud", "g" }
+Events.EDIT_FIELDS = { "t", "at", "d", "n", "max", "x", "w", "ins", "sr", "hr", "lk", "aud", "g", "lv" }
 Events.SCHEMA = S.Obj({ u = STAMP, e = S.List(EVENT, 32), ed = S.Opt(S.List(EDIT, 16)) })   -- we write at most MAX_OPEN
 -- o: the occurrence answered (start time), for weekly events; older versions leave it out.
 -- c: the character who comes, when the player signs up an alt (0.9.0-dev44 on; older
@@ -139,6 +158,7 @@ Events.GUEST_EVENT = S.Obj({
     d = S.Opt(S.Int(0, 24 * 60)), n = S.Opt(S.Text(Events.NOTE_MAX)), max = S.Opt(S.Int(1, 40)),
     w = S.Opt(S.Bool()), x = S.Opt(S.Bool()),
     ins = S.Opt(S.Str(40, "^[%w':]+$")), sr = S.Opt(S.Int(0, 3)),
+    lv = S.Opt(S.Int(1, Events.MAX_LEVEL)),      -- lowest level that may sign up (0.29.0 on)
     u = STAMP,                                   -- last change (the newest copy wins)
 })
 -- A friend's application to join the guild (Recruitment page of the friend panel).
@@ -238,7 +258,7 @@ function Events.Post(o)
     g.events.e[#g.events.e + 1] = { id = id, k = o.kind, t = title, at = math.floor(at),
         d = tonumber(o.duration) and math.floor(tonumber(o.duration)) or nil,
         n = note ~= "" and note or nil, max = tonumber(o.max) and math.floor(tonumber(o.max)) or nil,
-        w = o.weekly and true or nil, aud = aud, g = o.guests ~= false }
+        w = o.weekly and true or nil, aud = aud, g = o.guests ~= false, lv = Events.CleanLevel(o.minLevel) }
     Events._SetLoot(g.events.e[#g.events.e], o)
     publishMine(g)
     local key = me .. "#" .. id
@@ -343,6 +363,10 @@ function Events.Edit(key, o)
     if o.weekly ~= nil then x.w = o.weekly and true or false end
     if o.cancelled ~= nil then x.x = o.cancelled and true or false end
     if o.guests ~= nil then x.g = o.guests and true or false end
+    if o.minLevel ~= nil then
+        local lv = Events.CleanLevel(o.minLevel)
+        if lv then x.lv = lv else clr[#clr + 1] = "lv" end
+    end
     if o.audience ~= nil then
         if o.audience and isIn(ns.Characters.TAGS, o.audience) then x.aud = o.audience else clr[#clr + 1] = "aud" end
     end
@@ -435,6 +459,17 @@ function Events.MyChars()
     return out
 end
 
+-- The level of one of my characters (the game's own for the one I play).
+function Events.CharLevel(key)
+    local me = ns.Characters.Me()
+    if me and key == me.key and UnitLevel then
+        local lv = UnitLevel("player")
+        if type(lv) == "number" and Util.Readable(lv) then return lv end
+    end
+    for _, c in ipairs(Events.MyChars()) do if c.key == key then return c.level end end
+    return nil
+end
+
 local function isMyChar(key)
     for _, c in ipairs(Events.MyChars()) do if c.key == key then return true end end
     return false
@@ -486,6 +521,9 @@ function Events.Answer(key, status, role, char, at, every)
     if not (char and isMyChar(char)) then char = me and me.key or nil end
     local ev = Events.Get(key)
     if ev then key = ev.key end
+    if ev and status ~= "no" and Events.TooLow(ev, Events.CharLevel(char)) then
+        return false, string.format("Level %d at least for this event.", ev.minLevel)
+    end
     local r = g.rsvp.r
     if ev and ev.weekly then
         local cur = ev.at
@@ -598,7 +636,7 @@ function Events.Build()
                         weekly = e.w == true, audience = e.aud, firstAt = e.at, guests = e.g ~= false,
                         duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,
                         instance = e.ins, reserves = e.sr or 0, hr = e.hr or {}, srPlus = e.srp == true,
-                        locked = e.lk ~= nil and e.lk == at,
+                        locked = e.lk ~= nil and e.lk == at, minLevel = e.lv,
                         mine = author == me, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
                     list[#list + 1] = ev
                     byKey[ev.key] = ev
@@ -632,7 +670,7 @@ function Events.Build()
                 kind = kind, title = e.t, at = at, weekly = e.w == true, firstAt = e.at, guests = true,
                 duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,
                 instance = e.ins, reserves = e.sr or 0, hr = {}, srPlus = false,
-                locked = e.lk ~= nil and e.lk == at,
+                locked = e.lk ~= nil and e.lk == at, minLevel = e.lv,
                 mine = false, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
             list[#list + 1] = ev
             byKey[ev.key] = ev
@@ -685,7 +723,11 @@ function Events.Build()
             local info = ns.Players.CharInfo(char)
             local entry = { key = char, name = info.name, class = info.class, level = info.level, role = role,
                 online = info.online, player = pid }
-            local bucket = (a.s == "yes" and ev.going) or (a.s == "maybe" and ev.maybe) or ev.no
+            -- Under the event's level (an older version let them sign up): listed with the no's.
+            local low = Events.TooLow(ev, info.level)
+            if low then entry.low = true end
+            local bucket = (not low and a.s == "yes" and ev.going) or (not low and a.s == "maybe" and ev.maybe) or ev.no
+            if low then a = { s = "no", r = a.r, a = a.a } end
             bucket[#bucket + 1] = entry
             if a.s == "yes" and role then ev.roles[role] = ev.roles[role] + 1 end
             if pid == myPlayer then ev.myAnswer, ev.myRole, ev.myChar, ev.myEvery = a.s, role, char, a.a == true end
@@ -698,17 +740,19 @@ function Events.Build()
                     if (alias[key0] or key0) == ev.key and isIn(Events.STATUS, a.s)
                         and (not ev.weekly or not a.o or a.o == at) and (a.o or at == cur) then
                         local b = gb[x.gk]
-                        if not b or a.t > b.a.t then gb[x.gk] = { n = x.gr.n, c = x.gr.c, a = a } end
+                        if not b or a.t > b.a.t then gb[x.gk] = { n = x.gr.n, c = x.gr.c, l = x.gr.l, a = a } end
                     end
                 end
             end
             for gk, b in pairs(gb) do
                 local role = isIn(Events.ROLES, b.a.r or "") and b.a.r or nil
                 local entry = { key = gk, name = Util.DisplayName(b.n) or gk, class = b.c, role = role, guest = true,
-                    whisper = (b.n:gsub(" ", "-")), player = "guest:" .. gk }
-                local bucket = (b.a.s == "yes" and ev.going) or (b.a.s == "maybe" and ev.maybe) or ev.no
+                    level = b.l, whisper = (b.n:gsub(" ", "-")), player = "guest:" .. gk }
+                local low = Events.TooLow(ev, b.l)
+                if low then entry.low = true end
+                local bucket = (not low and b.a.s == "yes" and ev.going) or (not low and b.a.s == "maybe" and ev.maybe) or ev.no
                 bucket[#bucket + 1] = entry
-                if b.a.s == "yes" and role then ev.roles[role] = ev.roles[role] + 1 end
+                if not low and b.a.s == "yes" and role then ev.roles[role] = ev.roles[role] + 1 end
             end
         end
         table.sort(ev.going, function(x, y) return x.name < y.name end)

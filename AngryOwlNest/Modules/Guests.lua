@@ -97,6 +97,7 @@ Guests.EVENTS_SCHEMA = S.Obj({
         -- Loot reserves (D78, 0.13.0 on): instance, soft reserves per player, hard-reserved items.
         ins = S.Opt(S.Str(40, "^[%w':]+$")), sr = S.Opt(S.Int(0, 3)), hr = S.Opt(S.List(ITEM, 48)),
         lk = S.Opt(S.Bool()),                         -- reserves locked (0.19.0 on)
+        lv = S.Opt(S.Int(1, 100)),                    -- lowest level that may sign up (0.29.0 on)
     }), Guests.EVENTS_MAX),
 })
 
@@ -148,7 +149,8 @@ function Guests.OpenEvents()
                 max = ev.max, w = ev.weekly or nil, x = ev.cancelled or nil,
                 by = ev.authorName or (ns.Players.CharInfo(ev.author) or {}).name, y = math.min(99, #ev.going), m = math.min(99, #ev.maybe),
                 p = roster(ev), ins = ev.instance, sr = ev.reserves > 0 and ev.reserves or nil,
-                hr = #ev.hr > 0 and ev.hr or nil, lk = ns.Reserves and ns.Reserves.Locked(ev) or nil }
+                hr = #ev.hr > 0 and ev.hr or nil, lk = ns.Reserves and ns.Reserves.Locked(ev) or nil,
+                lv = ev.minLevel }
         end
     end
     return out
@@ -225,7 +227,7 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
             local inst = e.ins
             if inst and not ns.Loot.Get(inst) then inst = nil end
             evs[#evs + 1] = { id = e.id, k = e.k, t = e.t, at = e.at, d = e.d, n = e.n, max = e.max,
-                w = e.w or nil, x = e.x or nil, ins = inst, sr = inst and e.sr or nil, u = e.u }
+                w = e.w or nil, x = e.x or nil, ins = inst, sr = inst and e.sr or nil, lv = e.lv, u = e.u }
         end
     end
     if #evs == 0 then evs = nil end
@@ -339,6 +341,12 @@ function Guests.State()
     st.answers = type(st.answers) == "table" and st.answers or {}
     st.events = type(st.events) == "table" and st.events or {}
     st.fsign = type(st.fsign) == "table" and st.fsign or {}       -- [guild] = version of the friends' rules accepted
+    -- My application to join, per CHARACTER (bug 0.29.0, Kawa 2026-12-16: an alt
+    -- sent its main's text, as `ap` was account-wide). [char key] = { t, u, r }:
+    -- text, sent at, the version the guild holds. The old account-wide copy had
+    -- no owner: the guild keeps it under the character that sent it; dropped here.
+    st.aps = type(st.aps) == "table" and st.aps or {}
+    st.ap, st.apu = nil, nil
     a.guest = st
     return st
 end
@@ -364,7 +372,9 @@ local function ask(name)
     if not (type(lv) == "number" and Util.Readable(lv) and lv >= 1 and lv <= 100) then lv = nil end
     local sp = Guests.MySpecs(class)
     local mine = Guests.MyEvents()
-    local apl = Guests.State().ap
+    local me = ns.Transport.MyKey()
+    local mineAp = me and Guests.State().aps[me]
+    local apl = type(mineAp) == "table" and { t = mineAp.t, u = mineAp.u } or nil
     ns.Protocol.Send("gq", { a = next(answers) and answers or nil, c = class, fv = fc and fc.u or nil,
         gg = gg and Util.CleanText(gg, 48) or nil, lv = lv, sp = #sp > 0 and sp or nil,
         e = #mine > 0 and mine or nil, ap = apl },
@@ -482,7 +492,8 @@ local function onEvents(msg)
     st.revoked = msg.data.rv == true or nil             -- D84: the friend panel shows "Access removed"
     st.trusted = msg.data.tf == true or nil              -- 0.27.0: may post raids
     st.ad = msg.data.ra                                  -- the guild's recruitment text
-    st.apu = msg.data.apu                                -- the guild holds my application of then
+    local me = ns.Transport.MyKey()                      -- the guild holds my application of then
+    if me and type(st.aps[me]) == "table" then st.aps[me].r = msg.data.apu end
     if msg.data.fc then st.fc = { u = msg.data.fc.u, t = ns.Charter.Unwrap(msg.data.fc.t or "") } end
     -- The member who answered first, then the ones they named.
     local list = { asked }
@@ -553,7 +564,8 @@ function Guests.PostEvent(o)
     local e = { id = id, k = o.kind, t = title, at = math.floor(at),
         d = tonumber(o.duration) and math.floor(tonumber(o.duration)) or nil,
         n = note ~= "" and note or nil, max = tonumber(o.max) and math.max(1, math.min(40, math.floor(tonumber(o.max)))) or nil,
-        w = o.weekly and true or nil, ins = inst, sr = sr and sr > 0 and sr or nil, u = now }
+        w = o.weekly and true or nil, ins = inst, sr = sr and sr > 0 and sr or nil,
+        lv = ns.Events.CleanLevel(o.minLevel), u = now }
     if not Schema.Validate(ns.Events.GUEST_EVENT, e) then return nil, "Invalid value." end
     mine[#mine + 1] = e
     Guests.Refresh()
@@ -589,7 +601,10 @@ function Guests.Apply(text)
     local st = Guests.State()
     if not st.guild or #st.contacts == 0 then return nil, "Connect to the guild first." end
     if Guests.Revoked() then return nil, "Your access was removed." end
-    st.ap = { t = t, u = math.max(Util.Now(), (st.ap and st.ap.u or 0) + 1) }
+    local me = ns.Transport.MyKey()
+    if not me then return nil, "Connect to the guild first." end
+    local old = type(st.aps[me]) == "table" and st.aps[me] or nil
+    st.aps[me] = { t = t, u = math.max(Util.Now(), (old and old.u or 0) + 1), r = old and old.r or nil }
     Guests.Refresh()
     Bus.Emit("Guests.Changed")
     return true
@@ -597,9 +612,10 @@ end
 
 -- My application and whether the guild has it: text, sent at, received.
 function Guests.MyApplication()
-    local st = Guests.State()
-    if not st.ap then return nil end
-    return st.ap.t, st.ap.u, st.apu ~= nil and st.apu >= st.ap.u
+    local me = ns.Transport.MyKey()
+    local ap = me and Guests.State().aps[me]
+    if type(ap) ~= "table" or type(ap.t) ~= "string" then return nil end
+    return ap.t, ap.u, ap.r ~= nil and ap.r >= ap.u
 end
 
 -- Members' side: friends' applications, newest copy per friend, newest first:
@@ -695,6 +711,12 @@ function Guests.Answer(key, status, role)
     local ev
     for _, e in ipairs(st.events) do if e.k == key then ev = e end end
     if not ev or not isIn(ns.Events.STATUS, status) then return false end
+    if status ~= "no" and ev.lv then
+        local lv = UnitLevel and UnitLevel("player")
+        if type(lv) == "number" and Util.Readable(lv) and lv < ev.lv then
+            return false, string.format("Level %d at least for this event.", ev.lv)
+        end
+    end
     if role ~= nil and not isIn(ns.Events.ROLES, role) then role = nil end
     local old = st.answers[key]
     st.answers[key] = { s = status, r = role, o = ev.w and ev.at or nil, t = Util.Now(),
