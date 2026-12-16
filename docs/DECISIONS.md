@@ -998,3 +998,16 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Kill on sight un-parked (was D87): page `guild/kos` in Guild > People after Banlist (`pvp/kos` maps to it),
   enemy right-click entry, `/nest kos [Name]`, alert toggle in My settings.
 - Recruitment moved to Guild > Home after Charter.
+
+## D97. v0.29.0-0.30.0 batch (Kawa 2026-12-16)
+- Events: optional minimum level (`lv` in evt / edits / friends' events / gev, Events.MAX_LEVEL 60). Too-low
+  characters can't answer Yes/Maybe; a too-low answer from an older version is listed with the no's.
+- Friend application per character (Guests.State().aps[charKey]); the old account-wide `ap` is dropped.
+- Friends of the guild use the main window: section `friend` (UI/GuestView.lua pages), Window.GUEST_SECTIONS =
+  friend + encyclopedia; Window.Gate = friend/rules while the friends' rules wait. The old separate panel is gone.
+- W.CopyWindow: one solid DIALOG window on UIParent, sized to the text.
+- Settings window.open = last | min | max. share.gold default false, reset once (share.goldOptIn).
+- Paused by Kawa: Warning list (see project memory). Parked research: distance to guildmates, guild tax
+  (project file knowledge/management/addon/research-distance-and-guild-tax.md).
+- No dev builds unless Kawa asks: ci.yml dev-build runs on workflow_dispatch only.
+

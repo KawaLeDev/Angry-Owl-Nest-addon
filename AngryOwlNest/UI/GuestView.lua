@@ -1,19 +1,17 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Friend of the guild panel (redrawn 0.27.0, Kawa 2026-12-15)
+-- Angry Owl Nest - Friend of the guild pages (0.29.0, Kawa 2026-12-16:
+-- "friends of the guild shall have the same HUD as the guild, only the
+-- friend menus"). Until 0.28.0 friends had their own small panel; now they
+-- get the guild window itself (same menu card, gold thread, resizable),
+-- with two menus:
 --
--- What a player outside the guild sees (/nest, the minimap owl). Same look
--- as the guild window (docs/UI.md): a menu card on the left, the picked
--- page on the right, linked by the gold thread, everything in gold cards.
+--   Friend of the guild  Events (sign up, role, soft reserves, who comes),
+--                        Post an event, Recruitment (apply), Rules, Connection
+--   Encyclopedia         every guide, like members (raids, macros, spells...)
 --
---   Events       the events the guild opened to friends: Yes / Maybe / No,
---                a role, loot reserves, who signed up (as members see it)
---   Post an event  my own events (raids only for trusted friends)
---   Recruitment  the guild's recruitment text + Apply (officers read it)
---   Guides       the raid and dungeon guides (their own window)
---   Rules        the friends' rules I accepted
---
--- Before anything else, the guild's friends of the guild rules (D67): they
--- cover the panel until "I have read and accept these rules".
+-- Window.lua decides who is a friend (Window.GuestOnly) and hides every other
+-- menu from them. The friends' rules (D67) are the first step (Window.Gate):
+-- Friend of the guild > Rules, until "I have read and accept these rules".
 -- Data and messages: Modules/Guests.lua.
 ----------------------------------------------------------------------
 local _, ns = ...
@@ -21,18 +19,9 @@ local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local GuestView = {}
 ns.GuestView = GuestView
 
-local I = "Interface\\Icons\\"
-local frame
-local st = { selected = nil, page = "events", kind = "dungeon", day = 1, min = 20 * 60, weekly = false,
-    inst = nil, sr = 0 }
-
-local MENU = {
-    { key = "events", name = "Events", icon = I .. "INV_Misc_Note_01" },
-    { key = "post", name = "Post an event", icon = I .. "INV_Scroll_03" },
-    { key = "recruit", name = "Recruitment", icon = I .. "INV_Crown_01" },
-    { key = "guides", name = "Guides", icon = I .. "INV_Misc_Book_09" },
-    { key = "rules", name = "Rules", icon = I .. "INV_Scroll_08" },
-}
+local ui = {}            -- the pages' widgets (one window, built once per page)
+local st = { selected = nil, kind = "dungeon", day = 1, min = 20 * 60, weekly = false,
+    inst = nil, sr = 0, lv = nil }
 
 local function events() return ns.Guests.Live() end
 local function find(key)
@@ -57,7 +46,7 @@ end
 -- Pages
 ----------------------------------------------------------------------
 local function fillEvents()
-    local f = frame
+    local f = ui
     local items = {}
     for _, e in ipairs(events()) do items[#items + 1] = e end
     f.list:SetItems(items)
@@ -71,6 +60,7 @@ local function fillEvents()
     local mine = ns.Guests.MyAnswer(e.k)
     f.dTitle:SetText(Theme.Hex("goldPale", (e.kd and L[e.kd]:upper() or "") .. "  ") .. e.t .. (e.x and Theme.Hex("muted", "  " .. L["(cancelled)"]) or ""))
     f.dWhen:SetText(ns.Events.When(e.at) .. (e.d and string.format(L[", about %d min"], e.d) or "")
+        .. (e.lv and ("  " .. Theme.Hex("goldPale", string.format(L["level %d+"], e.lv))) or "")
         .. (e.w and Theme.Hex("muted", "  " .. L["(every week)"]) or "")
         .. (e.by and ("   " .. Theme.Hex("muted", string.format(L["Posted by %s"], e.by))) or ""))
     f.dNote:SetText(e.n or "")
@@ -107,7 +97,7 @@ local function postWhen()
 end
 
 local function fillPost()
-    local f = frame
+    local f = ui
     local gs = ns.Guests.State()
     for k, b in pairs(f.kinds) do
         b:SetBorderColor(st.kind == k and "gold" or "line")
@@ -119,6 +109,7 @@ local function fillPost()
     f.dayText:SetText(at and ns.Util.Day(at) or "?")
     f.timeText:SetText(at and ns.Util.Clock(at) or "?")
     f.weekly.label:SetText(W.Tick(st.weekly, L["Every week"]))
+    for n, b in pairs(f.levels) do b:SetBorderColor((st.lv or 0) == n and "gold" or "line") end
     local list = instances()
     local lootOn = st.kind == "raid" or st.kind == "dungeon"
     f.instRow:SetShown(lootOn)
@@ -155,7 +146,7 @@ local function fillPost()
 end
 
 local function fillRecruit()
-    local f = frame
+    local f = ui
     local gs = ns.Guests.State()
     f.ad:SetText(gs.ad or Theme.Hex("muted", L["The officers have not written a recruitment text yet. You can still apply below."]))
     local text, at, received = ns.Guests.MyApplication()
@@ -170,67 +161,43 @@ end
 
 local function fillRules()
     local text, guild = ns.Guests.Charter()
-    frame.rulesPageHead:SetText(string.format(L["Rules for friends of %s"], guild or "?"))
-    frame.rulesPage:SetText(text or Theme.Hex("muted", L["No rules yet: connect to the guild first."]))
-end
-
-local PAGES = { events = fillEvents, post = fillPost, recruit = fillRecruit, rules = fillRules }
-
-local function fill()
-    if not frame then return end
-    local f = frame
-    local gs = ns.Guests.State()
     local must = ns.Guests.MustSign() and not ns.Guests.Revoked()
-    f.rules:SetShown(must)
-    if must then
-        local text, guild = ns.Guests.Charter()
-        f.rulesHead:SetText(string.format(L["Rules for friends of %s"], guild or "?"))
-        if f.rulesShown ~= text then f.rulesShown = text; f.rulesText:SetText(text or "") end
-    end
-    f.sub:SetText(gs.guild and string.format(L["Events of %s open to friends"], gs.guild)
-        or L["Sign up for a guild's events without joining it."])
-    f.status:SetText(statusText())
-    local picked = {}
-    for _, sp in ipairs(ns.Guests.MySpecs(f.specClass)) do picked[sp] = true end
-    for _, b in ipairs(f.specs or {}) do b:SetBorderColor(picked[b.spec] and "gold" or "line") end
-    local items = {}
-    for _, m in ipairs(MENU) do
-        items[#items + 1] = { key = m.key, name = L[m.name], icon = m.icon,
-            count = m.key == "events" and #events() or (m.key == "post" and #ns.Guests.MyEvents()) or nil }
-    end
-    f.menu:Fill(items, st.page)
-    for key, pg in pairs(f.pages) do pg:SetShown(key == st.page) end
-    local pickedBtn
-    for _, b in ipairs(f.menu.buttons) do if b:IsShown() and b.key == st.page then pickedBtn = b end end
-    f.thread:Link(pickedBtn, f.pages[st.page] and f.pages[st.page].first or nil)
-    if PAGES[st.page] then PAGES[st.page]() end
+    ui.accept:SetShown(must)
+    ui.mustHint:SetShown(must)
+    ui.rulesPageHead:SetText(string.format(L["Rules for friends of %s"], guild or "?"))
+    ui.rulesPage:SetText(text or Theme.Hex("muted", L["No rules yet: connect to the guild first."]))
 end
-GuestView.Fill = fill
+
+
+-- Status of the connection: asking, nobody answered, updated when.
+GuestView.Status = statusText
 
 local function answer(status, role)
     local e = st.selected and find(st.selected)
     if not e or e.x then return end
     local mine = ns.Guests.MyAnswer(e.k)
-    ns.Guests.Answer(e.k, status or (mine and mine.s) or "yes", role or (mine and mine.r))
-    fill()
+    local ok, err = ns.Guests.Answer(e.k, status or (mine and mine.s) or "yes", role or (mine and mine.r))
+    ui.answerErr:SetText(ok == false and err and Theme.Hex("danger", L[err] or err) or "")
+    fillEvents()
 end
 
-local function pick(key)
-    if key == "guides" then ns.GuideReader.ShowWindow() return end
-    st.page = key
-    fill()
+-- The page on screen, filled again (data came in, a button was clicked).
+local FILL = {}
+local function refresh()
+    local cur = ns.Window.Current and ns.Window.Current()
+    local key = cur and cur:match("^friend/(.+)$")
+    if key and FILL[key] then FILL[key]() end
+    if ns.Window.RefreshHeader then ns.Window.RefreshHeader() end
 end
+GuestView.Fill = refresh
 
-----------------------------------------------------------------------
--- Build
-----------------------------------------------------------------------
 local function card(parent)
     local c = W.Card(parent)
     return c
 end
 
 local function buildEvents(pg)
-    local f = frame
+    local f = ui
     local listCard = card(pg)
     listCard:SetPoint("TOPLEFT")
     listCard:SetPoint("BOTTOMLEFT")
@@ -248,7 +215,8 @@ local function buildEvents(pg)
         row.sub:SetJustifyH("LEFT")
         row:SetScript("OnClick", function(self)
             st.selected = self.item and self.item.k
-            fill()
+            if ui.answerErr then ui.answerErr:SetText("") end
+            fillEvents()
         end)
     end, function(row, e)
         local mine = ns.Guests.MyAnswer(e.k)
@@ -299,6 +267,11 @@ local function buildEvents(pg)
         list[#list + 1] = f.roles[k]
     end
     W.Row(list, 300, 28, 6, function(b) b:SetPoint("TOPLEFT", f.answers.yes, "BOTTOMLEFT", 0, -8) end)
+    f.answerErr = W.Text(inner, "small", "danger")
+    f.answerErr:SetPoint("LEFT", f.answers.no, "RIGHT", 12, 0)
+    f.answerErr:SetPoint("RIGHT")
+    f.answerErr:SetJustifyH("LEFT")
+    f.answerErr:SetWordWrap(true)
     -- Loot reserves (D78): when the organiser turned them on.
     f.loot = W.Button(inner, L["Reserve loot"], "primary", function()
         local e = st.selected and find(st.selected)
@@ -352,7 +325,7 @@ local function stepper(parent, width, onPrev, onNext)
 end
 
 local function buildPost(pg)
-    local f = frame
+    local f = ui
     local form = card(pg)
     form:SetPoint("TOPLEFT")
     form:SetPoint("BOTTOMLEFT")
@@ -429,8 +402,24 @@ local function buildPost(pg)
         srList[#srList + 1] = b
     end
     W.Row(srList, 180, 28, 4, function(b) b:SetPoint("LEFT", f.instNext, "RIGHT", 12, 0) end)
+    -- Level requirement (Kawa 2026-12-16): characters under it can't sign up.
+    local lvLab = W.Text(form, "label", "goldPale")
+    lvLab:SetPoint("TOPLEFT", row, "BOTTOMLEFT", 0, -4)
+    lvLab:SetText(L["MINIMUM LEVEL"])
+    f.levels = {}
+    local lvList = {}
+    for _, n in ipairs(ns.Events.LEVEL_STEPS) do
+        local b = W.Button(form, n == 0 and L["Any"] or tostring(n), "ghost", function()
+            st.lv = n > 0 and n or nil
+            fillPost()
+        end)
+        b.tooltip = L["Characters under this level can't sign up (Yes or Maybe)."]
+        f.levels[n] = b
+        lvList[#lvList + 1] = b
+    end
+    W.Row(lvList, 440, 24, 4, function(b) b:SetPoint("TOPLEFT", lvLab, "BOTTOMLEFT", 0, -4) end)
     f.note = W.Input(form, L["A note (meeting point, level...)"], 440)
-    f.note:SetPoint("TOPLEFT", row, "BOTTOMLEFT", 0, -8)
+    f.note:SetPoint("TOPLEFT", lvList[1], "BOTTOMLEFT", 0, -10)
     if f.note.SetMaxLetters then f.note:SetMaxLetters(ns.Events.NOTE_MAX) end
     f.postErr = W.Text(form, "small", "danger")
     f.postErr:SetPoint("BOTTOMLEFT", 14, 18)
@@ -440,7 +429,8 @@ local function buildPost(pg)
     local post = W.Button(form, L["Post"], "primary", function()
         local id, err = ns.Guests.PostEvent({ kind = st.kind, title = f.title:GetText(), at = postWhen(),
             max = tonumber(f.max:GetText() or ""), weekly = st.weekly, note = f.note:GetText(),
-            instance = (st.kind == "raid" or st.kind == "dungeon") and st.inst or nil, reserves = st.sr })
+            instance = (st.kind == "raid" or st.kind == "dungeon") and st.inst or nil, reserves = st.sr,
+            minLevel = st.lv })
         if id then
             f.title:SetText(""); f.note:SetText(""); f.max:SetText("")
             f.postErr:SetText(Theme.Hex("success", L["Posted: the guild sees it next time a member answers."]))
@@ -490,7 +480,7 @@ local function buildPost(pg)
 end
 
 local function buildRecruit(pg)
-    local f = frame
+    local f = ui
     local adCard = card(pg)
     adCard:SetPoint("TOPLEFT")
     adCard:SetPoint("RIGHT")
@@ -533,178 +523,145 @@ local function buildRecruit(pg)
 end
 
 local function buildRules(pg)
-    local f = frame
+    local f = ui
     local c = card(pg)
     c:SetPoint("TOPLEFT")
     c:SetPoint("BOTTOMRIGHT")
     pg.first = c
     f.rulesPageHead = W.Text(c, "heading", "gold")
     f.rulesPageHead:SetPoint("TOPLEFT", 14, -12)
+    -- First step (D67): accept them, then the other pages open.
+    f.accept = W.Button(c, L["I have read and accept these rules"], "primary", function()
+        ns.Guests.AcceptCharter()
+        ns.Window.Show("friend", "events")
+    end)
+    f.accept:SetSize(320, 32)
+    f.accept:SetPoint("BOTTOM", 0, 14)
+    f.mustHint = W.Text(c, "small", "goldPale", "CENTER")
+    f.mustHint:SetPoint("BOTTOM", f.accept, "TOP", 0, 8)
+    f.mustHint:SetText(L["Read the rules and accept them to see the events."])
     f.rulesPage = W.ScrollText(c, "reading")
     f.rulesPage:SetPoint("TOPLEFT", f.rulesPageHead, "BOTTOMLEFT", 0, -12)
-    f.rulesPage:SetPoint("BOTTOMRIGHT", -30, 14)
+    f.rulesPage:SetPoint("RIGHT", -30, 0)
+    f.rulesPage:SetPoint("BOTTOM", f.mustHint, "TOP", 0, 10)
 end
 
-local function build()
-    local f = CreateFrame("Frame", "AngryOwlNestGuest", UIParent)
-    frame = f
-    f:SetSize(1000, 640)
-    f:SetFrameStrata("HIGH")
-    f:SetToplevel(true)
-    f:SetClampedToScreen(true)
-    f:EnableMouse(true)
-    f:SetMovable(true)
-    f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
-    f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
-    f:SetPoint("CENTER")
-    W.Surface(f, "surface", "lg")
-    W.Border(f, "goldDeep", "lg")
-    table.insert(UISpecialFrames, "AngryOwlNestGuest")
 
-    local owl = f:CreateTexture(nil, "ARTWORK")
-    owl:SetTexture(ns.Brand.emblem)
-    owl:SetSize(40, 40)
-    owl:SetPoint("TOPLEFT", 14, -10)
-    local title = W.Text(f, "display", "gold")
-    title:SetPoint("TOPLEFT", owl, "TOPRIGHT", 10, -2)
-    title:SetText(L["Friend of the guild"])
-    f.sub = W.Text(f, "small", "inkMuted")
-    f.sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
-    local close = W.Button(f, "X", "ghost", function() f:Hide() end)
-    close:SetSize(26, 26)
-    close:SetPoint("TOPRIGHT", -10, -10)
-    -- The add-on's version, like the guild window's footer (Kawa 2026-12-15: a
-    -- friend's screenshot did not say which version they run).
-    f.version = W.Text(f, "small", "inkMuted")
-    f.version:SetPoint("LEFT", f.sub, "RIGHT", 12, 0)
-    f.version:SetText("v" .. tostring(ns.VERSION))
+-- Connection: the member who invited me, and the specs I play (D83).
+local function fillConnect()
+    local f = ui
+    f.status:SetText(statusText())
+    local gs = ns.Guests.State()
+    f.contacts:SetText(#gs.contacts > 0 and (L["Asked first: "] .. table.concat(gs.contacts, ", "))
+        or Theme.Hex("muted", L["Nobody yet."]))
+    local picked = {}
+    for _, sp in ipairs(ns.Guests.MySpecs(f.specClass)) do picked[sp] = true end
+    for _, b in ipairs(f.specs or {}) do b:SetBorderColor(picked[b.spec] and "gold" or "line") end
+end
 
-    -- My specs (D83): the 2 I play of my class's 3; the guild sees them on its friends roster.
-    f.specs = {}
-    local cls = UnitClass and select(2, UnitClass("player"))
-    local specList = ns.Guests.SPECS[cls or ""] or {}
-    local prev = close
-    for i = #specList, 1, -1 do
-        local spec = specList[i]
-        local b = W.Button(f, L[spec], "ghost", function()
-            ns.Guests.ToggleSpec(cls, spec)
-            fill()
-        end)
-        b:SetSize(92, 24)
-        b:SetPoint("RIGHT", prev, "LEFT", -6, 0)
-        b.spec = spec
-        b.tooltip = L["The specs you play (2 at most). The guild sees them on its friends list."]
-        f.specs[#f.specs + 1] = b
-        prev = b
-    end
-    if #specList > 0 then
-        local lab = W.Text(f, "small", "inkMuted", "RIGHT")
-        lab:SetPoint("TOPRIGHT", close, "BOTTOMLEFT", -6, -4)
-        lab:SetText(L["My specs (pick 2)"])
-    end
-    f.specClass = cls
-
-    -- Contact: the member who invited me, in a small card (docs/UI.md 5).
-    f.contact = W.Input(f, L["Guild contact, e.g. Kawa Doe"], 240)
-    f.contact:SetPoint("TOPLEFT", 22, -74)
-    local connect = W.Button(f, L["Connect"], "primary", function()
+local function buildConnect(pg)
+    local f = ui
+    local c = card(pg)
+    c:SetPoint("TOPLEFT")
+    c:SetSize(520, 190)
+    pg.first = c
+    local h = W.Text(c, "heading", "gold")
+    h:SetPoint("TOPLEFT", 14, -12)
+    h:SetText(L["CONNECT TO THE GUILD"])
+    local sub = W.Text(c, "small", "inkMuted")
+    sub:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -4)
+    sub:SetPoint("RIGHT", -14, 0)
+    sub:SetJustifyH("LEFT")
+    sub:SetWordWrap(true)
+    sub:SetText(L["Type the name of the guild member who invited you, then click Connect. A right-click invitation connects you by itself."])
+    f.contact = W.Input(c, L["Guild contact, e.g. Kawa Doe"], 240)
+    f.contact:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -12)
+    local connect = W.Button(c, L["Connect"], "primary", function()
         ns.Guests.Refresh(f.contact:GetText())
         f.contact:SetText("")
-        fill()
+        fillConnect()
     end)
     connect:SetSize(110, 26)
     connect:SetPoint("LEFT", f.contact, "RIGHT", 8, 0)
-    local refresh = W.Button(f, L["Refresh"], "ghost", function() ns.Guests.Refresh(); fill() end)
-    refresh:SetSize(90, 26)
-    refresh:SetPoint("LEFT", connect, "RIGHT", 8, 0)
-    W.InCard(f.contact, 8, refresh, connect)
-    f.status = W.Text(f, "small", "inkMuted")
-    f.status:SetPoint("LEFT", refresh, "RIGHT", 22, 0)
-    f.status:SetPoint("RIGHT", -16, 0)
+    local again = W.Button(c, L["Refresh"], "ghost", function() ns.Guests.Refresh(); fillConnect() end)
+    again:SetSize(90, 26)
+    again:SetPoint("LEFT", connect, "RIGHT", 8, 0)
+    f.status = W.Text(c, "small", "inkMuted")
+    f.status:SetPoint("TOPLEFT", f.contact, "BOTTOMLEFT", 0, -12)
+    f.status:SetPoint("RIGHT", -14, 0)
     f.status:SetJustifyH("LEFT")
+    f.status:SetWordWrap(true)
+    f.contacts = W.Text(c, "small", "goldPale")
+    f.contacts:SetPoint("TOPLEFT", f.status, "BOTTOMLEFT", 0, -8)
+    f.contacts:SetPoint("RIGHT", -14, 0)
+    f.contacts:SetJustifyH("LEFT")
+    f.contacts:SetWordWrap(true)
 
-    -- Menu card (left) and the picked page (right), linked by the gold thread.
-    f.menu = W.IconColumn(f, pick)
-    f.menu.inner = true
-    f.menu:SetPoint("TOPLEFT", 14, -118)
-    f.menu:SetPoint("BOTTOMLEFT", 14, 14)
-    f.thread = W.GoldThread(f)
-    f.pages = {}
-    for _, m in ipairs(MENU) do
-        if m.key ~= "guides" then
-            local pg = CreateFrame("Frame", nil, f)
-            pg:SetPoint("TOPLEFT", f.menu, "TOPRIGHT", W.COL_GAP, 0)
-            pg:SetPoint("BOTTOMRIGHT", -14, 14)
-            pg:Hide()
-            f.pages[m.key] = pg
-        end
+    -- My specs: the 2 I play of my class's 3; the guild sees them on its friends list.
+    local sc = card(pg)
+    sc:SetPoint("TOPLEFT", c, "BOTTOMLEFT", 0, -W.COL_GAP)
+    sc:SetSize(520, 96)
+    local sh = W.Text(sc, "heading", "gold")
+    sh:SetPoint("TOPLEFT", 14, -12)
+    sh:SetText(L["MY SPECS (PICK 2)"])
+    f.specs = {}
+    local cls = UnitClass and select(2, UnitClass("player"))
+    f.specClass = cls
+    local list = {}
+    for _, spec in ipairs(ns.Guests.SPECS[cls or ""] or {}) do
+        local b = W.Button(sc, L[spec], "ghost", function()
+            ns.Guests.ToggleSpec(cls, spec)
+            fillConnect()
+        end)
+        b.spec = spec
+        b.tooltip = L["The specs you play (2 at most). The guild sees them on its friends list."]
+        f.specs[#f.specs + 1] = b
+        list[#list + 1] = b
     end
-    buildEvents(f.pages.events)
-    buildPost(f.pages.post)
-    buildRecruit(f.pages.recruit)
-    buildRules(f.pages.rules)
-
-    -- The friends' rules, over everything under the title, until accepted.
-    local rules = CreateFrame("Frame", nil, f)
-    rules:SetPoint("TOPLEFT", 12, -58)
-    rules:SetPoint("BOTTOMRIGHT", -12, 12)
-    rules:SetFrameLevel((f:GetFrameLevel() or 1) + 40)
-    rules:EnableMouse(true)
-    W.Surface(rules, "surface", "md")
-    f.rules = rules
-    f.rulesHead = W.Text(rules, "heading", "gold", "CENTER")
-    f.rulesHead:SetPoint("TOP", 0, -8)
-    f.rulesHead:SetPoint("LEFT", 8, 0)
-    f.rulesHead:SetPoint("RIGHT", -8, 0)
-    local sub = W.Text(rules, "small", "goldPale", "CENTER")
-    sub:SetPoint("TOP", f.rulesHead, "BOTTOM", 0, -4)
-    sub:SetText(L["Read the rules and accept them to see the events."])
-    local accept = W.Button(rules, L["I have read and accept these rules"], "primary", function()
-        ns.Guests.AcceptCharter()
-        fill()
-    end)
-    accept:SetSize(320, 32)
-    accept:SetPoint("BOTTOM", 0, 8)
-    local box = CreateFrame("Frame", nil, rules)
-    W.Box(box, "surface", "goldDeep", "md")
-    box:SetPoint("TOP", sub, "BOTTOM", 0, -10)
-    box:SetPoint("LEFT", 20, 0)
-    box:SetPoint("RIGHT", -20, 0)
-    box:SetPoint("BOTTOM", accept, "TOP", 0, 12)
-    f.rulesText = W.ScrollText(box, "reading", "CENTER", true)
-    f.rulesText:SetPoint("TOPLEFT", 20, -14)
-    f.rulesText:SetPoint("BOTTOMRIGHT", -36, 14)
-    rules:Hide()
-
-    f:SetScript("OnShow", fill)
-    f:SetScript("OnSizeChanged", function() ns.Coalesce("guest.fit", 0.05, fill) end)
-    f:Hide()
-    return f
+    if #list > 0 then
+        W.Row(list, 492, 28, 6, function(b) b:SetPoint("TOPLEFT", sh, "BOTTOMLEFT", 0, -10) end)
+    end
 end
 
-function GuestView.Show()
-    if not frame then build() end
-    frame:Show()
-    fill()
+----------------------------------------------------------------------
+-- The pages, in the guild window
+----------------------------------------------------------------------
+FILL.events, FILL.post, FILL.recruit, FILL.rules, FILL.connect = fillEvents, fillPost, fillRecruit, fillRules, fillConnect
+
+local function page(key, title, order, builder)
+    ns.Window.AddPage({ section = "friend", key = key, title = title, order = order,
+        build = builder,
+        show = function(pg)
+            FILL[key]()
+            ns.Window.LinkPage(pg.first, pg.first)      -- the gold thread on to the page's first card
+        end })
+end
+page("events", "Events", 1, buildEvents)
+page("post", "Post an event", 2, buildPost)
+page("recruit", "Recruitment", 3, buildRecruit)
+page("rules", "Rules", 4, buildRules)
+page("connect", "Connection", 5, buildConnect)
+
+-- Open the friend's window (the invitation card, /nest friend), asking the
+-- guild again when the last answer is over a minute old.
+function GuestView.Show(pageKey)
+    ns.Window.Show("friend", pageKey)
     local gs = ns.Guests.State()
     if #gs.contacts > 0 and (not gs.at or ns.Util.Now() - gs.at > 60) then ns.Guests.Refresh() end
 end
 
-function GuestView.Toggle()
-    if frame and frame:IsShown() then frame:Hide() else GuestView.Show() end
-end
+function GuestView.Toggle() ns.Window.Toggle() end
 
--- Tests: open a page of the panel.
-function GuestView._Page(key) pick(key) end
-function GuestView._Title(text) frame.title:SetText(text) end
+-- Tests: open a page, type a title.
+function GuestView._Page(key) ns.Window.Show("friend", key) end
+function GuestView._Title(text) ui.title:SetText(text) end
 
--- New friends' rules to accept: the panel opens on them by itself, once a session (D67).
+-- New friends' rules to accept: the window opens on them by itself, once a session (D67).
 local rulesShown
 ns.Bus.On("Guests.Changed", function()
-    if frame and frame:IsShown() then fill() return end
+    if ns.Window.Current and ns.Window.Current() then refresh() return end
     if ns.Guests.MustSign() and not rulesShown and ns.Window and ns.Window.GuestOnly() then
         rulesShown = true
-        ns.OutOfCombat(GuestView.Show)
+        ns.OutOfCombat(function() ns.Window.Show("friend", "rules") end)
     end
 end)

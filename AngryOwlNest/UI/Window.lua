@@ -43,7 +43,12 @@ Window.SECTIONS = {
     { key = "guild", icon = "INV_Shirt_GuildTabard_01", title = "Guild", core = true },     -- opens on News
     { key = "encyclopedia", icon = "INV_Misc_Book_09", title = "Encyclopedia" },
     { key = "officers", icon = "INV_Crown_01", title = "Officers", core = true },  -- officers only (pages hidden for others)
+    -- Friends of the guild only (0.29.0, Kawa 2026-12-16: same window as members,
+    -- only the friend menus). UI/GuestView.lua fills it.
+    { key = "friend", icon = "INV_Misc_GroupNeedMore", title = "Friend of the guild", core = true },
 }
+-- The menus a friend of the guild sees (Window.GuestOnly); members never see "friend".
+Window.GUEST_SECTIONS = { friend = true, encyclopedia = true }
 
 -- Pages that moved to another menu in 0.21.0 (D87): old ids still open them.
 Window.MOVED = {
@@ -82,6 +87,8 @@ Window.PAGE_ICON = {
     ["encyclopedia/changes"] = "INV_Scroll_05",
     ["officers/tools"] = "INV_Crown_01", ["officers/announce"] = "Spell_Holy_Resurrection", ["officers/access"] = "INV_Misc_Key_03",
     ["officers/inbox"] = "INV_Letter_15",
+    ["friend/events"] = "INV_Misc_PocketWatch_01", ["friend/post"] = "INV_Scroll_03", ["friend/recruit"] = "INV_Crown_01",
+    ["friend/rules"] = "INV_Scroll_08", ["friend/connect"] = "INV_Misc_GroupNeedMore",
     ["character/settings"] = "INV_Misc_Gear_01", ["character/feedback"] = "INV_Letter_15",
 }
 Window.PAGE_COL = 184 + Window.THREAD_GAP   -- the page column: a nav button (160) + 12 px each side, after the gap
@@ -94,6 +101,8 @@ Window.DOTS = {
     guild = function() return ns.Charter.MustSign() == false and ns.Guild.InGuild() and not ns.Charter.Accepted("g") end,
     ["guild/charter"] = function() return ns.Guild.InGuild() and not ns.Charter.Accepted("g") end,
     officers = function() return ns.Inbox.Unread() end,          -- new idea or application (D87)
+    friend = function() return ns.Guests.MustSign() end,          -- the friends' rules wait
+    ["friend/rules"] = function() return ns.Guests.MustSign() end,
     ["officers/inbox"] = function() return ns.Inbox.Unread() end,
 }
 local function dotOn(key)
@@ -113,6 +122,7 @@ local function dot(b, on)
     b.dot:SetShown(on)
 end
 
+local openSize            -- defined with Window.ToggleFull (the size at opening)
 local pages = {}          -- [section] = { def, ... } sorted by order
 local frame
 local current = { section = nil, page = {} }   -- page[section] = last page key
@@ -215,6 +225,10 @@ function Window.Pages(section) return pages[section] or {} end
 -- A page with visible = function() ... end shows its tab only when it
 -- returns true (Kawa 2026-12-14: hidden, not greyed, e.g. Officer tools).
 local function visible(def)
+    -- Friends of the guild see only their menus; members never see theirs.
+    local guest = Window.GuestOnly()
+    if guest and not Window.GUEST_SECTIONS[def.section] then return false end
+    if not guest and def.section == "friend" then return false end
     if not def.visible then return true end
     local ok, on = pcall(def.visible)
     return ok and on == true
@@ -533,6 +547,7 @@ local function build()
     idea:SetSize(96, 26)
     idea:SetPoint("RIGHT", gear, "LEFT", -8, 0)
     idea.tooltip = L["An idea or a problem with the add-on? Tell the officers."]
+    f.ideaButton = idea
 
     local content = CreateFrame("Frame", nil, f)
     content:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, 0)
@@ -608,7 +623,7 @@ local function build()
         fit(f)
         Window.RefreshHeader()
         -- Unread guild news covers the panel (D56), but never the first-open steps (D64).
-        if ns.NewsView and not Window.Gate() then ns.NewsView.Check(f) end
+        if ns.NewsView and not Window.Gate() and not Window.GuestOnly() then ns.NewsView.Check(f) end
     end)
     f:SetScript("OnHide", function()
         if current.section then leaving(nil, current.section .. "/" .. (current.page[current.section] or "")) end
@@ -618,6 +633,17 @@ end
 
 function Window.RefreshHeader()
     if not frame then return end
+    -- A friend of the guild: whose friend, and the connection; no member tools.
+    local guest = Window.GuestOnly()
+    for _, b in ipairs({ frame.ideaButton, frame.gearButton, frame.helpButton }) do if b then b:SetShown(not guest) end end
+    if guest then
+        local gs = ns.Guests.State()
+        local status = ns.GuestView and ns.GuestView.Status and ns.GuestView.Status() or ""
+        frame.sub:SetText((gs.guild and string.format(L["Friend of %s"], gs.guild) or L["Friend of the guild"])
+            .. (status ~= "" and ("  -  " .. status) or ""))
+        frame.foot:SetText(string.format("v%s", ns.VERSION))
+        return
+    end
     local g = ns.Guild.Name()
     local players = 0
     for _ in pairs(ns.Players.All()) do players = players + 1 end
@@ -646,6 +672,11 @@ end
 -- Only the guild rules, once (Kawa 2026-12-14). The week is not forced any
 -- more: Home shows a card and the menu a gold dot until it is filled.
 function Window.Gate()
+    if Window.GuestOnly() then
+        -- A friend of the guild: the friends' rules first (D67), once a member sent them.
+        if ns.Guests and ns.Guests.MustSign() and not ns.Guests.Revoked() then return "friend", "rules" end
+        return nil
+    end
     if ns.Charter and ns.Charter.MustSign() then return "guild", "charter" end
     return nil
 end
@@ -708,6 +739,8 @@ end
 -- Where a section opens (a page key, or a function giving one).
 local LANDING = {
     guild = "news",                -- the guild news
+    -- A friend not connected yet: the Connection page; then the events.
+    friend = function() return ns.Guests and #ns.Guests.State().contacts == 0 and "connect" or "events" end,
     character = "hub",             -- My hub: what is for me (Kawa 2026-12-14, was Guild > Home)
 }
 local function landing(sectionKey)
@@ -716,14 +749,19 @@ local function landing(sectionKey)
     return l and findPage(sectionKey, l) and l or nil
 end
 
+-- Where the window opens: My hub for members, the friend's events for friends.
+function Window.HomePage()
+    if Window.GuestOnly() then return "friend", nil, nil end
+    return "character", "hub", nil
+end
+
 -- Open a section, at `pageKey` (default: the last one shown there, else its
 -- landing page, else the first available), passing `args` to the page.
 function Window.Show(sectionKey, pageKey, args)
-    if Window.GuestOnly() and ns.GuestView then
-        ns.GuestView.Show()
-        return
-    end
-    if revokedNow() then Window.ShowRevoked(); return end
+    local guest = Window.GuestOnly()
+    -- A friend of the guild: their menus only (the guild's pages say nothing to them).
+    if guest and not Window.GUEST_SECTIONS[tostring(sectionKey)] then sectionKey, pageKey, args = "friend", nil, nil end
+    if not guest and revokedNow() then Window.ShowRevoked(); return end
     local moved = pageKey and Window.MOVED[tostring(sectionKey) .. "/" .. pageKey]
     if moved then sectionKey, pageKey = moved:match("^(.-)/(.+)$") end
     -- Every other page waits for the step, the step's own section included
@@ -735,7 +773,8 @@ function Window.Show(sectionKey, pageKey, args)
     if not frame then frame = build() end
     -- A menu with nothing for this player (Officers for a member, a parked
     -- page): My hub instead.
-    if not firstOpen(sectionKey) then sectionKey, pageKey, args = "character", "hub", nil end
+    if not firstOpen(sectionKey) then sectionKey, pageKey, args = Window.HomePage() end
+    if not firstOpen(sectionKey) then return end
     if ns.Welcome then ns.Welcome.Hide() end     -- the tips close when a page is picked
     local sf = frame.sections[sectionKey]
     if not sf then return end
@@ -774,19 +813,21 @@ function Window.Show(sectionKey, pageKey, args)
     if ns.Usage and Window.Current() ~= id then ns.Usage.Count(id) end
     current.section, current.page[sectionKey] = sectionKey, pageKey
     run(def, "show", pf, args)
+    if not frame:IsShown() then openSize(frame) end
     frame:Show()
 end
 
 function Window.Toggle()
-    if Window.GuestOnly() and ns.GuestView then
-        ns.GuestView.Toggle()
-        return
-    end
-    if revokedNow() then Window.ShowRevoked(); return end
     if frame and frame:IsShown() then
         frame:Hide()
         return
     end
+    if Window.GuestOnly() then
+        if current.section == "encyclopedia" then Window.Show("encyclopedia")
+        elseif ns.GuestView then ns.GuestView.Show(Window.Gate() and "rules" or nil) end
+        return
+    end
+    if revokedNow() then Window.ShowRevoked(); return end
     if ns.Usage then ns.Usage.Count() end       -- one more opening (D48)
     local gs, gp = Window.Gate()
     if gs then
@@ -906,6 +947,24 @@ function Window.ToggleFull()
     st.size = { math.floor(frame:GetWidth() + 0.5), math.floor(frame:GetHeight() + 0.5) }
     Window.Redraw()
 end
+
+-- The size the window opens at (My settings, Kawa 2026-12-16): the last size
+-- used (default), the smallest, or the largest (the whole screen, centred).
+Window.OPEN_SIZES = { "last", "min", "max" }
+openSize = function(f)
+    local st = ns.Store.Settings().window
+    if st.open == "min" then
+        f:SetSize(Window.WIDTH, Window.HEIGHT)
+    elseif st.open == "max" then
+        f:ClearAllPoints()
+        f:SetSize(Window.ScreenSize(f:GetScale() or 1))
+        f:SetPoint("CENTER")
+    else
+        return
+    end
+    fit(f)
+end
+Window._OpenSize = function() if frame then openSize(frame) end end
 
 -- /nest reset: normal scale, default size, centred (when the window is lost).
 function Window.Reset()

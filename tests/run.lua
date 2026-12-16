@@ -141,6 +141,9 @@ section("sync between clients")
 local W2 = World.new()
 local A = W2:client("Ana Costa", { rank = 0, class = "WARLOCK", money = 123456 })
 A.money = 5000000
+-- Gold sharing is opt-in since 0.30.0 (Kawa 2026-12-16): Ana turns it on.
+check("gold not shared by default", A.ns.Store.Settings().share.gold == false)
+A.ns.Store.Settings().share.gold = true
 local B = W2:client("Bob Doe", { rank = 3, class = "MAGE" })
 local Cc = W2:client("Cid Roux", { rank = 4, class = "ROGUE" })
 W2:run(120)

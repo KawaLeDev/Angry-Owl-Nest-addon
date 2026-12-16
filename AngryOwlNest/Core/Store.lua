@@ -21,9 +21,10 @@ Store.SCHEMA = 1
 
 local DEFAULT_SETTINGS = {
     minimap = { hide = false, angle = 200 },
-    window = { scale = 1, point = nil, alpha = 0.9 },
+    window = { scale = 1, point = nil, alpha = 0.9, open = "last" },   -- open: last | min | max size at opening
     round = true,
-    share = { gold = true, gear = true, professions = true },
+    -- Gold off by default (Kawa 2026-12-16): each player turns it on in My settings.
+    share = { gold = false, gear = true, professions = true },
     tooltips = true,
     banAlerts = true,
     farmTrades = true,          -- officers: after a trade from a member, ask "record as a donation?"
@@ -86,6 +87,12 @@ function Store.Open()
     raw.guilds = tableOr(raw.guilds)
     raw.settings = tableOr(raw.settings)
     fillDefaults(raw.settings, DEFAULT_SETTINGS)
+    -- 0.29.0: gold sharing became opt-in. It was on by default, so nobody really
+    -- chose it: turned off once for everyone; My settings turns it back on.
+    if type(raw.settings.share) == "table" and not raw.settings.share.goldOptIn then
+        raw.settings.share.gold = false
+        raw.settings.share.goldOptIn = true
+    end
 
     _G.AngryOwlNestDB = raw
     db = raw

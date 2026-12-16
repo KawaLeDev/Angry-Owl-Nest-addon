@@ -93,7 +93,16 @@ local function build(page)
         ns.Window.SetScale(nextS)
         scale.label:SetText(string.format(L["Window size: %d%%"], math.floor(nextS * 100 + 0.5)))
     end)
-    local inter = card(page, L["Interface"], CW, height(8, 0))
+    -- The size it opens at (Kawa 2026-12-16): last used, smallest, largest; one button cycles.
+    local OPEN_LABEL = { last = "Opens at: the last size used", min = "Opens at: the smallest size", max = "Opens at: the largest size" }
+    local openBtn
+    openBtn = W.Button(page, "", "ghost", function()
+        local list, cur, nxt = ns.Window.OPEN_SIZES, s.window.open or "last", "last"
+        for i, v in ipairs(list) do if v == cur then nxt = list[i % #list + 1] end end
+        s.window.open = nxt
+        openBtn.label:SetText(L[OPEN_LABEL[nxt]])
+    end)
+    local inter = card(page, L["Interface"], CW, height(9, 0))
     inter:SetPoint("TOPLEFT", share, "BOTTOMLEFT", 0, -10)
     alpha:SetParent(inter)
     scale:SetParent(inter)
@@ -102,6 +111,10 @@ local function build(page)
     alpha.label:SetText(string.format(L["Background opacity: %d%%"], math.floor((s.window.alpha or 0.9) * 100 + 0.5)))
     scale.label:SetText(string.format(L["Window size: %d%%"], math.floor((s.window.scale or 1) * 100 + 0.5)))
     scale.tooltip = L["Or drag the bottom-right corner of the window; double-click it to go back to the big default size."]
+    openBtn:SetParent(inter)
+    openBtn:SetSize(220, ROW)
+    openBtn.label:SetText(L[OPEN_LABEL[s.window.open or "last"] or OPEN_LABEL.last])
+    openBtn.tooltip = L["The size of the window each time you open the add-on. The largest fills the screen."]
     stack(inter, {
         toggle(inter, L["Minimap button"],
             function() return not s.minimap.hide end,
@@ -116,7 +129,7 @@ local function build(page)
             function() return s.orderAlerts ~= false end, function(v) s.orderAlerts = v end),
         toggle(inter, L["Rounded corners (after /reload)"],
             function() return s.round ~= false end, function(v) s.round = v end),
-        alpha, scale,
+        alpha, scale, openBtn,
     })
 
     -- MENUS I USE (D86): a member hides the menus they never open, so the

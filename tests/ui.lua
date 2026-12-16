@@ -1036,6 +1036,9 @@ gs.events = { { k = "ana costa#1", kd = "raid", t = "Onyxia", at = ns.Util.Now()
 -- Friends' rules (D67) cover the panel until accepted.
 gs.fc = { u = 5, t = "Be nice." }
 gs.fsign = {}
+-- Seen as a friend of the guild (0.29.0: the guild window with the friend menus only).
+local savedGuestOnly = ns.Window.GuestOnly
+ns.Window.GuestOnly = function() return true end
 env.SlashCmdList.ANGRYOWLNEST("friend")
 W:run(1)
 local blocked = ns.Guests.Answer("ana costa#1", "yes") == false
@@ -1056,7 +1059,14 @@ for _, f in ipairs(tia.frames) do
     for _, x in ipairs(gs.events[1].p) do if f.item == x then listed = listed + 1 end end
 end
 print("friend panel: sign-up list rows shown: " .. listed)
-local guestOk = env.AngryOwlNestGuest ~= nil and ga ~= nil and ga.s == "yes" and ga.r == "heal" and listed == 3
+local onRules = true
+do
+    local friendMenus = {}
+    for _, def in ipairs(ns.Window.Pages("guild")) do if ns.Window.PageVisible(def) then friendMenus[#friendMenus + 1] = def.key end end
+    print("friend window: guild pages visible to a friend: " .. #friendMenus .. ", page on screen " .. tostring(ns.Window.Current()))
+    if #friendMenus > 0 then errors = errors + 1 end
+end
+local guestOk = onRules and env.AngryOwlNestWindow ~= nil and ga ~= nil and ga.s == "yes" and ga.r == "heal" and listed == 3
 print("friend panel: built and answered: " .. tostring(guestOk))
 if not guestOk then errors = errors + 1 end
 -- Friend panel, new pages (0.27.0): post an event, apply.
@@ -1077,7 +1087,17 @@ do
     ns.GuestView._Page("recruit")
     ns.GuestView._Page("rules")
     ns.GuestView._Page("events")
+    ns.GuestView._Page("connect")
+    W:run(1)
+    -- A friend reads every Encyclopedia page, like members; Guild and My panel stay closed.
+    for _, def in ipairs(ns.Window.Pages("encyclopedia")) do
+        if not def.soon and not def.parked then ns.Window.Show("encyclopedia", def.key); W:run(1) end
+    end
+    ns.Window.Show("guild", "calendar")
+    print("friend window: Guild > Calendar for a friend opens " .. tostring(ns.Window.Current()))
+    if not tostring(ns.Window.Current()):find("^friend/") then errors = errors + 1 end
     G.Refresh, ns.Guild.InGuild = savedRefresh, savedIn
+    ns.Window.GuestOnly = savedGuestOnly
     local text = G.MyApplication()
     local ok = posted == 1 and text ~= nil
     print(string.format("friend panel: post page posted %d event, application kept %s", posted, tostring(text ~= nil)))
@@ -1204,5 +1224,17 @@ end
 SlashCmdList = env.SlashCmdList
 env.SlashCmdList.ANGRYOWLNEST("status")
 W:run(2)
+-- My settings > Opens at (Kawa 2026-12-16): the largest size fills the screen at the next opening.
+do
+    local wst = ns.Store.Settings().window
+    wst.open = "max"
+    env.AngryOwlNestWindow:Hide()
+    ns.Window.Show("encyclopedia", "macros")
+    local mw = ns.Window.ScreenSize(env.AngryOwlNestWindow:GetScale() or 1)
+    local got = env.AngryOwlNestWindow:GetWidth()
+    print(string.format("window opens at the largest size: %s (%d / %d)", tostring(got == mw), got or 0, mw or 0))
+    if got ~= mw then errors = errors + 1 end
+    wst.open = "last"
+end
 print(string.format("frames built: %d, pages opened: %d, tabs clicked: %d, rows clicked: %d, UI errors: %d", frameCount, opened, clicked or 0, rows or 0, errors))
 os.exit(errors == 0 and 0 or 1)

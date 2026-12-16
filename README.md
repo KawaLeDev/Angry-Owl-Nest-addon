@@ -119,14 +119,16 @@ Type `/nest reset`.
   1. The player installs the add-on.
   2. You right-click their name (in chat, on their portrait, in your group) › **Invite as friend of the guild**
      (or `/nest invite First Surname`). They get a card on screen: one click and they are connected.
-     Other way: they type your name in the panel and click **Connect**.
-  3. First, the panel shows the guild's **friends of the guild rules**: they click **I have read and accept
+     Other way: they type your name in **Friend of the guild › Connection** and click **Connect**.
+  3. First, the window shows the guild's **friends of the guild rules**: they click **I have read and accept
      these rules** (again when officers change them). Officers write these rules in Guild › Charter ›
      **Edit the charter** (third box).
-  4. They see the events opened to friends, who signed up (name, class, role, like the guild sees it), and
-     click **I'm in** / **Maybe** / **Can't** and a role.
-     Not in a guild: `/nest` opens this panel. In another guild: `/nest friend`.
+  4. They get the same window as members, with two menus: **Friend of the guild** (Events, Post an event,
+     Recruitment, Rules, Connection) and the whole **Encyclopedia**. In Events they see who signed up (name,
+     class, role, like the guild sees it), and click **Yes** / **Maybe** / **No**, a role, and their loot reserves.
+     Not in a guild: `/nest` opens it. In another guild: `/nest friend`.
   5. The guild sees them in the event list with "(friend)". The organiser clicks their name to invite them.
+  - **Minimum level** (in the form): characters under it can't answer Yes or Maybe.
   - By default everyone can post; raids are for officers (Officers › Officer tools, type by type). **Weekly**: an
     event comes back every week. **For: Raiders…**: only players with that tag are told.
 - **First steps**: +1 feather the first time you do each key thing (accept the rules, fill in your

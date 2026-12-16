@@ -1,5 +1,8 @@
 name: ci
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:     # dev-build runs only from here (Kawa 2026-12-16: no dev builds unless asked)
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -23,7 +26,9 @@ jobs:
   # on a v* tag, only on Kawa's go). Approved by Kawa on 2026-12-10.
   dev-build:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Only on demand (Actions > ci > Run workflow, branch main): Kawa 2026-12-16,
+    # "do not create dev versions unless I specifically ask". Pushes only run the tests.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write

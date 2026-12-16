@@ -1,3 +1,24 @@
+# Angry Owl Nest 0.30.0
+
+## New
+- **Friends of the guild get the guild window**: same look, same menus card and gold thread, resizable, instead
+  of their small panel. They see two menus: **Friend of the guild** (Events, Post an event, Recruitment, Rules,
+  Connection) and the whole **Encyclopedia** (every raid and dungeon guide, macros, spells...).
+- **My settings > Interface > Opens at**: the window opens at the last size you used, the smallest, or the
+  largest (the whole screen).
+- Also new in 0.29.0 (missing from its notes): **Minimum level** for events. In the Calendar form, pick
+  Any, 10, 20... 60: characters under it can't answer Yes or Maybe (friends of the guild too).
+
+## Changed
+- **Sharing your gold with the guild is now off by default**, and it was turned off once for everyone.
+  Turn it back on in My settings > Sharing if you want the guild to see it.
+- The add-on's **Copy** window (macros, exports) is one solid black window in the middle of the screen,
+  sized to its text (fixed in 0.29.0: Copy on a macro opened a huge see-through gold window).
+
+## Fixed (in 0.29.0)
+- A friend of the guild's alt showed the application written on their main: each character now has its own.
+- Encyclopedia > Macros: the Make the macro, ? and Copy buttons sit in their own column of the open macro card.
+
 # Angry Owl Nest 0.29.0
 
 ## New
