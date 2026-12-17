@@ -2995,6 +2995,36 @@ section("finished events leave every list (Kawa 2026-12-15)")
 end)()
 
 ----------------------------------------------------------------------
+section("Discord links: members and friends (Kawa 2026-12-17)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local off = W:client("Ana Costa", { rank = 0 })
+    local mem = W:client("Bob Doe", { rank = 4 })
+    local fr = W:client("Gus Pug", { inGuild = false })
+    W:run(60)
+    local R = off.ns.Rules
+    check("clean: short form", R.CleanDiscord("discord.gg/AbC-12") == "https://discord.gg/AbC-12")
+    check("clean: invite form", R.CleanDiscord("https://discord.com/invite/xyz") == "https://discord.gg/xyz")
+    check("clean: not Discord refused", R.CleanDiscord("https://evil.example/x") == nil)
+    check("clean: empty = remove", R.CleanDiscord("  ") == false)
+    check("member cannot set them", mem.ns.Rules.SetDiscord("discord.gg/a", "") == nil)
+    check("officer sets both", R.SetDiscord("discord.gg/members1", "https://discord.gg/friends1") == true)
+    W:run(30)
+    check("member reads the members' link", mem.ns.Rules.Discord() == "https://discord.gg/members1", mem.ns.Rules.Discord())
+    fr.ns.Guests.Refresh("Ana Costa")
+    W:run(20)
+    check("friend gets only the friends' link", fr.ns.Guests.State().dc == "https://discord.gg/friends1", fr.ns.Guests.State().dc)
+    check("other rules edits keep the links", R.Edit(function(c) c.bankers[1] = "Bank Alt" end) == true
+        and R.Discord() == "https://discord.gg/members1" and R.Discord(true) == "https://discord.gg/friends1")
+    check("officer removes the friends' link", R.SetDiscord("discord.gg/members1", "") == true and R.Discord(true) == nil)
+    W:run(30)
+    fr.ns.Guests.Refresh()
+    W:run(20)
+    check("friend's copy is removed too", fr.ns.Guests.State().dc == nil, fr.ns.Guests.State().dc)
+end)()
+
+----------------------------------------------------------------------
 section("event level requirement (Kawa 2026-12-16)")
 ----------------------------------------------------------------------
 ;(function()

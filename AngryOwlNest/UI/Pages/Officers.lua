@@ -253,6 +253,8 @@ local function fillOfficers()
     oui.versions:SetText(text)
     oui.versions:SetHeight(math.min(170, math.max(80, (oui.versions:GetStringHeight() or 0) + 4)))
     oui.bankers:SetItems(r.bankers)
+    put(oui.discord, r.dc or "")
+    put(oui.discordF, r.df or "")
     for k, b in pairs(oui.perm) do
         local who = r.perm[k] == "officers" and L["officers"] or L["everyone"]
         b.label:SetText(L[k] .. " : " .. who)
@@ -420,9 +422,35 @@ local function buildOfficers(page)
     tips:SetHeight(52)
     tips:SetText(L[OFFICER_TIPS])
 
+    -- The guild's Discord invite link (Kawa 2026-12-17): members see it on My hub,
+    -- friends of the guild on their Connection page. Saved only on Save.
+    local hd = W.Text(right, "heading", "gold")
+    hd:SetPoint("TOPLEFT", tips, "BOTTOMLEFT", 0, -6)
+    hd:SetText(L["Discord links (members, friends of the guild)"])
+    oui.discord = typed(W.Input(right, L["Members: https://discord.gg/..."]))
+    oui.discord:SetPoint("TOPLEFT", hd, "BOTTOMLEFT", 0, -6)
+    oui.discord:SetPoint("RIGHT", -84, 0)
+    oui.discordF = typed(W.Input(right, L["Friends of the guild: https://discord.gg/..."]))
+    oui.discordF:SetPoint("TOPLEFT", oui.discord, "BOTTOMLEFT", 0, -4)
+    oui.discordF:SetPoint("RIGHT", -84, 0)
+    local saveDc
+    saveDc = W.Button(right, L["Save"], "primary", function()
+        local ok, err = R.SetDiscord(oui.discord:GetText(), oui.discordF:GetText())
+        if not ok then oui.err:SetText(L[err] or err); return end
+        oui.discord.typed, oui.discordF.typed = nil, nil
+        saveDc:Confirm()
+    end)
+    saveDc:SetPoint("TOPLEFT", oui.discord, "TOPRIGHT", 6, 0)
+    saveDc:SetPoint("BOTTOMLEFT", oui.discordF, "BOTTOMRIGHT", 6, 0)
+    saveDc:SetPoint("RIGHT", -14, 0)
+    oui.editOnly[#oui.editOnly + 1] = oui.discord
+    oui.editOnly[#oui.editOnly + 1] = oui.discordF
+    oui.editOnly[#oui.editOnly + 1] = saveDc
+    oui.saveDc = saveDc
+
     -- Banker characters: their bags and bank count as guild stock (Guild > Guild bank).
     local hb = W.Text(right, "heading", "gold")
-    hb:SetPoint("TOPLEFT", tips, "BOTTOMLEFT", 0, -6)
+    hb:SetPoint("TOPLEFT", oui.discordF, "BOTTOMLEFT", 0, -10)
     hb:SetText(L["Banker characters"])
     local addBanker = W.Input(right, L["Character name"])
     addBanker:SetPoint("TOPLEFT", hb, "BOTTOMLEFT", 0, -6)

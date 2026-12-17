@@ -207,7 +207,13 @@ end
 -- (what I signed up for), then the To do cards.
 local HUB_ROW = 28
 local function hubLayout()
-    local y = ns.AvailabilityView.HEIGHT + 10
+    local y = 0
+    ui.discord:ClearAllPoints()
+    ui.discord:SetPoint("TOPLEFT", ui.hub, "TOPLEFT", 0, 0)
+    if ui.discord:IsShown() then y = W.DISCORD_H + 10 end
+    ui.avail:ClearAllPoints()
+    ui.avail:SetPoint("TOPLEFT", ui.hub, "TOPLEFT", 0, -y)
+    y = y + ns.AvailabilityView.HEIGHT + 10
     ui.events:ClearAllPoints()
     ui.events:SetPoint("TOPLEFT", ui.hub, "TOPLEFT", 0, -y)
     y = y + ui.events:GetHeight() + 10
@@ -228,6 +234,7 @@ end
 local function fillHub()
     if not ui.hub then return end
     ns.AvailabilityView.Show()
+    ui.discord:Fill(ns.Rules.Discord())
     -- MY EVENTS
     local evs = NewsView.MyEvents(8)
     for i, ev in ipairs(evs) do
@@ -289,7 +296,10 @@ local function buildHub(page)
     scroll:SetScrollChild(hub)
     ui.hub, ui.evRows, ui.todo = hub, {}, 0
     -- 1. Availability: one big card.
+    -- 0. The guild's Discord link, when the officers set one (Kawa 2026-12-17).
+    ui.discord = W.DiscordCard(hub, ns.AvailabilityView.WIDTH)
     local avail = W.Card(hub)
+    ui.avail = avail
     avail:SetPoint("TOPLEFT", 0, 0)
     avail:SetSize(ns.AvailabilityView.WIDTH, ns.AvailabilityView.HEIGHT)
     ns.AvailabilityView.Build(avail)
@@ -312,6 +322,7 @@ local function buildHub(page)
     ui.forYouHead:SetText(L["To do"])
     ns.Bus.On("News.Changed", function() if page:IsShown() then fillHub() end end)
     ns.Bus.On("Events.Changed", function() if page:IsShown() then fillHub() end end)
+    ns.Bus.On("Rules.Changed", function() if page:IsShown() then fillHub() end end)
 end
 
 -- Guild > News: the guild news (or the officers' editor in its place).

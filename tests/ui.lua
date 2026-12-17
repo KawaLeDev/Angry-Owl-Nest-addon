@@ -989,6 +989,21 @@ do
     print(string.format("roster summary: tree read %s/%s, card %s", tostring(newShape and newShape.n), tostring(oldShape and oldShape.n), tostring(head)))
     if not ok then errors = errors + 1 end
 end
+-- Discord links (Kawa 2026-12-17): officers save them, My hub shows the members' one.
+do
+    ns.Window.Show("officers", "tools")
+    W:run(1)
+    local okSet = ns.Rules.SetDiscord("discord.gg/owls", "discord.gg/owlfriends")
+    ns.Window.Show("character", "hub")
+    W:run(1)
+    local shown
+    for _, f in ipairs(tia.frames) do
+        if f.url == "https://discord.gg/owls" and f._shown then shown = true end
+    end
+    print("discord card on My hub: " .. tostring(okSet) .. " " .. tostring(shown))
+    if not (okSet and shown) then errors = errors + 1 end
+    ns.Rules.SetDiscord("", "")
+end
 -- Out-of-date window (Kawa 2026-12-17).
 do
     ns.Window.ShowOutdated("9.9.0")

@@ -11,6 +11,10 @@
   1. open the CurseForge app, find Angry Owl Nest and click **Update**; 2. back in the game, type **/reload**.
   Friends of the guild get it too (the guild member who answers them sends their version). Only real
   CurseForge releases count, never test builds.
+- **Guild Discord links.** Officers paste two Discord invite links in **Officers > Officer tools** (one for
+  members, one for friends of the guild) and click **Save**. Members see theirs at the top of **My hub**; friends
+  of the guild see theirs on their **Connection** page. **Copy the link** opens a box with the link selected:
+  Ctrl+C, then paste it in your web browser or in Discord.
 
 - **Raid guides updated for the 15 and 16 December raid nerfs.** Encyclopedia > Guides: the **Hotfixes** card of
   Barrow Deeps, Hyjal Summit and Onyxia's Lair lists every boss change. The three bosses behind

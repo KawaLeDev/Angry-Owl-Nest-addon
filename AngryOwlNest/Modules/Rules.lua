@@ -43,6 +43,11 @@ Rules.SCHEMA = S.Obj({
     -- Trusted friends of the guild (0.27.0 on, Kawa 2026-12-15): character keys of
     -- friends the officers allow to post raids. Other friends post the other kinds.
     tf = S.Opt(S.List(S.Str(64), 60)),
+    -- The Discord invite links (0.32.0 on, Kawa 2026-12-17), shown with a copy box (an
+    -- add-on cannot open a web page): dc for members (My hub), df for friends of the
+    -- guild (their Connection page). Two links: friends do not join the members' one.
+    dc = S.Opt(S.Str(100, "^https://[%w%.%-/_]+$")),
+    df = S.Opt(S.Str(100, "^https://[%w%.%-/_]+$")),
     -- Later: shop, tasks per rank... (new optional fields; older versions ignore them)
 })
 Rules.REVOKE_MAX = 100
@@ -93,6 +98,7 @@ function Rules.Get()
         keep = Util.Copy(d.keep or {}),
         rv = Util.Copy(d.rv or {}),
         tf = Util.Copy(d.tf or {}),
+        dc = d.dc, df = d.df,
         author = current and current.author or nil, at = current and current.at or nil,
     }
 end
@@ -150,7 +156,7 @@ function Rules.Edit(fn)
     local cur = Rules.Get()
     local copy = { u = 0, pts = Util.Copy(cur.pts), perm = Util.Copy(cur.perm), bankers = Util.Copy(cur.bankers),
         keep = Util.Copy(cur.keep), rv = Util.Copy(cur.rv),
-        tf = Util.Copy(cur.tf) }
+        tf = Util.Copy(cur.tf), dc = cur.dc, df = cur.df }
     fn(copy)
     local n = 0
     for _ in pairs(copy.pts.items or {}) do n = n + 1 end
@@ -171,6 +177,35 @@ function Rules.Edit(fn)
     Replica.Publish("rules", clean)
     invalidate()
     return true
+end
+
+-- The Discord invite link for members, or for friends of the guild (`friends`), or nil.
+function Rules.Discord(friends)
+    local r = Rules.Get()
+    if friends then return r.df end
+    return r.dc
+end
+
+-- "discord.gg/abc", "https://discord.com/invite/abc" -> the https link, or nil
+-- and an error. Only Discord invite links: nothing else can be shown to players.
+function Rules.CleanDiscord(text)
+    text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if text == "" then return false end
+    text = text:gsub("^[Hh][Tt][Tt][Pp][Ss]?://", ""):gsub("^www%.", "")
+    local code = text:match("^discord%.gg/([%w%-_]+)/?$") or text:match("^discord%.com/invite/([%w%-_]+)/?$")
+        or text:match("^discordapp%.com/invite/([%w%-_]+)/?$")
+    if not code or #code > 60 then return nil, "Paste a Discord invite link, like https://discord.gg/abc123." end
+    return "https://discord.gg/" .. code
+end
+
+-- Officers: set both links, members' then friends' ("" removes one).
+-- Returns true, or nil and an error.
+function Rules.SetDiscord(members, friends)
+    local m, err = Rules.CleanDiscord(members)
+    if m == nil then return nil, err end
+    local f, err2 = Rules.CleanDiscord(friends)
+    if f == nil then return nil, err2 end
+    return Rules.Edit(function(c) c.dc, c.df = m or nil, f or nil end)
 end
 
 -- May this character post an event of this kind? ("officers" kinds: officers only.)

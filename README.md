@@ -20,6 +20,9 @@ Once the add-on is approved on **CurseForge**, search "Angry Owl Nest" there for
 When a guild member has a newer version, a big window tells you at login: update in the CurseForge app, then
 type /reload.
 
+**Guild Discord**: officers paste the links in Officers › Officer tools (one for members, one for friends of the
+guild) and click Save. Players find theirs on My hub (friends: Connection page) and click **Copy the link**.
+
 **A problem?** Type `/nest log` and send the text to an officer.
 
 ## The menu

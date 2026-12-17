@@ -1049,3 +1049,14 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   Research: project file knowledge/data/professions/camping-forever.md.
 - Not confirmed and shown as such: Rock Garden buff bug, Arcane Salvager bonus, Cookie's Feast value, whether Camp
   Benefits survive zoning into a raid. Visuals unverified in game.
+
+## D101. Guild Discord links (Kawa 2026-12-17, 0.32.0)
+- Officers set two Discord invite links in Officers > Officer tools, one Save button: `dc` (members) and `df`
+  (friends of the guild; Kawa: the links are not the same). Stored in the `rules` record (optional fields).
+- Members: card at the top of My hub. Friends: card on their Connection page; the link travels in `gev.dc`,
+  filled from `df` only, so friends never see the members' link. A 0.32.0+ answer without it removes it.
+- Only Discord invite links are accepted (discord.gg / discord.com/invite), stored as https://discord.gg/code.
+- An add-on cannot open a web page: "Copy the link" opens the copy box with the link selected.
+- Officers on 0.31.0 or older who edit Officer tools drop the links (their client does not know the fields):
+  officers should update first.
+

@@ -138,6 +138,42 @@ function W.Tick(on, text) return (on and TICK_ON or TICK_OFF) .. (text or "") en
 -- the inline icon for a text; W.WorkInProgress(parent, text) the gold card a
 -- page shows instead of its content; IconColumn items take `wip = true`.
 W.WIP_ICON = "Interface\\Icons\\INV_Misc_Wrench_01"
+
+-- The guild's Discord link in a small gold card (Kawa 2026-12-17): icon, the link,
+-- and "Copy the link" (an add-on cannot open a web page: the player copies it).
+-- card:Fill(link) shows it, or hides the card when there is no link.
+W.DISCORD_ICON = "Interface\\Icons\\INV_Letter_15"
+W.DISCORD_H = 52
+function W.DiscordCard(parent, width)
+    local c = W.Card(parent)
+    c:SetSize(width or 520, W.DISCORD_H)
+    c.icon = c:CreateTexture(nil, "ARTWORK")
+    c.icon:SetSize(30, 30)
+    c.icon:SetPoint("LEFT", 12, 0)
+    c.icon:SetTexture(W.DISCORD_ICON)
+    c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    c.head = W.Text(c, "heading", "gold")
+    c.head:SetPoint("TOPLEFT", c.icon, "TOPRIGHT", 10, 0)
+    c.head:SetText(ns.L["GUILD DISCORD"])
+    c.link = W.Text(c, "body", "goldPale")
+    c.link:SetPoint("BOTTOMLEFT", c.icon, "BOTTOMRIGHT", 10, 0)
+    c.link:SetPoint("RIGHT", -150, 0)
+    c.link:SetJustifyH("LEFT")
+    c.link:SetWordWrap(false)
+    c.copy = W.Button(c, ns.L["Copy the link"], "primary", function()
+        W.CopyWindow(nil, ns.L["Guild Discord"], c.url or "",
+            ns.L["The link is selected: Ctrl+C to copy it, then paste it in your web browser or in Discord (Join a server)."])
+    end)
+    c.copy:SetSize(130, 28)
+    c.copy:SetPoint("RIGHT", -12, 0)
+    function c:Fill(link)
+        self.url = link
+        self.link:SetText(link or "")
+        self:SetShown(link ~= nil)
+    end
+    c:Hide()
+    return c
+end
 function W.WipIcon(size)
     size = size or 14
     return "|T" .. W.WIP_ICON .. ":" .. size .. ":" .. size .. ":0:0:64:64:5:59:5:59|t"

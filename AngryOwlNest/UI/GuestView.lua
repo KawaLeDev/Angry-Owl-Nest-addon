@@ -690,6 +690,9 @@ local function fillConnect()
     local f = ui
     f.status:SetText(statusText())
     local gs = ns.Guests.State()
+    f.discord:Fill(gs.dc)
+    f.specCard:ClearAllPoints()
+    f.specCard:SetPoint("TOPLEFT", f.discord:IsShown() and f.discord or f.connectCard, "BOTTOMLEFT", 0, -W.COL_GAP)
     f.contacts:SetText(#gs.contacts > 0 and (L["Asked first: "] .. table.concat(gs.contacts, ", "))
         or Theme.Hex("muted", L["Nobody yet."]))
     local saved = ns.Guests.MySpecs(f.specClass)
@@ -741,8 +744,14 @@ local function buildConnect(pg)
     f.contacts:SetJustifyH("LEFT")
     f.contacts:SetWordWrap(true)
 
+    -- The guild's Discord link (Kawa 2026-12-17), when its officers set one.
+    f.connectCard = c
+    f.discord = W.DiscordCard(pg, 520)
+    f.discord:SetPoint("TOPLEFT", c, "BOTTOMLEFT", 0, -W.COL_GAP)
+
     -- My specs: the 2 I play of my class's 3; the guild sees them on its friends list.
     local sc = card(pg)
+    f.specCard = sc
     sc:SetPoint("TOPLEFT", c, "BOTTOMLEFT", 0, -W.COL_GAP)
     sc:SetSize(520, 96)
     local sh = W.Text(sc, "heading", "gold")
