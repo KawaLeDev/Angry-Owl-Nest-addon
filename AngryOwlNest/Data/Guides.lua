@@ -62,7 +62,18 @@ ns.GuideData = {
             .. "Waters -20% health. Khalith and Arrax -10% health, Ruinous Blight first hit -10%. Well of Sorrow and "
             .. "Corrupted Tears -20% health, Power Overwhelming -20% per stack. Amethrax: Geode Pulse -10%. Trash: "
             .. "Deepscar Brute Cleave -40% and hits 3 (was 5), War Stomp and Execute -30%.\n"
-            .. "11 DEC 2026: the two enemies standing outside the Winterspring portal were removed."),
+            .. "11 DEC 2026: the two enemies standing outside the Winterspring portal were removed.\n"
+            .. "15 DEC 2026: trash -15% health. Chillhowl Stalagmite Upheaval -10%. Ruinous Blight -10% hit, -15% "
+            .. "over time. Tangleclaw Flame Nova -9%, reset bug fixed. Power Overwhelming -10%. Del'lynar end bug fixed.\n"
+            .. "16 DEC 2026, BIG NERF (some lines repeat 15 Dec; Blizzard does not say if they stack): trash -15% "
+            .. "health, -10% melee. Crystal Revenants immune to crowd control. Hungering Felhounds can't be "
+            .. "Subjugated or Feared. Blackmaw Totemic Fire Nova -45%. Chillhowl -14% health, -10% melee, Blizzard "
+            .. "-20%. Khalith and Arrax -10% health, Arrax -30% melee, Dreadful Pierce -30%. Amethrax -20% health "
+            .. "and melee, Jagged Wounds 15 s (was 20). Tangleclaw -10% health, -20% melee, totems -20% health, "
+            .. "Chain Lightning -20%. WELL OF SORROW: ENRAGE TIMER +60 s, Merciless Flood and Power Overwhelming "
+            .. "-25%. RAVUS AND DARLISSA -40% health and melee, Ravish -35%. Del'lynar -20% health and melee, Runic "
+            .. "Tempest -33% and starts 1.5 s later. Sonya and Avatar of Vengeance -20% health, Fan of Knives "
+            .. "5 s longer recast, Deepening Shadows -50%."),
         bosses = {
             boss("chillhowl", "Chillhowl", {
                 dmg = { "frost", "melee" },
@@ -123,18 +134,57 @@ ns.GuideData = {
             }),
             boss("del-lynar-songwood", "Del'lynar Songwood", {
                 dmg = { "arcane" }, door = true,
-                o = T("Behind the locked door. Not seen yet. From the game files: arcane runes, an orb, images that "
-                    .. "cannot be damaged, Time Stop."),
+                o = T("Behind the locked door, left side of the prison. The easiest of the three. 1-2 tanks, 2 "
+                    .. "healers. Sources: Kesslive video + Umbral Market logs via Kami Labs (16-17 Dec).\n\n"
+                    .. "- ARCANE ORB flies to the tank. Every player it passes through removes a charge; the charges "
+                    .. "left hit the WHOLE raid. A missed orb killed every non-tank in early wipes.\n"
+                    .. "- ARCANE VULNERABILITY: anyone the orb touched takes 500% more from the next orb for 30 s.\n"
+                    .. "- ARCANE CASCADE: 4 images you can't damage, hurt within 8 yd.\n"
+                    .. "- INEXORABLE ADVANCE: after every 2nd orb he teleports to a wall and mana floods the room.\n"
+                    .. "- RUNIC TEMPEST: a rune on one player for 12 s, hurts within 5 yd.\n"
+                    .. "- TIME STOP below 10%: raid stunned 12 s, then the fight is won.\n\n"
+                    .. "TACTICS\n- Two groups take turns: group 1 soaks orb 1, group 2 orb 2 (3-4 players in "
+                    .. "the path). Tank stands just behind the soakers.\n- He picks a wall: everyone runs to the "
+                    .. "opposite wall, waits for the images, then moves to the same side together.\n- Runic Tempest "
+                    .. "carrier leaves the group (logs: the same player died to it 5 times).\n- Top everyone up "
+                    .. "before 10%."),
             }),
             boss("ravus-and-darlissa", "Ravus and Darlissa", {
-                dmg = { "charm", "unknown" }, door = true,
-                o = T("Behind the locked door. Not seen yet. From the game files: shared health, they charm players and "
-                    .. "enrage at seven devotees."),
+                dmg = { "charm", "shadow", "melee" }, door = true,
+                o = T("Behind the locked door, right side of the prison. Two demons, ONE shared health pool. 2 "
+                    .. "tanks, 3 healers. ~3.5-5.5 min. Sources: Kesslive video + Umbral Market logs via Kami Labs "
+                    .. "(16-17 Dec). Numbers are from before the 16 Dec nerf.\n\n"
+                    .. "- RAVISH: ~9-10k physical on the tank every ~13 s. If a tank dies, the next one kills someone.\n"
+                    .. "- PRIMAL ATTRACTION every 40 s: each boss charms the FARTHEST player, who walks to it. Freed "
+                    .. "at 50% health. HEARTBREAK: a charmed player within 15 yd of the boss dies.\n"
+                    .. "- OUT WITH A BANG every 30 s: a bomb on one player per boss, explodes after 6 s and leaves a "
+                    .. "pool until the end.\n- PASSION NOVA: shadow damage within 30 yd of each boss.\n\n"
+                    .. "TACTICS\n- Keep the bosses more than 30 yd apart (only one Nova on you) but not too far: too "
+                    .. "close, they turn red and hit much harder.\n- Choose who gets charmed: one player hugs boss A, "
+                    .. "another hugs boss B. Their paths cross in the middle: frost trap there, then Blessing of "
+                    .. "Freedom.\n- Never let a tank be the farthest player. Re-check after each bomb.\n- Pull both "
+                    .. "bosses to the back; bomb carriers drop it behind, the raid moves forward as the floor fills.\n"
+                    .. "- No damage over time on charmed players."),
             }),
             boss("sonya-darkhallow", "Sonya Darkhallow", {
                 dmg = { "shadow", "melee" }, door = true,
-                o = T("Last boss, behind the locked door. Not seen yet. From the game files: Fan of Knives, Shadowstep, "
-                    .. "shadow pools and waves."),
+                o = T("Last boss, up the stairs behind the locked door. 2 tanks, 2 healers on the first logged "
+                    .. "kill (~5 min). Sources: Kesslive video + Umbral Market logs via Kami Labs (16-17 Dec).\n\n"
+                    .. "- SHADOW STRIKE: tank loses 95% armor and takes shadow damage, with a knockback (FORCEFUL KICK).\n"
+                    .. "- FAN OF KNIVES: she teleports, ~2.6k around her + a bleed.\n- TRAP OF NIGHT: roots the target "
+                    .. "and neighbours 6 s; hard to see at first, can hide in pillars.\n- DARK PHASE (every 60-80 s "
+                    .. "in logs): the raid keeps losing health; 3 SHADOW BARRAGES (~3k, knockback, a pool).\n- MARK OF "
+                    .. "THE RAVEN: an owl statue beams one player for 15 s; break line of sight.\n- AVATAR OF VENGEANCE "
+                    .. "at ~20%: Sonya takes 99% less damage; Shadow Spheres speed up. ~230k health to kill in about "
+                    .. "a minute since 16 Dec (was ~286k).\n\nTACTICS\n- Tanks on the outer ring, away from pools. "
+                    .. "Logs: one tank can hold her until the Avatar; the video swaps every Shadow Strike (safer while "
+                    .. "learning).\n- Ranged spread for Fan of Knives. Stay away from walls and pillars (traps).\n"
+                    .. "- Dark phase: move forward together as she comes through, 3 times; don't linger in the blast.\n"
+                    .. "- Beam target: don't run through the group, hide behind an obstacle.\n- Avatar: save every "
+                    .. "cooldown and Goblin Sapper Charges, 2nd tank takes it, chain stuns, Shadow Protection, "
+                    .. "Concentration Aura. Then Sonya is vulnerable again.\n- Resurrection often fails in her room: "
+                    .. "go down the stairs to res and buff.\n- Hidden boss: her body can be resurrected to open the way "
+                    .. "to Umbrinoth (not nerfed on 16 Dec)."),
             }),
         },
     },
@@ -166,7 +216,24 @@ ns.GuideData = {
             .. "Frost Nova -50%, Frostbolt Volley hits 10 (was 15) but +20% damage.\n"
             .. "11 DEC 2026, ANARA CHILLWIND: Singularity and Starfall -35% damage and can now be resisted; Starfall "
             .. "starts 2 s later; Lunar Mark 7 s longer cooldown, hits 5 (was 6), -4% damage; Lunar Fire 2 s shorter "
-            .. "cooldown; Lunar Venting -35%."),
+            .. "cooldown; Lunar Venting -35%.\n"
+            .. "15 DEC 2026: trash -15% health. Bandalar Thorns -15%. Fragmented Soul -20% health. Mycosis -33% over "
+            .. "time. Boiling Scream -20% over time. Anara Lunar Mark hits 4, -10%. Wild Spirits -25% health, Dreamfall "
+            .. "-15% over time. Jereman despawn fixed. \"The Wild King Must Die\" now gives a reward (past finishers: "
+            .. "Rix Xizzix, Booty Bay).\n"
+            .. "16 DEC 2026, BIG NERF (some lines repeat 15 Dec; Blizzard does not say if they stack): trash -15% "
+            .. "health, -10% melee. Bandalar -30% melee, Thorns -40%. TIME-LOST BATTALION: all three -40% health, "
+            .. "-20% melee, Prismatic Aegis absorb -40%, Fel Kindling 5 targets (was 6), Boulder Toss -60%. Old "
+            .. "Gloomlurker -30% melee, Mournful Blow -40%. Kathris -20% health, Tortured Mind hits 5 (was 7), "
+            .. "Fragmented Soul -80% health. Elder Minderel and Ala'ro -20% health, Wither and Bloom 4 targets, "
+            .. "Huntress Glaives jumps to 2 (was 4). Council of Thorns -15% health, Treants -50%, Mass Insect Swarm "
+            .. "5 targets (was 10), Lady Starsong's spells no longer dodged by line of sight. Ancient of Decay -35% "
+            .. "health, half the mushrooms, Spore Explosion -60%. Sylvestris and Stormwraith -30% health, Ruination "
+            .. "5 targets (was 8). Gharalis -30% melee, Vicious Bite -40/-50%. Anara -10% health, Lunar Mark 3 "
+            .. "targets, Expulsions 10 yd radius (was 20). Tracker Stillwind -30% health, no more Thrash or Biting "
+            .. "Chill, Serrated Barb 5 targets. Nythus -20% health, Crushing Brambles can't be stunned. THE WILD "
+            .. "KING -30% melee, Dreamfall -60%, health -60% in the notes BUT -40% in game (Wowhead logs: 3.98 -> "
+            .. "2.39 million). NYTHUS: Crushing Brambles hit HARDER in logs (1,203 -> 1,624 per tick), not -10%."),
         bosses = {
             boss("bandalar", "Bandalar", {
                 dmg = { "nature", "melee", "adds" },
@@ -307,14 +374,15 @@ ns.GuideData = {
                 o = T("FIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nHealth unknown. ~5-6 min.\n- BREATH OF DECAY: "
                     .. "frontal on the tank, stacking debuff.\n- EMERALD LIGHTNING: chain lightning, stronger with "
                     .. "each jump.\n- CRUSHING BRAMBLES: adds that trap a player; if the cast ends, that player dies. "
-                    .. "A stun resets the cast.\n- UNSTABLE DREAM at full energy: wings, heavy raid damage; players "
+                    .. "Stuns no longer work on them (16 Dec).\n- UNSTABLE DREAM at full energy: wings, heavy raid damage; players "
                     .. "get big mana regen and haste but take ~15% more damage.\n- When the Dream ends: stunned ~10 s, "
                     .. "takes DOUBLE damage. Often only one Dream per kill.\n- Game files also list MARKED FOR "
-                    .. "DETONATION (a marked player explodes).\n\nTACTICS\nPreparation: 2 tanks, stuns.\n- Breath "
+                    .. "DETONATION (a marked player explodes).\n\nTACTICS\nPreparation: 2 tanks.\n- Breath "
                     .. "toward the wall, tanks swap every 2 stacks.\n- Raid in small groups of 2-3 with wide gaps; "
-                    .. "never run between groups.\n- Assigned players kill each bramble as it spawns (stun to "
-                    .. "reset).\n- Dream: healers spend freely. When it ends: every cooldown, potion and trinket, free "
-                    .. "trapped players."),
+                    .. "never run between groups.\n- Assigned players kill each bramble as it spawns (no stuns "
+                    .. "since 16 Dec).\n- Dream: healers spend freely. When it ends: every cooldown, potion and trinket, free "
+                    .. "trapped players.\n- 16 Dec: brambles can't be stunned any more and hit harder in logs "
+                    .. "(1,203 -> 1,624 per tick): kill them fast."),
             }),
             boss("the-wild-king", "The Wild King", {
                 dmg = { "nature", "melee", "adds" },
@@ -327,7 +395,8 @@ ns.GuideData = {
                     .. "Kill them first; chased players run through the boss so the raid cleaves them.\n"
                     .. "- PHASE 3, WILD FORM at 45%: fears and spirits go on. ASSIMILATION pools heal him: keep him out. "
                     .. "Chain Lightning on the tank, dispel the poison. Use damage cooldowns here.\n"
-                    .. "- Bring shamans: Tremor Totem (fears), Grounding Totem, Nature Resistance Totem."),
+                    .. "- Bring shamans: Tremor Totem (fears), Grounding Totem, Nature Resistance Totem.\n"
+                    .. "- Health: ~4 million at launch, ~2.4 million since 16 Dec (Wowhead logs)."),
                 g = T("2 tanks. Nature resistance helps."),
             }),
         },
@@ -345,11 +414,14 @@ ns.GuideData = {
         tips = T("- Group: 2-3 tanks (one for Onyxia, one or two for the whelps), 8-12 healers, more ranged than "
             .. "melee.\n"
             .. "- The four Onyxian Warders: one at a time, at range (their Fire Nova hits hard in Forever)."),
+        hotfix = T("16 DEC 2026 (Blizzard): Onyxia -33% health (about 4 million now, was about 6). Onyxian Lair "
+            .. "Guards and Onyxian Whelps -30% health."),
         bosses = {
             boss("onyxia", "Onyxia", {
                 dmg = { "fire", "melee", "adds" },
                 o = T("FIGHT DATA (Forever, 13 Dec 2026; game files 1.60.1 + first-kill logs)\n"
-                    .. "- Onyxia: about 6 MILLION health (6x Classic; raid leaders on stream, official forum, Kawa). "
+                    .. "- Onyxia: about 6 MILLION health at launch (6x Classic), about 4 MILLION since the 16 Dec "
+                    .. "hotfix (-33%). "
                     .. "Wowhead's 1.1 million looks wrong. Plan for a long fight. No fire immunity. She CAN be "
                     .. "taunted (not in Classic). Melee hits tanks for 5k+, wider cleave than Classic.\n"
                     .. "- BERSERK at 10 min (game files and raid leaders). Xaryu's raid passed 10 min with no Berserk "
@@ -359,7 +431,8 @@ ns.GuideData = {
                     .. "BUFFET ~3-4.7k + knockback, front 20 yd. TAIL SWEEP behind, 30 yd. CLEAVE up to 10 in front. "
                     .. "KNOCK AWAY: tank loses 25% threat.\n"
                     .. "- PHASE 2, 65% to 40%, flying. WHELPS: a big pack from both egg caves at takeoff, then small "
-                    .. "packs, each lives 2 min (health unknown). NEW: ONYXIAN LAIR GUARDS, elite, ~500k health: "
+                    .. "packs, each lives 2 min (health unknown). NEW: ONYXIAN LAIR GUARDS, elite, "
+                    .. "~350k health since 16 Dec (was ~500k): "
                     .. "BLAST NOVA (5 s cast, ~3.1k fire within 12 yd) and IGNITE WEAPON (10 s, every swing splashes "
                     .. "~2.5k fire within 5 yd of the tank). FIREBALL 3 s cast, ~2.7-3k fire, 8 yd splash, aimed at "
                     .. "red circles: a third of all damage taken in the world-first kill. DEEP BREATH 5 s cast, a fire "

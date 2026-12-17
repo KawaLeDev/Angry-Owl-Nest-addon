@@ -12,6 +12,12 @@
   Friends of the guild get it too (the guild member who answers them sends their version). Only real
   CurseForge releases count, never test builds.
 
+- **Raid guides updated for the 15 and 16 December raid nerfs.** Encyclopedia > Guides: the **Hotfixes** card of
+  Barrow Deeps, Hyjal Summit and Onyxia's Lair lists every boss change. The three bosses behind
+  the Barrow Deeps door (Del'lynar Songwood, Ravus and Darlissa, Sonya Darkhallow) now have real tactics.
+  The Wild King lost 40% health in game, not the 60% Blizzard wrote; Nythus's brambles hit harder and can't be
+  stunned. Encyclopedia > Game Changes has the Hardcore date (5 February).
+
 ## Fixed
 - **Guild > Roster level 60 summary: talent trees did not update.** The add-on now reads the points in each of
   your three trees (the way Forever's talent window does) and sends the change about 10 seconds after you
