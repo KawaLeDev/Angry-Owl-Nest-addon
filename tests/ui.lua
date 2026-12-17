@@ -970,6 +970,15 @@ do
     env.GetTalentTabInfo = function(i) return ({ "Holy", "Protection", "Retribution" })[i], "icon", ({ 31, 0, 20 })[i] end
     local oldShape = ns.Characters.ReadSpec("PALADIN")
     env.GetNumTalentTabs, env.GetTalentTabInfo = nil, nil
+    -- Forever: one GetSpecializationInfo call per tree, points spent 7th; GetSpecialization stuck on 1.
+    env.GetSpecialization = function() return 1 end
+    env.C_SpecializationInfo = { GetSpecializationInfo = function(i)
+        return 70 + i, ({ "Arms", "Fury", "Protection" })[i], "", "icon", nil, 1, ({ 5, 46, 0 })[i]
+    end }
+    local forever = ns.Characters.ReadSpec("WARRIOR")
+    env.C_SpecializationInfo, env.GetSpecialization = nil, nil
+    print("Forever tree read: " .. tostring(forever and forever.n) .. " " .. tostring(forever and forever.r))
+    if not (forever and forever.n == "Fury" and forever.r == "dps" and forever.t == 2) then errors = errors + 1 end
     local r = ns.Players.Recap()
     ns.Window.Show("guild", "roster")
     W:run(1)

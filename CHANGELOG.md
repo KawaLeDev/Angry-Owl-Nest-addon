@@ -7,6 +7,11 @@
   Friends of the guild get it too (the guild member who answers them sends their version). Only real
   CurseForge releases count, never test builds.
 
+## Fixed
+- **Guild > Roster level 60 summary: talent trees did not update.** The add-on now reads the points in each of
+  your three trees (the way Forever's talent window does) and sends the change about 10 seconds after you
+  learn or reset talents. Nothing to do by hand: each player needs 0.32.0 and logs their character in once.
+
 # Angry Owl Nest 0.31.0
 
 ## New

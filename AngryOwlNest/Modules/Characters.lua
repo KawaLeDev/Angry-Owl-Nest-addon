@@ -152,11 +152,26 @@ Characters.TREE_NAMES = {
     DRUID = { "Balance", "Feral", "Restoration" },
 }
 
--- My main talent tree, read from the game. Forever 1.60.1 has GetSpecialization /
--- GetSpecializationInfo (warcraft.wiki.gg Forever API list, 2026-12-17), not
--- GetTalentTabInfo; both are tried so a client change does not break it.
+-- My main talent tree, read from the game: the tree with the most points.
+-- Forever 1.60.1 (Gethe/wow-ui-source branch `forever`, SpecializationInfoDocumentation,
+-- checked 2026-12-17): no GetTalentTabInfo; C_SpecializationInfo.GetSpecializationInfo(i)
+-- returns pointsSpent as its 7th value, one call per classic tree. GetSpecialization()
+-- alone did not follow talent changes in game (Kawa, 2026-12-17), so it is only the
+-- last resort when no tree reports points.
+local function specInfo(i)
+    local api = C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo or GetSpecializationInfo
+    if not api then return nil end
+    local ok, _, nm, _, _, role, _, pts = pcall(api, i)
+    if not (ok and Util.Readable(nm, role, pts)) then return nil end
+    role = (role == "TANK" and "tank") or (role == "HEALER" and "heal") or (role == "DAMAGER" and "dps") or nil
+    return type(nm) == "string" and nm or nil, role, tonumber(pts) or 0
+end
+
 function Characters.ReadSpec(class)
     local best, bestPts
+    local function consider(i, nm, pts, role)
+        if pts > (bestPts or 0) then best, bestPts = { t = i, n = nm, r = role }, pts end
+    end
     if GetNumTalentTabs and GetTalentTabInfo then
         local okN, n = pcall(GetNumTalentTabs)
         n = okN and tonumber(n) or 0
@@ -166,22 +181,21 @@ function Characters.ReadSpec(class)
                 -- Old shape: name, icon, points. Newer classic: id, name, description, icon, points.
                 local nm, pts
                 if type(r1) == "number" then nm, pts = r2, r5 else nm, pts = r1, r3 end
-                pts = tonumber(pts) or 0
-                if pts > (bestPts or 0) then best, bestPts = { t = i, n = type(nm) == "string" and nm or nil }, pts end
+                consider(i, type(nm) == "string" and nm or nil, tonumber(pts) or 0)
             end
+        end
+    end
+    if not best then
+        for i = 1, 4 do
+            local nm, role, pts = specInfo(i)
+            if nm or pts then consider(i, nm, pts or 0, role) end
         end
     end
     if not best and GetSpecialization then
         local ok, i = pcall(GetSpecialization)
         if ok and type(i) == "number" and i >= 1 and i <= 4 then
-            best = { t = i }
-            if GetSpecializationInfo then
-                local ok2, _, nm, _, _, role = pcall(GetSpecializationInfo, i)
-                if ok2 then
-                    best.n = type(nm) == "string" and nm or nil
-                    best.r = (role == "TANK" and "tank") or (role == "HEALER" and "heal") or (role == "DAMAGER" and "dps") or nil
-                end
-            end
+            local nm, role = specInfo(i)
+            best = { t = i, n = nm, r = role }
         end
     end
     if not best then return nil end
@@ -391,6 +405,10 @@ function Characters:OnEnable()
     Bus.On("PLAYER_LEVEL_UP", soon)
     Bus.On("CHARACTER_POINTS_CHANGED", soon)          -- talents changed (classic event)
     Bus.On("PLAYER_TALENT_UPDATE", soon)
+    -- Forever's talent frame works through the traits system (wow-ui-source `forever`).
+    Bus.On("TRAIT_CONFIG_UPDATED", soon)
+    Bus.On("ACTIVE_TALENT_GROUP_CHANGED", soon)
+    Bus.On("PLAYER_SPECIALIZATION_CHANGED", soon)
     Bus.On("UNIT_INVENTORY_CHANGED", function(_, unit) if unit == "player" then soon() end end)
     Bus.On("PLAYER_MONEY", function()
         ns.Coalesce("characters.money", 120, function() ns.OutOfCombat(Characters.Update) end)
