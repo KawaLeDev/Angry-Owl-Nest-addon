@@ -8,7 +8,11 @@ local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local ui = { diags = {}, officerOnly = {} }
 
-local function toggle(parent, text, get, set)
+-- Nothing here applies on a click (Kawa 2026-12-17: "we need a validate
+-- button, people need to understand"): ticks and cycle buttons only pick; the
+-- page's Save settings button applies every pick at once and says "Saved".
+-- `pend` = the page's picks: [widget] = apply function.
+local function toggle(parent, text, get, set, pend)
     local b = CreateFrame("Button", nil, parent)
     b:SetHeight(22)
     local box = CreateFrame("Frame", nil, b)
@@ -28,8 +32,14 @@ local function toggle(parent, text, get, set)
     label:SetPoint("LEFT", box, "RIGHT", 8, 0)
     label:SetText(text)
     b:SetWidth(label:GetStringWidth() + 30)
-    function b:Sync() mark:SetShown(get() == true) end
-    b:SetScript("OnClick", function(self) set(not get()); self:Sync() end)
+    function b:Value() if self.has then return self.value end return get() == true end
+    function b:Sync() mark:SetShown(self:Value()) end
+    b:SetScript("OnClick", function(self)
+        self.has, self.value = true, not self:Value()
+        pend[self] = function() set(self.value); self.has = nil end
+        self:Sync()
+        if pend.changed then pend.changed() end
+    end)
     b:Sync()
     return b
 end
@@ -59,48 +69,77 @@ local function height(n, extra) return PAD + 16 + 10 + n * ROW + math.max(0, n -
 local function build(page)
     local s = ns.Store.Settings()
     local CW = 340
+    local pend = {}
 
-    -- SHARING. No Save button on this page: every click is saved at once (D64).
-    local share = card(page, L["Sharing"], CW, height(2, 18))
-    share:SetPoint("TOPLEFT", 20, -16)
-    local hint = W.Text(share, "small", "inkMuted")
-    hint:SetText(L["Saved as soon as you click."])
+    -- SAVE: one button for the whole page, the state next to it.
+    local save = W.Button(page, L["Save settings"], "primary")
+    save:SetSize(160, 30)
+    save:SetPoint("TOPLEFT", 20, -12)
+    local state = W.Text(page, "small", "inkMuted")
+    state:SetPoint("LEFT", save, "RIGHT", 12, 0)
+    local function changed()
+        local n = 0
+        for k in pairs(pend) do if type(k) == "table" then n = n + 1 end end
+        save:SetDisabled(n == 0)
+        state:SetText(n > 0 and Theme.Hex("goldBright", L["Not saved yet: click Save settings."])
+            or L["Tick what you want, then click Save settings."])
+    end
+    pend.changed = changed
+    save:SetScript("OnClick", function(self)
+        if self.disabled then return end
+        local list = {}
+        for k, fn in pairs(pend) do if type(k) == "table" then list[#list + 1] = fn; pend[k] = nil end end
+        for _, fn in ipairs(list) do W.Safe(fn)() end
+        self:Confirm()
+        changed()
+        state:SetText(Theme.Hex("success", L["Saved."]))
+    end)
+    changed()
+
+    -- SHARING.
+    local share = card(page, L["Sharing"], CW, height(2, 0))
+    share:SetPoint("TOPLEFT", save, "BOTTOMLEFT", 0, -12)
     stack(share, {
-        hint,
         toggle(share, L["Share my gold with the guild"],
-            function() return s.share.gold end, function(v) s.share.gold = v; ns.Characters.Update() end),
+            function() return s.share.gold end, function(v) s.share.gold = v; ns.Characters.Update() end, pend),
         toggle(share, L["Share my gear with the guild"],
-            function() return s.share.gear end, function(v) s.share.gear = v; ns.Characters.Update() end),
-    }, 4)
+            function() return s.share.gear end, function(v) s.share.gear = v; ns.Characters.Update() end, pend),
+    }, 10)
 
     -- INTERFACE.
     local alpha, scale
     local STEPS = { 1, 0.9, 0.8, 0.7 }               -- background opacity, one button cycles
     alpha = W.Button(page, "", "ghost", function()
-        local cur, nextA = s.window.alpha or 0.9, STEPS[1]
+        local cur, nextA = alpha.want or s.window.alpha or 0.9, STEPS[1]
         for i, a in ipairs(STEPS) do
             if math.abs(a - cur) < 0.01 then nextA = STEPS[i % #STEPS + 1] end
         end
-        ns.Window.SetAlpha(nextA)
+        alpha.want = nextA
+        pend[alpha] = function() ns.Window.SetAlpha(nextA); alpha.want = nil end
         alpha.label:SetText(string.format(L["Background opacity: %d%%"], math.floor(nextA * 100 + 0.5)))
+        changed()
     end)
     local SCALES = { 0.8, 0.9, 1, 1.1, 1.2, 1.3 }   -- window size; dragging the corner works too
     scale = W.Button(page, "", "ghost", function()
-        local cur, nextS = s.window.scale or 1, 1
+        local cur, nextS = scale.want or s.window.scale or 1, 1
         for i, v in ipairs(SCALES) do
             if math.abs(v - cur) < 0.01 then nextS = SCALES[i % #SCALES + 1] end
         end
-        ns.Window.SetScale(nextS)
+        scale.want = nextS
+        pend[scale] = function() ns.Window.SetScale(nextS); scale.want = nil end
         scale.label:SetText(string.format(L["Window size: %d%%"], math.floor(nextS * 100 + 0.5)))
+        changed()
     end)
     -- The size it opens at (Kawa 2026-12-16): last used, smallest, largest; one button cycles.
     local OPEN_LABEL = { last = "Opens at: the last size used", min = "Opens at: the smallest size", max = "Opens at: the largest size" }
     local openBtn
     openBtn = W.Button(page, "", "ghost", function()
-        local list, cur, nxt = ns.Window.OPEN_SIZES, s.window.open or "last", "last"
+        local list, cur, nxt = ns.Window.OPEN_SIZES, openBtn.want or s.window.open or "last", "last"
         for i, v in ipairs(list) do if v == cur then nxt = list[i % #list + 1] end end
-        s.window.open = nxt
+        openBtn.want = nxt
+        pend[openBtn] = function() s.window.open = nxt; openBtn.want = nil end
         openBtn.label:SetText(L[OPEN_LABEL[nxt]])
+        changed()
     end)
     local inter = card(page, L["Interface"], CW, height(9, 0))
     inter:SetPoint("TOPLEFT", share, "BOTTOMLEFT", 0, -10)
@@ -118,17 +157,17 @@ local function build(page)
     stack(inter, {
         toggle(inter, L["Minimap button"],
             function() return not s.minimap.hide end,
-            function(v) s.minimap.hide = not v; if ns.Minimap then ns.Minimap.Sync() end end),
+            function(v) s.minimap.hide = not v; if ns.Minimap then ns.Minimap.Sync() end end, pend),
         toggle(inter, L["Guild crafters in item tooltips"],
-            function() return s.tooltips end, function(v) s.tooltips = v end),
+            function() return s.tooltips end, function(v) s.tooltips = v end, pend),
         toggle(inter, L["Banlist warnings (tooltip, group, whispers)"],
-            function() return s.banAlerts end, function(v) s.banAlerts = v end),
+            function() return s.banAlerts end, function(v) s.banAlerts = v end, pend),
         toggle(inter, L["Kill on sight: alert, sound, guild sightings"],
-            function() return s.kos ~= false end, function(v) s.kos = v end),
+            function() return s.kos ~= false end, function(v) s.kos = v end, pend),
         toggle(inter, L["Alerts for crafting orders"],
-            function() return s.orderAlerts ~= false end, function(v) s.orderAlerts = v end),
+            function() return s.orderAlerts ~= false end, function(v) s.orderAlerts = v end, pend),
         toggle(inter, L["Rounded corners (after /reload)"],
-            function() return s.round ~= false end, function(v) s.round = v end),
+            function() return s.round ~= false end, function(v) s.round = v end, pend),
         alpha, scale, openBtn,
     })
 
@@ -152,7 +191,7 @@ local function build(page)
                     if type(s.hiddenMenus) ~= "table" then s.hiddenMenus = {} end
                     s.hiddenMenus[key] = (not v) or nil
                     ns.Window.RefreshNav()
-                end)
+                end, pend)
         end
     end
     stack(menus, toggles, 4)

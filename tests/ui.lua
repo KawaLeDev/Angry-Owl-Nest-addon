@@ -1014,14 +1014,25 @@ do
     end
     local row = rowFor()
     local id = row.item.id
+    local function save()
+        for _, f in ipairs(tia.frames) do
+            if f._kind == "Button" and type(f.label) == "table" and (f.label._text == "Save my reserves" or f.restLabel == "Save my reserves") and f._shown then click(f) end
+        end
+    end
     click(row.ms)
+    local unsaved = #ns.Reserves.Mine(key) == 0      -- a pick alone is not saved (Kawa 2026-12-17)
+    save()
     local a = #ns.Reserves.Mine(key)
+    if not unsaved then a = -1 end
     click(rowFor(id).ms)
+    save()
     local b = #ns.Reserves.Mine(key)
     click(rowFor(id).os)
+    save()
     local c = ns.Reserves.MineOs(key)[id] == true
     -- leaving with nothing reserved: one card; then with all reserved: none
     click(rowFor(id).os)
+    save()
     local toasts = 0
     local show = ns.Toast.Show
     ns.Toast.Show = function() toasts = toasts + 1 end

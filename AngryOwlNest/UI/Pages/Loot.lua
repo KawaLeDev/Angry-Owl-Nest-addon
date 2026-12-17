@@ -242,19 +242,52 @@ local function onEventInst(ev)
     return ev ~= nil and (not ev.instance or ev.instance == st.inst)
 end
 
+-- My picks wait for "Save my reserves" (Kawa 2026-12-17: nothing saves on a
+-- click any more). One draft per event week; nil = nothing changed.
+local function draftOf(ev)
+    local id = ev.key .. "@" .. tostring(st.at)
+    if st.rd and st.rd.id == id then return st.rd end
+    local list, os = {}, {}
+    for _, x in ipairs(R.Mine(ev.key, st.at)) do list[#list + 1] = x end
+    for x in pairs(R.MineOs(ev.key, st.at)) do os[x] = true end
+    st.rd = { id = id, list = list, os = os, dirty = false }
+    return st.rd
+end
+
+-- The same checks as Reserves.SetSpec, on the draft.
+local function pickInto(d, id, spec, max)
+    local out = {}
+    for _, x in ipairs(d.list) do if x ~= id then out[#out + 1] = x end end
+    if spec then
+        if #out >= (max or 0) then
+            return false, string.format(L["You can reserve %d item(s) for this event: take one back first."], max or 0)
+        end
+        out[#out + 1] = id
+    end
+    d.list = out
+    d.os[id] = spec == "os" or nil
+    d.dirty = true
+    return true
+end
+
 local function memberCtx()
     local ev = curEvent()
     return {
         spec = function(id)
             if not ev then return nil end
-            for _, x in ipairs(R.Mine(ev.key, st.at)) do
-                if x == id then return R.MineOs(ev.key, st.at)[id] and "os" or "ms" end
+            local d = draftOf(ev)
+            for _, x in ipairs(d.list) do
+                if x == id then return d.os[id] and "os" or "ms" end
             end
             return nil
         end,
         setSpec = function(id, spec)
             if not ev then return false end
-            return R.SetSpec(ev.key, id, spec, st.at)
+            if R.Locked(ev, st.at) then return false, "Reserves are locked: the raid has started." end
+            if R.IsHard(ev, id) then return false, "This item is hard reserved." end
+            local ok, err = pickInto(draftOf(ev), id, spec, ev.reserves)
+            if ok and ui.fillSave then ui.fillSave() end
+            return ok, err
         end,
         who = function(id) return ev and R.WhoFor(ev.key, id) or {} end,
         hard = function(id) return ev ~= nil and R.IsHard(ev, id) end,
@@ -297,7 +330,8 @@ end
 
 -- My reserves for the event, as item links with their icons.
 local function myReservesText(ev)
-    local ids, os = R.Mine(ev.key, st.at), R.MineOs(ev.key, st.at)
+    local d = draftOf(ev)
+    local ids, os = d.list, d.os
     if #ids == 0 then
         return (ev.reserves or 0) > 0 and Theme.Hex("muted", L["None yet: click MS or OS on an item below."]) or ""
     end
@@ -346,7 +380,7 @@ local function fill()
         ui.wkNext:SetBorderColor(st.at == nxt and "gold" or "line")
     end
     if ev then
-        local mine = #R.Mine(ev.key, st.at)
+        local mine = #draftOf(ev).list
         local locked = R.Locked(ev, st.at)
         local rules = (ev.reserves or 0) > 0 and string.format(L["%d soft reserve(s) each"], ev.reserves) or L["no soft reserve"]
         ui.evIcon:SetTexture(ns.CalendarIcon and ns.CalendarIcon(ev) or (I .. "INV_Misc_Note_01"))
@@ -397,6 +431,10 @@ local function fill()
         table.sort(extra)
     end
     ui.list:SetItems(rowsFor(st.inst, memberCtx(), st.only, extra))
+    if ui.fillSave then
+        if not (ev and draftOf(ev).dirty) then ui.saveState:SetText("") end
+        ui.fillSave()
+    end
     ui.only:SetBorderColor(st.only and "gold" or "line")
     ui.only.label:SetText(W.Tick(st.only, L["Reserved only"]))
 end
@@ -515,6 +553,37 @@ local function build(page)
     ui.mineBox:SetHeight(40)
     ui.mineBox:EnableLinks()
     ui.mineText = { SetText = function(_, t) ui.mineBox:SetText(t or "") end }
+    -- Save my reserves (Kawa 2026-12-17): MS / OS clicks only pick.
+    ui.save = W.Button(card, L["Save my reserves"], "primary", function(self)
+        local ev = curEvent()
+        if not ev then return end
+        local d = draftOf(ev)
+        local ok, err = R.Set(ev.key, d.list, nil, d.os, st.at)
+        if ok then
+            st.rd = nil
+            self:Confirm()
+            ui.saveState:SetText(Theme.Hex("success", L["Saved."]))
+        else
+            ui.saveState:SetText(Theme.Hex("danger", L[err or "Could not save: try again."]))
+        end
+        fill()
+    end)
+    ui.save:SetSize(160, 26)
+    ui.save:SetPoint("TOPRIGHT", ui.mineBox, "BOTTOMRIGHT", 0, -4)
+    ui.save.tooltip = L["Sends your reserves to the guild."]
+    ui.saveState = W.Text(card, "small", "inkMuted", "RIGHT")
+    ui.saveState:SetPoint("RIGHT", ui.save, "LEFT", -10, 0)
+    function ui.fillSave()
+        local ev = curEvent()
+        local d = ev and draftOf(ev)
+        local on = ev ~= nil and (ev.reserves or 0) > 0 and not R.Locked(ev, st.at)
+        ui.save:SetShown(on)
+        ui.saveState:SetShown(on)
+        if not on then return end
+        ui.save:SetDisabled(not d.dirty)
+        if d.dirty then ui.saveState:SetText(Theme.Hex("goldBright", L["Not saved yet: click Save my reserves."])) end
+        ui.mineText:SetText(myReservesText(ev))
+    end
     -- Lock (organiser or officer): when the raid starts (the first boss pull locks too).
     ui.lock = W.Button(card, L["Lock reserves"], "ghost", function()
         local ev = curEvent()
@@ -571,7 +640,7 @@ local function build(page)
             local ev = curEvent()
             if not (id and ev) then return end
             local ok, err
-            if what == "hr" then ok, err = memberCtx().toggleHr(id) else ok, err = R.SetSpec(ev.key, id, what, st.at) end
+            if what == "hr" then ok, err = memberCtx().toggleHr(id) else ok, err = memberCtx().setSpec(id, what) end
             if ok then ui.other:SetText("") elseif err then ns.Print(L[err]) end
             fill()
         end
@@ -623,6 +692,11 @@ end
 -- Leaving the page with reserves left (Kawa 2026-12-14): a gentle card, never a block.
 local function leave()
     local ev = curEvent()
+    if ev and st.rd and st.rd.dirty and ns.Toast then
+        ns.Toast.Show(L["Reserves not saved"], L["You picked items but did not click Save my reserves. Click to go back."],
+            function() ns.Window.Show("character", "loot", { event = ev.key }) end)
+        return
+    end
     if not (ev and (ev.reserves or 0) > 0) or R.Locked(ev) or ev.at < ns.Util.Now() then return end
     local left = ev.reserves - #R.Mine(ev.key)
     if left <= 0 or st.nudged == ev.key then return end
@@ -670,35 +744,31 @@ local function guestEvent()
     for _, e in ipairs(ns.Guests.State().events) do if e.k == pst.key then return e end end
 end
 
+local function guestDraft(e)
+    if pst.d and pst.d.id == e.k then return pst.d end
+    local a = ns.Guests.MyAnswer(e.k)
+    local list, os = {}, {}
+    for _, id in ipairs(a and a.sr or {}) do list[#list + 1] = id end
+    for _, id in ipairs(a and a.so or {}) do os[id] = true end
+    pst.d = { id = e.k, list = list, os = os, dirty = false }
+    return pst.d
+end
+
 local function guestCtx()
     local e = guestEvent()
-    local a = e and ns.Guests.MyAnswer(e.k)
-    local function mine()
-        local list, os = {}, {}
-        for _, id in ipairs(a and a.sr or {}) do list[#list + 1] = id end
-        for _, id in ipairs(a and a.so or {}) do os[id] = true end
-        return list, os
-    end
     return {
         spec = function(id)
-            local list, os = mine()
-            for _, x in ipairs(list) do if x == id then return os[id] and "os" or "ms" end end
+            if not e then return nil end
+            local d = guestDraft(e)
+            for _, x in ipairs(d.list) do if x == id then return d.os[id] and "os" or "ms" end end
             return nil
         end,
         setSpec = function(id, spec)
             if not e then return false end
-            local list, os = mine()
-            local out = {}
-            for _, x in ipairs(list) do if x ~= id then out[#out + 1] = x end end
-            os[id] = nil
-            if spec then
-                if #out >= (e.sr or 0) then
-                    return false, string.format(L["You can reserve %d item(s) for this event: take one back first."], e.sr or 0)
-                end
-                out[#out + 1] = id
-                if spec == "os" then os[id] = true end
-            end
-            return ns.Guests.Reserve(e.k, out, os)
+            if e.lk then return false, "Reserves are locked: the raid has started." end
+            local ok, err = pickInto(guestDraft(e), id, spec, e.sr)
+            if ok and pf and pf.fillSave then pf.fillSave() end
+            return ok, err
         end,
         who = function() return {} end,
         hard = function(id)
@@ -716,7 +786,7 @@ local function pfill()
     local e = guestEvent()
     if not e then pf:Hide(); return end
     local a = ns.Guests.MyAnswer(e.k)
-    local n = a and a.sr and #a.sr or 0
+    local n = #guestDraft(e).list
     pf.head:SetText(e.t)
     pf.rules:SetText(string.format(L["%d soft reserve(s) each"], e.sr or 0) .. "  -  "
         .. Theme.Hex("success", string.format(L["you: %d / %d"], n, e.sr or 0))
@@ -725,9 +795,11 @@ local function pfill()
     for _, id in ipairs(e.hr or {}) do extra[#extra + 1] = id end
     for _, id in ipairs(a and a.sr or {}) do extra[#extra + 1] = id end
     pf.list:SetItems(rowsFor(e.ins, guestCtx(), false, extra))
+    pf.fillSave()
 end
 
 function Picker.Open(key)
+    if pst.key ~= key then pst.d = nil end
     pst.key = key
     if not pf then
         pf = W.Panel(UIParent, "surface")
@@ -753,7 +825,32 @@ function Picker.Open(key)
         pf.rules:SetJustifyH("LEFT")
         pf.list = makeList(pf, guestCtx)
         pf.list:SetPoint("TOPLEFT", 14, -86)
-        pf.list:SetPoint("BOTTOMRIGHT", -14, 14)
+        pf.list:SetPoint("BOTTOMRIGHT", -14, 52)
+        pf.save = W.Button(pf, L["Save my reserves"], "primary", function(self)
+            local e = guestEvent()
+            if not e then return end
+            local d = guestDraft(e)
+            local ok, err = ns.Guests.Reserve(e.k, d.list, d.os)
+            if ok then
+                pst.d = nil
+                self:Confirm()
+                pf.state:SetText(Theme.Hex("success", L["Saved: sent to the guild."]))
+            else
+                pf.state:SetText(Theme.Hex("danger", L[err or "Could not save: try again."]))
+            end
+            pfill()
+        end)
+        pf.save:SetSize(160, 28)
+        pf.save:SetPoint("BOTTOMRIGHT", -14, 14)
+        pf.state = W.Text(pf, "small", "inkMuted", "RIGHT")
+        pf.state:SetPoint("RIGHT", pf.save, "LEFT", -10, 0)
+        pf.state:SetPoint("LEFT", 14, 0)
+        function pf.fillSave()
+            local e = guestEvent()
+            local d = e and guestDraft(e)
+            pf.save:SetDisabled(not (d and d.dirty))
+            if d and d.dirty then pf.state:SetText(Theme.Hex("goldBright", L["Not saved yet: click Save my reserves."])) end
+        end
     end
     pf:Show()
     pfill()
