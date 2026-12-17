@@ -2170,6 +2170,18 @@ do
     guest = nil
     for _, x in ipairs(ev.no) do if x.guest then guest = x end end
     check("guest's no replaces the yes", guest ~= nil and ev.roles.heal == 0)
+    -- Two answers seconds apart (bug Kawa 2026-12-17): the second is not lost.
+    G.Answer(ony, "yes", "tank")
+    Wg:run(1)
+    G.Answer(ony, "maybe", "dps")
+    Wg:run(40)
+    ev = gM.ns.Events.Get(ony)
+    guest = nil
+    for _, x in ipairs(ev.maybe) do if x.guest then guest = x end end
+    check("quick second answer reaches the guild", guest ~= nil and guest.role == "dps")
+    check("friend keeps known contacts", #G.State().contacts >= 2, #G.State().contacts)
+    G.Answer(ony, "no")
+    Wg:run(40)
     -- The guest's own "player offline" line is hidden, nothing else.
     G._ping("Off-Line")
     check("offline line hidden", G._systemFilter(nil, nil, "No player named 'Off-Line' is currently playing.") == true)

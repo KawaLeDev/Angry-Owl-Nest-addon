@@ -35,7 +35,8 @@ local Util, Schema, Bus, Store, Replica, Guild = ns.Util, ns.Schema, ns.Bus, ns.
 local Guests = ns:Module("Guests", { deps = { "Events", "Protocol" } })
 ns.Guests = Guests
 
-Guests.CONTACTS_MAX = 6
+Guests.CONTACTS_MAX = 6         -- members named in one answer (the message's limit)
+Guests.KNOWN_MAX = 12           -- members a friend keeps to ask, newest first
 Guests.EVENTS_MAX = 12          -- events sent to a guest
 Guests.WAIT = 8                 -- seconds to wait for an answer before asking the next contact
 Guests.REFRESH = 15 * 60        -- a guest asks again this often while online
@@ -286,14 +287,21 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
 end
 
 -- Members a guest can ask next time: me first, then officers online.
+-- (Kawa 2026-12-17: a friend whose only contacts were offline could not reach
+-- the guild.) Then other members online who run the add-on, to fill the list.
 contacts = function()
     local out = { ns.Transport.MyKey() and Guild.WhisperName(ns.Transport.MyKey()) or nil }
+    local function add(m)
+        local w = (m.full or m.name or ""):gsub(" ", "-")
+        if w ~= "" and not isIn(out, w) and #out < Guests.CONTACTS_MAX then out[#out + 1] = w end
+    end
+    for _, m in Guild.Each() do
+        if m.online and m.rank <= Guild.OfficerMaxRank() then add(m) end
+    end
     for _, m in Guild.Each() do
         if #out >= Guests.CONTACTS_MAX then break end
-        if m.online and m.rank <= Guild.OfficerMaxRank() then
-            local w = (m.full or m.name or ""):gsub(" ", "-")
-            if w ~= "" and not isIn(out, w) then out[#out + 1] = w end
-        end
+        local key = Util.CharKey(m.full or m.name or "")
+        if m.online and key and Replica.Get and Replica.Get("char", key) then add(m) end
     end
     return out
 end
@@ -302,10 +310,27 @@ local clock = function() return (GetTime and GetTime()) or 0 end
 Guests._SetClock = function(fn) clock = fn end
 local lastAnswer, minute = {}, { since = -math.huge, n = 0 }
 
-local function onQuery(msg)
+local latest = {}       -- [guest] = their newest question that came too soon (answered later)
+local onQuery
+onQuery = function(msg)
     if not Guild.InGuild() or Guild.IsMember(msg.senderKey) then return end
     local now = clock()
-    if now - (lastAnswer[msg.senderKey] or -math.huge) < Guests.HOST_GAP then return end
+    local wait = Guests.HOST_GAP - (now - (lastAnswer[msg.senderKey] or -math.huge))
+    if wait > 0 then
+        -- Too soon (e.g. the friend opened the window, then saved an answer):
+        -- answered once the gap is over, never dropped (bug Kawa 2026-12-17:
+        -- a friend's sign-up did not reach the guild).
+        local queuedBefore = latest[msg.senderKey] ~= nil
+        latest[msg.senderKey] = msg
+        if not queuedBefore then
+            ns.After(wait + 0.1, function()
+                local m = latest[msg.senderKey]
+                latest[msg.senderKey] = nil
+                if m then onQuery(m) end
+            end)
+        end
+        return
+    end
     if now - minute.since > 60 then minute.since, minute.n = now, 0 end
     if minute.n >= Guests.HOST_PER_MINUTE then return end
     lastAnswer[msg.senderKey] = now
@@ -460,7 +485,24 @@ end
 
 -- Ask my contacts, one after the other, until one answers. `first`: a name
 -- to try before them (the one just typed).
+local lastAsk, refreshLater = -math.huge, false
 function Guests.Refresh(first)
+    -- Members answer one question from me per Guests.HOST_GAP: a second one
+    -- that soon waits here instead of being lost (older members drop it).
+    local now = clock()
+    if not first and now - lastAsk < Guests.HOST_GAP + 1 then
+        if not refreshLater then
+            refreshLater = true
+            Guests.status = "asking"
+            Bus.Emit("Guests.Changed")
+            ns.After(Guests.HOST_GAP + 1 - (now - lastAsk), function()
+                refreshLater = false
+                Guests.Refresh()
+            end)
+        end
+        return true
+    end
+    lastAsk = now
     local list = {}
     if type(first) == "string" and first ~= "" then
         local w = Util.CleanText(first, 64)
@@ -495,13 +537,15 @@ local function onEvents(msg)
     local me = ns.Transport.MyKey()                      -- the guild holds my application of then
     if me and type(st.aps[me]) == "table" then st.aps[me].r = msg.data.apu end
     if msg.data.fc then st.fc = { u = msg.data.fc.u, t = ns.Charter.Unwrap(msg.data.fc.t or "") } end
-    -- The member who answered first, then the ones they named.
+    -- The member who answered first, then the ones they named, then the ones
+    -- I knew before (kept: one of them may be the only one online next time).
     local list = { asked }
-    for _, c in ipairs(msg.data.h) do
-        if #list < Guests.CONTACTS_MAX and not isIn(list, c) and Util.CharKey(c) ~= ns.Transport.MyKey() then
-            list[#list + 1] = c
-        end
+    local function add(c)
+        if #list < Guests.KNOWN_MAX and type(c) == "string" and not isIn(list, c)
+            and Util.CharKey(c) ~= ns.Transport.MyKey() then list[#list + 1] = c end
     end
+    for _, c in ipairs(msg.data.h) do add(c) end
+    for _, c in ipairs(st.contacts) do add(c) end
     st.contacts = list
     -- Forget answers to events that are no longer open.
     local live = {}
@@ -800,5 +844,6 @@ end
 -- Tests.
 function Guests._Reset()
     pending, lastAnswer, minute, invitedBy = nil, {}, { since = -math.huge, n = 0 }, {}
+    latest, lastAsk, refreshLater = {}, -math.huge, false
 end
 function Guests._Pending() return pending end
