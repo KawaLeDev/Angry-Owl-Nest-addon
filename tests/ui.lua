@@ -188,9 +188,10 @@ do
     print("me tabs: " .. table.concat(me, ","))
     if table.concat(me, ",") ~= "hub,mine,loot,contribution,notepad,settings,feedback" then errors = errors + 1 end
     local enc = {}
+    -- Four labelled parts (Kawa 2026-12-17): changes & classes, dungeons & raids, craft, quests & items.
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
-    if table.concat(enc, ",") ~= "raids,dungeons,macros,spells,professions,camping,disenchant,pets,classquests,bags,useful,changes" then errors = errors + 1 end
+    if table.concat(enc, ",") ~= "changes,spells,macros,pets,dungeons,raids,professions,disenchant,camping,classquests,bags,useful" then errors = errors + 1 end
     -- PvP, Crafting, Feathers menus gone (D87): their pages moved or parked.
     for _, gone in ipairs({ "pvp", "raid", "crafting", "shop" }) do
         if #ns.Window.Pages(gone) > 0 then print("menu still has pages: " .. gone); errors = errors + 1 end

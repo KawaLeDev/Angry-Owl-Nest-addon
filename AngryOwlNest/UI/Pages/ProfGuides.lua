@@ -101,5 +101,5 @@ local function build(page)
     ui.stack:SetPoint("BOTTOMRIGHT", -30, 8)
 end
 
-ns.Window.AddPage({ section = "encyclopedia", key = "professions", title = "Professions", order = 50,
+ns.Window.AddPage({ section = "encyclopedia", key = "professions", title = "Professions", order = 20, group = "Craft",
     build = build, show = fill })

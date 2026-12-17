@@ -125,5 +125,5 @@ local function show()
     GC.MarkSeen()
 end
 
-ns.Window.AddPage({ section = "encyclopedia", key = "changes", title = "Changelog", order = 70,
+ns.Window.AddPage({ section = "encyclopedia", key = "changes", title = "Changelog", order = 1, group = "Changes & classes",
     build = build, show = show })

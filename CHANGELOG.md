@@ -1,6 +1,9 @@
 # Angry Owl Nest 0.33.0
 
 ## Changed
+- **Encyclopedia menu in four parts**, each under a gold title: **Changes & classes** (Changelog, Spells, Macros,
+  Companions), **Dungeons & raids**, **Craft** (Professions, Disenchanting, Camping) and **Quests & items** (Class
+  quests, Quest bags, Useful items). Encyclopedia now opens on Changelog.
 - **Raid guides up to date with today's game.** Every boss card in Barrow Deeps, Hyjal Summit and Onyxia's Lair
   now starts with a **NOW** line: what the 15 and 16 December nerfs changed for that boss (health, melee, spells,
   targets, enrage timer). Numbers inside the fight notes are updated too (for example Prismatic Aegis, Mist-Forgotten

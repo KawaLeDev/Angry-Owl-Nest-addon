@@ -787,11 +787,11 @@ local function buildClassQuests(page)
     cq.body:EnableLinks()
 end
 
-ns.Window.AddPage({ section = "encyclopedia", key = "spells", title = "Spells", order = 40,
+ns.Window.AddPage({ section = "encyclopedia", key = "spells", title = "Spells", order = 2, group = "Changes & classes",
     build = buildSpells, show = showSpells })
-ns.Window.AddPage({ section = "encyclopedia", key = "macros", title = "Macros", order = 30,
+ns.Window.AddPage({ section = "encyclopedia", key = "macros", title = "Macros", order = 3, group = "Changes & classes",
     build = buildMacros, show = showMacros })
-ns.Window.AddPage({ section = "encyclopedia", key = "pets", title = "Companions", order = 60,   -- key kept (Kawa 2026-12-14: "Pets" -> Companions)
+ns.Window.AddPage({ section = "encyclopedia", key = "pets", title = "Companions", order = 4, group = "Changes & classes",   -- key kept (Kawa 2026-12-14: "Pets" -> Companions)
     build = buildPets, show = fillPets })
-ns.Window.AddPage({ section = "encyclopedia", key = "classquests", title = "Class quests", order = 62,
+ns.Window.AddPage({ section = "encyclopedia", key = "classquests", title = "Class quests", order = 30, group = "Quests & items",
     build = buildClassQuests, show = fillClassQuests })
