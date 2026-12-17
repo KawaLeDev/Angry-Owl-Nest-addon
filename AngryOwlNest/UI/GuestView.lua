@@ -690,7 +690,7 @@ local function fillConnect()
     local f = ui
     f.status:SetText(statusText())
     local gs = ns.Guests.State()
-    f.discord:Fill(gs.dc)
+    f.discord:Fill({ { label = L["Your link"], url = gs.dc } })
     f.specCard:ClearAllPoints()
     f.specCard:SetPoint("TOPLEFT", f.discord:IsShown() and f.discord or f.connectCard, "BOTTOMLEFT", 0, -W.COL_GAP)
     f.contacts:SetText(#gs.contacts > 0 and (L["Asked first: "] .. table.concat(gs.contacts, ", "))
@@ -746,7 +746,7 @@ local function buildConnect(pg)
 
     -- The guild's Discord link (Kawa 2026-12-17), when its officers set one.
     f.connectCard = c
-    f.discord = W.DiscordCard(pg, 520)
+    f.discord = W.DiscordCard(pg, 520, 90)
     f.discord:SetPoint("TOPLEFT", c, "BOTTOMLEFT", 0, -W.COL_GAP)
 
     -- My specs: the 2 I play of my class's 3; the guild sees them on its friends list.

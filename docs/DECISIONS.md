@@ -1082,3 +1082,9 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   more later.
 - Shows Specs (hand-picked, D102, else read talents) and Talent points per tree from `char.sp.p` ("5/46/0",
   optional field, 0.33.0 on), with short tree names (Characters.TREE_SHORT).
+
+## D105. One Discord card with both links on My hub (Kawa 2026-12-17, 0.33.0)
+- Replaces the members-only card of D101 on My hub: one "GUILD DISCORD" card, a sentence under the title "To invite a
+  friend to the Discord, give them the Friends of the guild link.", line 1 "Guild members (don't share)", line 2 "Friends of the guild", each line
+  with its own Copy the link; a line without a link says "Not set yet". Friends still get only `df`.
+

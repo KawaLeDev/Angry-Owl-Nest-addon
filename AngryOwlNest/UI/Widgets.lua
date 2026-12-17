@@ -139,37 +139,74 @@ function W.Tick(on, text) return (on and TICK_ON or TICK_OFF) .. (text or "") en
 -- page shows instead of its content; IconColumn items take `wip = true`.
 W.WIP_ICON = "Interface\\Icons\\INV_Misc_Wrench_01"
 
--- The guild's Discord link in a small gold card (Kawa 2026-12-17): icon, the link,
--- and "Copy the link" (an add-on cannot open a web page: the player copies it).
--- card:Fill(link) shows it, or hides the card when there is no link.
+-- The guild's Discord links in one small gold card (Kawa 2026-12-17): icon, title,
+-- an optional small white note ("Don't share outside the guild"), then one line per
+-- link with its own "Copy the link" (an add-on cannot open a web page).
+-- card:Fill(lines, note): lines = { { label = "Members", url = link or nil }, ... };
+-- a line without a link says "Not set yet". No link at all: the card hides.
 W.DISCORD_ICON = "Interface\\Icons\\INV_Letter_15"
-W.DISCORD_H = 52
-function W.DiscordCard(parent, width)
+W.DISCORD_TOP, W.DISCORD_ROW = 44, 32
+function W.DiscordCard(parent, width, labelW)
     local c = W.Card(parent)
-    c:SetSize(width or 520, W.DISCORD_H)
+    c:SetSize(width or 520, W.DISCORD_TOP + W.DISCORD_ROW)
     c.icon = c:CreateTexture(nil, "ARTWORK")
-    c.icon:SetSize(30, 30)
-    c.icon:SetPoint("LEFT", 12, 0)
+    c.icon:SetSize(26, 26)
+    c.icon:SetPoint("TOPLEFT", 12, -10)
     c.icon:SetTexture(W.DISCORD_ICON)
     c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     c.head = W.Text(c, "heading", "gold")
-    c.head:SetPoint("TOPLEFT", c.icon, "TOPRIGHT", 10, 0)
+    c.head:SetPoint("LEFT", c.icon, "RIGHT", 10, 0)
     c.head:SetText(ns.L["GUILD DISCORD"])
-    c.link = W.Text(c, "body", "goldPale")
-    c.link:SetPoint("BOTTOMLEFT", c.icon, "BOTTOMRIGHT", 10, 0)
-    c.link:SetPoint("RIGHT", -150, 0)
-    c.link:SetJustifyH("LEFT")
-    c.link:SetWordWrap(false)
-    c.copy = W.Button(c, ns.L["Copy the link"], "primary", function()
-        W.CopyWindow(nil, ns.L["Guild Discord"], c.url or "",
-            ns.L["The link is selected: Ctrl+C to copy it, then paste it in your web browser or in Discord (Join a server)."])
-    end)
-    c.copy:SetSize(130, 28)
-    c.copy:SetPoint("RIGHT", -12, 0)
-    function c:Fill(link)
-        self.url = link
-        self.link:SetText(link or "")
-        self:SetShown(link ~= nil)
+    c.note = W.Text(c, "small", "ink")              -- under the title, before the links
+    c.note:SetPoint("TOPLEFT", 12, -42)
+    c.note:SetPoint("RIGHT", -12, 0)
+    c.note:SetJustifyH("LEFT")
+    c.note:SetWordWrap(false)
+    c.rows = {}
+    local function row(i)
+        local r = c.rows[i]
+        if r then return r end
+        r = CreateFrame("Frame", nil, c)
+        r:SetHeight(W.DISCORD_ROW - 4)
+        r.label = W.Text(r, "body", "gold")
+        r.label:SetPoint("LEFT", 0, 0)
+        r.label:SetWidth(labelW or 150)
+        r.label:SetJustifyH("LEFT")
+        r.link = W.Text(r, "body", "goldPale")
+        r.link:SetPoint("LEFT", r.label, "RIGHT", 6, 0)
+        r.link:SetPoint("RIGHT", -146, 0)
+        r.link:SetJustifyH("LEFT")
+        r.link:SetWordWrap(false)
+        r.copy = W.Button(r, ns.L["Copy the link"], "primary", function()
+            if not r.url then return end
+            W.CopyWindow(nil, ns.L["Guild Discord"] .. ": " .. (r.labelText or ""), r.url,
+                ns.L["The link is selected: Ctrl+C to copy it, then paste it in your web browser or in Discord (Join a server)."])
+        end)
+        r.copy:SetSize(130, 26)
+        r.copy:SetPoint("RIGHT", 0, 0)
+        c.rows[i] = r
+        return r
+    end
+    function c:Fill(lines, note)
+        local any = false
+        for _, l in ipairs(lines or {}) do if l.url then any = true end end
+        self.note:SetText(note or "")
+        local top = W.DISCORD_TOP + (note and 20 or 0)
+        for i, l in ipairs(lines or {}) do
+            local r = row(i)
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", 12, -(top + (i - 1) * W.DISCORD_ROW))
+            r:SetPoint("RIGHT", -12, 0)
+            r.url, r.labelText = l.url, l.label
+            r.label:SetText(l.label or "")
+            r.link:SetText(l.url or Theme.Hex("muted", ns.L["Not set yet"]))
+            r.copy:SetDisabled(l.url == nil)
+            r:Show()
+        end
+        for i = #(lines or {}) + 1, #self.rows do self.rows[i]:Hide() end
+        self:SetHeight(top + math.max(1, #(lines or {})) * W.DISCORD_ROW)
+        self.url = any and (lines[1] and lines[1].url) or nil
+        self:SetShown(any)
     end
     c:Hide()
     return c

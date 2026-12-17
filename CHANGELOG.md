@@ -1,6 +1,9 @@
 # Angry Owl Nest 0.33.0
 
 ## New
+- **My hub: one Guild Discord card with both links.** "Guild members (don't share)" and "Friends of the guild"
+  (give this one to a friend you invite), each with its own **Copy the link**. Friends of the guild still see only
+  their link, on their Connection page.
 - **Guild > Roster: Talents tab.** Click a player, then **Talents**: each character's specs (the ones picked on
   My characters, else the talent tree the add-on reads) and the points in each tree (for example Arms 5 - Fury 46 -
   Prot 0). Points show once the player logs that character in with 0.33.0.

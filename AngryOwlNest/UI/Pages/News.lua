@@ -210,7 +210,7 @@ local function hubLayout()
     local y = 0
     ui.discord:ClearAllPoints()
     ui.discord:SetPoint("TOPLEFT", ui.hub, "TOPLEFT", 0, 0)
-    if ui.discord:IsShown() then y = W.DISCORD_H + 10 end
+    if ui.discord:IsShown() then y = ui.discord:GetHeight() + 10 end
     ui.avail:ClearAllPoints()
     ui.avail:SetPoint("TOPLEFT", ui.hub, "TOPLEFT", 0, -y)
     y = y + ns.AvailabilityView.HEIGHT + 10
@@ -234,7 +234,10 @@ end
 local function fillHub()
     if not ui.hub then return end
     ns.AvailabilityView.Show()
-    ui.discord:Fill(ns.Rules.Discord())
+    -- Members see both links, so they can hand the friends' one to a friend (Kawa 2026-12-17).
+    ui.discord:Fill({ { label = L["Guild members (don't share)"], url = ns.Rules.Discord() },
+        { label = L["Friends of the guild"], url = ns.Rules.Discord(true) } },
+        L["To invite a friend to the Discord, give them the Friends of the guild link."])
     -- MY EVENTS
     local evs = NewsView.MyEvents(8)
     for i, ev in ipairs(evs) do
@@ -297,7 +300,7 @@ local function buildHub(page)
     ui.hub, ui.evRows, ui.todo = hub, {}, 0
     -- 1. Availability: one big card.
     -- 0. The guild's Discord link, when the officers set one (Kawa 2026-12-17).
-    ui.discord = W.DiscordCard(hub, ns.AvailabilityView.WIDTH)
+    ui.discord = W.DiscordCard(hub, ns.AvailabilityView.WIDTH, 220)
     local avail = W.Card(hub)
     ui.avail = avail
     avail:SetPoint("TOPLEFT", 0, 0)
