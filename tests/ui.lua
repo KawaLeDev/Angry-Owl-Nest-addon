@@ -580,6 +580,14 @@ local notSigned = fresh ~= nil and fresh.myAnswer == nil
 print("posting does not sign the organiser up: " .. tostring(notSigned))
 if not notSigned then errors = errors + 1 end
 clickAll("Tank")                     -- the organiser signs up from the event, like everyone
+-- Picks are not saved yet (Kawa 2026-12-17): Save my answer sends them.
+local unsaved = true
+for _, ev in ipairs(ns.Events.List()) do
+    if ev.kind == "dungeon" and ev.max == 5 and ev.myAnswer and ev.title:find("Dungeon") then unsaved = false end
+end
+print("role pick alone is not saved: " .. tostring(unsaved))
+if not unsaved then errors = errors + 1 end
+clickAll("Save my answer")
 local posted
 for _, ev in ipairs(ns.Events.List()) do
     if ev.kind == "dungeon" and ev.max == 5 and ev.myRole == "tank" and ev.myAnswer == "yes" and ev.title:find("Dungeon") then posted = ev end
@@ -911,7 +919,42 @@ do
     end
     print("calendar: weekly event on " .. days .. " days")
     if days < 3 then errors = errors + 1 end
+    -- My answer to this week is not shown on the next weeks (Kawa 2026-12-17:
+    -- "I feel subscribed to everything").
+    ns.Events.Answer(key, "yes", "dps")
+    W:run(2)
+    ns.Window.Show("guild", "calendar", { event = key })
+    local ev = ns.Events.Get(key)
+    local nextWeek = ev and ns.Events.Week(key, ev.at + ns.Events.WEEK)
+    local own = ev and ev.myAnswer == "yes" and nextWeek and not nextWeek.myAnswer
+    local rowsYes = 0
+    for _, f in ipairs(tia.frames) do
+        if type(f.item) == "table" and f.item.key == key and f._shown and f.mine and tostring(f.mine._text):find("You go", 1, true) then
+            rowsYes = rowsYes + 1
+        end
+    end
+    print(string.format("weekly answer stays on its week: %s, list rows saying You go: %d", tostring(own), rowsYes))
+    if not (own and rowsYes == 1) then errors = errors + 1 end
     ns.Events.Cancel(key)
+end
+-- A click on a day opens that day's event on the right (bug Kawa 2026-12-17:
+-- the card kept the event picked before).
+do
+    local now = ns.Util.Now()
+    local k1 = ns.Events.Post({ kind = "dungeon", title = "Day one", at = now + 2 * 86400, max = 5 })
+    local k2 = ns.Events.Post({ kind = "farm", title = "Day two", at = now + 4 * 86400, max = 5 })
+    W:run(2)
+    ns.Window.Show("guild", "calendar", { event = k1 })
+    local d2 = ns.Util.DayStart(now + 4 * 86400)
+    for _, f in ipairs(tia.frames) do if f.dayStart == d2 and f._shown then click(f) end end
+    local picked = ns._CalendarPicked()
+    local empty = ns.Util.DayStart(now + 5 * 86400)
+    for _, f in ipairs(tia.frames) do if f.dayStart == empty and f._shown then click(f) end end
+    local none = ns._CalendarPicked()
+    print(string.format("day click opens that day's event: %s, empty day clears it: %s", tostring(picked == k2), tostring(none == nil)))
+    if not (picked == k2 and none == nil) then errors = errors + 1 end
+    ns.Events.Cancel(k1)
+    ns.Events.Cancel(k2)
 end
 -- Edit an event: the form opens filled; Save keeps the day and changes the title.
 do

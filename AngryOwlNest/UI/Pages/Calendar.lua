@@ -71,6 +71,38 @@ local function signupChar(ev)
     return mine[1], mine
 end
 
+-- My answer while I pick it (Kawa 2026-12-17: "people need a Save button").
+-- Yes / Maybe / No, the role, the character and "Every week" are only picked
+-- here; one "Save my answer" click sends them together. The draft belongs to
+-- one week of one event and survives redraws (data coming in).
+local function savedChar(wev)
+    local who = signupChar(wev)
+    return who and who.key
+end
+local function draftFor(ev, wev)
+    local id = ev.key .. "@" .. tostring(st.detailAt)
+    if st.draft and st.draft.id == id then return st.draft end
+    st.saveErr = nil
+    st.draft = { id = id, s = wev.myAnswer or nil, r = wev.myRole or nil, c = savedChar(wev),
+        every = ev.weekly and E.EveryWeek(ev.key) or false }
+    return st.draft
+end
+local function draftDirty(ev, wev, dr)
+    if dr.s ~= (wev.myAnswer or nil) then return true end
+    if dr.s and dr.s ~= "no" and dr.r ~= (wev.myRole or nil) then return true end
+    if dr.s and dr.c ~= savedChar(wev) then return true end
+    return ev.weekly and dr.every ~= E.EveryWeek(ev.key) or false
+end
+local function draftChar(dr)
+    for _, c in ipairs(E.MyChars()) do if c.key == dr.c then return c end end
+    return E.MyChars()[1]
+end
+
+-- The start of the week shown on the right: the one picked, else the event's own.
+local function shownAt(ev)
+    return (ev and st.selAt and ev.weekly and st.selAt > ev.at) and st.selAt or (ev and ev.at)
+end
+
 local function dayLabel(at)
     local text = E.When(at)
     return (text:gsub(" %d%d:%d%d$", ""))
@@ -108,6 +140,8 @@ local function fillDetail()
     local d = ui.detail
     local ev = st.selected and E.Get(st.selected)
     d.empty:SetShown(not ev)
+    d.empty:SetText(st.emptyDay and string.format(L["Nothing planned on %s. Click Post an event to plan one."],
+        ns.Util.Day(st.emptyDay + 3600, true)) or L["Pick an event to join it, or post one."])
     d.content:SetShown(ev ~= nil)
     if not ev then ui.peopleCard:Hide(); return end
     d.kind:SetText(kindText(ev.kind) .. extras(ev) .. (ev.cancelled and Theme.Hex("danger", "  " .. L["(cancelled)"]) or ""))
@@ -115,7 +149,7 @@ local function fillDetail()
     d.title:SetText(ev.title .. ((st.published == ev.key and not ev.cancelled)
         and ("  " .. Theme.Hex("success", "|TInterface\\RaidFrame\\ReadyCheck-Ready:16|t " .. L["Online"])) or ""))
     -- A later week of a weekly event, picked in the list: its own date.
-    local at = (st.selAt and ev.weekly and st.selAt > ev.at) and st.selAt or ev.at
+    local at = shownAt(ev)
     st.detailAt = at
     d.when:SetText(E.When(at) .. (ev.duration and string.format(L[", about %d min"], ev.duration) or "")
         .. (ev.weekly and ("  " .. Theme.Hex("muted", L["(every week)"])) or ""))
@@ -126,12 +160,13 @@ local function fillDetail()
     d.note:SetText(ev.note or "")
     d.count:SetText(string.format(ev.max and "%d / %d" or "%d", #wev.going, ev.max or 0)
         .. "   " .. Theme.Hex("muted", string.format(L["T %d  H %d  D %d"], wev.roles.tank, wev.roles.heal, wev.roles.dps)))
-    local who, mine = signupChar(wev)
+    local dr = draftFor(ev, wev)
+    local who, mine = draftChar(dr), E.MyChars()
     d.as.label:SetText(who and (L["Sign up as: "] .. Theme.ClassText(who.class, who.name)
         .. Theme.Hex("muted", string.format(L["  (level %d)"], who.level or 0))
         .. (#mine > 1 and Theme.Hex("goldPale", "  " .. L["- change"]) or "")) or "")
     d.as.tooltip = #mine > 1 and L["Click to sign up another of your characters."] or nil
-    for k, b in pairs(d.answers) do b:SetBorderColor(wev.myAnswer == k and "gold" or "line") end
+    for k, b in pairs(d.answers) do b:SetBorderColor(dr.s == k and "gold" or "line") end
     -- Level requirement (Kawa 2026-12-16): too low = Yes and Maybe greyed, with the reason.
     local low = who and E.TooLow(ev, E.CharLevel(who.key) or who.level)
     for _, k in ipairs({ "yes", "maybe" }) do
@@ -140,9 +175,30 @@ local function fillDetail()
             d.answers[k].tooltip = low and string.format(L["Level %d at least for this event."], ev.minLevel) or nil
         end
     end
-    for k, b in pairs(d.roles) do b:SetBorderColor(wev.myRole == k and "gold" or "line") end
+    for k, b in pairs(d.roles) do
+        b:SetBorderColor(dr.r == k and dr.s ~= "no" and "gold" or "line")
+        b:SetDisabled(dr.s == "no")
+    end
     d.every:SetShown(ev.weekly and not ev.cancelled)
-    d.every.label:SetText(W.Tick(E.EveryWeek(ev.key), L["Every week"]))
+    d.every.label:SetText(W.Tick(dr.every, L["Every week"]))
+    -- Save my answer: lit only when something changed; the line under it
+    -- says what is saved, or that the picks are not saved yet.
+    local dirty = draftDirty(ev, wev, dr)
+    d.save:SetShown(not ev.cancelled)
+    d.save:SetDisabled(not (dirty and dr.s))
+    if st.saveErr then
+        d.saved:SetText(Theme.Hex("danger", st.saveErr))
+    elseif dirty and dr.s then
+        d.saved:SetText(Theme.Hex("goldBright", L["Not saved yet: click Save my answer."]))
+    elseif wev.myAnswer then
+        local c = draftChar(dr)
+        d.saved:SetText(Theme.Hex("success", "|TInterface\\RaidFrame\\ReadyCheck-Ready:14|t " .. string.format(L["Saved: %s"],
+            L[wev.myAnswer] .. (wev.myAnswer ~= "no" and wev.myRole and (", " .. L[wev.myRole]) or "")
+            .. (c and (", " .. c.name) or ""))))
+    else
+        d.saved:SetText(Theme.Hex("muted", L["Pick Yes, Maybe or No and your role, then Save."]))
+    end
+    d.saved:SetShown(not ev.cancelled)
     local people = {}
     for _, x in ipairs(wev.going) do people[#people + 1] = { who = x, status = "yes" } end
     for _, x in ipairs(wev.maybe) do people[#people + 1] = { who = x, status = "maybe" } end
@@ -176,11 +232,11 @@ local function fillDetail()
     -- The buttons shown, stacked under the answers, full width; the card
     -- ends with them. Who comes is in its own card below (scrolls, 40 fit).
     local last = d.roles[E.ROLES[1]]
-    for _, b in ipairs({ d.every, d.confirm, d.loot, d.announce, d.edit, d.cancel, d.whisper }) do
+    for _, b in ipairs({ d.every, d.save, d.saved, d.confirm, d.loot, d.announce, d.edit, d.cancel, d.whisper }) do
         if b:IsShown() then
             b:ClearAllPoints()
-            b:SetHeight(28)
-            b:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, last == d.roles[E.ROLES[1]] and -12 or -6)
+            if b ~= d.saved then b:SetHeight(b == d.save and 30 or 28) end
+            b:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, (last == d.roles[E.ROLES[1]] or last == d.saved) and -12 or -6)
             b:SetPoint("RIGHT", d.c, "RIGHT")
             last = b
         end
@@ -367,7 +423,9 @@ local function fillList()
     local shown = {}
     for _, ev in ipairs(E.Shown()) do
         local t = passes(ev) and E.OccursIn(ev, from, math.huge)
-        if t then shown[#shown + 1] = t == ev.at and ev or setmetatable({ at = t, later = true }, { __index = ev }) end
+        -- A later week: its own sign-ups and my own answer for that week (bug
+        -- Kawa 2026-12-17: every week showed this week's "You go").
+        if t then shown[#shown + 1] = E.Week(ev.key, t) or ev end
     end
     table.sort(shown, function(x, y) return x.at < y.at end)
     for _, ev in ipairs(shown) do
@@ -380,7 +438,7 @@ local function fillList()
     end
     ui.list:SetItems(items)
     ui.none:SetShown(#items == 0)
-    ui.listHead:SetText(string.format(L["FROM %s"], ns.Util.Day(from + 3600, true):upper()))
+    ui.listHead:SetText(string.format(L["EVENTS FROM %s"], ns.Util.Day(from + 3600, true):upper()))
     ui.month:Fill()
     for k, b in pairs(ui.filters) do b:SetBorderColor((st.filter or "all") == k and "gold" or "line") end
     if st.mode == "view" then fillDetail() end
@@ -389,8 +447,32 @@ ui.fill = fillList
 
 -- A click on a day of the month: the list starts there; with the form open,
 -- that day becomes the event's day.
+-- In view mode the day's first event opens on the right at once (bug Kawa
+-- 2026-12-17: the card kept the event picked before); a day with nothing
+-- clears it ("Nothing planned on ...").
+local function firstOn(dayStart)
+    local best
+    for _, ev in ipairs(E.Shown()) do
+        local at = passes(ev) and E.OccursIn(ev, dayStart, dayStart + 86400)
+        if at then
+            local x = { ev = ev, at = at }
+            -- Not cancelled first, then the earliest.
+            if not best or (best.ev.cancelled and not ev.cancelled)
+                or ((best.ev.cancelled or false) == (ev.cancelled or false) and at < best.at) then best = x end
+        end
+    end
+    return best
+end
+ui.firstOn = firstOn
+ns._CalendarPicked = function() return st.selected, st.selAt end     -- tests
+
 function ui.pickDay(dayStart)
     st.day = dayStart
+    if st.mode == "view" then
+        local first = firstOn(dayStart)
+        st.selected, st.selAt = first and first.ev.key or nil, first and first.at or nil
+        st.emptyDay = not first and dayStart or nil
+    end
     if st.mode == "add" then
         local n = math.floor((dayStart - ns.Util.DayStart(ns.Util.Now())) / 86400 + 0.5)
         if n < 0 or n > E.PLAN_DAYS then
@@ -565,22 +647,24 @@ function ns.CalendarMonth(parent, onDay)
             local list, tips = {}, {}
             for _, ev in ipairs(events) do
                 local at = not ev.cancelled and passes(ev) and E.OccursIn(ev, d0, d0 + 86400, now)
-                if at then list[#list + 1] = at == ev.at and ev or setmetatable({ at = at, later = true }, { __index = ev }) end
+                if at then list[#list + 1] = E.Week(ev.key, at) or ev end
             end
             placeEvents(c, list)
             for _, ev in ipairs(list) do
                 local _, raid = eventIcon(ev)
                 -- One line per event, the same on every day (Kawa 2026-12-15): time, name
-                -- once, sign-ups. A later week of a weekly event has its own sign-ups (none yet).
+                -- once, sign-ups. A later week of a weekly event has its own sign-ups.
                 local named = raid and ns.Util.Lower(ev.title):find(ns.Util.Lower(raid), 1, true)
-                local going = ev.later and 0 or #ev.going
-                local mine = not ev.later and (ev.myAnswer == "yes" or ev.myAnswer == "maybe")
+                local going = #ev.going
+                local mine = ev.myAnswer == "yes" or ev.myAnswer == "maybe"
                 tips[#tips + 1] = ns.Util.Clock(ev.at) .. "  " .. ev.title .. ((raid and not named) and (" - " .. raid) or "")
                     .. Theme.Hex("muted", "  " .. (ev.max and string.format("%d/%d", going, ev.max) or tostring(going)))
                     .. (mine and ("  " .. Theme.Hex("success", L["(you go)"])) or "")
             end
             c.tip = (t and ns.Util.Day(d0 + 3600, true) or "") .. (#tips > 0 and ("\n" .. table.concat(tips, "\n")) or "")
-            local picked = (formDay and d0 == formDay) or (not formDay and st.day == d0)
+            local sel = st.mode == "view" and st.selected and E.Get(st.selected)
+            local shownDay = sel and ns.Util.DayStart(shownAt(sel))
+            local picked = (formDay and d0 == formDay) or (not formDay and (st.day == d0 or shownDay == d0))
             c.rest = picked and "goldBright" or (d0 == today and "gold") or "lineGold"
             c:SetBorderColor(c.rest)
             c:SetAlpha((inMonth and 1 or 0.45) * ((d0 < today) and 0.6 or 1))
@@ -669,56 +753,81 @@ local function build(page)
     W.Box(listCard, "glass", "lineGold", "md")
     ui.listHead = W.Text(listCard, "heading", "gold")
     ui.listHead:SetPoint("TOPLEFT", 12, -8)
+    ui.listHint = W.Text(listCard, "small", "inkMuted")
+    ui.listHint:SetPoint("TOPLEFT", ui.listHead, "BOTTOMLEFT", 0, -3)
+    ui.listHint:SetText(L["Click an event: it opens on the right, where you answer and Save."])
 
-    ui.list = W.List(listCard, 40, function(row)
-        row.bg = W.Surface(row, "surfaceRaised", "md")
-        row.bg:SetAlpha(0)
-        row.head = W.Text(row, "label", "goldDeep")
-        row.head:SetPoint("BOTTOMLEFT", 4, 4)
-        row.kind = W.Text(row, "label")
-        row.kind:SetPoint("TOPLEFT", 10, -5)
-        row.kind:SetWidth(64)
-        row.title = W.Text(row, "heading")
-        row.title:SetPoint("TOPLEFT", 78, -4)
-        row.title:SetPoint("RIGHT", -96, 0)
-        row.sub = W.Text(row, "small", "inkMuted")
-        row.sub:SetPoint("BOTTOMLEFT", 78, 5)
-        row.sub:SetPoint("RIGHT", -96, 0)
-        row.n = W.Text(row, "heading", "gold", "RIGHT")
-        row.n:SetPoint("TOPRIGHT", -10, -4)
-        row.mine = W.Text(row, "small", "success", "RIGHT")
-        row.mine:SetPoint("BOTTOMRIGHT", -10, 5)
+    -- The events from the picked day (Kawa 2026-12-17: the old rows were
+    -- hard to read). Each event is a small card: its icon, title, time and
+    -- organiser; on the right how many come and MY answer in words. The one
+    -- shown on the right has a gold border. Cancelled ones (officers and the
+    -- organiser only) say "Cancelled" in red instead of being greyed.
+    local function picked(ev)
+        return ev.key == st.selected and (not ev.weekly or ev.at == shownAt(E.Get(st.selected)))
+    end
+    ui.list = W.List(listCard, 46, function(row)
+        row.box = CreateFrame("Frame", nil, row)
+        row.box:SetPoint("TOPLEFT", 0, -2)
+        row.box:SetPoint("BOTTOMRIGHT", -6, 2)
+        row.bg = W.Box(row.box, "glass", "line", "md")
+        row.head = W.Text(row, "heading", "gold")
+        row.head:SetPoint("BOTTOMLEFT", 4, 6)
+        row.icon = row.box:CreateTexture(nil, "ARTWORK")
+        row.icon:SetSize(30, 30)
+        row.icon:SetPoint("LEFT", 8, 0)
+        row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        row.title = W.Text(row.box, "heading")
+        row.title:SetPoint("TOPLEFT", 46, -6)
+        row.title:SetPoint("RIGHT", -130, 0)
+        row.title:SetWordWrap(false)
+        row.sub = W.Text(row.box, "small", "inkMuted")
+        row.sub:SetPoint("BOTTOMLEFT", 46, 7)
+        row.sub:SetPoint("RIGHT", -130, 0)
+        row.sub:SetWordWrap(false)
+        row.n = W.Text(row.box, "body", "gold", "RIGHT")
+        row.n:SetPoint("TOPRIGHT", -10, -6)
+        row.mine = W.Text(row.box, "small", "inkMuted", "RIGHT")
+        row.mine:SetPoint("BOTTOMRIGHT", -10, 7)
         row:SetScript("OnEnter", function(self)
-            if self.item and not self.item.header and self.item.key ~= st.selected then self.bg:SetAlpha(0.5) end
+            if self.item and not self.item.header and not picked(self.item) then self.box:SetBorderColor("goldDeep") end
         end)
         row:SetScript("OnLeave", function(self)
-            if self.item and not self.item.header and self.item.key ~= st.selected then self.bg:SetAlpha(0) end
+            if self.item and not self.item.header and not picked(self.item) then self.box:SetBorderColor("line") end
         end)
         row:SetScript("OnClick", function(self)
             if not self.item or self.item.header then return end
             st.selected = self.item.key
             st.selAt = self.item.at
-            ui.list:Refresh()
+            st.emptyDay = nil
             setMode("view")
+            ui.list:Refresh()
+            ui.month:Fill()
         end)
     end, function(row, ev)
         local h = ev.header == true
         row.head:SetShown(h)
-        for _, f in ipairs({ row.kind, row.title, row.sub, row.n, row.mine }) do f:SetShown(not h) end
+        row.box:SetShown(not h)
         if h then
-            row.head:SetText(Theme.Hex("gold", (ev.text or ""):upper()))
-            row.bg:SetAlpha(0)
+            row.head:SetText((ev.text or ""):upper())
             return
         end
-        row.kind:SetText(kindText(ev.kind) .. (ev.weekly and Theme.Hex("muted", " *") or ""))
-        row.title:SetText(ev.title .. (ev.cancelled and Theme.Hex("danger", "  " .. L["(cancelled)"]) or ""))
-        row.sub:SetText(E.When(ev.at) .. "  -  " .. (ev.authorName or (ns.Players.CharInfo(ev.author) or {}).name or ev.author))
-        row.n:SetText(ev.max and string.format("%d / %d", #ev.going, ev.max) or tostring(#ev.going))
-        row.mine:SetText(ev.myAnswer == "yes" and L["You go"] or (ev.myAnswer == "maybe" and L["maybe"] or ""))
-        row:SetAlpha(ev.cancelled and 0.55 or 1)
-        row.bg:SetAlpha(ev.key == st.selected and 1 or 0)
+        row.icon:SetTexture((eventIcon(ev)))
+        row.icon:SetDesaturated(ev.cancelled and true or false)
+        row.title:SetText(ev.cancelled and Theme.Hex("muted", ev.title) or ev.title)
+        local by = ev.authorName or (ns.Players.CharInfo(ev.author) or {}).name or ev.author
+        row.sub:SetText(ns.Util.Clock(ev.at) .. "  -  " .. L[ev.kind]
+            .. (ev.weekly and ("  -  " .. L["every week"]) or "") .. "  -  " .. string.format(L["by %s"], by or "?"))
+        row.n:SetText(string.format(ev.max and L["%d / %d going"] or L["%d going"], #ev.going, ev.max or 0))
+        local a = ev.myAnswer
+        row.mine:SetText(ev.cancelled and Theme.Hex("danger", L["Cancelled"])
+            or (a == "yes" and Theme.Hex("success", L["You go"]))
+            or (a == "maybe" and Theme.Hex("goldPale", L["You: maybe"]))
+            or (a == "no" and Theme.Hex("muted", L["You: no"]))
+            or Theme.Hex("goldBright", L["Not answered"]))
+        row.box:SetBorderColor(picked(ev) and "gold" or "line")
+        row.bg:SetAlpha(picked(ev) and 1 or 0.8)
     end)
-    ui.list:SetPoint("TOPLEFT", 6, -28)
+    ui.list:SetPoint("TOPLEFT", 6, -46)
     ui.list:SetPoint("BOTTOMRIGHT", -6, 6)
     ui.none = W.Text(listCard, "body", "inkMuted", "CENTER")
     ui.none:SetPoint("CENTER", ui.list, "CENTER")
@@ -766,18 +875,23 @@ local function build(page)
     d.note:SetWordWrap(true)
     d.note:SetJustifyV("TOP")
     d.note:SetHeight(28)
-    -- Which of my characters comes: one click goes to the next one. Already
-    -- signed up: the answer moves to that character at once.
-    d.as = W.Button(c, "", "ghost", function()
+    -- Which of my characters comes: one click goes to the next one (saved
+    -- with Save my answer, like the rest).
+    local function draft()
         local ev = E.Get(st.selected)
         if not ev then return end
-        local who, mine = signupChar(ev)
-        if #mine < 2 then return end
-        local nxt = mine[1]
-        for i, x in ipairs(mine) do if who and x.key == who.key then nxt = mine[i % #mine + 1] end end
-        st.as = nxt.key
         local wev = E.Week(ev.key, st.detailAt) or ev
-        if wev.myAnswer then E.Answer(ev.key, wev.myAnswer, wev.myRole or nil, nxt.key, st.detailAt) end
+        st.saveErr = nil
+        return draftFor(ev, wev), ev, wev
+    end
+    d.as = W.Button(c, "", "ghost", function()
+        local dr = draft()
+        if not dr then return end
+        local mine = E.MyChars()
+        if #mine < 2 then return end
+        local who, nxt = draftChar(dr), mine[1]
+        for i, x in ipairs(mine) do if who and x.key == who.key then nxt = mine[i % #mine + 1] end end
+        dr.c = nxt.key
         fillDetail()
     end)
     d.as:SetHeight(24)
@@ -788,12 +902,10 @@ local function build(page)
     local btns = {}
     for _, k in ipairs(E.STATUS) do
         local b = W.Button(c, L[k], "ghost", function()
-            local ev = E.Get(st.selected)
-            if not ev then return end
-            local wev = E.Week(ev.key, st.detailAt) or ev
-            local who = signupChar(wev)
-            E.Answer(ev.key, k, wev.myRole or nil, who and who.key, st.detailAt)
-            fillDetail()            -- the gold mark right away, not at the next redraw
+            local dr = draft()
+            if not dr then return end
+            dr.s = k
+            fillDetail()            -- the gold mark right away; saved with Save my answer
         end)
         d.answers[k] = b
         btns[#btns + 1] = b
@@ -802,11 +914,10 @@ local function build(page)
     btns = {}
     for _, k in ipairs(E.ROLES) do
         local b = W.Button(c, L[k], "ghost", function()
-            local ev = E.Get(st.selected)
-            if not ev then return end
-            local wev = E.Week(ev.key, st.detailAt) or ev
-            local who = signupChar(wev)
-            E.Answer(ev.key, wev.myAnswer or "yes", k, who and who.key, st.detailAt)
+            local dr = draft()
+            if not dr then return end
+            dr.r = k
+            if not dr.s or dr.s == "no" then dr.s = "yes" end      -- a role = I come
             fillDetail()
         end)
         d.roles[k] = b
@@ -815,16 +926,37 @@ local function build(page)
     W.Row(btns, INNER, 24, 6, function(b) b:SetPoint("TOPLEFT", d.answers[E.STATUS[1]], "BOTTOMLEFT", 0, -6) end)
     -- Weekly events: the same answer every week, until untick (each week can still differ).
     d.every = W.Button(c, "", "ghost", function()
-        local ev = E.Get(st.selected)
-        if not (ev and ev.weekly) then return end
-        local wev = E.Week(ev.key, st.detailAt) or ev
-        local who = signupChar(wev)
-        local on = not E.EveryWeek(ev.key)
-        E.Answer(ev.key, wev.myAnswer or "yes", wev.myRole or nil, who and who.key, nil, on)
+        local dr, ev = draft()
+        if not (dr and ev.weekly) then return end
+        dr.every = not dr.every
         fillDetail()
     end)
     d.every.label:SetJustifyH("LEFT")
     d.every.tooltip = L["Ticked: you answer the same for every week of this event. You can still change one week: pick it in the calendar and answer."]
+    -- The one button that sends my answer (Kawa 2026-12-17).
+    d.save = W.Button(c, L["Save my answer"], "primary", function(self)
+        local dr, ev = draft()
+        if not dr or not dr.s then return end
+        if dr.s ~= "no" and not dr.r then
+            st.saveErr = L["Pick your role: Tank, Heal or DPS."]
+            fillDetail()
+            return
+        end
+        local every
+        if ev.weekly and dr.every ~= E.EveryWeek(ev.key) then every = dr.every end
+        local ok, err = E.Answer(ev.key, dr.s, dr.s ~= "no" and dr.r or nil, dr.c, st.detailAt, every)
+        if not ok then
+            st.saveErr = L[err or "Could not save: try again."]
+        else
+            st.as, st.draft, st.saveErr = dr.c, nil, nil
+            self:Confirm()
+        end
+        fillDetail()
+    end)
+    d.save.tooltip = L["Sends your answer, role and character to the guild."]
+    d.saved = W.Text(c, "small", "inkMuted")
+    d.saved:SetWordWrap(true)
+    d.saved:SetJustifyH("LEFT")
     d.count = W.Text(pc, "heading", "gold")
     d.count:SetPoint("TOPLEFT", 12, -10)
     d.hint = W.Text(pc, "small", "inkMuted")
