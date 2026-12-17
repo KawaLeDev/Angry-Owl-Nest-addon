@@ -1025,5 +1025,8 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   11 s; friends keep 12 contacts (Guests.KNOWN_MAX); members name online add-on users after officers.
 - Guild > Roster: level-60 summary card above the player card (PlayerView.Recap, Players.Recap). char record
   field `sp` = { t tree 1-3, n name, r role } read by Characters.ReadSpec (classic GetTalentTabInfo, both
-  return shapes, else GetSpecialization; UNVERIFIED on Forever 1.60.1). Tree -> role: Characters.TREE_ROLE
+  return shapes, else GetSpecialization + GetSpecializationInfo name/role). Checked 2026-12-17 on warcraft.wiki.gg's
+  Forever API list (Module:Wowapi/data/patch/forever/function): 1.60.1 has GetSpecialization,
+  GetSpecializationInfo, GetSpecializationRole, and NOT GetTalentTabInfo/GetNumTalentTabs, so the
+  GetSpecialization path is the one used; not yet seen working in game). Tree -> role: Characters.TREE_ROLE
   (Feral = tank). Characters without `sp` count as "not known yet".

@@ -152,8 +152,9 @@ Characters.TREE_NAMES = {
     DRUID = { "Balance", "Feral", "Restoration" },
 }
 
--- My main talent tree, read from the game (UNVERIFIED on Forever 1.60.1: both the
--- classic GetTalentTabInfo shapes and the modern GetSpecialization are tried).
+-- My main talent tree, read from the game. Forever 1.60.1 has GetSpecialization /
+-- GetSpecializationInfo (warcraft.wiki.gg Forever API list, 2026-12-17), not
+-- GetTalentTabInfo; both are tried so a client change does not break it.
 function Characters.ReadSpec(class)
     local best, bestPts
     if GetNumTalentTabs and GetTalentTabInfo then
