@@ -27,7 +27,7 @@ def clean(text):
 
 def sources(cell, base):
     """Source names of a row. "same" = the sources of the last row that named its own (base)."""
-    parts = [p.strip() for p in re.split(r",\s*(?![^\[]*\])", cell) if p.strip()]
+    parts = [p.strip() for p in re.split(r",\s*(?![^\[]*\])(?![^(]*\))", cell) if p.strip()]   # not inside [..] or (..)
     out = []
     for p in parts:
         if p.lower() == "same":

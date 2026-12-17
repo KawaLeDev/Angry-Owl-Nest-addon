@@ -1,3 +1,11 @@
+# Angry Owl Nest 0.31.0
+
+## Changed
+- **Encyclopedia > Changelog** is up to date with the latest Forever changes: the December 15 hotfixes
+  (Holy Paladin, Priest, Restoration Shaman and Warrior changes, easier Barrow Deeps and Hyjal Summit trash
+  and bosses, set bonuses that now work), the December 16 raid nerfs (Barrow Deeps, Hyjal Summit and Onyxia
+  bosses with much less health) and the December 14 raid loot update.
+
 # Angry Owl Nest 0.30.0
 
 ## New
