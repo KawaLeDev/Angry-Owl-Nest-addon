@@ -39,11 +39,11 @@ local function paintCell(cell)
         cell.count:SetText("")
     else
         local c = ui.heat[i]
-        local n, max = #c.yes, math.max(1, ui.heatMax)
-        local score = (#c.yes + #c.maybe * 0.5) / max
+        local n, nm, max = c.ny or #c.yes, c.nm or #c.maybe, math.max(1, ui.heatMax)
+        local score = (n + nm * 0.5) / max
         cell.fill:SetVertexColor(Theme.Color(score > 0 and "gold" or "surfaceSunken"))
         cell.fill:SetAlpha(score > 0 and (0.15 + 0.85 * score) or 1)
-        cell.count:SetText(n > 0 and n or (#c.maybe > 0 and Theme.Hex("muted", "~") or ""))
+        cell.count:SetText(n > 0 and n or (nm > 0 and Theme.Hex("muted", "~") or ""))
     end
 end
 
@@ -51,7 +51,7 @@ local function redraw()
     if st.mode == "guild" then
         local cells, players = A.Heat()
         ui.heat, ui.heatMax = cells, 0
-        for _, c in ipairs(cells) do ui.heatMax = math.max(ui.heatMax, #c.yes + #c.maybe * 0.5) end
+        for _, c in ipairs(cells) do ui.heatMax = math.max(ui.heatMax, (c.ny or #c.yes) + (c.nm or #c.maybe) * 0.5) end
         ui.info:SetText(string.format(players > 1 and L["%d players filled in their week"]
             or L["%d player filled in their week"], players))
     else
@@ -95,9 +95,11 @@ local function cellEnter(cell)
     if not c then return end
     GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
     GameTooltip:SetText(string.format("%s %s - %s", L[DAY_NAMES[cell.day]], ns.Util.Hour12(cell.hour), ns.Util.Hour12(cell.hour + 1)), 1, 1, 1)
-    if #c.yes > 0 then GameTooltip:AddLine(Theme.Hex("success", L["Available"] .. " : ") .. table.concat(c.yes, ", "), 1, 1, 1, true) end
-    if #c.maybe > 0 then GameTooltip:AddLine(Theme.Hex("gold", L["If needed"] .. " : ") .. table.concat(c.maybe, ", "), 1, 1, 1, true) end
-    if #c.yes + #c.maybe == 0 then GameTooltip:AddLine(L["Nobody"], 0.6, 0.6, 0.6) end
+    -- A friend of the guild gets counts only (no names).
+    local ny, nm = c.ny or #c.yes, c.nm or #c.maybe
+    if ny > 0 then GameTooltip:AddLine(Theme.Hex("success", L["Available"] .. " : ") .. (c.ny and tostring(ny) or table.concat(c.yes, ", ")), 1, 1, 1, true) end
+    if nm > 0 then GameTooltip:AddLine(Theme.Hex("gold", L["If needed"] .. " : ") .. (c.nm and tostring(nm) or table.concat(c.maybe, ", ")), 1, 1, 1, true) end
+    if ny + nm == 0 then GameTooltip:AddLine(L["Nobody"], 0.6, 0.6, 0.6) end
     GameTooltip:Show()
 end
 
@@ -287,5 +289,6 @@ end
 ns.AvailabilityView = { Build = build, Show = show,
     HEIGHT = 88 + 18 + 7 * CELL_H + 16 + 114 + 16, WIDTH = 16 + LABEL_W + 24 * CELL_W + 16 }
 ns.Bus.On("Availability.Changed", function()
-    if ui.cells and ns.Window.Current and ns.Window.Current() == "character/hub" and not st.dirty then show() end
+    local cur = ns.Window.Current and ns.Window.Current()
+    if ui.cells and (cur == "character/hub" or cur == "friend/availability") and not st.dirty then show() end
 end)

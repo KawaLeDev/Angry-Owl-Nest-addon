@@ -64,6 +64,7 @@ Guests.QUERY_SCHEMA = S.Obj({
     -- 0.27.0 on (Kawa 2026-12-15): the events I post, my application to join.
     e = S.Opt(S.List(ns.Events.GUEST_EVENT, ns.Events.GUEST_EVENTS)),
     ap = S.Opt(ns.Events.GUEST_APPLY),
+    av = S.Opt(ns.Events.GUEST_AVAIL),                -- 0.32.0 on: my usual week
 })
 
 -- The three specs of each class (talent trees); a friend picks the 2 they play.
@@ -85,6 +86,10 @@ Guests.EVENTS_SCHEMA = S.Obj({
     -- text (Officers > Announcements, the message named "Recruitment"); the
     -- version of my application the guild holds.
     tf = S.Opt(S.Bool()), ra = S.Opt(S.Text(255)), apu = S.Opt(STAMP),
+    -- 0.32.0 on (Kawa 2026-12-17): the whole guild's week, to plan events: players
+    -- counted (n), then per hour (server time, Monday 0 AM first) how many are
+    -- available (y) and available if needed (m), one base-36 digit each.
+    av = S.Opt(S.Obj({ n = S.Int(0, 9999), y = S.Str(7 * 24, "^[0-9a-z]+$"), m = S.Str(7 * 24, "^[0-9a-z]+$") })),
     e = S.List(S.Obj({
         k = EVENT_KEY, kd = S.Tag(), t = S.Text(48), at = STAMP,
         d = S.Opt(S.Int(0, 24 * 60)), n = S.Opt(S.Text(120)), max = S.Opt(S.Int(1, 40)),
@@ -169,6 +174,7 @@ function Guests.Reply(heldVersion, guestKey)
     end
     local ad = ns.Announce and ns.Announce.Recruitment()
     if ad then data.ra = ad end
+    data.av = ns.Availability and ns.Availability.Summary() or nil
     local fc = ns.Charter and ns.Charter.Friend()
     if fc and heldVersion ~= fc.u then data.fc = { u = fc.u, t = ns.Charter.Wrap(fc.t) } end
     local function size()
@@ -232,9 +238,12 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
         end
     end
     if #evs == 0 then evs = nil end
+    -- The friend's usual week (0.32.0 on): the newest one.
+    local av = type(pf.av) == "table" and Util.StampOk(pf.av.u) and pf.av or nil
+    if old and old.v and (not av or old.v.u >= av.u) then av = old.v end
     local ap = type(pf.ap) == "table" and Util.StampOk(pf.ap.u) and pf.ap or (old and old.ap) or nil
     if ap and old and old.ap and old.ap.u > ap.u then ap = old.ap end
-    if n == 0 and not old and not hasProfile and not evs and not ap then return false end
+    if n == 0 and not old and not hasProfile and not evs and not ap and not av then return false end
     class = type(class) == "string" and class:match("^%u+$") and #class <= 16 and class or (old and old.c) or nil
     local seen = (old and old.t) or 0
     if hasProfile and Util.Now() - seen > 86400 then seen = Util.Now() end
@@ -246,6 +255,7 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
     local same = old ~= nil and old.c == class and old.g == pg and old.l == pl and old.t == (seen > 0 and seen or nil)
         and table.concat(old.sp or {}, ",") == table.concat(psp or {}, ",")
         and sig(old.e) == sig(evs) and (old.ap and old.ap.u) == (ap and ap.u)
+        and (old.v and old.v.u) == (av and av.u)
     if same and n == 0 then
         for _ in pairs(old.a) do same = false end
     end
@@ -259,7 +269,8 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
         for key in pairs(old.a) do if not clean[key] then same = false end end
     end
     if same then return false end
-    r[guestKey] = (n > 0 or hasProfile or evs or ap) and { n = Util.CleanText(guestName, 48) or guestKey, c = class, a = clean,
+    r[guestKey] = (n > 0 or hasProfile or evs or ap or av) and {
+        v = av and { u = av.u, tz = av.tz, g = av.g } or nil, n = Util.CleanText(guestName, 48) or guestKey, c = class, a = clean,
         g = pg, l = pl, sp = psp, t = seen > 0 and seen or nil, e = evs,
         ap = ap and { t = Util.CleanText(ap.t, ns.Events.APPLY_MAX), u = ap.u } or nil } or nil
     -- Forget answers to events that are gone, then guests with none, then the oldest past the limit.
@@ -267,7 +278,7 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
     for gk, gr in pairs(r) do
         for key in pairs(gr.a) do if not ns.Events.Get(key) then gr.a[key] = nil end end
         local recent = gr.t and Util.Now() - gr.t < Guests.FRIEND_DAYS * 86400
-        if next(gr.a) == nil and not recent and not gr.e then r[gk] = nil else count = count + 1 end
+        if next(gr.a) == nil and not recent and not gr.e and not gr.v then r[gk] = nil else count = count + 1 end
     end
     while count > ns.Events.GUESTS_MAX do
         local oldest, ot
@@ -400,9 +411,11 @@ local function ask(name)
     local me = ns.Transport.MyKey()
     local mineAp = me and Guests.State().aps[me]
     local apl = type(mineAp) == "table" and { t = mineAp.t, u = mineAp.u } or nil
+    local av = ns.Availability and ns.Availability.Mine()
+    av = av and av.u > 0 and { u = av.u, tz = av.tz, g = av.g } or nil
     ns.Protocol.Send("gq", { a = next(answers) and answers or nil, c = class, fv = fc and fc.u or nil,
         gg = gg and Util.CleanText(gg, 48) or nil, lv = lv, sp = #sp > 0 and sp or nil,
-        e = #mine > 0 and mine or nil, ap = apl },
+        e = #mine > 0 and mine or nil, ap = apl, av = av },
         { channel = "WHISPER", target = name })
 end
 
@@ -534,6 +547,7 @@ local function onEvents(msg)
     st.revoked = msg.data.rv == true or nil             -- D84: the friend panel shows "Access removed"
     st.trusted = msg.data.tf == true or nil              -- 0.27.0: may post raids
     st.ad = msg.data.ra                                  -- the guild's recruitment text
+    st.av = msg.data.av or st.av                         -- the whole guild's week (0.32.0 on)
     local me = ns.Transport.MyKey()                      -- the guild holds my application of then
     if me and type(st.aps[me]) == "table" then st.aps[me].r = msg.data.apu end
     if msg.data.fc then st.fc = { u = msg.data.fc.u, t = ns.Charter.Unwrap(msg.data.fc.t or "") } end

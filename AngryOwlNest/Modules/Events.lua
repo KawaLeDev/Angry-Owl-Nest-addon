@@ -164,6 +164,7 @@ Events.GUEST_EVENT = S.Obj({
 -- A friend's application to join the guild (Recruitment page of the friend panel).
 Events.APPLY_MAX = 300
 Events.GUEST_APPLY = S.Obj({ t = S.Text(Events.APPLY_MAX), u = STAMP })
+Events.GUEST_AVAIL = S.Obj({ u = STAMP, tz = S.Int(-14 * 60, 14 * 60), g = S.Str(7 * 24, "^[012]+$") })
 Events.GUEST_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(64), S.Obj({
     n = S.Text(48),                                          -- the guest's name, as the game writes it
     c = S.Opt(S.Str(16, "^%u+$")),                           -- the guest's class (WARRIOR...), 0.9.0-dev95 on
@@ -173,6 +174,9 @@ Events.GUEST_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(64), S.Obj({
     g = S.Opt(S.Text(48)), l = S.Opt(S.Int(1, 100)), sp = S.Opt(S.List(S.Text(24), 3)), t = S.Opt(STAMP),
     -- 0.27.0 on (older builds drop these): the friend's own events and application.
     e = S.Opt(S.List(Events.GUEST_EVENT, Events.GUEST_EVENTS)),
+    -- 0.32.0 on (Kawa 2026-12-17; older builds drop it): the friend's usual week
+    -- (Modules/Availability.lua grid, server hours), counted in "Whole guild".
+    v = S.Opt(Events.GUEST_AVAIL),
     ap = S.Opt(Events.GUEST_APPLY),
 }), Events.GUESTS_MAX) })
 

@@ -115,7 +115,8 @@ function Availability.Save(grid, note)
     m.tz = Availability.ServerOffset()
     m.u = math.max(Util.Now(), m.u + 1)
     Bus.Emit("Availability.Changed")
-    if Guild.InGuild() then Replica.Publish("avail", m) end
+    if Guild.InGuild() then Replica.Publish("avail", m)
+    elseif ns.Guests and #ns.Guests.State().contacts > 0 then ns.Guests.Refresh() end   -- a friend: sent with my next question
     return true
 end
 
@@ -138,6 +139,22 @@ function Availability.All()
     if m.u > 0 then best[myP and myP.id or "me"] = { a = me or "me", d = m, p = myP, mine = true } end
 
     local out = {}
+    -- Friends of the guild (0.32.0, Kawa 2026-12-17): their week, kept by the
+    -- members they talk to (record gst); the newest copy of each friend.
+    local friends = {}
+    for who, rec in Replica.Each("gst") do
+        if Guild.IsMember(who) then
+            for gk, gr in pairs(rec.d.r) do
+                local v = gr.v
+                if v and valid(v) and not Guild.IsMember(gk) and not (ns.Rules and ns.Rules.Revoked(gk))
+                    and (not friends[gk] or v.u > friends[gk].v.u) then friends[gk] = { v = v, gr = gr } end
+            end
+        end
+    end
+    for gk, f in pairs(friends) do
+        out[#out + 1] = { name = (Util.DisplayName(f.gr.n) or gk), class = f.gr.c, chars = {}, friend = true,
+            grid = f.v.g, tz = f.v.tz, updated = f.v.u, mine = false }
+    end
     for _, b in pairs(best) do
         local info = ns.Players.CharInfo(b.a)
         local chars = {}
@@ -165,15 +182,40 @@ function Availability.Heat()
     local cells = {}
     for i = 1, Availability.CELLS do cells[i] = { yes = {}, maybe = {} } end
     local players = Availability.All()
+    -- A friend of the guild has no guild records: the counts the guild sent
+    -- (Guests "gev" av), without names (Kawa 2026-12-17: friends plan events too).
+    local gs = not Guild.InGuild() and ns.Guests and ns.Guests.State()
+    if gs and gs.av then
+        for i = 1, Availability.CELLS do
+            cells[i].ny = tonumber(gs.av.y:sub(i, i), 36) or 0
+            cells[i].nm = tonumber(gs.av.m:sub(i, i), 36) or 0
+        end
+        return cells, gs.av.n
+    end
     for _, pl in ipairs(players) do
         local g = Availability.Shifted(pl.grid, pl.tz, myTz)
+        local name = pl.friend and (pl.name .. " " .. "(friend)") or pl.name
         for i = 1, Availability.CELLS do
             local v = g:byte(i) - 48
-            if v == 2 then table.insert(cells[i].yes, pl.name)
-            elseif v == 1 then table.insert(cells[i].maybe, pl.name) end
+            if v == 2 then table.insert(cells[i].yes, name)
+            elseif v == 1 then table.insert(cells[i].maybe, name) end
         end
     end
     return cells, #players
+end
+
+-- The whole guild's week as counts, for friends of the guild (Guests.Reply):
+-- n players, y / m = per hour how many are available / if needed (base 36, max 35).
+local B36 = "0123456789abcdefghijklmnopqrstuvwxyz"
+function Availability.Summary()
+    local cells, n = Availability.Heat()
+    if n == 0 then return nil end
+    local y, m = {}, {}
+    for i = 1, Availability.CELLS do
+        local a, b = math.min(35, #cells[i].yes), math.min(35, #cells[i].maybe)
+        y[i], m[i] = B36:sub(a + 1, a + 1), B36:sub(b + 1, b + 1)
+    end
+    return { n = math.min(9999, n), y = table.concat(y), m = table.concat(m) }
 end
 
 ----------------------------------------------------------------------
@@ -184,12 +226,14 @@ end
 ns.Export.Section("availability", function()
     local Json, list = ns.Json, ns.Json.Array()
     for _, pl in ipairs(Availability.All()) do
-        local week = {}
-        for d, key in ipairs(Availability.DAYS) do week[key] = pl.grid:sub((d - 1) * 24 + 1, d * 24) end
-        local chars = Json.Array()
-        for k, c in ipairs(pl.chars) do chars[k] = Util.Slug(c) end
-        list[#list + 1] = { player = pl.name, characters = chars, utc_offset_minutes = pl.tz,
-            updated_at = Json.Time(pl.updated), note = pl.note or Json.null, week = week }
+        if not pl.friend then                          -- the export lists members only (contract unchanged)
+            local week = {}
+            for d, key in ipairs(Availability.DAYS) do week[key] = pl.grid:sub((d - 1) * 24 + 1, d * 24) end
+            local chars = Json.Array()
+            for k, c in ipairs(pl.chars) do chars[k] = Util.Slug(c) end
+            list[#list + 1] = { player = pl.name, characters = chars, utc_offset_minutes = pl.tz,
+                updated_at = Json.Time(pl.updated), note = pl.note or Json.null, week = week }
+        end
     end
     return list
 end)

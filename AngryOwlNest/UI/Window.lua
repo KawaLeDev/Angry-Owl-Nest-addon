@@ -89,7 +89,7 @@ Window.PAGE_ICON = {
     ["officers/tools"] = "INV_Crown_01", ["officers/announce"] = "Spell_Holy_Resurrection", ["officers/access"] = "INV_Misc_Key_03",
     ["officers/inbox"] = "INV_Letter_15",
     ["friend/events"] = "INV_Misc_PocketWatch_01", ["friend/post"] = "INV_Scroll_03", ["friend/recruit"] = "INV_Crown_01",
-    ["friend/rules"] = "INV_Scroll_08", ["friend/connect"] = "INV_Misc_GroupNeedMore",
+    ["friend/rules"] = "INV_Scroll_08", ["friend/connect"] = "INV_Misc_GroupNeedMore", ["friend/availability"] = "INV_Misc_PocketWatch_02",
     ["character/settings"] = "INV_Misc_Gear_01", ["character/feedback"] = "INV_Letter_15",
 }
 Window.PAGE_COL = 184 + Window.THREAD_GAP   -- the page column: a nav button (160) + 12 px each side, after the gap

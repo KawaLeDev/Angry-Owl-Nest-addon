@@ -477,7 +477,7 @@ local function buildPost(pg)
     sub:SetPoint("RIGHT", -14, 0)
     sub:SetJustifyH("LEFT")
     sub:SetWordWrap(true)
-    sub:SetText(L["The guild's members and friends see it in their calendar and sign up."])
+    sub:SetText(L["The guild's members and friends see it in their calendar and sign up. Best hours: Availability > Whole guild."])
     f.kinds = {}
     local list = {}
     for _, k in ipairs(ns.Events.KINDS) do
@@ -774,11 +774,29 @@ local function page(key, title, order, builder)
             ns.Window.LinkPage(pg.first, pg.first)      -- the gold thread on to the page's first card
         end })
 end
+-- My availability (Kawa 2026-12-17): paint my usual week (sent to the guild
+-- with my next question), or see the whole guild's week to plan an event.
+local function buildAvail(pg)
+    local scroll = CreateFrame("ScrollFrame", nil, pg, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 0, 0)
+    scroll:SetPoint("BOTTOMRIGHT", -26, 0)
+    local inner = CreateFrame("Frame", nil, scroll)
+    inner:SetSize(ns.AvailabilityView.WIDTH, ns.AvailabilityView.HEIGHT)
+    scroll:SetScrollChild(inner)
+    local c = W.Card(inner)
+    c:SetPoint("TOPLEFT", 0, 0)
+    c:SetSize(ns.AvailabilityView.WIDTH, ns.AvailabilityView.HEIGHT)
+    ns.AvailabilityView.Build(c)
+    pg.first = c
+end
+FILL.availability = function() if ns.AvailabilityView then ns.AvailabilityView.Show() end end
+
 page("events", "Events", 1, buildEvents)
-page("post", "Post an event", 2, buildPost)
-page("recruit", "Recruitment", 3, buildRecruit)
-page("rules", "Rules", 4, buildRules)
-page("connect", "Connection", 5, buildConnect)
+page("availability", "Availability", 2, buildAvail)
+page("post", "Post an event", 3, buildPost)
+page("recruit", "Recruitment", 4, buildRecruit)
+page("rules", "Rules", 5, buildRules)
+page("connect", "Connection", 6, buildConnect)
 
 -- Open the friend's window (the invitation card, /nest friend), asking the
 -- guild again when the last answer is over a minute old.

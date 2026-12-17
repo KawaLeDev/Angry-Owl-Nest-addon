@@ -2180,6 +2180,25 @@ do
     for _, x in ipairs(ev.maybe) do if x.guest then guest = x end end
     check("quick second answer reaches the guild", guest ~= nil and guest.role == "dps")
     check("friend keeps known contacts", #G.State().contacts >= 2, #G.State().contacts)
+    ;(function()
+    -- Friends' availability (Kawa 2026-12-17): the friend paints a week, members
+    -- count it in Whole guild; the friend gets the whole guild's counts back.
+    local grid = string.rep("0", 20) .. "22" .. string.rep("0", 168 - 22)
+    check("friend saves a week", gG.ns.Availability.Save(grid) == true)
+    Wg:run(40)
+    local heat = gM.ns.Availability.Heat()
+    local seen = false
+    for _, n in ipairs(heat[21].yes) do if n:find("Gus Pug", 1, true) then seen = true end end
+    check("members count the friend's week", seen)
+    local exported = gM.ns.Availability.Export()
+    check("export still lists members only", not (exported or ""):find("Gus Pug", 1, true))
+    G.Refresh()
+    Wg:run(40)
+    local fav = G.State().av
+    check("friend gets the guild's week", fav ~= nil and fav.n >= 1 and fav.y:sub(21, 21) ~= "0", fav and fav.y:sub(21, 21))
+    local fheat = gG.ns.Availability.Heat()
+    check("friend's Whole guild shows counts", (fheat[21].ny or 0) >= 1)
+    end)()
     G.Answer(ony, "no")
     Wg:run(40)
     -- The guest's own "player offline" line is hidden, nothing else.
