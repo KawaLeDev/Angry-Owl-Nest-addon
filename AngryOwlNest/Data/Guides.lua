@@ -79,7 +79,9 @@ ns.GuideData = {
         bosses = {
             boss("chillhowl", "Chillhowl", {
                 dmg = { "frost", "melee" },
-                o = T("A yeti, one phase, a race (3 to 5 min). Killed on opening night.\n\n"
+                o = T("NOW (15-16 Dec nerfs): About 14% less health and 10% less melee. Stalagmite Upheaval -10% "
+                    .. "(twice: 15 and 16 Dec), Blizzard -20%. Same tactics, more room for mistakes."
+                    .. "\n\nA yeti, one phase, a race (3 to 5 min). Killed on opening night.\n\n"
                     .. "- RIME SLAM on the tank adds a Bitter Cold stack (+2% damage, never falls off): 2 tanks, swap "
                     .. "around 10 stacks.\n"
                     .. "- SNOWLDER TOSS: a snowball on one player (shown in advance), 5 yd knockback. Move when the "
@@ -93,7 +95,10 @@ ns.GuideData = {
             }),
             boss("elder-tangleclaw", "Elder Tangleclaw", {
                 dmg = { "nature", "fire", "adds" },
-                o = T("A furbolg shaman.\n\n"
+                o = T("NOW (15-16 Dec nerfs): Boss -10% health, -20% melee. Totems and Crushing Waters -20% health, "
+                    .. "Crushing Waters -25% damage. Chain Lightning -20%, Flame Nova -9%, Raging "
+                    .. "Rumblers -20% melee. Reset bug fixed (15 Dec)."
+                    .. "\n\nA furbolg shaman.\n\n"
                     .. "- He drops 2 RANDOM TOTEMS out of 4. Kill them one by one, right away. Suggested order: fire, "
                     .. "wind, water, earth (raid leader decides).\n"
                     .. "  Fire: raid damage that grows while it lives. Wind: each boss hit speeds him up, tank "
@@ -104,7 +109,10 @@ ns.GuideData = {
             }),
             boss("khalith-the-dreadspinner", "Khalith the Dreadspinner", {
                 dmg = { "poison", "melee" },
-                o = T("Two spiders, one shared health pool. Killed on opening night.\n\n"
+                o = T("NOW (15-16 Dec nerfs): Khalith and Arrax -10% health. Arrax -30% melee, Dreadful Pierce -30%. "
+                    .. "Khalith moves slower (easier kiting). Ruinous "
+                    .. "Blight -15% first hit, -25% over time."
+                    .. "\n\nTwo spiders, one shared health pool. Killed on opening night.\n\n"
                     .. "- Tank only the big one, BROODWEAVER ARRAX, in the middle, without moving it. Defensive on "
                     .. "every DREADFUL PIERCE (every 15-17 s).\n"
                     .. "- KHALITH CANNOT BE TANKED: she chases a player ~18 s (Fixate). Run circles around the big "
@@ -116,7 +124,9 @@ ns.GuideData = {
             }),
             boss("well-of-sorrow", "Well of Sorrow", {
                 dmg = { "frost", "poison", "adds" },
-                o = T("A corrupted moonwell. Killed on opening night.\n\n"
+                o = T("NOW (15-16 Dec nerfs): ENRAGE TIMER +60 s. Corrupted Tears -10% health. Merciless Flood -25%, "
+                    .. "Power Overwhelming -25% (and -10% on 15 Dec): stacks hurt much less."
+                    .. "\n\nA corrupted moonwell. Killed on opening night.\n\n"
                     .. "- POWER OVERWHELMING (half the damage on the first kill): the well's energy makes spells free "
                     .. "and gives haste, but every 3 s a stack deals Frost damage to you and players within 8 yd. "
                     .. "Spread out, do not let it pile up.\n"
@@ -125,7 +135,9 @@ ns.GuideData = {
             }),
             boss("amethrax", "Amethrax", {
                 dmg = { "melee", "unknown" },
-                o = T("Amethyst crystals. Cycle: Geode Pulse x2, Amethyst Expulsion, Crystal Breaker x3, repeat.\n\n"
+                o = T("NOW (15-16 Dec nerfs): -20% health, -20% melee. Jagged Wounds 15 s (was 20). Crystal Breaker "
+                    .. "-20%, Geode Pulse -25%, Unstable Amethyst -25% over time."
+                    .. "\n\nAmethyst crystals. Cycle: Geode Pulse x2, Amethyst Expulsion, Crystal Breaker x3, repeat.\n\n"
                     .. "- GEODE PULSE: circles burst around the purple gems, do not stand near a gem. Heal the raid up "
                     .. "between the two.\n"
                     .. "- AMETHYST EXPULSION: a big crystal rises where the boss stood; everyone moves one spot in the "
@@ -136,7 +148,9 @@ ns.GuideData = {
             }),
             boss("del-lynar-songwood", "Del'lynar Songwood", {
                 dmg = { "arcane" }, door = true,
-                o = T("Behind the locked door, left side of the prison. The easiest of the three. 1-2 tanks, 2 "
+                o = T("NOW (15-16 Dec nerfs): -20% health, -20% melee. Runic Tempest -33% and starts 1.5 s later. "
+                    .. "Arcane Orb impact -33%. More time to run after he picks a wall. Encounter-end bug fixed."
+                    .. "\n\nBehind the locked door, left side of the prison. The easiest of the three. 1-2 tanks, 2 "
                     .. "healers. Sources: Kesslive video + Umbral Market logs via Kami Labs (16-17 Dec).\n\n"
                     .. "- ARCANE ORB flies to the tank. Every player it passes through removes a charge; the charges "
                     .. "left hit the WHOLE raid. A missed orb killed every non-tank in early wipes.\n"
@@ -153,10 +167,12 @@ ns.GuideData = {
             }),
             boss("ravus-and-darlissa", "Ravus and Darlissa", {
                 dmg = { "charm", "shadow", "melee" }, door = true,
-                o = T("Behind the locked door, right side of the prison. Two demons, ONE shared health pool. 2 "
+                o = T("NOW (15-16 Dec nerfs): BOTH -40% health and -40% melee. Ravish -35% (~6-6.6k instead of 9-10k), "
+                    .. "Passion Nova -20%, Out With a Bang -30%, charmed players' health buff -25%. Much shorter fight."
+                    .. "\n\nBehind the locked door, right side of the prison. Two demons, ONE shared health pool. 2 "
                     .. "tanks, 3 healers. ~3.5-5.5 min. Sources: Kesslive video + Umbral Market logs via Kami Labs "
                     .. "(16-17 Dec). Numbers are from before the 16 Dec nerf.\n\n"
-                    .. "- RAVISH: ~9-10k physical on the tank every ~13 s. If a tank dies, the next one kills someone.\n"
+                    .. "- RAVISH: ~6-6.6k physical on the tank every ~13 s (9-10k before 16 Dec). If a tank dies, the next one kills someone.\n"
                     .. "- PRIMAL ATTRACTION every 40 s: each boss charms the FARTHEST player, who walks to it. Freed "
                     .. "at 50% health. HEARTBREAK: a charmed player within 15 yd of the boss dies.\n"
                     .. "- OUT WITH A BANG every 30 s: a bomb on one player per boss, explodes after 6 s and leaves a "
@@ -170,10 +186,13 @@ ns.GuideData = {
             }),
             boss("sonya-darkhallow", "Sonya Darkhallow", {
                 dmg = { "shadow", "melee" }, door = true,
-                o = T("Last boss, up the stairs behind the locked door. 2 tanks, 2 healers on the first logged "
+                o = T("NOW (15-16 Dec nerfs): -20% health, -15% melee. Avatar of Vengeance -20% health (~230k), -25% "
+                    .. "melee. Fan of Knives every 5 s later, -20% hit (~2.1k), -25% bleed, smaller. Deepening Shadows "
+                    .. "-50%."
+                    .. "\n\nLast boss, up the stairs behind the locked door. 2 tanks, 2 healers on the first logged "
                     .. "kill (~5 min). Sources: Kesslive video + Umbral Market logs via Kami Labs (16-17 Dec).\n\n"
                     .. "- SHADOW STRIKE: tank loses 95% armor and takes shadow damage, with a knockback (FORCEFUL KICK).\n"
-                    .. "- FAN OF KNIVES: she teleports, ~2.6k around her + a bleed.\n- TRAP OF NIGHT: roots the target "
+                    .. "- FAN OF KNIVES: she teleports, ~2.1k around her (was ~2.6k) + a bleed.\n- TRAP OF NIGHT: roots the target "
                     .. "and neighbours 6 s; hard to see at first, can hide in pillars.\n- DARK PHASE (every 60-80 s "
                     .. "in logs): the raid keeps losing health; 3 SHADOW BARRAGES (~3k, knockback, a pool).\n- MARK OF "
                     .. "THE RAVEN: an owl statue beams one player for 15 s; break line of sight.\n- AVATAR OF VENGEANCE "
@@ -260,7 +279,9 @@ ns.GuideData = {
         bosses = {
             boss("bandalar", "Bandalar", {
                 dmg = { "nature", "melee", "adds" },
-                o = T("Summit Guardian, a centaur. Killed on opening night (3 to 6 min).\n\n"
+                o = T("NOW (15-16 Dec nerfs): Health unchanged. -30% melee, Thorns Aura -40% (and -15% on 15 Dec), "
+                    .. "Heaven's Wrath -25%, Wild Slash -25%, Treants -20% melee."
+                    .. "\n\nSummit Guardian, a centaur. Killed on opening night (3 to 6 min).\n\n"
                     .. "A 60 s cycle: FORCE OF NATURE (6 elite treants, first ~20 s after the pull), ~25 s later "
                     .. "ENTANGLING ROOTS (~5 players, magic, dispel), then HEAVEN'S WRATH.\n"
                     .. "- WILD SLASH every 20 s in front: only the tank in front.\n"
@@ -274,19 +295,25 @@ ns.GuideData = {
             }),
             boss("ancient-of-decay", "Ancient of Decay", {
                 dmg = { "nature", "melee" },
-                o = T("Killed on opening night; no published tactic yet.\n\n- MYCOSIS: almost half the damage, kills "
+                o = T("NOW (15-16 Dec nerfs): -35% health, -30% melee. Mycosis -40% (and -33% over time on 15 Dec). "
+                    .. "Half as many exploding mushrooms, Spore Explosion -60% and can't stack (3 s cooldown)."
+                    .. "\n\nKilled on opening night; no published tactic yet.\n\n- MYCOSIS: almost half the damage, kills "
                     .. "players.\n- MARKED FOR DETONATION: a marked player will explode, move away from the raid.\n"
                     .. "- Also: Rotting Breath, Putrid Strike, Spore Explosion."),
             }),
             boss("time-lost-battalion", "Time-Lost Battalion", {
                 dmg = { "melee", "fire", "arcane", "adds" },
-                o = T("FIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nThree commanders in turn (Vaelorian, Basaltus, "
+                o = T("NOW (15-16 Dec nerfs): All three commanders -40% health, -20% melee. Prismatic Aegis absorb -40%"
+                    .. " (~60k instead of 100k), -15% damage. Fel Kindling 5 targets (was 6). Boulder Toss -60%. "
+                    .. "Chaotic Attack -25%, smaller splash. Phasic Rend -25%. Druids "
+                    .. "of the Claw -20% health, -50% melee."
+                    .. "\n\nFIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nThree commanders in turn (Vaelorian, Basaltus, "
                     .. "Astraea), each with soldier waves; then all three come back below half. Health unknown. ~4.5-5 "
                     .. "min.\n- VAELORIAN: FEL KINDLING (Magic burn, 515 fire/s for 20 s, splashes neighbours). CHAOS "
                     .. "BRAND (~620 fire/s for 8 s, leaves fel fire). METAMORPHOSIS (demon 20 s). CHAOTIC ATTACK "
                     .. "(~1.4k within 10 yd).\n- BASALTUS: BOULDER TOSS along his facing, can one-shot. AVALANCHE WAVE "
                     .. "(whole raid thrown up, 625-1,250). CURSE OF THE MOUNTAIN (10 s root + shadow).\n- ASTRAEA: "
-                    .. "ARCANE BLOOM (Magic, then an arcane pool). PRISMATIC AEGIS: 100k absorb shield, missiles on "
+                    .. "ARCANE BLOOM (Magic, then an arcane pool). PRISMATIC AEGIS: ~60k absorb shield (100k before 16 Dec), missiles on "
                     .. "the raid and slow orbs while it holds. PHASIC REND on the tank.\n- Soldier archers: TIME-LOST "
                     .. "ARROW, ~460-540 at 50 yd.\n\nTACTICS\nPreparation: 2 tanks, magic dispels, decurse.\n- Spread "
                     .. "~10 yd all fight. MT keeps Vaelorian at the edge; walk Chaos Brand fire out to the side; "
@@ -298,7 +325,9 @@ ns.GuideData = {
             }),
             boss("sylvestris-dusksong", "Sylvestris Dusksong", {
                 dmg = { "nature", "melee" },
-                o = T("FIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nSylvestris and her bird STORMWRAITH share one "
+                o = T("NOW (15-16 Dec nerfs): Sylvestris and Stormwraith -30% health each. Ricochet and Shoot -40%, "
+                    .. "Storm Leap -30%. Ruination: 5 targets (was 8), lasts 15 s (was 10), every 30-35 s."
+                    .. "\n\nFIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nSylvestris and her bird STORMWRAITH share one "
                     .. "health pool. Health unknown. ~4-4.5 min.\n- CHARGED SHOT: 4 s cast, 7.8k physical on the tank "
                     .. "(maybe a knockback). RICOCHET: arrow bouncing through up to 20 players, ~1.9k each. RAIN OF "
                     .. "ARROWS: ~1.9k/s on a spot.\n- ELUNE'S GRACE: she takes 99% less damage.\n- Phase 2 (bird "
@@ -311,16 +340,21 @@ ns.GuideData = {
             }),
             boss("old-gloomlurker", "Old Gloomlurker", {
                 dmg = { "adds", "unknown" },
-                o = T("Killed on opening night.\n\n"
+                o = T("NOW (15-16 Dec nerfs): Health unchanged. -30% melee, Mournful Blow -40%, Gruesome Wail -25%. "
+                    .. "Mist-Forgotten Horrors -30% health (~52k). Writhing Agony ticks every 3 s (was 2)."
+                    .. "\n\nKilled on opening night.\n\n"
                     .. "- UNNERVING MIST: you only see up close. Whoever sees the add first marks it.\n"
-                    .. "- BESEECH THE MISTS (~every 44 s): a MIST-FORGOTTEN HORROR (~75,000 HP) appears away from the "
+                    .. "- BESEECH THE MISTS (~every 44 s): a MIST-FORGOTTEN HORROR (~52,000 HP since 16 Dec) appears away from the "
                     .. "boss and hurts the raid while it lives. Kill it before the next one.\n"
                     .. "- The boss heals 10% a second near himself (Renewing Fog): never bring the add to the boss.\n"
                     .. "- Tank: boss in the middle, not moving. 1-2 healers stay with him, the rest follow the raid."),
             }),
             boss("gharalis-the-abyssal", "Gharalis the Abyssal", {
                 dmg = { "poison", "adds" },
-                o = T("Killed on opening night.\n\n"
+                o = T("NOW (15-16 Dec nerfs): Health unchanged. -30% melee. Boiling Scream -30% hit and -30% over time "
+                    .. "(plus -20% on 15 Dec). Reeking Miasma every 2 s (was 1.5). Vicious Bite -40% hit, -50% over "
+                    .. "time. Kathris hits 25% less in this fight."
+                    .. "\n\nKilled on opening night.\n\n"
                     .. "- ROTTING SPIT (~every 17 s): a purple pool, step out.\n"
                     .. "- BOILING SCREAM: damage on the whole raid for 30 s, raid healing.\n"
                     .. "- When Gharalis hits 0%, KATHRIS appears ~30 s (all on her), then Gharalis rises undead: kill "
@@ -328,9 +362,12 @@ ns.GuideData = {
             }),
             boss("kathris-the-haunted", "Kathris the Haunted", {
                 dmg = { "shadow", "adds" },
-                o = T("FIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nHealth unknown. ~3 min, shorter the more you "
+                o = T("NOW (15-16 Dec nerfs): -20% health. Fragmented Soul -80% health (and -20% on 15 Dec): souls die "
+                    .. "almost at once. Tortured Mind -30%, 5 targets (was 7). Haunt every 15 s later, Shriek and "
+                    .. "Shrouding Bolt 5 s later; Shrouding Bolt lasts 15 s (was 25)."
+                    .. "\n\nFIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nHealth unknown. ~3 min, shorter the more you "
                     .. "hurt her ghost in the Gharalis fight.\n- SHRIEK every 10-15 s: ~2.3k shadow to the raid, 6 s "
-                    .. "spell lockout, curse.\n- SHROUDING BOLT on the tank: ~5-6k, next bolt hits that target twice "
+                    .. "spell lockout, curse.\n- SHROUDING BOLT on the tank (lasts 15 s): ~5-6k, next bolt hits that target twice "
                     .. "as hard.\n- HAUNT: raid shadow damage for 5 s. AURA OF FEAR: 3 s fear within 50 yd.\n- SOUL "
                     .. "RIP: marked players leave a puddle and a FRAGMENTED SOUL; waves grow (~5, 8, then 11-12).\n- "
                     .. "SOUL TETHER: for 30 s souls walk to her; each arrival puts MALADY on the raid (625/s, stacks "
@@ -342,7 +379,10 @@ ns.GuideData = {
             }),
             boss("anara-chillwind", "Anara Chillwind", {
                 dmg = { "arcane", "fire" },
-                o = T("A priestess (Southern Peaks). Lunar and Umbral phases. 2 tanks, dispels are essential.\n\n"
+                o = T("NOW (15-16 Dec nerfs): -10% health, -15% melee. Lunar Mark 3 targets (was 6; 4 since 15 Dec), "
+                    .. "Lunar Fire -13%. Lunar and Umbral Expulsion -20%, radius 10 yd (was 20). Starfall -30%, Lunar "
+                    .. "Bombardment -25%, Umbral Mark -30%, Lunar Venting -25%. Singularity ticks every 1 s (was 0.5)."
+                    .. "\n\nA priestess (Southern Peaks). Lunar and Umbral phases. 2 tanks, dispels are essential.\n\n"
                     .. "- LUNAR / UMBRAL MARK: the marked player steps out, gets dispelled, comes back. A star (slows) "
                     .. "or a BLACK HOLE (death on contact, stays all fight) is left there: drop it far from the raid.\n"
                     .. "- A fire debuff on the tank (~every 31 s, 20 s) explodes at the end or when dispelled: the tank "
@@ -351,13 +391,18 @@ ns.GuideData = {
             }),
             boss("elder-minderel", "Elder Minderel", {
                 dmg = { "arcane", "nature", "adds" },
-                o = T("FIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nHealth unknown. ~5 min, nearly 2 of them healing "
+                o = T("NOW (15-16 Dec nerfs): Minderel and Ala'ro -20% health, Minderel -12% melee. Moonfire -20% hit "
+                    .. "(~1.6k), -35% over time. Enfeeble -35% (~2.3k). Wither and Bloom 4 targets (was 5). Cyclones "
+                    .. "every 20 s later, Prismatic Afflictions 15 s later. Huntresses -20% health and melee, Glaives "
+                    .. "jump to 2 (was 4). LUCENT BEAM: first hit +15% but -40% over time and 15 s rarer. Sentinels -40%"
+                    .. " damage, Druids of the Claw -40% health. Stuck adds now teleport to players."
+                    .. "\n\nFIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nHealth unknown. ~5 min, nearly 2 of them healing "
                     .. "Ala'ro.\n- Phase 1: ALA'RO starts badly hurt and is drained. Until Ala'ro is full, Minderel "
                     .. "takes 99% less damage (THORNS AURA). Add waves all fight: Sentinels, Druids of the Talon, "
                     .. "DRUIDS OF THE CLAW (bears that go Berserk), Huntresses Aelandra and Sylandris (LUNAR RAGE "
                     .. "channel).\n- Phase 2: CRYSTALLIZE: he is frozen 10 s, +25% fire damage taken. CYCLONE along "
-                    .. "his facing: 6 s stun, -75% healing. MOONFIRE ~2k + ticks. FAERIE FIRE on the tank. ENFEEBLE "
-                    .. "curse (after 10 s: ~3.6k, -25% damage). BLOOM poison (18k over 30 s). WITHER "
+                    .. "his facing: 6 s stun, -75% healing. MOONFIRE ~1.6k + ticks. FAERIE FIRE on the tank. ENFEEBLE "
+                    .. "curse (after 10 s: ~2.3k, -25% damage). BLOOM poison (18k over 30 s). WITHER "
                     .. "disease.\n\nTACTICS\nPreparation: 3 tanks, decurse, cure poison and disease, stuns and "
                     .. "slows.\n- Phase 1 is a healing check: healers bring Ala'ro to full fast. Do not hit Minderel. "
                     .. "Bears first, always; chain stuns on them. One Huntress at a time; melee leave her during Lunar "
@@ -366,12 +411,15 @@ ns.GuideData = {
             }),
             boss("tracker-stillwind", "Tracker Stillwind", {
                 dmg = { "melee", "frost" },
-                o = T("FIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nOne phase on a plateau. Health unknown. ~3.5 "
+                o = T("NOW (15-16 Dec nerfs): -30% health, -15% melee. NO MORE Thrash or Biting Chill. Serrated Barb 5 "
+                    .. "targets (was 6), first one 5 s later, then every 15 s later; ~1.7k hit then ~0.8k ticks (scaled "
+                    .. "from the notes). Multi-Shot -30%."
+                    .. "\n\nFIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nOne phase on a plateau. Health unknown. ~3.5 "
                     .. "min.\n- MULTI-SHOT: he turns to a player, 4 s cone of ~1.5k/s.\n- FREEZING ARROW: traps under "
                     .. "several players, armed after 3 s: 6 s freeze, ~2k frost, an ice patch that stays all fight.\n- "
                     .. "HOWLING WIND (3 s cast, \"The winds call to me!\"): light push, then hard push; off the "
-                    .. "plateau = dead. He is immune.\n- SERRATED BARB: ~2.3k then ~1.1k every 3 s for 15 s. PIERCE "
-                    .. "ARMOR: tank -75% armor 15 s. BITING CHILL: light frost.\n\nTACTICS\nPreparation: 2 tanks.\n- "
+                    .. "plateau = dead. He is immune.\n- SERRATED BARB: ~1.7k then ~0.8k every 3 s for 15 s. PIERCE "
+                    .. "ARMOR: tank -75% armor 15 s. (Biting Chill removed 16 Dec.)\n\nTACTICS\nPreparation: 2 tanks.\n- "
                     .. "Keep him in the middle. Stand close: the cone is narrow near him; step sideways out of it.\n- "
                     .. "Walk away from your trap before it arms; never step on ice. Call new traps.\n- Howling Wind: "
                     .. "regroup in the middle, walk against the wind, stop attacking.\n- Tanks swap on Pierce Armor. "
@@ -379,9 +427,14 @@ ns.GuideData = {
             }),
             boss("council-of-thorns", "Council of Thorns", {
                 dmg = { "nature", "adds" },
-                o = T("FIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nFour druids, one phase, ~4-5 min. Shared health "
+                o = T("NOW (15-16 Dec nerfs): Druids -15% health, Treants -50% health. Hurricane -40%, ticks every 3 s,"
+                    .. " 15 s rarer, slow halved. Force of Nature 10 s rarer. Dire Cat Form: -50% damage done. Maul and "
+                    .. "Starsurge -25%. Mass Insect Swarm -20%, 5 targets (was 10). Empowering Roar +5% (was +10%). "
+                    .. "WARNING: Lady Starsong's Astral Influence, Starsurge and Arcane Wrath can't be dodged by "
+                    .. "breaking line of sight any more."
+                    .. "\n\nFIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nFour druids, one phase, ~4-5 min. Shared health "
                     .. "pool: unconfirmed (one guide yes; Naowh's kill showed them dying one by one, Baelin Ashleaf "
-                    .. "last).\n- ELDER SENDARIEL: HURRICANE from 40 yd (30 s storm, ~1.4k every 2 s, 50% slow); aura: "
+                    .. "last).\n- ELDER SENDARIEL: HURRICANE from 40 yd (30 s storm, ~0.8k every 3 s, 25% slow); aura: "
                     .. "-15% healing within 20 yd.\n- LADY STARSONG: aura: much lower arcane/nature resist and +25% "
                     .. "arcane/nature damage taken within 20 yd.\n- Druids within 20 yd of each other buff each other. "
                     .. "BARKSKIN: one druid -75% damage 30 s.\n- TRANQUILITY: the healer druid heals the council a "
@@ -394,7 +447,10 @@ ns.GuideData = {
             }),
             boss("nythus-the-dreambound", "Nythus the Dreambound", {
                 dmg = { "nature", "adds" },
-                o = T("FIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nHealth unknown. ~5-6 min.\n- BREATH OF DECAY: "
+                o = T("NOW (15-16 Dec nerfs): -20% health, -25% melee. Rootbound Agony and Emerald Lightning -40%. "
+                    .. "Crushing Brambles -30% health BUT can't be stunned and hit harder in logs (1,203 -> 1,624 per "
+                    .. "tick). Crushing Embrace cast 25 s (was 20)."
+                    .. "\n\nFIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nHealth unknown. ~5-6 min.\n- BREATH OF DECAY: "
                     .. "frontal on the tank, stacking debuff.\n- EMERALD LIGHTNING: chain lightning, stronger with "
                     .. "each jump.\n- CRUSHING BRAMBLES: adds that trap a player; if the cast ends, that player dies. "
                     .. "Stuns no longer work on them (16 Dec).\n- UNSTABLE DREAM at full energy: wings, heavy raid damage; players "
@@ -409,7 +465,10 @@ ns.GuideData = {
             }),
             boss("the-wild-king", "The Wild King", {
                 dmg = { "nature", "melee", "adds" },
-                o = T("Valdrus Blackthorne, the last boss. About 8 min for a trained raid. Source: conquestcapped.com "
+                o = T("NOW (15-16 Dec nerfs): -40% health in game (~2.4 million; notes say -60%), -30% melee. Dreamfall"
+                    .. " -60% (and -15% on 15 Dec). Dire Laceration -35% hit, -40% over time. Silken Tombs -30% health. "
+                    .. "Malignancy -20%. Wild Spirits -25% health, Detonate -50%."
+                    .. "\n\nValdrus Blackthorne, the last boss. About 8 min for a trained raid. Source: conquestcapped.com "
                     .. "guide (10 Dec 2026), not confirmed by a kill log.\n\n"
                     .. "- PHASE 1, animal forms: Spider wraps ~5 players in SILKEN TOMBS (stack, AoE them free). Thunder "
                     .. "Lizard CHARGES a random player (spread). Raven FEARS 4-5 players. DIRE LACERATION on the tank all "
@@ -442,7 +501,9 @@ ns.GuideData = {
         bosses = {
             boss("onyxia", "Onyxia", {
                 dmg = { "fire", "melee", "adds" },
-                o = T("FIGHT DATA (Forever, 13 Dec 2026; game files 1.60.1 + first-kill logs)\n"
+                o = T("NOW (15-16 Dec nerfs): Onyxia -33% health (~4 million). Onyxian Lair Guards and Whelps -30% "
+                    .. "health (Guards ~350k)."
+                    .. "\n\nFIGHT DATA (Forever, 13 Dec 2026; game files 1.60.1 + first-kill logs)\n"
                     .. "- Onyxia: about 6 MILLION health at launch (6x Classic), about 4 MILLION since the 16 Dec "
                     .. "hotfix (-33%). "
                     .. "Wowhead's 1.1 million looks wrong. Plan for a long fight. No fire immunity. She CAN be "

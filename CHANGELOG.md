@@ -1,3 +1,11 @@
+# Angry Owl Nest 0.33.0
+
+## Changed
+- **Raid guides up to date with today's game.** Every boss card in Barrow Deeps, Hyjal Summit and Onyxia's Lair
+  now starts with a **NOW** line: what the 15 and 16 December nerfs changed for that boss (health, melee, spells,
+  targets, enrage timer). Numbers inside the fight notes are updated too (for example Prismatic Aegis, Mist-Forgotten
+  Horror, Serrated Barb, Hurricane, Moonfire, Enfeeble, Ravish, Fan of Knives).
+
 # Angry Owl Nest 0.32.0
 
 ## New
