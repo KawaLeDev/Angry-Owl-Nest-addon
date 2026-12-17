@@ -706,7 +706,8 @@ end
 
 -- My answer to an open event: status yes | maybe | no, role tank | heal | dps.
 function Guests.Answer(key, status, role)
-    if Guests.MustSign() then return false end
+    if Guests.MustSign() then return false, "Accept the rules first." end
+    if Guests.Revoked() then return false, "Your access was removed." end
     local st = Guests.State()
     local ev
     for _, e in ipairs(st.events) do if e.k == key then ev = e end end

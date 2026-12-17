@@ -41,11 +41,12 @@ Window.THREAD_GAP = W.COL_GAP - 4   -- page column offset: the menu card ends 4 
 Window.SECTIONS = {
     { key = "character", icon = "INV_Misc_Head_Human_01", title = "My panel", core = true },     -- opens on My hub
     { key = "guild", icon = "INV_Shirt_GuildTabard_01", title = "Guild", core = true },     -- opens on News
+    -- Friends of the guild only (0.29.0, Kawa 2026-12-16: same window as members,
+    -- only the friend menus). UI/GuestView.lua fills it. Before Encyclopedia:
+    -- a friend's first menu (Kawa 2026-12-17); members never see it.
+    { key = "friend", icon = "INV_Misc_GroupNeedMore", title = "Friend of the guild", core = true },
     { key = "encyclopedia", icon = "INV_Misc_Book_09", title = "Encyclopedia" },
     { key = "officers", icon = "INV_Crown_01", title = "Officers", core = true },  -- officers only (pages hidden for others)
-    -- Friends of the guild only (0.29.0, Kawa 2026-12-16: same window as members,
-    -- only the friend menus). UI/GuestView.lua fills it.
-    { key = "friend", icon = "INV_Misc_GroupNeedMore", title = "Friend of the guild", core = true },
 }
 -- The menus a friend of the guild sees (Window.GuestOnly); members never see "friend".
 Window.GUEST_SECTIONS = { friend = true, encyclopedia = true }

@@ -1095,6 +1095,13 @@ end
 for _, f in ipairs(tia.frames) do
     if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Healer" then click(f) end
 end
+-- A pick alone is not saved (Kawa 2026-12-17): Save my answer sends it.
+local pickNotSaved = ns.Guests.MyAnswer("ana costa#1") == nil
+print("friend panel: pick alone not saved: " .. tostring(pickNotSaved))
+if not pickNotSaved then errors = errors + 1 end
+for _, f in ipairs(tia.frames) do
+    if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Save my answer" and f._shown ~= false then click(f) end
+end
 local ga = ns.Guests.MyAnswer("ana costa#1")
 
 local listed = 0

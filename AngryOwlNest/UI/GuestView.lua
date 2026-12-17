@@ -45,12 +45,23 @@ end
 ----------------------------------------------------------------------
 -- Pages
 ----------------------------------------------------------------------
+-- My answer while I pick it (Kawa 2026-12-17): Yes / Maybe / No and the role
+-- are only picked; "Save my answer" sends them to the guild.
+local function draftFor(e)
+    if st.draft and st.draft.k == e.k then return st.draft end
+    local mine = ns.Guests.MyAnswer(e.k)
+    st.draft = { k = e.k, s = mine and mine.s, r = mine and mine.r }
+    st.saveErr = nil
+    return st.draft
+end
+
 local function fillEvents()
     local f = ui
     local items = {}
     for _, e in ipairs(events()) do items[#items + 1] = e end
     f.list:SetItems(items)
     f.none:SetShown(#items == 0)
+    if f.month then f.month:Fill() end
     local e = st.selected and find(st.selected)
     f.detail:SetShown(e ~= nil)
     local picked
@@ -64,11 +75,38 @@ local function fillEvents()
         .. (e.w and Theme.Hex("muted", "  " .. L["(every week)"]) or "")
         .. (e.by and ("   " .. Theme.Hex("muted", string.format(L["Posted by %s"], e.by))) or ""))
     f.dNote:SetText(e.n or "")
+    local dr = draftFor(e)
     for k, b in pairs(f.answers) do
-        b:SetBorderColor(mine and mine.s == k and "gold" or "line")
+        b:SetBorderColor(dr.s == k and "gold" or "line")
         b:SetDisabled(e.x == true)
     end
-    for k, b in pairs(f.roles) do b:SetBorderColor(mine and mine.r == k and "gold" or "line") end
+    for k, b in pairs(f.roles) do
+        b:SetBorderColor(dr.s ~= "no" and dr.r == k and "gold" or "line")
+        b:SetDisabled(e.x == true or dr.s == "no")
+    end
+    -- Save my answer, and what happened to it: not saved, sent, received.
+    local dirty = dr.s ~= (mine and mine.s) or (dr.s ~= "no" and dr.r ~= (mine and mine.r))
+    f.save:SetDisabled(e.x == true or not (dirty and dr.s))
+    local gs = ns.Guests.State()
+    local status
+    if st.saveErr then
+        status = Theme.Hex("danger", st.saveErr)
+    elseif dirty and dr.s then
+        status = Theme.Hex("goldBright", L["Not saved yet: click Save my answer."])
+    elseif mine then
+        local what = L[mine.s] .. (mine.s ~= "no" and mine.r and (", " .. L[mine.r]) or "")
+        if ns.Guests.status == "asking" then
+            status = Theme.Hex("goldPale", string.format(L["Sending to the guild: %s"], what))
+        elseif gs.at and mine.t and gs.at >= mine.t and ns.Guests.status == "ok" then
+            status = Theme.Hex("success", "|TInterface\\RaidFrame\\ReadyCheck-Ready:14|t "
+                .. string.format(L["Saved, the guild has it: %s"], what))
+        else
+            status = Theme.Hex("danger", string.format(L["Saved here, not sent yet (%s): nobody from the guild answered. It is sent again by itself every 15 minutes."], what))
+        end
+    else
+        status = Theme.Hex("muted", L["Pick Yes, Maybe or No and your role, then Save."])
+    end
+    f.answerErr:SetText(status)
     local res = (e.sr or 0) > 0 or #(e.hr or {}) > 0
     f.loot:SetShown(res and not e.x)
     f.loot.label:SetText((e.sr or 0) > 0 and string.format(L["Reserve loot (%d / %d)"], mine and mine.sr and #mine.sr or 0, e.sr)
@@ -172,12 +210,68 @@ end
 -- Status of the connection: asking, nobody answered, updated when.
 GuestView.Status = statusText
 
+-- A pick (not saved yet): an answer, or a role (a role means I come).
 local function answer(status, role)
     local e = st.selected and find(st.selected)
     if not e or e.x then return end
-    local mine = ns.Guests.MyAnswer(e.k)
-    local ok, err = ns.Guests.Answer(e.k, status or (mine and mine.s) or "yes", role or (mine and mine.r))
-    ui.answerErr:SetText(ok == false and err and Theme.Hex("danger", L[err] or err) or "")
+    local dr = draftFor(e)
+    st.saveErr = nil
+    if status then dr.s = status end
+    if role then
+        dr.r = role
+        if not dr.s or dr.s == "no" then dr.s = "yes" end
+    end
+    fillEvents()
+end
+
+local function saveAnswer(btn)
+    local e = st.selected and find(st.selected)
+    if not e or e.x then return end
+    local dr = draftFor(e)
+    if not dr.s then return end
+    if dr.s ~= "no" and not dr.r then
+        st.saveErr = L["Pick your role: Tank, Healer or DPS."]
+    else
+        local ok, err = ns.Guests.Answer(e.k, dr.s, dr.s ~= "no" and dr.r or nil)
+        if ok then
+            st.draft, st.saveErr = nil, nil
+            btn:Confirm()
+        else
+            st.saveErr = L[err or "Could not save: try again."]
+        end
+    end
+    fillEvents()
+end
+
+-- The month on top of the friend's events (Kawa 2026-12-17: "like us"):
+-- the guild's events open to friends, a click on a day opens its event.
+local function friendEventsOn(d0, d1, now)
+    local out = {}
+    for _, e in ipairs(events()) do
+        local at = not e.x and ns.Events.OccursIn({ at = e.at, weekly = e.w }, d0, d1, now)
+        if at then
+            out[#out + 1] = { kind = e.kd, title = e.t, instance = e.ins, at = at, k = e.k, max = e.max, y = e.y }
+        end
+    end
+    table.sort(out, function(a, b) return a.at < b.at end)
+    return out
+end
+local friendMonth = {
+    on = friendEventsOn,
+    tip = function(x)
+        local mine = ns.Guests.MyAnswer(x.k)
+        local going = mine and (mine.s == "yes" or mine.s == "maybe")
+        return ns.Util.Clock(x.at) .. "  " .. x.title
+            .. Theme.Hex("muted", "  " .. (x.max and string.format("%d/%d", x.y or 0, x.max) or tostring(x.y or 0)))
+            .. (going and ("  " .. Theme.Hex("success", L["(you go)"])) or "")
+    end,
+    picked = function(d0) return st.fday == d0 end,
+}
+local function friendPickDay(d0)
+    st.fday = d0
+    local first = friendEventsOn(d0, d0 + 86400, ns.Util.Now())[1]
+    if first then st.selected = first.k end
+    if ui.answerErr then st.saveErr = nil end
     fillEvents()
 end
 
@@ -196,13 +290,53 @@ local function card(parent)
     return c
 end
 
+local MONTH_NAMES = { "January", "February", "March", "April", "May", "June", "July", "August",
+    "September", "October", "November", "December" }
+
 local function buildEvents(pg)
     local f = ui
+    -- The month, across the top (about 45 % of the height).
+    local top = card(pg)
+    top:SetPoint("TOPLEFT")
+    top:SetPoint("RIGHT")
+    top:SetHeight(260)
+    pg.first = top
+    if not friendMonth.month then
+        local t = date and date("*t", ns.Util.Now())
+        friendMonth.month = t and { t.year, t.month } or { 2026, 12 }
+    end
+    local function shift(n)
+        local y, m = friendMonth.month[1], friendMonth.month[2] + n
+        if m < 1 then y, m = y - 1, 12 elseif m > 12 then y, m = y + 1, 1 end
+        friendMonth.month = { y, m }
+        f.month:Fill()
+        f.monthTitle:SetText((L[MONTH_NAMES[m]] .. " " .. y):upper())
+    end
+    local prevM = W.Button(top, "<", "ghost", function() shift(-1) end)
+    prevM:SetSize(28, 24)
+    prevM:SetPoint("TOPLEFT", 10, -8)
+    prevM.tooltip = L["Previous month"]
+    f.monthTitle = W.Text(top, "heading", "gold", "CENTER")
+    f.monthTitle:SetPoint("LEFT", prevM, "RIGHT", 4, 0)
+    f.monthTitle:SetWidth(170)
+    local nextM = W.Button(top, ">", "ghost", function() shift(1) end)
+    nextM:SetSize(28, 24)
+    nextM:SetPoint("LEFT", f.monthTitle, "RIGHT", 4, 0)
+    nextM.tooltip = L["Next month"]
+    local mHint = W.Text(top, "small", "inkMuted")
+    mHint:SetPoint("LEFT", nextM, "RIGHT", 12, 0)
+    mHint:SetText(L["Click a day: its event opens below."])
+    f.month = ns.CalendarMonth(top, friendPickDay, friendMonth)
+    f.month:SetPoint("TOPLEFT", prevM, "BOTTOMLEFT", 0, -6)
+    f.month:SetPoint("BOTTOMRIGHT", -10, 10)
+    shift(0)
+    pg:SetScript("OnSizeChanged", function(_, _, h)
+        top:SetHeight(math.max(200, math.floor((h or 560) * 0.45)))
+    end)
     local listCard = card(pg)
-    listCard:SetPoint("TOPLEFT")
+    listCard:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, -10)
     listCard:SetPoint("BOTTOMLEFT")
     listCard:SetWidth(300)
-    pg.first = listCard
     f.list = W.List(listCard, 50, function(row)
         row.bg = W.Box(row, "glass", "line", "md")
         row.title = W.Text(row, "body")
@@ -267,8 +401,12 @@ local function buildEvents(pg)
         list[#list + 1] = f.roles[k]
     end
     W.Row(list, 300, 28, 6, function(b) b:SetPoint("TOPLEFT", f.answers.yes, "BOTTOMLEFT", 0, -8) end)
-    f.answerErr = W.Text(inner, "small", "danger")
-    f.answerErr:SetPoint("LEFT", f.answers.no, "RIGHT", 12, 0)
+    f.save = W.Button(inner, L["Save my answer"], "primary", function(self) saveAnswer(self) end)
+    f.save:SetSize(300, 30)
+    f.save:SetPoint("TOPLEFT", f.roles[ns.Events.ROLES[1]], "BOTTOMLEFT", 0, -10)
+    f.save.tooltip = L["Sends your answer and role to the guild."]
+    f.answerErr = W.Text(inner, "small", "inkMuted")
+    f.answerErr:SetPoint("TOPLEFT", f.save, "BOTTOMLEFT", 0, -6)
     f.answerErr:SetPoint("RIGHT")
     f.answerErr:SetJustifyH("LEFT")
     f.answerErr:SetWordWrap(true)
@@ -278,7 +416,7 @@ local function buildEvents(pg)
         if e and ns.LootPicker then ns.LootPicker.Open(e.k) end
     end)
     f.loot:SetSize(300, 28)
-    f.loot:SetPoint("TOPLEFT", f.roles[ns.Events.ROLES[1]], "BOTTOMLEFT", 0, -8)
+    f.loot:SetPoint("TOPLEFT", f.answerErr, "BOTTOMLEFT", 0, -10)
     -- Who signed up: its own card, down to the hint.
     local hint = W.Text(inner, "small", "inkMuted")
     hint:SetPoint("BOTTOMLEFT")

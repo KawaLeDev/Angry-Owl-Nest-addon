@@ -490,7 +490,11 @@ end
 ----------------------------------------------------------------------
 -- The month: 7 columns (Monday first), 6 weeks; each day a black glass
 -- cell with its number and the icons of its events (the raid's own icon).
---   m = ns.CalendarMonth(parent, onDay); m:Fill()  (reads st.month, st.day)
+--   m = ns.CalendarMonth(parent, onDay, src); m:Fill()
+-- src (optional, friends of the guild use it): { month = { y, m },
+-- on = function(d0, d1, now) -> event-like list (kind, title, instance, at),
+-- tip = function(ev) -> one tooltip line, picked = function(d0) -> bool }.
+-- Without src: the guild's calendar (reads st.month, st.day).
 ----------------------------------------------------------------------
 local MONTH_NAMES = { "January", "February", "March", "April", "May", "June", "July", "August",
     "September", "October", "November", "December" }
@@ -563,8 +567,39 @@ local function placeEvents(c, list)
     if n > fit then c.more:SetText("+" .. (n - fit)) end
 end
 
-function ns.CalendarMonth(parent, onDay)
+-- The guild's own source: members' events, filters, my answers.
+local guildSource = {
+    on = function(d0, d1, now)
+        local list = {}
+        for _, ev in ipairs(E.Shown()) do
+            local at = not ev.cancelled and passes(ev) and E.OccursIn(ev, d0, d1, now)
+            if at then list[#list + 1] = E.Week(ev.key, at) or ev end
+        end
+        return list
+    end,
+    tip = function(ev)
+        local _, raid = eventIcon(ev)
+        -- One line per event, the same on every day (Kawa 2026-12-15): time, name
+        -- once, sign-ups. A later week of a weekly event has its own sign-ups.
+        local named = raid and ns.Util.Lower(ev.title):find(ns.Util.Lower(raid), 1, true)
+        local going = #ev.going
+        local mine = ev.myAnswer == "yes" or ev.myAnswer == "maybe"
+        return ns.Util.Clock(ev.at) .. "  " .. ev.title .. ((raid and not named) and (" - " .. raid) or "")
+            .. Theme.Hex("muted", "  " .. (ev.max and string.format("%d/%d", going, ev.max) or tostring(going)))
+            .. (mine and ("  " .. Theme.Hex("success", L["(you go)"])) or "")
+    end,
+    picked = function(d0)
+        local today = ns.Util.DayStart(ns.Util.Now())
+        local formDay = st.mode == "add" and st.form.day and not st.form.exact and (today + st.form.day * 86400) or nil
+        local sel = st.mode == "view" and st.selected and E.Get(st.selected)
+        local shownDay = sel and ns.Util.DayStart(shownAt(sel))
+        return (formDay and d0 == formDay) or (not formDay and (st.day == d0 or shownDay == d0))
+    end,
+}
+
+function ns.CalendarMonth(parent, onDay, src)
     local m = CreateFrame("Frame", nil, parent)
+    m.src = src or guildSource
     m.cells, m.heads = {}, {}
     for i = 1, 7 do
         local h = W.Text(m, "label", "goldPale", "CENTER")
@@ -631,10 +666,9 @@ function ns.CalendarMonth(parent, onDay)
     function m:Fill()
         local now = ns.Util.Now()
         local today = ns.Util.DayStart(now)
-        local y, mo = st.month[1], st.month[2]
+        local month = self.src.month or st.month
+        local y, mo = month[1], month[2]
         local _, start = monthStart(y, mo)
-        local events = E.Shown()
-        local formDay = st.mode == "add" and st.form.day and not st.form.exact and (today + st.form.day * 86400) or nil
         local s0 = date and date("*t", start)
         for i, c in ipairs(self.cells) do
             -- Midnight of each day (the game's time() also handles daylight saving).
@@ -644,27 +678,11 @@ function ns.CalendarMonth(parent, onDay)
             c.dayStart = d0
             c.num:SetText(t and tostring(t.day) or "")
             c.num:SetTextColor(Theme.Color((d0 == today and "gold") or (inMonth and "ink") or "inkMuted"))
-            local list, tips = {}, {}
-            for _, ev in ipairs(events) do
-                local at = not ev.cancelled and passes(ev) and E.OccursIn(ev, d0, d0 + 86400, now)
-                if at then list[#list + 1] = E.Week(ev.key, at) or ev end
-            end
+            local list, tips = self.src.on(d0, d0 + 86400, now), {}
             placeEvents(c, list)
-            for _, ev in ipairs(list) do
-                local _, raid = eventIcon(ev)
-                -- One line per event, the same on every day (Kawa 2026-12-15): time, name
-                -- once, sign-ups. A later week of a weekly event has its own sign-ups.
-                local named = raid and ns.Util.Lower(ev.title):find(ns.Util.Lower(raid), 1, true)
-                local going = #ev.going
-                local mine = ev.myAnswer == "yes" or ev.myAnswer == "maybe"
-                tips[#tips + 1] = ns.Util.Clock(ev.at) .. "  " .. ev.title .. ((raid and not named) and (" - " .. raid) or "")
-                    .. Theme.Hex("muted", "  " .. (ev.max and string.format("%d/%d", going, ev.max) or tostring(going)))
-                    .. (mine and ("  " .. Theme.Hex("success", L["(you go)"])) or "")
-            end
+            for _, ev in ipairs(list) do tips[#tips + 1] = self.src.tip(ev) end
             c.tip = (t and ns.Util.Day(d0 + 3600, true) or "") .. (#tips > 0 and ("\n" .. table.concat(tips, "\n")) or "")
-            local sel = st.mode == "view" and st.selected and E.Get(st.selected)
-            local shownDay = sel and ns.Util.DayStart(shownAt(sel))
-            local picked = (formDay and d0 == formDay) or (not formDay and (st.day == d0 or shownDay == d0))
+            local picked = self.src.picked(d0)
             c.rest = picked and "goldBright" or (d0 == today and "gold") or "lineGold"
             c:SetBorderColor(c.rest)
             c:SetAlpha((inMonth and 1 or 0.45) * ((d0 < today) and 0.6 or 1))
@@ -938,7 +956,7 @@ local function build(page)
         local dr, ev = draft()
         if not dr or not dr.s then return end
         if dr.s ~= "no" and not dr.r then
-            st.saveErr = L["Pick your role: Tank, Heal or DPS."]
+            st.saveErr = L["Pick your role: Tank, Healer or DPS."]
             fillDetail()
             return
         end
