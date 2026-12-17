@@ -1,3 +1,12 @@
+# Angry Owl Nest 0.32.0
+
+## New
+- **Out-of-date warning.** When a guild member runs a newer release of the add-on than yours, a big window opens
+  at login and when you open the add-on: "Be careful: your add-on is out of date". It tells you what to do:
+  1. open the CurseForge app, find Angry Owl Nest and click **Update**; 2. back in the game, type **/reload**.
+  Friends of the guild get it too (the guild member who answers them sends their version). Only real
+  CurseForge releases count, never test builds.
+
 # Angry Owl Nest 0.31.0
 
 ## New

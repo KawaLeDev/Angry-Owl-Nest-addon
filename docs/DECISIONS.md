@@ -1030,3 +1030,13 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   GetSpecializationInfo, GetSpecializationRole, and NOT GetTalentTabInfo/GetNumTalentTabs, so the
   GetSpecialization path is the one used; not yet seen working in game). Tree -> role: Characters.TREE_ROLE
   (Feral = tank). Characters without `sp` count as "not known yet".
+
+## D99. Out-of-date warning window (Kawa 2026-12-17, 0.32.0)
+- Kawa: members must know their add-on is not up to date: a big window at login and when opening the add-on,
+  "go to CurseForge, then /reload".
+- `Players.NewerVersion()` compares my version with the versions in confirmed members' `char` records, and for
+  friends with `gev.vr` (version of the member who answered; optional field, old clients ignore it).
+- Only releases count (`Players.IsRelease`: no `-devN`/`-betaN` suffix), so a test build never asks anyone to update.
+- The window (`Window.ShowOutdated`) opens once per newer version at login (out of combat) and on each window
+  open while still out of date. Chat line stays too. Nothing is sent to chat.
+

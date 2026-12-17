@@ -86,6 +86,7 @@ Guests.EVENTS_SCHEMA = S.Obj({
     -- text (Officers > Announcements, the message named "Recruitment"); the
     -- version of my application the guild holds.
     tf = S.Opt(S.Bool()), ra = S.Opt(S.Text(255)), apu = S.Opt(STAMP),
+    vr = S.Opt(S.Str(24, "^[%w%.%-]+$")),             -- 0.32.0 on: the answering member's add-on version
     -- 0.32.0 on (Kawa 2026-12-17): the whole guild's week, to plan events: players
     -- counted (n), then per hour (server time, Monday 0 AM first) how many are
     -- available (y) and available if needed (m), one base-36 digit each.
@@ -175,6 +176,7 @@ function Guests.Reply(heldVersion, guestKey)
     local ad = ns.Announce and ns.Announce.Recruitment()
     if ad then data.ra = ad end
     data.av = ns.Availability and ns.Availability.Summary() or nil
+    if type(ns.VERSION) == "string" and ns.VERSION:find("^[%w%.%-]+$") and #ns.VERSION <= 24 then data.vr = ns.VERSION end
     local fc = ns.Charter and ns.Charter.Friend()
     if fc and heldVersion ~= fc.u then data.fc = { u = fc.u, t = ns.Charter.Wrap(fc.t) } end
     local function size()
@@ -562,6 +564,7 @@ local function onEvents(msg)
     st.trusted = msg.data.tf == true or nil              -- 0.27.0: may post raids
     st.ad = msg.data.ra                                  -- the guild's recruitment text
     st.av = msg.data.av or st.av                         -- the whole guild's week (0.32.0 on)
+    st.gv = msg.data.vr or st.gv                         -- the guild's add-on version (out-of-date window)
     local me = ns.Transport.MyKey()                      -- the guild holds my application of then
     if me and type(st.aps[me]) == "table" then st.aps[me].r = msg.data.apu end
     if msg.data.fc then st.fc = { u = msg.data.fc.u, t = ns.Charter.Unwrap(msg.data.fc.t or "") } end

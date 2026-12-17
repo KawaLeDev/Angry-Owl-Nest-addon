@@ -1691,6 +1691,28 @@ check("beta2 newer than beta1", P.IsNewer("1.0.0-beta2", "1.0.0-beta1"))
 check("dev builds: by number, before the release", P.IsNewer("0.9.0-dev214", "0.9.0-dev99")
     and P.IsNewer("0.9.0", "0.9.0-dev214") and P.IsNewer("0.9.1-dev215", "0.9.0"))
 check("same version is not newer", not P.IsNewer("1.0.0", "1.0.0") and not P.IsNewer("garbage", "1.0.0"))
+check("only releases count", P.IsRelease("0.31.0") and not P.IsRelease("0.32.0-dev3") and not P.IsRelease("1.0.0-beta1"))
+end
+-- Out-of-date window (Kawa 2026-12-17): a guildmate on a newer release -> the big window.
+do
+local Wv = World.new()
+local old = Wv:client("Old Timer", { rank = 4 })
+local new = Wv:client("New Comer", { rank = 4 })
+local shown
+old.ns.Window = old.ns.Window or {}
+old.ns.Window.ShowOutdated = function(v) shown = v end      -- the window itself: tests/ui.lua
+new.ns.VERSION = "9.9.0"
+Wv:run(60)
+new.ns.Characters.Update()
+Wv:run(60)
+check("older member sees a newer release", old.ns.Players.NewerVersion() == "9.9.0")
+check("older member gets the out-of-date window", shown == "9.9.0", tostring(shown))
+local dev = Wv:client("Dev Builder", { rank = 4 })
+dev.ns.VERSION = "99.0.0-dev1"
+Wv:run(60)
+dev.ns.Characters.Update()
+Wv:run(60)
+check("a test build is never asked for", new.ns.Players.NewerVersion() == nil, tostring(new.ns.Players.NewerVersion()))
 end
 
 ----------------------------------------------------------------------

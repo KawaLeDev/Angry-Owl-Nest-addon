@@ -17,8 +17,8 @@ Availability, Officers.**
 4. Start the game and type `/nest`. If the add-on list says "out of date", tick "Load out of date AddOns".
 
 Once the add-on is approved on **CurseForge**, search "Angry Owl Nest" there for automatic updates.
-Installed by hand, the add-on does not update itself: it tells you in chat when a guild member has a newer
-version.
+When a guild member has a newer version, a big window tells you at login: update in the CurseForge app, then
+type /reload.
 
 **A problem?** Type `/nest log` and send the text to an officer.
 

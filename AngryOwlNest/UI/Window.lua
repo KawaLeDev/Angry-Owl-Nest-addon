@@ -625,6 +625,8 @@ local function build()
         Window.RefreshHeader()
         -- Unread guild news covers the panel (D56), but never the first-open steps (D64).
         if ns.NewsView and not Window.Gate() and not Window.GuestOnly() then ns.NewsView.Check(f) end
+        -- Out of date: the warning each time the add-on opens (Kawa 2026-12-17).
+        if ns.Players and ns.Players.NewerVersion() then Window.ShowOutdated() end
     end)
     f:SetScript("OnHide", function()
         if current.section then leaving(nil, current.section .. "/" .. (current.page[current.section] or "")) end
@@ -721,6 +723,43 @@ function Window.ShowRevoked()
     end
     revokedFrame:Show()
 end
+-- Out of date (Kawa 2026-12-17): a big window, at login and each time the
+-- add-on opens, until the player updates (Players.NewerVersion).
+local outdatedFrame
+function Window.ShowOutdated(v)
+    v = v or (ns.Players and ns.Players.NewerVersion())
+    if not v then return end
+    if not outdatedFrame then
+        local f = CreateFrame("Frame", "AngryOwlNestOutdated", UIParent)
+        f:SetSize(520, 230)
+        f:SetPoint("CENTER", 0, 80)
+        f:SetFrameStrata("FULLSCREEN_DIALOG")
+        f:EnableMouse(true)
+        W.Box(f, "surface", "gold", "lg")
+        table.insert(UISpecialFrames, "AngryOwlNestOutdated")
+        local icon = f:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(40, 40)
+        icon:SetPoint("TOPLEFT", 20, -18)
+        icon:SetTexture("Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew")
+        local t = W.Text(f, "title", "gold")
+        t:SetPoint("LEFT", icon, "RIGHT", 12, 0)
+        t:SetText(L["Be careful: your add-on is out of date"])
+        f.body = W.Text(f, "body", "ink")
+        f.body:SetPoint("TOPLEFT", 20, -72)
+        f.body:SetPoint("TOPRIGHT", -20, -72)
+        f.body:SetJustifyH("LEFT")
+        f.body:SetWordWrap(true)
+        local close = W.Button(f, L["OK, I will update"], "primary", function() f:Hide() end)
+        close:SetSize(180, 30)
+        close:SetPoint("BOTTOM", 0, 16)
+        outdatedFrame = f
+    end
+    outdatedFrame.body:SetText(string.format(L["The guild uses version %s, you have %s. Things may not work with the others "
+        .. "(events, sign-ups, reserves).\n\n1. Open the CurseForge app, find Angry Owl Nest and click Update.\n"
+        .. "2. Back in the game, type /reload (or log out and in)."], ns.Theme.Hex("success", v), ns.Theme.Hex("danger", tostring(ns.VERSION))))
+    outdatedFrame:Show()
+end
+
 local function revokedNow() return ns.Rules and ns.Rules.MeRevoked and ns.Rules.MeRevoked() end
 
 -- After a first-open step: the next one, or the welcome tips once.

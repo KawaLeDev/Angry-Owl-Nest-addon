@@ -980,6 +980,15 @@ do
     print(string.format("roster summary: tree read %s/%s, card %s", tostring(newShape and newShape.n), tostring(oldShape and oldShape.n), tostring(head)))
     if not ok then errors = errors + 1 end
 end
+-- Out-of-date window (Kawa 2026-12-17).
+do
+    ns.Window.ShowOutdated("9.9.0")
+    local f = env.AngryOwlNestOutdated
+    local ok = f ~= nil and f._shown and tostring(f.body and f.body._text):find("9.9.0", 1, true) ~= nil
+    print("out-of-date window: " .. tostring(ok))
+    if not ok then errors = errors + 1 end
+    if f then f:Hide() end
+end
 -- Edit an event: the form opens filled; Save keeps the day and changes the title.
 do
     local now = ns.Util.Now()

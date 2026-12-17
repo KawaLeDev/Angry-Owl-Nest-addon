@@ -316,23 +316,38 @@ function Players.IsNewer(a, b)
     return false
 end
 
--- The newest version a guild member runs, when newer than mine.
+-- A released version (0.31.0), not a test build (0.32.0-dev3, -beta1): only
+-- releases are on CurseForge, so only they can be asked for.
+function Players.IsRelease(v)
+    local x = Players.ParseVersion(v)
+    return x ~= nil and x[4] == math.huge
+end
+
+-- The newest RELEASED version a guild member runs (or, for a friend of the
+-- guild, the one the guild's members told them), when newer than mine.
 function Players.NewerVersion()
     local best
     for _, rec in Replica.Each("char") do
         local v = rec.d.v
-        if v and rec.c and ns.Guild.IsMember(rec.a) and Players.IsNewer(v, best or ns.VERSION) then best = v end
+        if v and rec.c and ns.Guild.IsMember(rec.a) and Players.IsRelease(v)
+            and Players.IsNewer(v, best or ns.VERSION) then best = v end
     end
+    local gs = not ns.Guild.InGuild() and ns.Guests and ns.Guests.State()
+    local gv = gs and gs.gv
+    if gv and Players.IsRelease(gv) and Players.IsNewer(gv, best or ns.VERSION) then best = gv end
     return best
 end
 
+-- Out of date (Kawa 2026-12-17): a big window at login and each time the
+-- add-on opens, plus one chat line per session.
 local told
 local function checkVersion()
     local v = Players.NewerVersion()
     if v and v ~= told then
         told = v
-        ns.Print(string.format(ns.L["A newer version of the add-on is in the guild (%s, you have %s). Update it: CurseForge, or github.com/KawaLeDev/Angry-Owl-Nest-addon/releases"],
+        ns.Print(string.format(ns.L["Your add-on is out of date (the guild uses %s, you have %s). Update it in the CurseForge app, then type /reload."],
             v, tostring(ns.VERSION)))
+        if ns.Window and ns.Window.ShowOutdated then ns.OutOfCombat(function() ns.Window.ShowOutdated(v) end) end
     end
 end
 Players._CheckVersion = checkVersion
@@ -341,6 +356,7 @@ function Players:OnEnable()
     Bus.On("Replica.Changed", function(_, kind)
         if kind == "char" then ns.Coalesce("players.version", 10, checkVersion) end
     end)
+    Bus.On("Guests.Changed", function() ns.Coalesce("players.version", 10, checkVersion) end)
     Bus.On("Replica.Changed", function(_, kind) if kind == "char" then invalidate() end end)
     Bus.On("Guild.Changed", invalidate)
     Bus.On("Characters.Updated", invalidate)
