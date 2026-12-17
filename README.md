@@ -162,7 +162,8 @@ Type `/nest reset`.
   the boss's first lines from the Encyclopedia. **Pull in 10** starts the countdown. Chat only on a click.
 - **Tags** (User › My characters › Tags): Raider, PvP, PvE, RP, Crafter, Farmer, Leveling, Casual. The roster shows them
   and filters by tag.
-- **My characters / Roster**: characters grouped by account, summary, professions, gear.
+- **My characters / Roster**: characters grouped by account, summary, professions, gear. On top of the Roster, the
+  **level 60 summary**: how many 60s, tanks / healers / DPS, and per class its talent trees (hover a class: who).
 - **My economy**: profession cooldowns (Mooncloth, transmutes, Salt Shaker), countdowns, gain per month.
   It opens on the total of all your characters; click a character card to see only that one, **All characters** to go back.
 - Recipes are read **without opening the profession window**.

@@ -72,6 +72,92 @@ end
 -- a Tags sheet to set the picked character's tags; my characters only).
 local CARD_W, CARD_H = 180, 52
 
+----------------------------------------------------------------------
+-- Level-60 summary (Guild > Roster, Kawa 2026-12-17): how many level 60s,
+-- tanks / healers / DPS, and per class its icon, count and talent trees.
+----------------------------------------------------------------------
+local RECAP_CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
+local SHORT = { ["Beast Mastery"] = "BM", Marksmanship = "MM", Protection = "Prot", Retribution = "Ret",
+    Restoration = "Resto", Assassination = "Assa", Discipline = "Disc", Elemental = "Ele", Enhancement = "Enh",
+    Affliction = "Affli", Demonology = "Demo", Destruction = "Destro", Subtlety = "Sub", Survival = "Surv" }
+local ROLE_ICON = { tank = "Interface\\Icons\\INV_Shield_06", heal = "Interface\\Icons\\Spell_Holy_FlashHeal",
+    dps = "Interface\\Icons\\INV_Sword_04" }
+PlayerView.RECAP_H = 132
+
+function PlayerView.Recap(host, ui)
+    local c = W.Card(host)
+    c:SetHeight(PlayerView.RECAP_H)
+    c.head = W.Text(c, "heading", "gold")
+    c.head:SetPoint("TOPLEFT", 12, -10)
+    c.roles = W.Text(c, "body", "ink", "RIGHT")
+    c.roles:SetPoint("TOPRIGHT", -12, -10)
+    c.tiles = {}
+    for i, class in ipairs(RECAP_CLASSES) do
+        local t = CreateFrame("Button", nil, c)
+        t.class = class
+        t.icon = W.ClassIcon(t, 22)
+        t.icon:SetPoint("TOPLEFT", 0, 0)
+        t.icon:SetClass(class)
+        t.n = W.Text(t, "heading", "gold")
+        t.n:SetPoint("LEFT", t.icon, "RIGHT", 6, 0)
+        t.specs = W.Text(t, "small", "inkMuted")
+        t.specs:SetPoint("TOPLEFT", t.icon, "BOTTOMLEFT", 0, -4)
+        t.specs:SetPoint("RIGHT", -2, 0)
+        t.specs:SetJustifyH("LEFT")
+        t.specs:SetJustifyV("TOP")
+        t.specs:SetWordWrap(true)
+        t:SetScript("OnEnter", function(self)
+            if not (self.data and GameTooltip) then return end
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:SetText(Theme.ClassText(class, class:sub(1, 1) .. class:sub(2):lower()), 1, 1, 1)
+            for _, x in ipairs(self.data.names) do
+                GameTooltip:AddLine(x.name .. "  " .. Theme.Hex("muted", x.spec or L["tree unknown"])
+                    .. (x.online and ("  " .. Theme.Hex("success", L["online"])) or ""), 1, 1, 1)
+            end
+            GameTooltip:Show()
+        end)
+        t:SetScript("OnLeave", function(self) if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
+        c.tiles[i] = t
+    end
+    function c:Layout()
+        local w = (self:GetWidth() or 600) - 24
+        local tw = math.floor((w - 8 * 6) / 9)
+        for i, t in ipairs(self.tiles) do
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", self, "TOPLEFT", 12 + (i - 1) * (tw + 6), -38)
+            t:SetSize(tw, 84)
+        end
+    end
+    function c:Fill()
+        local r = ns.Players.Recap()
+        self.head:SetText(string.format(L["LEVEL 60: %d characters (%d players)"], r.chars, r.players))
+        local function role(k, label)
+            return "|T" .. ROLE_ICON[k] .. ":16:16:0:0:64:64:5:59:5:59|t " .. Theme.Hex("gold", tostring(r.roles[k])) .. " " .. label
+        end
+        self.roles:SetText(role("tank", L["Tanks"]) .. "    " .. role("heal", L["Healers"]) .. "    " .. role("dps", L["DPS"])
+            .. (r.roles.unknown > 0 and Theme.Hex("muted", "    " .. string.format(L["%d not known yet"], r.roles.unknown)) or ""))
+        self.roles.tooltip = nil
+        for _, t in ipairs(self.tiles) do
+            local d = r.classes[t.class]
+            t.data = d
+            t.n:SetText(tostring(d and d.n or 0))
+            t:SetAlpha(d and 1 or 0.4)
+            local lines = {}
+            if d then
+                local names = {}
+                for name in pairs(d.specs) do names[#names + 1] = name end
+                table.sort(names, function(a, b) return d.specs[a] > d.specs[b] or (d.specs[a] == d.specs[b] and a < b) end)
+                for _, name in ipairs(names) do lines[#lines + 1] = (SHORT[name] or name) .. " " .. d.specs[name] end
+                if d.unknown > 0 then lines[#lines + 1] = "? " .. d.unknown end
+            end
+            t.specs:SetText(table.concat(lines, "\n"))
+        end
+    end
+    c:Layout()
+    ui.recap = c
+    return c
+end
+
 function PlayerView.Create(page, opts)
     opts = opts or {}
     local state = { player = nil, char = nil, tab = (opts.tabs and opts.tabs[1]) or "summary", filter = "",
@@ -168,11 +254,19 @@ function PlayerView.Create(page, opts)
         -- window the tabs and buttons drifted right). Anchored top-left, at most
         -- SHEET_MAX wide, so nothing runs away on resize.
         local right = CreateFrame("Frame", nil, host)
-        right:SetPoint("TOPLEFT", LEFT, -8)
+        -- Guild > Roster: the level-60 summary card on top, the player's card under it.
+        local recap = opts.list and PlayerView.Recap(host, ui) or nil
+        if recap then
+            recap:SetPoint("TOPLEFT", LEFT, -8)
+            right:SetPoint("TOPLEFT", recap, "BOTTOMLEFT", 0, -10)
+        else
+            right:SetPoint("TOPLEFT", LEFT, -8)
+        end
         right:SetPoint("BOTTOM", 0, 8)
         local function width()
             local w = (host:GetWidth() or 0) - LEFT - 8
             right:SetWidth(math.max(300, math.min(SHEET_MAX, w)))
+            if recap then recap:SetWidth(math.max(300, math.min(SHEET_MAX, w))); recap:Layout() end
         end
         host:HookScript("OnSizeChanged", width)
         width()
@@ -739,6 +833,7 @@ function PlayerView.Create(page, opts)
 
     -- args.char: show this character's player, on this character.
     function view.Show(args)
+        if ui.recap then ui.recap:Fill() end
         if opts.list then
             local list = ns.Players.List(state.filter, state.tag)
             ui.list:SetItems(list)

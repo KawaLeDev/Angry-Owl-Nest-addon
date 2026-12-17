@@ -44,6 +44,9 @@ Characters.SCHEMA = S.Obj({
     -- player can tag an alt without logging it in. Only counted for the player's own
     -- linked characters (Modules/Players.lua).
     ct = S.Opt(S.Map(KEY, S.List(S.Tag(), 16), 25)),
+    -- 0.31.0 on (Kawa 2026-12-17, roster summary): the talent tree with the most
+    -- points (t = 1..3, n = its name) and the role it gives. Read by the add-on, nothing to fill in.
+    sp = S.Opt(S.Obj({ t = S.Int(1, 4), n = S.Opt(S.Text(32)), r = S.Opt(S.Tag()) })),
 })
 
 -- Tags a player can put on themselves (User > My characters > Tags). The list may grow:
@@ -135,6 +138,59 @@ local function readItemLevel()
 end
 
 -- This character's record, as it would be published.
+-- The role each talent tree gives (classic tree order). Feral counts as tank:
+-- most guilds use their bear druids there. Unknown classes: DPS.
+Characters.TREE_ROLE = {
+    WARRIOR = { "dps", "dps", "tank" }, PALADIN = { "heal", "tank", "dps" }, DRUID = { "dps", "tank", "heal" },
+    PRIEST = { "heal", "heal", "dps" }, SHAMAN = { "dps", "dps", "heal" },
+}
+Characters.TREE_NAMES = {
+    WARRIOR = { "Arms", "Fury", "Protection" }, PALADIN = { "Holy", "Protection", "Retribution" },
+    HUNTER = { "Beast Mastery", "Marksmanship", "Survival" }, ROGUE = { "Assassination", "Combat", "Subtlety" },
+    PRIEST = { "Discipline", "Holy", "Shadow" }, SHAMAN = { "Elemental", "Enhancement", "Restoration" },
+    MAGE = { "Arcane", "Fire", "Frost" }, WARLOCK = { "Affliction", "Demonology", "Destruction" },
+    DRUID = { "Balance", "Feral", "Restoration" },
+}
+
+-- My main talent tree, read from the game (UNVERIFIED on Forever 1.60.1: both the
+-- classic GetTalentTabInfo shapes and the modern GetSpecialization are tried).
+function Characters.ReadSpec(class)
+    local best, bestPts
+    if GetNumTalentTabs and GetTalentTabInfo then
+        local okN, n = pcall(GetNumTalentTabs)
+        n = okN and tonumber(n) or 0
+        for i = 1, math.min(n, 4) do
+            local ok, r1, r2, r3, _, r5 = pcall(GetTalentTabInfo, i)
+            if ok and Util.Readable(r1, r2, r3, r5) then
+                -- Old shape: name, icon, points. Newer classic: id, name, description, icon, points.
+                local nm, pts
+                if type(r1) == "number" then nm, pts = r2, r5 else nm, pts = r1, r3 end
+                pts = tonumber(pts) or 0
+                if pts > (bestPts or 0) then best, bestPts = { t = i, n = type(nm) == "string" and nm or nil }, pts end
+            end
+        end
+    end
+    if not best and GetSpecialization then
+        local ok, i = pcall(GetSpecialization)
+        if ok and type(i) == "number" and i >= 1 and i <= 4 then
+            best = { t = i }
+            if GetSpecializationInfo then
+                local ok2, _, nm, _, _, role = pcall(GetSpecializationInfo, i)
+                if ok2 then
+                    best.n = type(nm) == "string" and nm or nil
+                    best.r = (role == "TANK" and "tank") or (role == "HEALER" and "heal") or (role == "DAMAGER" and "dps") or nil
+                end
+            end
+        end
+    end
+    if not best then return nil end
+    local names = Characters.TREE_NAMES[class or ""]
+    best.n = Util.CleanText(best.n or (names and names[best.t]) or "", 32)
+    if best.n == "" then best.n = nil end
+    best.r = best.r or ((Characters.TREE_ROLE[class or ""] or {})[best.t]) or "dps"
+    return best
+end
+
 function Characters.Snapshot()
     local who = Characters.Me()
     if not who then return nil end
@@ -156,6 +212,8 @@ function Characters.Snapshot()
         v = ns.VERSION,
         tags = Characters.Tags(who.key),
     }
+    local okSp, sp = pcall(Characters.ReadSpec, class)
+    if okSp and sp then rec.sp = sp end
     if settings.share.gold then
         local money = GetMoney and GetMoney()
         if Util.Readable(money) then rec.g = Util.Int(money, 0, 1e12) end
@@ -330,6 +388,8 @@ function Characters:OnEnable()
     local function soon() ns.Coalesce("characters.update", 10, function() ns.OutOfCombat(Characters.Update) end) end
     Bus.On("PLAYER_EQUIPMENT_CHANGED", soon)
     Bus.On("PLAYER_LEVEL_UP", soon)
+    Bus.On("CHARACTER_POINTS_CHANGED", soon)          -- talents changed (classic event)
+    Bus.On("PLAYER_TALENT_UPDATE", soon)
     Bus.On("UNIT_INVENTORY_CHANGED", function(_, unit) if unit == "player" then soon() end end)
     Bus.On("PLAYER_MONEY", function()
         ns.Coalesce("characters.money", 120, function() ns.OutOfCombat(Characters.Update) end)

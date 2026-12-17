@@ -166,6 +166,7 @@ function Players.CharInfo(key)
         info.nick = d.nick
         info.version = d.v
         info.tags = d.tags
+        info.spec = d.sp                -- main talent tree and role (0.31.0 on)
         info.confirmed = rec.c
         info.updated = rec.r
         info.hasAddon = true
@@ -213,6 +214,36 @@ end
 
 -- Players as a sorted list: mine first, then online, then by name.
 -- tag: only players with this tag (Characters.TAGS), or nil.
+-- Guild > Roster summary (Kawa 2026-12-17): the level-60 characters by class,
+-- talent tree and role, to see at a glance if tanks or healers are missing.
+-- { chars, players, roles = { tank, heal, dps, unknown },
+--   classes = { [CLASS] = { n, specs = { [tree name] = n }, unknown, names = { ... } } } }
+Players.MAX_LEVEL = 60
+function Players.Recap()
+    local out = { chars = 0, players = 0, roles = { tank = 0, heal = 0, dps = 0, unknown = 0 }, classes = {} }
+    for _, p in pairs(ensure().players) do
+        local any = false
+        for _, key in ipairs(p.chars) do
+            local info = Players.CharInfo(key)
+            if (info.level or 0) >= Players.MAX_LEVEL and info.class then
+                any = true
+                out.chars = out.chars + 1
+                local c = out.classes[info.class] or { n = 0, specs = {}, unknown = 0, names = {} }
+                out.classes[info.class] = c
+                c.n = c.n + 1
+                local sp = type(info.spec) == "table" and info.spec or nil
+                local role = sp and sp.r
+                if role ~= "tank" and role ~= "heal" and role ~= "dps" then role = nil end
+                if sp and sp.n then c.specs[sp.n] = (c.specs[sp.n] or 0) + 1 else c.unknown = c.unknown + 1 end
+                out.roles[role or "unknown"] = out.roles[role or "unknown"] + 1
+                c.names[#c.names + 1] = { name = info.name or key, spec = sp and sp.n, online = info.online }
+            end
+        end
+        if any then out.players = out.players + 1 end
+    end
+    return out
+end
+
 function Players.List(filter, tag)
     local out = {}
     local q = filter and filter ~= "" and Util.Lower(filter) or nil

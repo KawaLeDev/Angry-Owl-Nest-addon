@@ -962,6 +962,24 @@ do
     ns.Events.Cancel(k1)
     ns.Events.Cancel(k2)
 end
+-- Roster level-60 summary (Kawa 2026-12-17): talent tree read from the game, card on the roster.
+do
+    env.GetNumTalentTabs = function() return 3 end
+    env.GetTalentTabInfo = function(i) return 100 + i, ({ "Arms", "Fury", "Protection" })[i], "", "icon", ({ 5, 0, 31 })[i] end
+    local newShape = ns.Characters.ReadSpec("WARRIOR")
+    env.GetTalentTabInfo = function(i) return ({ "Holy", "Protection", "Retribution" })[i], "icon", ({ 31, 0, 20 })[i] end
+    local oldShape = ns.Characters.ReadSpec("PALADIN")
+    env.GetNumTalentTabs, env.GetTalentTabInfo = nil, nil
+    local r = ns.Players.Recap()
+    ns.Window.Show("guild", "roster")
+    W:run(1)
+    local head
+    for _, f in ipairs(tia.frames) do if f.tiles and f.head then head = f.head._text end end
+    local ok = newShape and newShape.r == "tank" and newShape.n == "Protection" and oldShape and oldShape.r == "heal"
+        and type(r.chars) == "number" and head and head:find("LEVEL 60", 1, true) ~= nil
+    print(string.format("roster summary: tree read %s/%s, card %s", tostring(newShape and newShape.n), tostring(oldShape and oldShape.n), tostring(head)))
+    if not ok then errors = errors + 1 end
+end
 -- Edit an event: the form opens filled; Save keeps the day and changes the title.
 do
     local now = ns.Util.Now()

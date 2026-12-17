@@ -9,6 +9,9 @@
 - **Friends of the guild**: their menu now comes first, before Encyclopedia. Their **Events** page shows the
   month calendar on top (click a day: its event opens). New **Availability** page: paint your usual week
   (the guild counts you in "Whole guild"), or look at the whole guild's week to pick a good time for an event.
+- **Guild > Roster: level 60 summary** on top. How many level 60 characters, how many tanks, healers and DPS,
+  and for each class its icon, its count and its talent trees (Prot 2, Fury 3...). Hover a class: who it is.
+  The add-on reads each character's talents by itself: a character shows once its player logs it in with 0.31.0.
 
 ## Fixed
 - **Calendar: a click on a day opens that day's event** on the right (it kept the event picked before). A day
