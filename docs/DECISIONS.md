@@ -1040,3 +1040,12 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - The window (`Window.ShowOutdated`) opens once per newer version at login (out of combat) and on each window
   open while still out of date. Chat line stays too. Nothing is sent to chat.
 
+## D100. Encyclopedia > Camping (Kawa 2026-12-17, 0.32.0)
+- Kawa: a campfire guide, "very important"; a raid-manager camp tool may come later (not built).
+- Page key `camping`, order 52 (after Professions). Column: How camping works, Campfires, then the 12 professions
+  (same order and icons as Professions). Gold thread to a GuideReader.Stack of gold cards, one per tier.
+- Data/Camping.lua: item ids and blueprint sources from ATT Forever (MIT, commit a34aafe); drop chances from Wowhead
+  Forever item pages (player-reported, 2026-12-17); buffs at level 60 and materials cross-checked with 4 Forever guides.
+  Research: project file knowledge/data/professions/camping-forever.md.
+- Not confirmed and shown as such: Rock Garden buff bug, Arcane Salvager bonus, Cookie's Feast value, whether Camp
+  Benefits survive zoning into a raid. Visuals unverified in game.

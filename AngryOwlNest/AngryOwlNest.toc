@@ -38,6 +38,7 @@ Data\DemonSkills.lua
 Data\Demons.lua
 Data\ClassQuests.lua
 Data\QuestBags.lua
+Data\Camping.lua
 Data\Disenchant.lua
 Data\GameChanges.lua
 
@@ -112,6 +113,7 @@ UI\Pages\MasterLoot.lua
 UI\Pages\Raid.lua
 UI\Pages\Guides.lua
 UI\Pages\Encyclopedia.lua
+UI\Pages\Camping.lua
 UI\Pages\Disenchant.lua
 UI\Pages\QuestBags.lua
 UI\Pages\GameChanges.lua

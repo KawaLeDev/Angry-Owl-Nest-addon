@@ -1,6 +1,11 @@
 # Angry Owl Nest 0.32.0
 
 ## New
+- **Encyclopedia > Camping.** Everything about camps on one page. **How camping works**: one campfire, one object
+  per player, sit 1 minute for 1 hour of buffs, and what to place on a raid night. **Campfires**: Basic (3 objects),
+  Journeyman (5) and Expert (10), with the blueprint and who drops it. Then every profession: its tier 1, 2 and 3
+  objects, the buff (level 60 values), the materials, the blueprint and the boss that drops it with the drop chance.
+  Hover any object, blueprint or material for the game's tooltip.
 - **Out-of-date warning.** When a guild member runs a newer release of the add-on than yours, a big window opens
   at login and when you open the add-on: "Be careful: your add-on is out of date". It tells you what to do:
   1. open the CurseForge app, find Angry Owl Nest and click **Update**; 2. back in the game, type **/reload**.

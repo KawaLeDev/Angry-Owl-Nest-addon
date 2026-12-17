@@ -190,7 +190,7 @@ do
     local enc = {}
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
-    if table.concat(enc, ",") ~= "raids,dungeons,macros,spells,professions,disenchant,pets,classquests,bags,useful,changes" then errors = errors + 1 end
+    if table.concat(enc, ",") ~= "raids,dungeons,macros,spells,professions,camping,disenchant,pets,classquests,bags,useful,changes" then errors = errors + 1 end
     -- PvP, Crafting, Feathers menus gone (D87): their pages moved or parked.
     for _, gone in ipairs({ "pvp", "raid", "crafting", "shop" }) do
         if #ns.Window.Pages(gone) > 0 then print("menu still has pages: " .. gone); errors = errors + 1 end
@@ -1265,6 +1265,50 @@ do
     ok = ok and rules ~= nil and rules:find("Hspell:13262", 1, true) ~= nil and rules:find("Hitem:279985", 1, true) ~= nil
     print("disenchanting: weapon card with bars and links, rules card: " .. tostring(ok))
     if not ok or os.getenv("SHOW") then print(body); print(rules) end
+    if not ok then errors = errors + 1 end
+end
+-- Encyclopedia > Camping (Kawa 2026-12-17): Alchemy shows 3 tier cards (object, buff, blueprint, boss and
+-- drop chance as links); Cooking shows the 3 campfires (3/5/10 objects) then Cookie's Feast and Iron Oven.
+do
+    ns.Window.Show("encyclopedia", "camping")
+    W:run(1)
+    local function cardTexts()
+        local all = {}
+        for _, f in ipairs(tia.frames) do
+            for _, fs in ipairs(rawget(f, "_strings") or {}) do
+                local t = rawget(fs, "_text")
+                if type(t) == "string" and f:IsShown() then all[#all + 1] = t end
+            end
+        end
+        return table.concat(all, "\n")
+    end
+    local function pick(key)
+        for _, f in ipairs(tia.frames) do
+            if f._kind == "Button" and f.key == key and f:IsShown() then click(f) end
+        end
+        W:run(1)
+    end
+    local rules = cardTexts()
+    pick(171)
+    local alch = cardTexts()
+    pick(185)
+    local cook = cardTexts()
+    local ok = rules:find("HOW IT WORKS", 1, true) ~= nil
+        and alch:find("Hitem:279956", 1, true) ~= nil and alch:find("Hitem:273085", 1, true) ~= nil
+        and alch:find("Hitem:273112", 1, true) ~= nil and alch:find("Ras Frostwhisper", 1, true) ~= nil
+        and alch:find("3.2%", 1, true) ~= nil and alch:find("TIER 3: ALCHEMY LABORATORY", 1, true) ~= nil
+        and cook:find("Hitem:279974", 1, true) ~= nil and cook:find("10 camp objects", 1, true) ~= nil
+        and cook:find("Hitem:273101", 1, true) ~= nil and cook:find("Hitem:279982", 1, true) ~= nil
+    -- Every profession has 3 tiers with an object; tiers 2-3 have a blueprint and a boss.
+    for _, p in ipairs(ns.CampingData.profs) do
+        if #p.tiers ~= 3 then ok = false end
+        for n, t in ipairs(p.tiers) do
+            if not t.campfire and not (t.item and t.mats and #t.mats > 0) then ok = false end
+            if n > 1 and not (t.bp and t.drops and #t.drops > 0 and t.does) then ok = false end
+        end
+    end
+    print("camping: rules, alchemy tiers with blueprints and drops, cooking campfires: " .. tostring(ok))
+    if not ok or os.getenv("SHOW") then print(alch); print(cook) end
     if not ok then errors = errors + 1 end
 end
 -- Encyclopedia > Quest bags (Kawa 2026-12-15): the Thawpelt Sack card shows its slots, both factions'
