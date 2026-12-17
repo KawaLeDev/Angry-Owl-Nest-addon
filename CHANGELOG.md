@@ -1,6 +1,28 @@
 # Angry Owl Nest 0.31.0
 
+## New
+- **Save buttons everywhere you pick something.** A click on Yes, Maybe, No, a role (Tank, Healer, DPS), a
+  character, Every week, a reserve (MS, OS), a tag, a setting or a spec only picks it now. Click the gold
+  **Save** button to send it: **Save my answer** (Calendar), **Save my reserves** (My loot & reserves),
+  **Save tags** (My characters), **Save settings** (My settings), **Save my specs** (friends). The line next to
+  it says "Not saved yet" or "Saved".
+- **Friends of the guild**: their menu now comes first, before Encyclopedia. Their **Events** page shows the
+  month calendar on top (click a day: its event opens). New **Availability** page: paint your usual week
+  (the guild counts you in "Whole guild"), or look at the whole guild's week to pick a good time for an event.
+
+## Fixed
+- **Calendar: a click on a day opens that day's event** on the right (it kept the event picked before). A day
+  with nothing says so.
+- **Weekly events**: your answer to this week showed on every later week ("You go" everywhere). Each week now
+  shows its own answer and its own sign-ups.
+- **Friends of the guild whose sign-up did not reach the guild.** A friend's add-on talks to the guild only
+  through a guild member it knows who is online. It now remembers up to 12 members (was 6), and a second click
+  a few seconds after the first is no longer lost. The friend's event card says when the guild has the answer.
+
 ## Changed
+- **The event list under the calendar** is easier to read: one small card per event with its icon, time, who
+  posted it, how many go, and your answer in words ("You go", "Not answered"). Cancelled events (officers only)
+  say "Cancelled" in red instead of being greyed out.
 - **Encyclopedia > Changelog** is up to date with the latest Forever changes: the December 15 hotfixes
   (Holy Paladin, Priest, Restoration Shaman and Warrior changes, easier Barrow Deeps and Hyjal Summit trash
   and bosses, set bonuses that now work), the December 16 raid nerfs (Barrow Deeps, Hyjal Summit and Onyxia

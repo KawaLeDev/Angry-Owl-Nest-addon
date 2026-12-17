@@ -460,6 +460,20 @@ function Guests.ToggleSpec(class, spec)
     return out
 end
 
+-- Save my specs at once (Kawa 2026-12-17: picks wait for a Save button).
+function Guests.SetSpecs(class, list)
+    local st = Guests.State()
+    st.specs = type(st.specs) == "table" and st.specs or {}
+    local out = {}
+    for _, s in ipairs(list or {}) do
+        if #out < Guests.SPECS_MAX and isIn(Guests.SPECS[class or ""] or {}, s) and not isIn(out, s) then out[#out + 1] = s end
+    end
+    st.specs[class] = out
+    Bus.Emit("Guests.Changed")
+    if #st.contacts > 0 then Guests.Refresh() end      -- the guild sees them with my next question
+    return out
+end
+
 -- Members' side (D83): every friend of the guild who came by in the last
 -- FRIEND_DAYS days, from all members' records, newest data wins.
 -- { key, name, class, guild, level, specs, seen, events (signed up), loot = { history entries } }

@@ -207,12 +207,16 @@ local function buildTags()
     for i, tag in ipairs(list) do
         local b = W.Button(c, tag == "main" and L["Main"] or ns.Characters.TagLabel(tag), "ghost", function()
             if not ui.char then return end
-            if tag == "main" then
-                local acct = ns.Store.Account()
-                ns.Characters.SetMain(acct.main ~= ui.char and ui.char or nil)
-            else
-                ns.Characters.ToggleTag(tag, ui.char)
+            -- A pick (Kawa 2026-12-17): Save tags applies them.
+            local d = ui.tagDraft
+            if not (d and d.key == ui.char) then
+                d = { key = ui.char, on = {} }
+                for _, t in ipairs(ns.Characters.Tags(ui.char)) do d.on[t] = true end
+                d.on.main = ns.Store.Account().main == ui.char
+                ui.tagDraft = d
             end
+            d.on[tag] = not d.on[tag] or nil
+            d.dirty = true
             CharPage.Fill()
         end)
         b.tag = tag
@@ -221,13 +225,45 @@ local function buildTags()
         b:SetPoint("TOPLEFT", PAD + col * 132, -66 - row * 36)
         c.btns[#c.btns + 1] = b
     end
+    c.save = W.Button(c, L["Save tags"], "primary", function(self)
+        local d = ui.tagDraft
+        if not (d and d.dirty and d.key == ui.char) then return end
+        local acct = ns.Store.Account()
+        local wantMain = d.on.main == true
+        if wantMain ~= (acct.main == d.key) then ns.Characters.SetMain(wantMain and d.key or nil) end
+        local have = {}
+        for _, t in ipairs(ns.Characters.Tags(d.key)) do have[t] = true end
+        for _, t in ipairs(ns.Characters.TAGS) do
+            if (have[t] or false) ~= (d.on[t] or false) then ns.Characters.ToggleTag(t, d.key) end
+        end
+        ui.tagDraft = nil
+        self:Confirm()
+        c.state:SetText(Theme.Hex("success", L["Saved."]))
+        CharPage.Fill()
+    end)
+    c.save:SetSize(124, 28)
+    c.save:SetPoint("TOPLEFT", PAD, -66 - math.ceil(#list / 5) * 36)
+    c.state = W.Text(c, "small", "inkMuted")
+    c.state:SetPoint("LEFT", c.save, "RIGHT", 10, 0)
+    c.tagRows = math.ceil(#list / 5) + 1
     return c
 end
 
 local function fillTags(c, key)
     local on = {}
-    for _, t in ipairs(ns.Characters.Tags(key)) do on[t] = true end
-    on.main = ns.Store.Account().main == key
+    local d = ui.tagDraft
+    if d and d.key == key then
+        on = d.on
+    else
+        ui.tagDraft = nil
+        for _, t in ipairs(ns.Characters.Tags(key)) do on[t] = true end
+        on.main = ns.Store.Account().main == key
+    end
+    if c.save then
+        local dirty = ui.tagDraft ~= nil and ui.tagDraft.dirty
+        c.save:SetDisabled(not dirty)
+        if dirty then c.state:SetText(Theme.Hex("goldBright", L["Not saved yet: click Save tags."])) end
+    end
     for _, b in ipairs(c.btns) do
         local label = b.tag == "main" and L["Main"] or ns.Characters.TagLabel(b.tag)
         b.label:SetText(W.Tick(on[b.tag], label))
@@ -411,7 +447,7 @@ function CharPage.Fill()
     fillHeader(ui.header, key)
     ui.stack:Place(ui.header, 150)
     fillTags(ui.tags, key)
-    ui.stack:Place(ui.tags, 66 + 2 * 36 + 10)
+    ui.stack:Place(ui.tags, 66 + (ui.tags.tagRows or 2) * 36 + 10)
     fillGear(ui.gear, key, width)
     ui.stack:Place(ui.gear, ui.gear:GetHeight())
     fillProfs(ui.profs, key, width)

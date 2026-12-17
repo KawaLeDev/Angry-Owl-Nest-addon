@@ -26,7 +26,8 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
    answer, reserves left to pick). It never copies a page of the same column (no feathers card).
 5. **Show information where it is used.** Details go in a tooltip on hover; numbers only for those who act on
    them (e.g. message counts only for officers). A parked feature leaves no button, toggle or text behind.
-6. **Every click answers at once**: highlight, gold thread, "Saved", toast.
+6. **Every click answers at once** with a visible change (highlight, gold thread). A **choice** (answer, role,
+   tag, setting, reserve) is only picked until the gold **Save** button is clicked (D98, Kawa 2026-12-17).
 7. **One meaning per colour, icon and word.** Gold = picked, green = done, red = alert, the lock = locked; the
    same button word for the same action ("Save", "Post", "Close", "Cancel"); tick boxes are the game's own
    check box (`W.Tick`), never "[x]" typed in the text.
@@ -155,9 +156,11 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
 - When the id is not known yet (e.g. text summaries), plain text is fine; add ids when we have them.
 
 ## 8. Behaviour
-- **Saving** (D64): what the player types or paints sits in a form with one Save-type button
-  (`button:Confirm()` shows "Saved" for 2 s); everything else (toggle, pick, click) saves on the click.
-  Never both. Only exception: My notepad saves as you type.
+- **Saving** (D98, Kawa 2026-12-17, replaces D64): nothing saves on a click. Picks and typed text sit in a
+  draft; one gold Save-type button ("Save my answer", "Save settings"...) sends them, `button:Confirm()` shows
+  "Saved" for 2 s, and a line next to it says "Not saved yet" or "Saved". Leaving with unsaved picks shows a
+  card. Navigation, filters and opening things are not choices: they act at once. Only exception: My notepad
+  saves as you type.
 - **Members do (almost) nothing** (D29): no manual entries, no sync button. The add-on reads the game.
 - Nothing goes to chat without a click (Blizzard policy).
 - Chosen ghost buttons show it: gold border, bronze fill, bright gold text.

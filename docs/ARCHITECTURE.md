@@ -172,10 +172,10 @@ the availability week). `Window.Show` sends every other page to it, the step's o
 `Window.AutoOpen` opens the window on it once per step and session (6 s after login, out of combat, and again
 when the rules change).
 
-**Saving** (D64): a control that the player types into (or paints) belongs to a form with one Save-type
-button (Save, Post, Add, Report...); nothing in the form saves before that click, and the button confirms
-with `button:Confirm()` ("Saved" for 2 s) unless the result shows on screen. Every other control (toggle,
-cycle, tag, sign-up, +/-, delete **x**) saves on the click. Never both on one control. A redraw (data
+**Saving** (D98, Kawa 2026-12-17, replaces D64): choices (toggle, cycle, tag, sign-up answer and role,
+reserve) and typed text are a draft until the page's Save-type button (Save my answer, Save settings, Save
+tags, Save my reserves, Post...); the button confirms with `button:Confirm()` ("Saved" for 2 s) and a line
+says "Not saved yet" / "Saved". Navigation, filters and one-off actions (delete **x**, invite) act at once. A redraw (data
 arriving) must not overwrite typed, unsaved text. Only exception: the Notepad saves as you type.
 
 ## 8. Banlist

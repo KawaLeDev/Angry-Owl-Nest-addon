@@ -23,11 +23,11 @@ Welcome.TIPS = {
       "The add-on reads your gear and professions by itself and shares them with the guild. "
         .. "Log in each of your characters once so they all appear." },
     { I .. "INV_Misc_PocketWatch_01", "GUILD CALENDAR",
-      "Guild > Calendar shows the month, with each raid's icon on its day. Click an event to sign up, "
-        .. "with any of your characters. Mine shows only the events you go to." },
+      "Guild > Calendar shows the month, with each raid's icon on its day. Click a day: its event opens on "
+        .. "the right. Pick Yes, Maybe or No and your role, then click Save my answer. Mine shows only the events you go to." },
     { I .. "INV_Misc_Bag_09", "SOFT RESERVES",
       "When an event uses reserves, open My panel > My loot & reserves and click MS (main spec) or OS (off spec) "
-        .. "on the items you want. Lose your roll on a reserved item and you get +1 feather." },
+        .. "on the items you want, then Save my reserves. Lose your roll on a reserved item and you get +1 feather." },
     { I .. "INV_Misc_Coin_01", "FEATHERS",
       "Coming to events, giving to the guild and your first steps in the add-on earn feathers. "
         .. "See them in My panel > My feathers." },

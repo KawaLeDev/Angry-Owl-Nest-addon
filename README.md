@@ -67,9 +67,9 @@ Type `/nest reset`.
 - **First open**: the add-on opens by itself when you log in, on the guild rules. Accept them, read the tips
   (the **?** at the top right opens them again), and you're in. Your usual week (My panel › My hub) is
   not forced: My hub and a gold dot on **User** remind you until you fill it (+1 feather).
-- **Saving**: where a page has a **Save** button, nothing is saved until you click it (the button then reads
-  **Saved** for 2 seconds). Everywhere else, a click saves at once (toggles, tags, sign-ups, delete **x**).
-  My notepad saves as you type.
+- **Saving**: a click on a choice (Yes / Maybe / No, a role, a tag, a setting, MS / OS) only picks it.
+  Click the gold **Save** button next to it (**Save my answer**, **Save settings**...) to send it: the button
+  reads **Saved** for 2 seconds and the line next to it says **Saved**. My notepad saves as you type.
 - **Raid roster rules** (Guild › Charter): the raid roster rules; raiders click **I accept these rules**. Officers click
   **Edit the roster rules** to change the text (second box of the editor). Who accepted: Officers › Officer tools
   (officers only).
@@ -111,7 +111,8 @@ Type `/nest reset`.
     **Now**). Every online member with
     the add-on is told (message and sound), then reminded 15 min before if they come.
   - Posting an event does not sign you up: open it and answer like everyone else.
-  - Sign up in one click (Yes / Maybe / No, and Tank / Healer / DPS), with any of your characters: click
+  - Click a day in the month: its event opens on the right. Sign up: click **Yes** / **Maybe** / **No**, then
+    **Tank** / **Healer** / **DPS**, then **Save my answer**. Any of your characters can come: click
     **Sign up as** to switch to another one (it must have been logged in once with the add-on). The organiser announces in guild chat
     and invites with one click per person. `/nest event` opens the form.
   - **Friends** (in the form): players outside the guild may sign up too (see Friend of the guild).
@@ -123,9 +124,14 @@ Type `/nest reset`.
   3. First, the window shows the guild's **friends of the guild rules**: they click **I have read and accept
      these rules** (again when officers change them). Officers write these rules in Guild › Charter ›
      **Edit the charter** (third box).
-  4. They get the same window as members, with two menus: **Friend of the guild** (Events, Post an event,
-     Recruitment, Rules, Connection) and the whole **Encyclopedia**. In Events they see who signed up (name,
-     class, role, like the guild sees it), and click **Yes** / **Maybe** / **No**, a role, and their loot reserves.
+  4. They get the same window as members, with two menus: **Friend of the guild** (Events, Availability, Post
+     an event, Recruitment, Rules, Connection) and the whole **Encyclopedia**. In Events they see the month,
+     who signed up (name, class, role, like the guild sees it), click **Yes** / **Maybe** / **No**, a role,
+     then **Save my answer**. In Availability they paint their usual week (**Save**) and see the whole guild's
+     week to pick a time for their own events.
+     How it works: a friend's add-on asks a guild member it knows (online, with the add-on) at login, every
+     15 minutes, when the window opens and after each Save. If none is online, the answer waits and the
+     event card says "not sent yet".
      Not in a guild: `/nest` opens it. In another guild: `/nest friend`.
   5. The guild sees them in the event list with "(friend)". The organiser clicks their name to invite them.
   - **Minimum level** (in the form): characters under it can't answer Yes or Maybe.
@@ -199,7 +205,8 @@ For the organiser of a raid or dungeon:
 
 For everyone (members and friends of the guild):
 1. Open the event, click **Loot & reserves** (friends: **Reserve loot** on their panel).
-2. Click **MS** (main spec) or **OS** (off spec) on the items you want. Click again to take it back.
+2. Click **MS** (main spec) or **OS** (off spec) on the items you want (click again to take it back), then
+   **Save my reserves**.
 3. When a reserved item drops, a gold card shows who reserved it. Main spec reservers roll first. If you reserved an item and someone else gets it, you earn **+1 feather**
    (an officer must be in the group: their add-on writes it down by itself).
 

@@ -412,6 +412,12 @@ local tagsTab = tagButton("main") ~= nil        -- Tags card on the page (0.27.0
 local hadRaider = false
 for _, t in ipairs(ns.Characters.Tags()) do if t == "raider" then hadRaider = true end end
 click(tagButton("raider"))
+local pickOnly = true                             -- a pick alone is not saved (Kawa 2026-12-17)
+for _, t in ipairs(ns.Characters.Tags()) do if t == "raider" then pickOnly = hadRaider end end
+if not pickOnly then errors = errors + 1 end
+for _, f in ipairs(tia.frames) do
+    if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Save tags" and f._shown then click(f) end
+end
 local hasRaider = false
 for _, t in ipairs(ns.Characters.Tags()) do if t == "raider" then hasRaider = true end end
 print(string.format("my characters: Tags sheet %s, Raider toggled %s", tostring(tagsTab ~= nil), tostring(hadRaider ~= hasRaider)))

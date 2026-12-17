@@ -1011,3 +1011,17 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   (project file knowledge/management/addon/research-distance-and-guild-tax.md).
 - No dev builds unless Kawa asks: ci.yml dev-build runs on workflow_dispatch only.
 
+## D98. Save buttons, calendar day click, friends' calendar and week (Kawa 2026-12-17, 0.31.0)
+- Replaces the D64 saving rule: NOTHING saves on a click. Picks (answer, role, character, every week, MS/OS,
+  tags, settings, friend specs) are a draft; one gold Save button sends them, with a "Not saved yet" / "Saved"
+  line. Drafts survive redraws. Typed forms keep their Save/Post button. Exception kept: My notepad.
+- Calendar: a day click selects that day's first event (not cancelled first); list and month use
+  Events.Week copies (own answers per week). ns.CalendarMonth(parent, onDay, src) takes a data source
+  (friends use it with their gev events).
+- Friends: section order friend before encyclopedia. Availability: gq.av (grid) -> gst v (newest u) ->
+  Availability.All() adds friends (name "(friend)", not exported); gev.av = guild counts per hour (base 36).
+- Friend sync stays pull-only (login +20 s, every 15 min, window open, after each Save). Members answer a
+  question that came within HOST_GAP later instead of dropping it; friends wait instead of asking twice within
+  11 s; friends keep 12 contacts (Guests.KNOWN_MAX); members name online add-on users after officers.
+- Stored for later (Kawa): Guild > Roster level-60 recap card (class icons, spec counts, tanks/healers/DPS) above
+  a smaller member card.

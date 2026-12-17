@@ -16,7 +16,7 @@ You have nothing to fill in: the add-on reads what the game shows and shares it 
 ## What you can do
 
 - 🏠 **Come home.** Your next event, your loot reserves, your feathers and the guild news, all on one page.
-- 📅 **Join the next raid.** A month calendar with every event. Sign up in one click, with any of your characters.
+- 📅 **Join the next raid.** A month calendar with every event. Click a day, pick your answer and role, Save: done, with any of your characters.
   You get a reminder 15 minutes before.
 - 💎 **Reserve your loot.** Pick the item you want before the raid. When it drops, everyone sees who reserved it.
   Lost the roll? You still earn a feather.

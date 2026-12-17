@@ -692,9 +692,15 @@ local function fillConnect()
     local gs = ns.Guests.State()
     f.contacts:SetText(#gs.contacts > 0 and (L["Asked first: "] .. table.concat(gs.contacts, ", "))
         or Theme.Hex("muted", L["Nobody yet."]))
+    local saved = ns.Guests.MySpecs(f.specClass)
+    local pick = st.specDraft or saved
     local picked = {}
-    for _, sp in ipairs(ns.Guests.MySpecs(f.specClass)) do picked[sp] = true end
+    for _, sp in ipairs(pick) do picked[sp] = true end
     for _, b in ipairs(f.specs or {}) do b:SetBorderColor(picked[b.spec] and "gold" or "line") end
+    if f.specSave then
+        f.specSave:SetDisabled(st.specDraft == nil)
+        if st.specDraft then f.specState:SetText(Theme.Hex("goldBright", L["Not saved yet: click Save my specs."])) end
+    end
 end
 
 local function buildConnect(pg)
@@ -748,7 +754,14 @@ local function buildConnect(pg)
     local list = {}
     for _, spec in ipairs(ns.Guests.SPECS[cls or ""] or {}) do
         local b = W.Button(sc, L[spec], "ghost", function()
-            ns.Guests.ToggleSpec(cls, spec)
+            -- A pick (2 at most, the oldest drops); Save my specs sends it.
+            local cur, out, had = st.specDraft or ns.Guests.MySpecs(cls), {}, false
+            for _, s in ipairs(cur) do if s == spec then had = true else out[#out + 1] = s end end
+            if not had then
+                out[#out + 1] = spec
+                while #out > ns.Guests.SPECS_MAX do table.remove(out, 1) end
+            end
+            st.specDraft = out
             fillConnect()
         end)
         b.spec = spec
@@ -758,6 +771,19 @@ local function buildConnect(pg)
     end
     if #list > 0 then
         W.Row(list, 492, 28, 6, function(b) b:SetPoint("TOPLEFT", sh, "BOTTOMLEFT", 0, -10) end)
+        sc:SetHeight(136)
+        f.specSave = W.Button(sc, L["Save my specs"], "primary", function(self)
+            if not st.specDraft then return end
+            ns.Guests.SetSpecs(cls, st.specDraft)
+            st.specDraft = nil
+            self:Confirm()
+            f.specState:SetText(Theme.Hex("success", L["Saved."]))
+            fillConnect()
+        end)
+        f.specSave:SetSize(150, 28)
+        f.specSave:SetPoint("TOPLEFT", list[1], "BOTTOMLEFT", 0, -10)
+        f.specState = W.Text(sc, "small", "inkMuted")
+        f.specState:SetPoint("LEFT", f.specSave, "RIGHT", 10, 0)
     end
 end
 
