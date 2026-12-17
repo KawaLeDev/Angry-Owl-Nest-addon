@@ -1626,7 +1626,7 @@ W20:run(120)
 local G20 = gM.ns.Guides
 local ony = G20.Get("onyxias-lair/onyxia")
 check("unverified notes flagged, cleared by an officer's edit", G20.Get("barrow-deeps/chillhowl").unverified ~= nil)
-check("built-in pages", G20.Get("barrow-deeps") and #G20.Get("barrow-deeps").bosses == 8
+check("built-in pages", G20.Get("barrow-deeps") and #G20.Get("barrow-deeps").bosses == 9
     and #G20.Get("hyjal-summit").bosses == 13 and ony and ony.o and ony.c)
 check("raids listed first", G20.Instances()[1].kind == "raid" and G20.Instances()[4].kind == "dungeon")
 check("search finds a boss's raid", G20.Search("sonya")[1].id == "barrow-deeps")
