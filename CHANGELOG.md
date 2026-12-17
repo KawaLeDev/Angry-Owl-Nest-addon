@@ -20,7 +20,9 @@
   Barrow Deeps, Hyjal Summit and Onyxia's Lair lists every boss change. The three bosses behind
   the Barrow Deeps door (Del'lynar Songwood, Ravus and Darlissa, Sonya Darkhallow) now have real tactics.
   The Wild King lost 40% health in game, not the 60% Blizzard wrote; Nythus's brambles hit harder and can't be
-  stunned. Encyclopedia > Game Changes has the Hardcore date (5 February).
+  stunned. New boss card: **Umbrinoth**, the hidden 9th Barrow Deeps boss (how to open his passage, his
+  spells, tips). Hyjal Summit tips: the 22-slot bag from "The Wild King Must Die", and what to do when the Group
+  Finder still shows last week's raid as done. Encyclopedia > Game Changes has the Hardcore date (5 February).
 
 ## Fixed
 - **Guild > Roster level 60 summary: talent trees did not update.** The add-on now reads the points in each of

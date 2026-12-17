@@ -27,7 +27,7 @@ ns.GuideData = {
         id = "barrow-deeps", kind = "raid", size = 10, level = "60", unverified = UNVERIFIED,
         name = T("Barrow Deeps"),
         where = T("Under Mount Hyjal"),
-        o = T("Illidan's old prison under Mount Hyjal. 10 players, level 60, 8 bosses, no attunement.\n\n"
+        o = T("Illidan's old prison under Mount Hyjal. 10 players, level 60, 8 bosses + 1 hidden (Umbrinoth), no attunement.\n\n"
             .. "THE LOCKED DOOR\n"
             .. "The first 5 bosses (Chillhowl, Elder Tangleclaw, Khalith, Well of Sorrow, Amethrax) each drop a "
             .. "shard. With enough reputation with The Watchers, the 5 shards make the Brooch of the Wardens, which "
@@ -54,6 +54,8 @@ ns.GuideData = {
         },
         entrancesNote = T("Not placed yet: Well of Sorrow. Behind the locked door: Del'lynar, Ravus and Darlissa, Sonya."),
         tips = T("- Starter group: 2 tanks, 3 healers, 5 DPS.\n"
+            .. "- Group Finder still shows last week's kills after the reset? Blizzard (17 Dec): a display bug, "
+            .. "the raid is reset; just try to enter.\n"
             .. "- Bring poison and curse removal, and DPS who switch targets fast.\n"
             .. "- Three ways in: pick the entrance next to the boss you want (see Entrances).\n"
             .. "- Before release the first boss was called Deepscar Matriarch; the game says Chillhowl."),
@@ -186,6 +188,23 @@ ns.GuideData = {
                     .. "go down the stairs to res and buff.\n- Hidden boss: her body can be resurrected to open the way "
                     .. "to Umbrinoth (not nerfed on 16 Dec)."),
             }),
+            boss("umbrinoth", "Umbrinoth", {
+                dmg = { "fire", "adds" }, door = true,
+                o = T("HIDDEN 9th boss, optional, not counted by the raid achievement. Blizzard: NOT nerfed on 16 Dec, "
+                    .. "meant as an optional challenge. First kill 15 Dec (16 attempts, ~8 min). Sources: Umbral Market "
+                    .. "+ Hotspawn via Kami Labs (16 Dec); strategy still unconfirmed.\n\n"
+                    .. "HOW TO GET THERE: kill Sonya Darkhallow, then a healer resurrects her body. She talks about the "
+                    .. "Legion prisoner below and a green-lit passage opens.\n\n"
+                    .. "- ~2.25 million health. Enrage at ~8.5 min. Almost all big hits are fire.\n"
+                    .. "- NETHER TEAR: a portal that sends Fel Imps. Late in the fight Felhunters and an Enraged "
+                    .. "Felguard join.\n- INFERNAL SLASH: shared between everyone in front of the boss.\n- MARK OF "
+                    .. "CHAOS: the marked player leads an Infernal away.\n- MARK OF DOOM: kills its target after 10 s "
+                    .. "unless dispelled; the dispel explodes on allies within 3 yd.\n- RAIN OF CHAOS on an area.\n\n"
+                    .. "TACTICS\n- Tank holds him in place; the raid stacks in front on one marker to share Infernal "
+                    .. "Slash.\n- Spread before dispelling Mark of Doom.\n- Burn the late adds with Goblin Sapper "
+                    .. "Charges and dynamite.\n- Fire Protection Potions.\n- Loot seen: item level 72 epics. Gives "
+                    .. "770 reputation with The Watchers."),
+            }),
         },
     },
     {
@@ -206,6 +225,9 @@ ns.GuideData = {
                 .. "not published yet." },
         },
         tips = T("- Group: 2-3 tanks, 4-5 healers.\n"
+            .. "- Group Finder still shows last week's kills after the reset? Blizzard (17 Dec): a display bug, "
+            .. "the raid is reset; just try to enter.\n"
+            .. "- Kill The Wild King with the quest \"The Wild King Must Die\": reward is a 22-slot bag.\n"
             .. "- Magic dispels everywhere (Bandalar, Kathris, Anara).\n"
             .. "- Shamans help a lot at the end: Tremor, Grounding and Nature Resistance totems for The Wild King."),
         hotfix = T("10 DEC 2026 (Blizzard, all easier): every enemy -25% melee damage. Bandalar and his treants "
@@ -219,8 +241,9 @@ ns.GuideData = {
             .. "cooldown; Lunar Venting -35%.\n"
             .. "15 DEC 2026: trash -15% health. Bandalar Thorns -15%. Fragmented Soul -20% health. Mycosis -33% over "
             .. "time. Boiling Scream -20% over time. Anara Lunar Mark hits 4, -10%. Wild Spirits -25% health, Dreamfall "
-            .. "-15% over time. Jereman despawn fixed. \"The Wild King Must Die\" now gives a reward (past finishers: "
-            .. "Rix Xizzix, Booty Bay).\n"
+            .. "-15% over time. Jereman despawn fixed. \"The Wild King Must Die\" now gives a reward: a 22-slot "
+            .. "bag (Big Bauble Bag per PC Games, Blizzard didn't name it; bind on pickup, unique). Past finishers: "
+            .. "Rix Xizzix, Lost and Found, Booty Bay.\n"
             .. "16 DEC 2026, BIG NERF (some lines repeat 15 Dec; Blizzard does not say if they stack): trash -15% "
             .. "health, -10% melee. Bandalar -30% melee, Thorns -40%. TIME-LOST BATTALION: all three -40% health, "
             .. "-20% melee, Prismatic Aegis absorb -40%, Fel Kindling 5 targets (was 6), Boulder Toss -60%. Old "
