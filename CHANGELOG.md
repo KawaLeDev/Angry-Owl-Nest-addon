@@ -1,5 +1,10 @@
 # Angry Owl Nest 0.33.0
 
+## New
+- **Guild > Roster: Talents tab.** Click a player, then **Talents**: each character's specs (the ones picked on
+  My characters, else the talent tree the add-on reads) and the points in each tree (for example Arms 5 - Fury 46 -
+  Prot 0). Points show once the player logs that character in with 0.33.0.
+
 ## Changed
 - **Raid guides up to date with today's game.** Every boss card in Barrow Deeps, Hyjal Summit and Onyxia's Lair
   now starts with a **NOW** line: what the 15 and 16 December nerfs changed for that boss (health, melee, spells,

@@ -23,6 +23,7 @@ local ALL_TABS = {
     { key = "professions", text = "Professions" },
     { key = "economy", text = "Economy" },
     { key = "gear", text = "Gear" },
+    { key = "talents", text = "Talents" },               -- specs (Kawa 2026-12-17)
     -- "Contribution" tab hidden until the guild bank module exists (review 2026-12-14).
 }
 
@@ -476,6 +477,32 @@ function PlayerView.Create(page, opts)
         f.note:SetWordWrap(true)
     end
 
+    -- Specs (Kawa 2026-12-17): the ones the player picked on My characters, else the
+    -- talent tree read by the add-on; and the points in each tree when known.
+    local function specText(i, key)
+        local manual = ns.Players.ManualSpecs(key, state.player and state.player.chars)
+        local names = ns.Characters.TREE_NAMES[i.class or ""] or {}
+        if #manual > 0 then
+            local out = {}
+            for _, t in ipairs(manual) do out[#out + 1] = L[names[t] or "?"] or names[t] or "?" end
+            return table.concat(out, " / ") .. Theme.Hex("muted", "  " .. L["(picked)"])
+        end
+        local sp = type(i.spec) == "table" and i.spec or nil
+        if sp and sp.n then return sp.n .. Theme.Hex("muted", "  " .. L["(talents)"]) end
+        return Theme.Hex("muted", L["not known yet"])
+    end
+    local function pointsText(i)
+        local sp = type(i.spec) == "table" and i.spec or nil
+        if not (sp and type(sp.p) == "string") then return Theme.Hex("muted", L["not known yet"]) end
+        local short = ns.Characters.TREE_SHORT[i.class or ""] or {}
+        local out, n = {}, 0
+        for pts in sp.p:gmatch("%d+") do
+            n = n + 1
+            out[n] = (short[n] and (Theme.Hex("goldPale", short[n]) .. " ") or "") .. pts
+        end
+        return table.concat(out, Theme.Hex("muted", "  -  "))
+    end
+
     local function fillSummary(f, key)
         local i = ns.Players.CharInfo(key)
         local rows = {
@@ -495,6 +522,24 @@ function PlayerView.Create(page, opts)
             f.values[n]:SetText(r[2])
         end
         f.note:SetText(i.confirmed == false and L["This copy was passed on by another member and is not confirmed yet: it will be once the character itself, or an officer, sends it."] or "")
+    end
+
+    -- Talents (Kawa 2026-12-17): the specs for now; more detail later.
+    local function buildTalents(f)
+        pairsGrid(f, 2)
+        f.note = W.Text(f, "small", "inkMuted")
+        f.note:SetPoint("TOPLEFT", 0, -44 - 12)
+        W.FitWidth(f.note, 560)
+        f.note:SetWordWrap(true)
+        f.note:SetText(L["Players pick their specs on My characters. Otherwise the add-on reads their talents."])
+    end
+    local function fillTalents(f, key)
+        local i = ns.Players.CharInfo(key)
+        local rows = { { L["Specs"], specText(i, key) }, { L["Talent points"], pointsText(i) } }
+        for n, r in ipairs(rows) do
+            f.labels[n]:SetText(r[1]:upper())
+            f.values[n]:SetText(r[2])
+        end
     end
 
     local function buildProfessions(f)
@@ -823,6 +868,7 @@ function PlayerView.Create(page, opts)
     newSheet("professions", buildProfessions, fillProfessions)
     newSheet("economy", buildEconomy, fillEconomy)
     newSheet("gear", buildGear, fillGear)
+    newSheet("talents", buildTalents, fillTalents)
     newSheet("contribution", buildContribution, function() end)
     ui.selectTab(state.tab)
     ns.Bus.On("GET_ITEM_INFO_RECEIVED", function()

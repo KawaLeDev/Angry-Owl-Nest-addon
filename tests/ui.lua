@@ -372,7 +372,7 @@ for _, f in ipairs(tia.frames) do
     local label = f.label
     if f._kind == "Button" and type(label) == "table" then
         local t = label._text
-        if t == "Professions" or t == "Economy" or t == "Gear" or t == "Contribution" or t == "Summary" then
+        if t == "Professions" or t == "Economy" or t == "Gear" or t == "Contribution" or t == "Summary" or t == "Talents" then
             click(f); clicked = (clicked or 0) + 1
         end
     end
@@ -992,6 +992,7 @@ do
         return 70 + i, ({ "Arms", "Fury", "Protection" })[i], "", "icon", nil, 1, ({ 5, 46, 0 })[i]
     end }
     local forever = ns.Characters.ReadSpec("WARRIOR")
+    if not (forever and forever.p == "5/46/0") then print("points per tree: " .. tostring(forever and forever.p)); errors = errors + 1 end
     env.C_SpecializationInfo, env.GetSpecialization = nil, nil
     print("Forever tree read: " .. tostring(forever and forever.n) .. " " .. tostring(forever and forever.r))
     if not (forever and forever.n == "Fury" and forever.r == "dps" and forever.t == 2) then errors = errors + 1 end

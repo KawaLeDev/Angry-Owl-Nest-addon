@@ -46,7 +46,8 @@ Characters.SCHEMA = S.Obj({
     ct = S.Opt(S.Map(KEY, S.List(S.Tag(), 16), 25)),
     -- 0.31.0 on (Kawa 2026-12-17, roster summary): the talent tree with the most
     -- points (t = 1..3, n = its name) and the role it gives. Read by the add-on, nothing to fill in.
-    sp = S.Opt(S.Obj({ t = S.Int(1, 4), n = S.Opt(S.Text(32)), r = S.Opt(S.Tag()) })),
+    -- 0.33.0 on: p = the points in each tree, "5/46/0" (shown in the roster's player Summary).
+    sp = S.Opt(S.Obj({ t = S.Int(1, 4), n = S.Opt(S.Text(32)), r = S.Opt(S.Tag()), p = S.Opt(S.Str(16, "^[%d/]+$")) })),
     -- 0.32.0 on (Kawa 2026-12-17): the specs the player picked by hand on My characters,
     -- for every character of the account (key -> 1 or 2 talent trees, main spec first).
     -- The roster summary uses them before the talents read by the add-on (sp).
@@ -156,6 +157,13 @@ Characters.TREE_NAMES = {
     DRUID = { "Balance", "Feral", "Restoration" },
 }
 
+-- Short tree names, for "Arms 5 - Fury 46 - Prot 0" (roster player Summary).
+Characters.TREE_SHORT = {
+    WARRIOR = { "Arms", "Fury", "Prot" }, PALADIN = { "Holy", "Prot", "Ret" }, HUNTER = { "BM", "MM", "Surv" },
+    ROGUE = { "Assa", "Combat", "Sub" }, PRIEST = { "Disc", "Holy", "Shadow" }, SHAMAN = { "Ele", "Enh", "Resto" },
+    MAGE = { "Arcane", "Fire", "Frost" }, WARLOCK = { "Affli", "Demo", "Destro" }, DRUID = { "Balance", "Feral", "Resto" },
+}
+
 -- My main talent tree, read from the game: the tree with the most points.
 -- Forever 1.60.1 (Gethe/wow-ui-source branch `forever`, SpecializationInfoDocumentation,
 -- checked 2026-12-17): no GetTalentTabInfo; C_SpecializationInfo.GetSpecializationInfo(i)
@@ -173,7 +181,9 @@ end
 
 function Characters.ReadSpec(class)
     local best, bestPts
+    local points = {}
     local function consider(i, nm, pts, role)
+        points[i] = math.max(0, math.floor(pts))
         if pts > (bestPts or 0) then best, bestPts = { t = i, n = nm, r = role }, pts end
     end
     if GetNumTalentTabs and GetTalentTabInfo then
@@ -195,6 +205,7 @@ function Characters.ReadSpec(class)
             if nm or pts then consider(i, nm, pts or 0, role) end
         end
     end
+    if best and #points >= 2 then best.p = table.concat(points, "/", 1, math.min(#points, 3)) end
     if not best and GetSpecialization then
         local ok, i = pcall(GetSpecialization)
         if ok and type(i) == "number" and i >= 1 and i <= 4 then
