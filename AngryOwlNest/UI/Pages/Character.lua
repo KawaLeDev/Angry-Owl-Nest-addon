@@ -271,6 +271,80 @@ local function fillTags(c, key)
     end
 end
 
+-- My specs (Kawa 2026-12-17): pick 1 or 2 talent trees by hand, main spec first.
+-- The roster's level 60 summary counts them. A pick is a draft; Save my specs sends it.
+local SPECS_H = 132
+local function buildSpecs()
+    local c = mkCard(SPECS_H)
+    heading(c, L["SPECS (PICK 1 OR 2)"])
+    c.hint = W.Text(c, "small", "inkMuted")
+    c.hint:SetPoint("TOPLEFT", PAD, -36)
+    c.hint:SetPoint("RIGHT", -PAD, 0)
+    c.hint:SetJustifyH("LEFT")
+    c.hint:SetWordWrap(true)
+    c.hint:SetText(L["The first one you pick is your main spec: Guild > Roster counts its role."])
+    c.btns = {}
+    for i = 1, 3 do
+        local b = W.Button(c, "", "ghost", function()
+            if not ui.char then return end
+            local d = ui.specDraft
+            if not (d and d.key == ui.char) then
+                d = { key = ui.char, list = ns.Characters.Specs(ui.char) }
+                ui.specDraft = d
+            end
+            local out, had = {}, false
+            for _, t in ipairs(d.list) do if t == i then had = true else out[#out + 1] = t end end
+            if not had then
+                out[#out + 1] = i
+                if #out > ns.Characters.MAX_SPECS then table.remove(out, 1) end   -- the oldest pick drops
+            end
+            d.list, d.dirty = out, true
+            CharPage.Fill()
+        end)
+        b:SetSize(160, 28)
+        b:SetPoint("TOPLEFT", PAD + (i - 1) * 168, -60)
+        b.tree = i
+        c.btns[i] = b
+    end
+    c.save = W.Button(c, L["Save my specs"], "primary", function(self)
+        local d = ui.specDraft
+        if not (d and d.dirty and d.key == ui.char) then return end
+        ns.Characters.SetSpecs(d.key, d.list)
+        ui.specDraft = nil
+        self:Confirm()
+        c.state:SetText(Theme.Hex("success", L["Saved."]))
+        CharPage.Fill()
+    end)
+    c.save:SetSize(160, 28)
+    c.save:SetPoint("TOPLEFT", PAD, -96)
+    c.state = W.Text(c, "small", "inkMuted")
+    c.state:SetPoint("LEFT", c.save, "RIGHT", 10, 0)
+    return c
+end
+
+local function fillSpecs(c, key)
+    local d = ui.specDraft
+    if not (d and d.key == key) then ui.specDraft, d = nil, nil end
+    local list = d and d.list or ns.Characters.Specs(key)
+    local class = ns.Players.CharInfo(key).class
+    local names = ns.Characters.TREE_NAMES[class or ""] or {}
+    for i, b in ipairs(c.btns) do
+        local pos
+        for p, t in ipairs(list) do if t == i then pos = p end end
+        local name = L[names[i] or "?"] or names[i] or "?"
+        b.label:SetText(W.Tick(pos ~= nil, pos == 1 and #list > 1 and (name .. " " .. L["(main)"]) or name))
+        b:SetBorderColor(pos and "gold" or "line")
+        b:SetShown(names[i] ~= nil)
+    end
+    local dirty = d ~= nil and d.dirty
+    c.save:SetDisabled(not dirty)
+    if dirty then
+        c.state:SetText(Theme.Hex("goldBright", L["Not saved yet: click Save my specs."]))
+    elseif #list == 0 then
+        c.state:SetText(Theme.Hex("muted", L["Not picked: the add-on reads your talents."]))
+    end
+end
+
 local PROF_ROW = 50
 local function buildProfs()
     local c = mkCard(80)
@@ -448,6 +522,8 @@ function CharPage.Fill()
     ui.stack:Place(ui.header, 150)
     fillTags(ui.tags, key)
     ui.stack:Place(ui.tags, 66 + (ui.tags.tagRows or 2) * 36 + 10)
+    fillSpecs(ui.specs, key)
+    ui.stack:Place(ui.specs, SPECS_H)
     fillGear(ui.gear, key, width)
     ui.stack:Place(ui.gear, ui.gear:GetHeight())
     fillProfs(ui.profs, key, width)
@@ -481,6 +557,7 @@ local function build(page)
     ui.stack:SetWidth(DETAIL_MAX + 22)
     ui.header = buildHeader()
     ui.tags = buildTags()
+    ui.specs = buildSpecs()
     ui.gear = buildGear()
     ui.profs = buildProfs()
     ui.nick = buildNick()

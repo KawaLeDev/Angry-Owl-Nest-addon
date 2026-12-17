@@ -205,6 +205,21 @@ function Players.CharTags(key, group)
     return best or {}
 end
 
+-- Specs picked by hand (0.32.0 on): mine from the account, others from the newest
+-- record of the player's linked characters (`group`) that lists them.
+function Players.ManualSpecs(key, group)
+    if Store.Account().chars[key] or (ns.Characters.Me() and ns.Characters.Me().key == key) then
+        return ns.Characters.Specs(key)
+    end
+    local best, bestAt
+    for _, other in ipairs(group or { key }) do
+        local rec = Replica.Get("char", other)
+        local t = rec and rec.d.cs and rec.d.cs[key]
+        if t and (not bestAt or rec.r > bestAt) then best, bestAt = t, rec.r end
+    end
+    return best or {}
+end
+
 function Players.All() return ensure().players end
 function Players.OfChar(key)
     local c = ensure()
@@ -231,12 +246,23 @@ function Players.Recap()
                 local c = out.classes[info.class] or { n = 0, specs = {}, unknown = 0, names = {} }
                 out.classes[info.class] = c
                 c.n = c.n + 1
+                -- Picked by hand first (Kawa 2026-12-17), else the talents read by the add-on.
+                local manual = Players.ManualSpecs(key, p.chars)
                 local sp = type(info.spec) == "table" and info.spec or nil
+                local label = sp and sp.n
+                if #manual > 0 then
+                    sp = ns.Characters.SpecOf(info.class, manual[1])
+                    label = sp.n
+                    if manual[2] then
+                        local s2 = ns.Characters.SpecOf(info.class, manual[2])
+                        if s2.n then label = (label or "?") .. " / " .. s2.n end
+                    end
+                end
                 local role = sp and sp.r
                 if role ~= "tank" and role ~= "heal" and role ~= "dps" then role = nil end
                 if sp and sp.n then c.specs[sp.n] = (c.specs[sp.n] or 0) + 1 else c.unknown = c.unknown + 1 end
                 out.roles[role or "unknown"] = out.roles[role or "unknown"] + 1
-                c.names[#c.names + 1] = { name = info.name or key, spec = sp and sp.n, online = info.online }
+                c.names[#c.names + 1] = { name = info.name or key, spec = label, online = info.online }
             end
         end
         if any then out.players = out.players + 1 end

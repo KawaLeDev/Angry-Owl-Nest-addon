@@ -2995,6 +2995,33 @@ section("finished events leave every list (Kawa 2026-12-15)")
 end)()
 
 ----------------------------------------------------------------------
+section("specs picked by hand on My characters (Kawa 2026-12-17)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local off = W:client("Ana Costa", { rank = 0, class = "PRIEST" })
+    local mem = W:client("Bob Doe", { rank = 4, class = "PALADIN" })
+    W:run(60)
+    local key = mem.ns.Characters.Me().key
+    check("nothing picked yet", #mem.ns.Characters.Specs(key) == 0)
+    check("pick Protection then Holy", mem.ns.Characters.SetSpecs(key, { 2, 1, 3 }) == true)
+    local list = mem.ns.Characters.Specs(key)
+    check("two at most, main first", #list == 2 and list[1] == 2 and list[2] == 1, table.concat(list, ","))
+    W:run(30)
+    local r = off.ns.Players.Recap()
+    local pal = r.classes.PALADIN
+    check("officer counts Bob as a Protection tank", pal and pal.specs.Protection == 1 and r.roles.tank >= 1,
+        pal and next(pal.specs))
+    local label
+    for _, n in ipairs(pal and pal.names or {}) do if n.name == "Bob Doe" then label = n.spec end end
+    check("hover shows both specs", label == "Protection / Holy", label)
+    check("a stranger's character cannot be set", mem.ns.Characters.SetSpecs("someone-else", { 1 }) == false)
+    mem.ns.Characters.SetSpecs(key, {})
+    W:run(30)
+    check("cleared", #mem.ns.Characters.Specs(key) == 0)
+end)()
+
+----------------------------------------------------------------------
 section("Discord links: members and friends (Kawa 2026-12-17)")
 ----------------------------------------------------------------------
 ;(function()

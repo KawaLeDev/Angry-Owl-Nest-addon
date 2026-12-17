@@ -1060,3 +1060,11 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Officers on 0.31.0 or older who edit Officer tools drop the links (their client does not know the fields):
   officers should update first.
 
+## D102. Specs picked by hand on My characters (Kawa 2026-12-17, 0.32.0)
+- Kawa: "people can simply choose 1 or 2 spec for every character... manual, 2 seconds, no communication".
+- My characters > Specs card: 3 tree buttons, 1 or 2 picks (first = main spec, oldest pick drops), Save my specs.
+- Stored per account in `charSpecs[key]`, shared in the `char` record as `cs` (key -> trees) for every character
+  of the account, like tags (`ct`). Players.ManualSpecs reads the newest linked record.
+- Roster summary: hand-picked main spec first (role from Characters.TREE_ROLE), else the read talents (`sp`, D98).
+  A small exception to D29 (members do almost nothing): Kawa asked for it, and it is optional.
+

@@ -47,6 +47,10 @@ Characters.SCHEMA = S.Obj({
     -- 0.31.0 on (Kawa 2026-12-17, roster summary): the talent tree with the most
     -- points (t = 1..3, n = its name) and the role it gives. Read by the add-on, nothing to fill in.
     sp = S.Opt(S.Obj({ t = S.Int(1, 4), n = S.Opt(S.Text(32)), r = S.Opt(S.Tag()) })),
+    -- 0.32.0 on (Kawa 2026-12-17): the specs the player picked by hand on My characters,
+    -- for every character of the account (key -> 1 or 2 talent trees, main spec first).
+    -- The roster summary uses them before the talents read by the add-on (sp).
+    cs = S.Opt(S.Map(KEY, S.List(S.Int(1, 3), 2), 25)),
 })
 
 -- Tags a player can put on themselves (User > My characters > Tags). The list may grow:
@@ -246,9 +250,49 @@ function Characters.Snapshot()
         if #ct[key] > 0 then any = true end
     end
     if any then rec.ct = ct end
+    local cs, anySpec = {}, false
+    for _, key in ipairs({ who.key, unpack(rec.alts) }) do
+        local list = Characters.Specs(key)
+        if #list > 0 then cs[key], anySpec = list, true end
+    end
+    if anySpec then rec.cs = cs end
     if type(acct.main) == "string" and (acct.main == who.key or acct.chars[acct.main]) then rec.main = acct.main end
     if type(acct.nick) == "string" and acct.nick ~= "" then rec.nick = acct.nick end
     return rec
+end
+
+-- Specs picked by hand (Kawa 2026-12-17, My characters): Store.Account().charSpecs[key]
+-- = 1 or 2 talent trees (1..3), main spec first.
+Characters.MAX_SPECS = 2
+function Characters.Specs(key)
+    local all = Store.Account().charSpecs
+    local list = type(all) == "table" and all[key]
+    local out, seen = {}, {}
+    for _, t in ipairs(type(list) == "table" and list or {}) do
+        t = tonumber(t)
+        if t and t >= 1 and t <= 3 and t == math.floor(t) and not seen[t] and #out < Characters.MAX_SPECS then
+            out[#out + 1], seen[t] = t, true
+        end
+    end
+    return out
+end
+
+-- Save one of my characters' specs ({} clears them) and share them.
+function Characters.SetSpecs(key, list)
+    local acct = Store.Account()
+    if not (key and (acct.chars[key] or (Characters.Me() and Characters.Me().key == key))) then return false end
+    acct.charSpecs = type(acct.charSpecs) == "table" and acct.charSpecs or {}
+    acct.charSpecs[key] = list
+    acct.charSpecs[key] = Characters.Specs(key)
+    if #acct.charSpecs[key] == 0 then acct.charSpecs[key] = nil end
+    Characters.Update()
+    return true
+end
+
+-- A talent tree as { t, n = its name, r = the role it gives }.
+function Characters.SpecOf(class, t)
+    local names = Characters.TREE_NAMES[class or ""]
+    return { t = t, n = names and names[t], r = (Characters.TREE_ROLE[class or ""] or {})[t] or "dps" }
 end
 
 -- Keep this character in the account's list.

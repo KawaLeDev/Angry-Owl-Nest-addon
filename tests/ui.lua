@@ -422,6 +422,22 @@ local hasRaider = false
 for _, t in ipairs(ns.Characters.Tags()) do if t == "raider" then hasRaider = true end end
 print(string.format("my characters: Tags sheet %s, Raider toggled %s", tostring(tagsTab ~= nil), tostring(hadRaider ~= hasRaider)))
 if not (tagsTab and hadRaider ~= hasRaider) then errors = errors + 1 end
+-- My characters > Specs (Kawa 2026-12-17): a pick, then Save my specs.
+do
+    local me = ns.Characters.Me().key
+    local function treeButton(i)
+        for _, f in ipairs(tia.frames) do if f._kind == "Button" and f.tree == i and f._shown then return f end end
+    end
+    click(treeButton(3))
+    local pickOnly = #ns.Characters.Specs(me) == 0
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Save my specs" and f._shown then click(f) end
+    end
+    local saved = ns.Characters.Specs(me)
+    print(string.format("my specs: pick not saved %s, saved %s", tostring(pickOnly), tostring(saved[1])))
+    if not (pickOnly and saved[1] == 3) then errors = errors + 1 end
+    ns.Characters.SetSpecs(me, {})
+end
 -- Gear enchants (Kawa 2026-12-15: some showed, others not): typed line or "Enchanted:" prefix,
 -- and an item not loaded yet is asked again later (never remembered as "none").
 do

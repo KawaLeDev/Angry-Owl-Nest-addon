@@ -23,6 +23,9 @@ type /reload.
 **Guild Discord**: officers paste the links in Officers › Officer tools (one for members, one for friends of the
 guild) and click Save. Players find theirs on My hub (friends: Connection page) and click **Copy the link**.
 
+**Specs**: My characters › Specs: pick 1 or 2 specs per character (first = main), click **Save my specs**. The
+roster's level 60 summary counts them.
+
 **A problem?** Type `/nest log` and send the text to an officer.
 
 ## The menu

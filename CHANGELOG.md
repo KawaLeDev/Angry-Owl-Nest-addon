@@ -15,6 +15,9 @@
   members, one for friends of the guild) and click **Save**. Members see theirs at the top of **My hub**; friends
   of the guild see theirs on their **Connection** page. **Copy the link** opens a box with the link selected:
   Ctrl+C, then paste it in your web browser or in Discord.
+- **My characters > Specs.** Pick 1 or 2 specs for each of your characters (the first one is your main spec), then
+  click **Save my specs**. Guild > Roster's level 60 summary counts them first; a character with no pick still uses
+  the talents the add-on reads.
 
 - **Raid guides updated for the 15 and 16 December raid nerfs.** Encyclopedia > Guides: the **Hotfixes** card of
   Barrow Deeps, Hyjal Summit and Onyxia's Lair lists every boss change. The three bosses behind
@@ -25,7 +28,7 @@
 ## Fixed
 - **Guild > Roster level 60 summary: talent trees did not update.** The add-on now reads the points in each of
   your three trees (the way Forever's talent window does) and sends the change about 10 seconds after you
-  learn or reset talents. Nothing to do by hand: each player needs 0.32.0 and logs their character in once.
+  learn or reset talents. Players can also pick their specs by hand (My characters > Specs).
 
 # Angry Owl Nest 0.31.0
 
