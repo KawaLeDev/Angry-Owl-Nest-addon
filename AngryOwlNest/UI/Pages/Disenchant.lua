@@ -215,5 +215,5 @@ local function build(page)
     de.body:EnableLinks()
 end
 
-ns.Window.AddPage({ section = "encyclopedia", key = "disenchant", title = "Disenchanting", order = 55,
+ns.Window.AddPage({ section = "encyclopedia", key = "disenchant", title = "Disenchanting", order = 21, group = "Craft",
     build = build, show = fill })

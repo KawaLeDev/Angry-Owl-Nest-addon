@@ -146,5 +146,5 @@ local function build(page)
 end
 
 ns.CampingPage = cp
-ns.Window.AddPage({ section = "encyclopedia", key = "camping", title = "Camping", order = 52,
+ns.Window.AddPage({ section = "encyclopedia", key = "camping", title = "Camping", order = 22, group = "Craft",
     build = build, show = fill })

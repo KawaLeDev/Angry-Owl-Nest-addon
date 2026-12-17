@@ -392,7 +392,7 @@ end
 
 do
     local build, show = makePage("raid", "raids")
-    ns.Window.AddPage({ section = "encyclopedia", key = "raids", title = "Raids", order = 10, build = build, show = show })
+    ns.Window.AddPage({ section = "encyclopedia", key = "raids", title = "Raids", order = 11, group = "Dungeons & raids", build = build, show = show })
     build, show = makePage("dungeon", "dungeons")
-    ns.Window.AddPage({ section = "encyclopedia", key = "dungeons", title = "Dungeons", order = 20, build = build, show = show })
+    ns.Window.AddPage({ section = "encyclopedia", key = "dungeons", title = "Dungeons", order = 10, group = "Dungeons & raids", build = build, show = show })
 end

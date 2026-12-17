@@ -112,7 +112,7 @@ local function build(page)
 end
 
 ns.QuestBagsPage = qb
-ns.Window.AddPage({ section = "encyclopedia", key = "bags", title = "Quest bags", order = 63,
+ns.Window.AddPage({ section = "encyclopedia", key = "bags", title = "Quest bags", order = 31, group = "Quests & items",
     build = build, show = fill })
 
 -- Useful items (Kawa 2026-12-15): speed, mount speed, CC breakers and other
@@ -124,5 +124,5 @@ local function buildUseful(page)
     wip:SetWidth(560)
 end
 
-ns.Window.AddPage({ section = "encyclopedia", key = "useful", title = "Useful items", order = 64, wip = true,
+ns.Window.AddPage({ section = "encyclopedia", key = "useful", title = "Useful items", order = 32, group = "Quests & items", wip = true,
     build = buildUseful })

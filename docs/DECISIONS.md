@@ -1068,9 +1068,17 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Roster summary: hand-picked main spec first (role from Characters.TREE_ROLE), else the read talents (`sp`, D98).
   A small exception to D29 (members do almost nothing): Kawa asked for it, and it is optional.
 
-## D103. Talents tab in the player view (Kawa 2026-12-17, 0.33.0)
+
+## D103. Encyclopedia menu in four labelled parts (Kawa 2026-12-17, 0.33.0)
+- The Encyclopedia page column uses the gold group labels (D87), in this order:
+  1. **Changes & classes**: Changelog, Spells, Macros, Companions.
+  2. **Dungeons & raids**: Dungeons, Raids.
+  3. **Craft**: Professions, Disenchanting, Camping.
+  4. **Quests & items**: Class quests, Quest bags, Useful items (still paused, WIP icon).
+- Encyclopedia now opens on Changelog (first page).
+
+## D104. Talents tab in the player view (Kawa 2026-12-17, 0.33.0)
 - Kawa: a 5th button "Talents" next to Summary / Professions / Economy / Gear; for now it shows the (dual) specs,
   more later.
 - Shows Specs (hand-picked, D102, else read talents) and Talent points per tree from `char.sp.p` ("5/46/0",
   optional field, 0.33.0 on), with short tree names (Characters.TREE_SHORT).
-
