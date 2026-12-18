@@ -1,3 +1,20 @@
+# Angry Owl Nest 0.34.0
+
+## New
+- **Guild farm marks.** When officers put an item on the guild farm list (Guild > Farm), every member sees it in
+  the world, without opening the add-on:
+  - a mob that drops it shows the **owl stamp and "Guild target"** over its name plate, and a gold
+    **"Guild farm target: Essence of Earth"** line in its tooltip;
+  - the first time you target such a mob, a small message tells you what it drops (click it to open Guild > Farm);
+  - in your bags and bank, the item gets a **gold halo and the owl stamp**, and its tooltip says
+    **"The guild wants this: 12 / 40"**.
+  The marks go away by themselves once the goal is reached or closed. Turn them off in **My panel > My settings >
+  Guild farm marks on mobs and in bags**.
+  Good to know: only mobs known by name to drop the item are marked (world drops from "any mob level 40-50" and
+  dungeon trash drops can't be). Inside dungeons and raids the game hides name plates from add-ons: there, the
+  tooltip and the message still work. Bag add-ons (Bagnon and others) don't show the halo; the tooltip line still
+  shows.
+
 # Angry Owl Nest 0.33.0
 
 ## New

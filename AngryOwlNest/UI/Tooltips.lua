@@ -8,7 +8,7 @@
 ----------------------------------------------------------------------
 local _, ns = ...
 local Theme = ns.Theme
-local Tooltips = ns:Module("Tooltips", { deps = { "Crafting", "Banlist", "Farm", "Sources", "Loot", "Reserves" } })
+local Tooltips = ns:Module("Tooltips", { deps = { "Crafting", "Banlist", "Farm", "FarmMarks", "Sources", "Loot", "Reserves" } })
 ns.Tooltips = Tooltips
 
 -- The line for an item, or nil. Exposed for tests.
@@ -28,7 +28,9 @@ end
 function Tooltips.FarmLine(itemID)
     local g = ns.Farm.GoalOfItem(itemID)
     if not g then return nil end
-    return Theme.Hex("gold", ns.L["Farm"] .. " : ") .. string.format("%d / %d", g.have, g.want)
+    -- Still wanted: the owl and "The guild wants this" (D106).
+    local wanted = ns.FarmMarks.ItemLine(itemID)
+    return (wanted or (Theme.Hex("gold", ns.L["Farm"] .. " : ") .. string.format("%d / %d", g.have, g.want)))
         .. (g.note and ("\n" .. Theme.Hex("goldPale", g.note)) or "")
 end
 

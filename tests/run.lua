@@ -564,6 +564,34 @@ check("progress from the ledger", Fm.Goals()[1].have == 30, Fm.Goals()[1].have)
 check("donor listed", Fm.Donors()[1] and Fm.Donors()[1].name == "Bob Doe" and Fm.Donors()[1].items == 30)
 check("tooltip farm line", m9.ns.Tooltips.FarmLine(12359):find("30 / 100", 1, true) ~= nil)
 
+-- Guild farm marks (D106): Essence of Earth (7076) drops from Obsidian Elementals (7031).
+do
+local FMm = m9.ns.FarmMarks
+check("drop data: Essence of Earth from Obsidian Elemental", (function()
+    for _, n in ipairs(m9.ns.DropData.items[7076] or {}) do if n == 7031 then return true end end
+end)() == true)
+check("no mark before the goal", FMm.ItemsOfNpc(7031) == nil and FMm.Wanted(7076) == nil)
+local eoe = Fo.AddGoal(7076, 5, "Burning Steppes")
+W9:run(30)
+check("wanted item", FMm.Wanted(7076) ~= nil)
+check("mob drops a wanted item", FMm.ItemsOfNpc(7031) and FMm.ItemsOfNpc(7031)[1] == 7076)
+check("npc id from a creature GUID", FMm.NpcOfGuid("Creature-0-4170-0-17-7031-00005A1B2C") == 7031)
+check("no npc id from a player GUID", FMm.NpcOfGuid("Player-4170-0A1B2C3D") == nil)
+check("mob tooltip line", (FMm.UnitLine(7031) or ""):find("Guild farm target", 1, true) ~= nil)
+check("other mob: no line", FMm.UnitLine(9999) == nil)
+check("item tooltip says the guild wants it", (m9.ns.Tooltips.FarmLine(7076) or ""):find("The guild wants this", 1, true) ~= nil
+    and m9.ns.Tooltips.FarmLine(7076):find("0 / 5", 1, true) ~= nil)
+m9.ns.Store.Settings().farmMarks = false
+check("setting off: no marks", FMm.ItemsOfNpc(7031) == nil and FMm.Wanted(7076) == nil)
+m9.ns.Store.Settings().farmMarks = true
+Fo.Record("Bob Doe", 7076, 5, "manual")
+W9:run(30)
+check("goal complete: no longer wanted", FMm.Wanted(7076) == nil and FMm.ItemsOfNpc(7031) == nil)
+check("complete goal still shows its count", (m9.ns.Tooltips.FarmLine(7076) or ""):find("5 / 5", 1, true) ~= nil)
+Fo.RemoveGoal(eoe)
+W9:run(30)
+end
+
 -- A member forges a ledger page: wrong author refused, own page ignored.
 m9.ns.Protocol.Send("rec", { k = "don", id = "ana costa#2", r = W9.now + 3,
     x = { u = W9.now + 3, e = { { w = "Bob Doe", i = 12359, n = 999, t = W9.now, s = "manual" } } } }, {})

@@ -1416,5 +1416,75 @@ do
     if got ~= mw then errors = errors + 1 end
     wst.open = "last"
 end
+-- Guild farm marks (D106): bag halo, name plate stamp, mob tooltip, target toast.
+do
+    local ok, err = pcall(function()
+        ns.Farm.AddGoal(7076, 5, "Burning Steppes")
+        W:run(2)
+        env.C_Container = { GetContainerItemID = function(bag, slot) return (bag == 0 and slot == 2) and 7076 or 2589 end }
+        local bagFrame = stubObject("ContainerFrame1")
+        rawset(bagFrame, "GetName", function() return "ContainerFrame1" end)
+        rawset(bagFrame, "GetID", function() return 0 end)
+        env.ContainerFrame1 = bagFrame
+        local buttons = {}
+        for i = 1, 3 do
+            local b = stubObject("ItemButton")
+            rawset(b, "_parent", bagFrame)
+            rawset(b, "GetID", function() return i end)
+            rawset(b, "_w", 37)
+            env["ContainerFrame1Item" .. i] = b
+            buttons[i] = b
+        end
+        ns.Bus._Dispatch("BAG_UPDATE_DELAYED")
+        W:run(1)
+        local marked = {}
+        for i, b in ipairs(buttons) do
+            for _, f in ipairs(tia.frames) do
+                if rawget(f, "_parent") == b and f._shown then marked[i] = true end
+            end
+        end
+        assert(marked[2] and not marked[1] and not marked[3], "halo only on the wanted item")
+        -- Name plate: a creature that drops it.
+        local plate = stubObject("NamePlate")
+        env.C_NamePlate = { GetNamePlateForUnit = function() return plate end }
+        env.UnitGUID = function() return "Creature-0-4170-0-17-7031-00005A1B2C" end
+        ns.Bus._Dispatch("NAME_PLATE_UNIT_ADDED", "nameplate1")
+        local mark
+        for _, f in ipairs(tia.frames) do if rawget(f, "_parent") == plate then mark = f end end
+        assert(mark and mark._shown, "stamp on the plate")
+        local tex = rawget(mark, "_made") and mark._made[1] and rawget(mark._made[1], "_tex")
+        assert(tex and tex:find("Mark", 1, true), "plate uses the stamp texture")
+        -- Forbidden plate (instances): left alone.
+        local fplate = stubObject("NamePlate")
+        rawset(fplate, "IsForbidden", function() return true end)
+        env.C_NamePlate.GetNamePlateForUnit = function() return fplate end
+        ns.Bus._Dispatch("NAME_PLATE_UNIT_ADDED", "nameplate2")
+        for _, f in ipairs(tia.frames) do assert(rawget(f, "_parent") ~= fplate, "forbidden plate touched") end
+        -- Target: one toast per mob kind and session.
+        local toasts = 0
+        local show = ns.Toast.Show
+        ns.Toast.Show = function() toasts = toasts + 1 end
+        env.UnitIsDead = function() return false end
+        env.UnitName = function() return "Obsidian Elemental" end
+        ns.Bus._Dispatch("PLAYER_TARGET_CHANGED")
+        ns.Bus._Dispatch("PLAYER_TARGET_CHANGED")
+        ns.Toast.Show = show
+        assert(toasts == 1, "one toast, got " .. toasts)
+        -- Goal done: marks go away.
+        env.C_NamePlate.GetNamePlateForUnit = function() return plate end
+        local rok, rerr = ns.Farm.Record("Bob Doe", 7076, 5, "manual")
+        assert(rok, "record: " .. tostring(rerr))
+        W:run(5)
+        assert(not mark._shown, "stamp gone once the goal is complete")
+        ns.Bus._Dispatch("BAG_UPDATE_DELAYED")
+        W:run(1)
+        for _, f in ipairs(tia.frames) do
+            if rawget(f, "_parent") == buttons[2] then assert(not f._shown, "halo gone once the goal is complete") end
+        end
+    end)
+    print("farm marks: bag halo, plate stamp, forbidden plate skipped, one toast, cleared when done: " .. tostring(ok)
+        .. (ok and "" or (" " .. tostring(err))))
+    if not ok then errors = errors + 1 end
+end
 print(string.format("frames built: %d, pages opened: %d, tabs clicked: %d, rows clicked: %d, UI errors: %d", frameCount, opened, clicked or 0, rows or 0, errors))
 os.exit(errors == 0 and 0 or 1)

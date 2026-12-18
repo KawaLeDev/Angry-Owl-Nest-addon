@@ -1088,3 +1088,20 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   friend to the Discord, give them the Friends of the guild link.", line 1 "Guild members (don't share)", line 2 "Friends of the guild", each line
   with its own Copy the link; a line without a link says "Not set yet". Friends still get only `df`.
 
+## D106. Guild farm marks on mobs and in bags (Kawa 2026-12-18, 0.34.0)
+- Kawa: a guild member looking at a mob that drops an item from the guild farm list sees a symbol and a phrase;
+  a wanted item in the bags gets a golden halo.
+- Wanted = an open Farm goal (not closed, `have < want`). `Modules/FarmMarks.lua` builds item -> goal and
+  npc -> wanted items on `Farm.Changed`; read only, nothing shared, nothing to chat.
+- Mob -> item data: `Data/Drops.lua` (item -> NPC ids, ~5,000 items, ~170 KB) from AllTheThings' Forever database
+  (MIT) by `tools/gen_drops.py`: `cr`/`crs`/`creatureID` fields and items inside `n(npc)` / `e(boss)` headers,
+  minus sold, quest, chest and vendor items. Items with more than 40 named mobs are dropped as too vague.
+- Symbol (Kawa): the stamp's inner disc, owl + 2 inner gold rings, no lettering (`Media/Mark.tga`, 128 px, cut from
+  `Seal.tga`). Kawa then suggested ring text "GUILD TARGET" around it: unreadable at 28 px on a name plate, so the
+  words are a gold font string next to the stamp instead.
+- Where: mob tooltip line (TooltipDataProcessor Unit, GUID from tooltip data), stamp + "Guild target" on the name
+  plate (skipped when the plate is forbidden: dungeons and raids), one toast per mob kind per session on target,
+  gold halo (`UI-ActionButton-Border`, ADD) + stamp on default bag and bank slots (classic `ContainerFrame_Update`
+  and retail `UpdateItems` both hooked, plus BAG_UPDATE_DELAYED); item tooltip "The guild wants this: x / y".
+- Setting `farmMarks` (default on) in My settings > Interface. Unverified in game.
+

@@ -108,6 +108,11 @@ Type `/nest reset`.
 - **Farm**: officers post what to farm (item, quantity, where it drops), or a crafted item with all
   its reagents. Everyone sees the item's real tooltip, links it in chat (Shift+click), opens its Wowhead page,
   and sees the progress and who gave. The item's tooltip, anywhere in the game, shows "Farm: 120 / 500".
+  - **Guild farm marks**: while an item is still wanted, every member sees it in the world. A mob that drops it
+    gets the owl stamp and "Guild target" over its name plate, a "Guild farm target" line in its tooltip, and a
+    message the first time you target it. In the default bags and bank, the item gets a gold halo and the stamp,
+    and its tooltip says "The guild wants this: 12 / 40". Mob data: AllTheThings (named mobs only; world drops
+    "any mob level 40-50" and dungeon trash drops can't be marked). Off in My settings.
 - **Donations**: who gave what, recorded **by officers only** (a member cannot inflate their own gifts).
   After a trade where an officer receives something from a member and gives nothing back, a small window asks
   "record as a guild donation?": one click. Service trades (enchanting, lockpicking) are never offered. Mail
@@ -242,6 +247,7 @@ GNU GPL v2 or later (`LICENSE`); versions up to 0.12.0 were MIT. Loot tables com
 [AtlasLootClassic](https://github.com/Hoizame/AtlasLootClassic) by Hoizame; `tools/gen_loot.lua` rebuilds
 `Data/Loot.lua` from its `AtlasLootClassic_DungeonsAndRaids/data.lua`. The recipe catalogue comes from [GuildOS](https://github.com/danielcosta42/guildos) (MIT).
 Where items come from (dungeon, boss, zone, mob, vendor, quest) comes from the WoW Forever database of
-[AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT, Copyright (c) 2026 AllTheThings WoW Addon).
+[AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT, Copyright (c) 2026 AllTheThings WoW Addon),
+and so does which mob drops what (`Data/Drops.lua`, rebuilt by `tools/gen_drops.py`).
 
 Built with [Claude Code](https://claude.com/claude-code) by Anthropic.

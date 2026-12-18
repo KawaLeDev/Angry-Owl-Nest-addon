@@ -27,6 +27,7 @@ local DEFAULT_SETTINGS = {
     share = { gold = false, gear = true, professions = true },
     tooltips = true,
     banAlerts = true,
+    farmMarks = true,           -- guild farm: owl on mobs that drop a wanted item, gold halo in bags (D106)
     farmTrades = true,          -- officers: after a trade from a member, ask "record as a donation?"
     exportFile = true,          -- write the full export into the SavedVariables at logout
     eventAlerts = true,         -- new guild events and "starting soon" reminders

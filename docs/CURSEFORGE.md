@@ -22,6 +22,8 @@ You have nothing to fill in: the add-on reads what the game shows and shares it 
   Lost the roll? You still earn a feather.
 - 📖 **Find your guide.** Raid and dungeon guides boss by boss, ready-made macros for every class
   (one click puts it in your macros), spells, hunter pets and warlock demons (hover a skill to see what it does), class mount quests (Felsteed, Dreadsteed, Warhorse, Charger), profession trainers, camping (every campfire and camp object, its buff and where its blueprint drops), what each item disenchants into, and every WoW: Forever patch note in short.
+- 🦉 **Farm for the guild without opening anything.** When your officers ask for an item, the mobs that drop it
+  show the owl stamp and "Guild target", and the item glows gold in your bags.
 - 🔨 **Get it crafted.** See every recipe your guild knows and who is online to make it. Place an order in one click.
 - 🛡️ **Stay safe.** A shared banlist warns you when a known scammer or ninja looter joins your group or whispers you.
 - 🪶 **Earn feathers.** Help the guild, come to events, give to the guild: feathers reward you.

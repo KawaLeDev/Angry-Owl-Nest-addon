@@ -141,7 +141,7 @@ local function build(page)
         openBtn.label:SetText(L[OPEN_LABEL[nxt]])
         changed()
     end)
-    local inter = card(page, L["Interface"], CW, height(9, 0))
+    local inter = card(page, L["Interface"], CW, height(10, 0))
     inter:SetPoint("TOPLEFT", share, "BOTTOMLEFT", 0, -10)
     alpha:SetParent(inter)
     scale:SetParent(inter)
@@ -160,6 +160,9 @@ local function build(page)
             function(v) s.minimap.hide = not v; if ns.Minimap then ns.Minimap.Sync() end end, pend),
         toggle(inter, L["Guild crafters in item tooltips"],
             function() return s.tooltips end, function(v) s.tooltips = v end, pend),
+        toggle(inter, L["Guild farm marks on mobs and in bags"],
+            function() return s.farmMarks ~= false end,
+            function(v) s.farmMarks = v; ns.Bus.Emit("FarmMarks.Changed") end, pend),
         toggle(inter, L["Banlist warnings (tooltip, group, whispers)"],
             function() return s.banAlerts end, function(v) s.banAlerts = v end, pend),
         toggle(inter, L["Kill on sight: alert, sound, guild sightings"],
