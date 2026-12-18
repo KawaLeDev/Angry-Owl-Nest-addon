@@ -1001,7 +1001,15 @@ do
     ns.Window.Show("guild", "roster")
     W:run(1)
     local head
-    for _, f in ipairs(tia.frames) do if f.tiles and f.head then head = f.head._text end end
+    local trees = 0
+    for _, f in ipairs(tia.frames) do
+        if f.tiles and f.head then
+            head = f.head._text
+            for _, t in ipairs(f.tiles) do trees = trees + #t.trees end
+        end
+    end
+    print("roster summary: class cards with tree rows: " .. trees)
+    if trees ~= 27 then errors = errors + 1 end
     local ok = newShape and newShape.r == "tank" and newShape.n == "Protection" and oldShape and oldShape.r == "heal"
         and type(r.chars) == "number" and head and head:find("LEVEL 60", 1, true) ~= nil
     print(string.format("roster summary: tree read %s/%s, card %s", tostring(newShape and newShape.n), tostring(oldShape and oldShape.n), tostring(head)))

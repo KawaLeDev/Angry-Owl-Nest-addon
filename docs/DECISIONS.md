@@ -1105,3 +1105,14 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   and retail `UpdateItems` both hooked, plus BAG_UPDATE_DELAYED); item tooltip "The guild wants this: x / y".
 - Setting `farmMarks` (default on) in My settings > Interface. Unverified in game.
 
+## D107. Roster summary redraw and small-window fixes (Kawa 2026-12-18, 0.35.0)
+- Level 60 summary: full page width above the list and the player card (9 class cards need the room; it was only
+  as wide as the player card). Each class = a small gold card: class icon, name, total; then 3 rows: spec icon
+  (C_SpecializationInfo icon for that class when the game gives one, else a fixed spell icon per tree), short
+  name (hidden under 84 px), count. Counts by tree index (`Players.Recap` `trees`), tooltips list the players.
+  Kawa decided against a class -> spec drill-down column.
+- Page column (Window): a ScrollFrame, mouse wheel, when the buttons are taller than the window; the gold thread
+  is redrawn after a scroll (Window.Relink) and stops at the menu button when the picked page is scrolled away.
+- Player card: pairsGrid boxes are at most 290 px and shrink with the card (2 per row).
+- Not done: sizing the player card to its content (it fills the height under the summary).
+

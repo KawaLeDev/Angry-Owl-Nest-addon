@@ -78,12 +78,57 @@ local CARD_W, CARD_H = 180, 52
 -- tanks / healers / DPS, and per class its icon, count and talent trees.
 ----------------------------------------------------------------------
 local RECAP_CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
-local SHORT = { ["Beast Mastery"] = "BM", Marksmanship = "MM", Protection = "Prot", Retribution = "Ret",
-    Restoration = "Resto", Assassination = "Assa", Discipline = "Disc", Elemental = "Ele", Enhancement = "Enh",
-    Affliction = "Affli", Demonology = "Demo", Destruction = "Destro", Subtlety = "Sub", Survival = "Surv" }
 local ROLE_ICON = { tank = "Interface\\Icons\\INV_Shield_06", heal = "Interface\\Icons\\Spell_Holy_FlashHeal",
     dps = "Interface\\Icons\\INV_Sword_04" }
-PlayerView.RECAP_H = 132
+-- One icon per talent tree (classic tree order, the game's own spell icons). The game's
+-- own spec icon is used instead when C_SpecializationInfo gives one for that class.
+local I = "Interface\\Icons\\"
+local TREE_ICON = {
+    WARRIOR = { "Ability_Warrior_SavageBlow", "Ability_Warrior_InnerRage", "Ability_Warrior_DefensiveStance" },
+    PALADIN = { "Spell_Holy_HolyBolt", "Spell_Holy_DevotionAura", "Spell_Holy_AuraOfLight" },
+    HUNTER = { "Ability_Hunter_BeastTaming", "Ability_Marksmanship", "Ability_Hunter_SwiftStrike" },
+    ROGUE = { "Ability_Rogue_Eviscerate", "Ability_BackStab", "Ability_Stealth" },
+    PRIEST = { "Spell_Holy_WordFortitude", "Spell_Holy_HolyBolt", "Spell_Shadow_ShadowWordPain" },
+    SHAMAN = { "Spell_Nature_Lightning", "Spell_Nature_LightningShield", "Spell_Nature_MagicImmunity" },
+    MAGE = { "Spell_Holy_MagicalSentry", "Spell_Fire_FireBolt02", "Spell_Frost_FrostBolt02" },
+    WARLOCK = { "Spell_Shadow_DeathCoil", "Spell_Shadow_Metamorphosis", "Spell_Shadow_RainOfFire" },
+    DRUID = { "Spell_Nature_StarFall", "Ability_Racial_BearForm", "Spell_Nature_HealingTouch" },
+}
+local CLASS_ID = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, SHAMAN = 7, MAGE = 8, WARLOCK = 9, DRUID = 11 }
+function PlayerView.TreeIcon(class, t)
+    local api = C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo
+    if api and CLASS_ID[class] then
+        local ok, _, _, _, icon = pcall(api, t, false, false, nil, nil, nil, CLASS_ID[class])
+        if ok and (type(icon) == "number" or type(icon) == "string") and ns.Util.Readable(icon) then return icon end
+    end
+    local list = TREE_ICON[class]
+    return list and (I .. list[t]) or (I .. "INV_Misc_QuestionMark")
+end
+
+-- Guild > Roster summary (Kawa 2026-12-18 redraw): one small gold card per class: its
+-- icon, name and total, then its 3 talent trees, each with its icon, short name and count.
+-- Hover a tree (or the class): who it is.
+PlayerView.RECAP_H = 196
+local RECAP_CARD_H, RECAP_GAP = 146, 6
+
+local function namesTooltip(owner, class, d, tree)
+    if not (d and GameTooltip) then return end
+    GameTooltip:SetOwner(owner, "ANCHOR_BOTTOM")
+    local title = Theme.ClassText(class, class:sub(1, 1) .. class:sub(2):lower())
+    if tree then title = title .. "  " .. ((ns.Characters.TREE_NAMES[class] or {})[tree] or "") end
+    GameTooltip:SetText(title, 1, 1, 1)
+    local n = 0
+    for _, x in ipairs(d.names) do
+        if not tree or x.tree == tree then
+            n = n + 1
+            GameTooltip:AddLine(x.name .. "  " .. Theme.Hex("muted", x.spec or L["tree unknown"])
+                .. (x.online and ("  " .. Theme.Hex("success", L["online"])) or ""), 1, 1, 1)
+        end
+    end
+    if n == 0 then GameTooltip:AddLine(L["Nobody yet."], 0.6, 0.6, 0.6) end
+    GameTooltip:Show()
+end
+local function hideTip(self) if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end end
 
 function PlayerView.Recap(host, ui)
     local c = W.Card(host)
@@ -96,37 +141,57 @@ function PlayerView.Recap(host, ui)
     for i, class in ipairs(RECAP_CLASSES) do
         local t = CreateFrame("Button", nil, c)
         t.class = class
-        t.icon = W.ClassIcon(t, 22)
-        t.icon:SetPoint("TOPLEFT", 0, 0)
+        W.Box(t, "panel", "lineGold", "md")              -- small gold card per class
+        t.icon = W.ClassIcon(t, 24)
+        t.icon:SetPoint("TOPLEFT", 6, -6)
         t.icon:SetClass(class)
-        t.n = W.Text(t, "heading", "gold")
-        t.n:SetPoint("LEFT", t.icon, "RIGHT", 6, 0)
-        t.specs = W.Text(t, "small", "inkMuted")
-        t.specs:SetPoint("TOPLEFT", t.icon, "BOTTOMLEFT", 0, -4)
-        t.specs:SetPoint("RIGHT", -2, 0)
-        t.specs:SetJustifyH("LEFT")
-        t.specs:SetJustifyV("TOP")
-        t.specs:SetWordWrap(true)
-        t:SetScript("OnEnter", function(self)
-            if not (self.data and GameTooltip) then return end
-            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-            GameTooltip:SetText(Theme.ClassText(class, class:sub(1, 1) .. class:sub(2):lower()), 1, 1, 1)
-            for _, x in ipairs(self.data.names) do
-                GameTooltip:AddLine(x.name .. "  " .. Theme.Hex("muted", x.spec or L["tree unknown"])
-                    .. (x.online and ("  " .. Theme.Hex("success", L["online"])) or ""), 1, 1, 1)
-            end
-            GameTooltip:Show()
-        end)
-        t:SetScript("OnLeave", function(self) if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
+        t.n = W.Text(t, "title", "gold", "RIGHT")
+        t.n:SetPoint("TOPRIGHT", -6, -6)
+        t.name = W.Text(t, "small", "ink")
+        t.name:SetPoint("TOPLEFT", t.icon, "BOTTOMLEFT", 0, -3)
+        t.name:SetPoint("RIGHT", -4, 0)
+        t.name:SetJustifyH("LEFT")
+        t.name:SetWordWrap(false)
+        t.name:SetText(Theme.ClassText(class, class:sub(1, 1) .. class:sub(2):lower()))
+        t:SetScript("OnEnter", function(self) namesTooltip(self, class, self.data) end)
+        t:SetScript("OnLeave", hideTip)
+        t.trees = {}
+        for k = 1, 3 do
+            local r = CreateFrame("Button", nil, t)
+            r:SetHeight(24)
+            r:SetPoint("TOPLEFT", 6, -48 - (k - 1) * 26)
+            r:SetPoint("RIGHT", -6, 0)
+            r.icon = r:CreateTexture(nil, "ARTWORK")
+            r.icon:SetSize(20, 20)
+            r.icon:SetPoint("LEFT", 0, 0)
+            r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            r.icon:SetTexture(PlayerView.TreeIcon(class, k))
+            r.n = W.Text(r, "heading", "gold", "RIGHT")
+            r.n:SetPoint("RIGHT", 0, 0)
+            r.label = W.Text(r, "small", "inkMuted")
+            r.label:SetPoint("LEFT", r.icon, "RIGHT", 4, 0)
+            r.label:SetPoint("RIGHT", r.n, "LEFT", -2, 0)
+            r.label:SetJustifyH("LEFT")
+            r.label:SetWordWrap(false)
+            r.label:SetText(((ns.Characters.TREE_SHORT or {})[class] or {})[k] or "")
+            r:SetScript("OnEnter", function(self) namesTooltip(self, class, t.data, k) end)
+            r:SetScript("OnLeave", hideTip)
+            t.trees[k] = r
+        end
+        t.unknown = W.Text(t, "small", "inkMuted")
+        t.unknown:SetPoint("BOTTOMLEFT", 6, 5)
+        t.unknown:SetPoint("RIGHT", -6, 0)
+        t.unknown:SetJustifyH("LEFT")
         c.tiles[i] = t
     end
     function c:Layout()
         local w = (self:GetWidth() or 600) - 24
-        local tw = math.floor((w - 8 * 6) / 9)
+        local tw = math.floor((w - 8 * RECAP_GAP) / 9)
         for i, t in ipairs(self.tiles) do
             t:ClearAllPoints()
-            t:SetPoint("TOPLEFT", self, "TOPLEFT", 12 + (i - 1) * (tw + 6), -38)
-            t:SetSize(tw, 84)
+            t:SetPoint("TOPLEFT", self, "TOPLEFT", 12 + (i - 1) * (tw + RECAP_GAP), -38)
+            t:SetSize(tw, RECAP_CARD_H)
+            for _, r in ipairs(t.trees) do r.label:SetShown(tw >= 84) end   -- narrow window: icon + count
         end
     end
     function c:Fill()
@@ -137,21 +202,17 @@ function PlayerView.Recap(host, ui)
         end
         self.roles:SetText(role("tank", L["Tanks"]) .. "    " .. role("heal", L["Healers"]) .. "    " .. role("dps", L["DPS"])
             .. (r.roles.unknown > 0 and Theme.Hex("muted", "    " .. string.format(L["%d not known yet"], r.roles.unknown)) or ""))
-        self.roles.tooltip = nil
         for _, t in ipairs(self.tiles) do
             local d = r.classes[t.class]
             t.data = d
             t.n:SetText(tostring(d and d.n or 0))
-            t:SetAlpha(d and 1 or 0.4)
-            local lines = {}
-            if d then
-                local names = {}
-                for name in pairs(d.specs) do names[#names + 1] = name end
-                table.sort(names, function(a, b) return d.specs[a] > d.specs[b] or (d.specs[a] == d.specs[b] and a < b) end)
-                for _, name in ipairs(names) do lines[#lines + 1] = (SHORT[name] or name) .. " " .. d.specs[name] end
-                if d.unknown > 0 then lines[#lines + 1] = "? " .. d.unknown end
+            t:SetAlpha(d and 1 or 0.45)
+            for k, row in ipairs(t.trees) do
+                local n = d and d.trees[k] or 0
+                row.n:SetText(n > 0 and tostring(n) or Theme.Hex("muted", "0"))
+                row.icon:SetDesaturated(n == 0)
             end
-            t.specs:SetText(table.concat(lines, "\n"))
+            t.unknown:SetText(d and d.unknown > 0 and string.format(L["? %d not known"], d.unknown) or "")
         end
     end
     c:Layout()
@@ -172,6 +233,7 @@ function PlayerView.Create(page, opts)
     ----------------------------------------------------------------------
     local function buildList(host)
         local left = W.Panel(host, "surfaceSunken")
+        ui.left = left
         left:SetPoint("TOPLEFT", 0, 0)
         left:SetPoint("BOTTOMLEFT", 0, 0)
         left:SetWidth(LIST_W)
@@ -256,18 +318,25 @@ function PlayerView.Create(page, opts)
         -- SHEET_MAX wide, so nothing runs away on resize.
         local right = CreateFrame("Frame", nil, host)
         -- Guild > Roster: the level-60 summary card on top, the player's card under it.
+        -- It spans the list and the card (Kawa 2026-12-18): 9 class cards need the room.
         local recap = opts.list and PlayerView.Recap(host, ui) or nil
         if recap then
-            recap:SetPoint("TOPLEFT", LEFT, -8)
-            right:SetPoint("TOPLEFT", recap, "BOTTOMLEFT", 0, -10)
+            recap:SetPoint("TOPLEFT", 0, -8)
+            right:SetPoint("TOPLEFT", recap, "BOTTOMLEFT", LEFT, -10)
+            if ui.left then
+                ui.left:ClearAllPoints()
+                ui.left:SetPoint("TOPLEFT", recap, "BOTTOMLEFT", 0, -10)
+                ui.left:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 0, 0)
+            end
         else
             right:SetPoint("TOPLEFT", LEFT, -8)
         end
         right:SetPoint("BOTTOM", 0, 8)
         local function width()
-            local w = (host:GetWidth() or 0) - LEFT - 8
+            local hw = host:GetWidth() or 0
+            local w = hw - LEFT - 8
             right:SetWidth(math.max(300, math.min(SHEET_MAX, w)))
-            if recap then recap:SetWidth(math.max(300, math.min(SHEET_MAX, w))); recap:Layout() end
+            if recap then recap:SetWidth(math.max(300, math.min(SHEET_MAX + LEFT, hw - 8))); recap:Layout() end
         end
         host:HookScript("OnSizeChanged", width)
         width()
@@ -450,23 +519,37 @@ function PlayerView.Create(page, opts)
 
     -- Small cards of "label / value", two per row (uniformity pass 0.27.0:
     -- Kawa disliked the bare grey/white grid).
+    -- Two columns of label/value boxes, 290 px wide at most, narrower on a small
+    -- window (Kawa 2026-12-18: the card ran out of the window on the right).
     local function pairsGrid(f, n)
-        f.labels, f.values = {}, {}
+        f.labels, f.values, f.boxes = {}, {}, {}
         for i = 1, n do
-            local col = (i - 1) % 2
-            local rowIdx = math.floor((i - 1) / 2)
             local box = CreateFrame("Frame", nil, f)
             W.Box(box, "panel", "line", "md")
-            box:SetSize(290, 40)
-            box:SetPoint("TOPLEFT", col * 300, -rowIdx * 44)
             local l = W.Text(box, "label", "inkMuted")
             l:SetPoint("TOPLEFT", 10, -5)
+            l:SetPoint("RIGHT", -10, 0)
+            l:SetJustifyH("LEFT")
+            l:SetWordWrap(false)
             local v = W.Text(box, "heading", "ink")
             v:SetPoint("TOPLEFT", l, "BOTTOMLEFT", 0, -3)
-            v:SetWidth(270)
+            v:SetPoint("RIGHT", -10, 0)
+            v:SetJustifyH("LEFT")
             v:SetWordWrap(false)
-            f.labels[i], f.values[i] = l, v
+            f.labels[i], f.values[i], f.boxes[i] = l, v, box
         end
+        local function layout()
+            local w = f:GetWidth() or 0
+            local cw = w > 50 and math.min(290, math.floor((w - 10) / 2)) or 290
+            for i, box in ipairs(f.boxes) do
+                local col, rowIdx = (i - 1) % 2, math.floor((i - 1) / 2)
+                box:ClearAllPoints()
+                box:SetSize(cw, 40)
+                box:SetPoint("TOPLEFT", col * (cw + 10), -rowIdx * 44)
+            end
+        end
+        f:HookScript("OnSizeChanged", layout)
+        layout()
     end
 
     local function buildSummary(f)

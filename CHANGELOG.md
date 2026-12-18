@@ -1,3 +1,16 @@
+# Angry Owl Nest 0.35.0
+
+## Changed
+- **Guild > Roster: new level 60 summary.** It now spans the whole page above the player list and the player card.
+  One small gold card per class: its icon, name and total, then its 3 specs, each with its own spec icon, short
+  name and count. Hover a class or a spec: who it is. Characters whose spec is not known yet show under "? not known".
+
+## Fixed
+- **Small window: the page column ran out of the window** (Guild has many pages). The column now scrolls with the
+  mouse wheel when the window is too short for all its buttons.
+- **Small window: the player card in Guild > Roster ran out on the right.** Its boxes (Summary, Talents) now shrink
+  to fit, two per row.
+
 # Angry Owl Nest 0.34.0
 
 ## New

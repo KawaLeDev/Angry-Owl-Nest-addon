@@ -288,6 +288,11 @@ local function layoutColumn(sf, sectionKey)
         end
     end
     sf.col.panel:SetHeight(math.max(20, y))
+    if sf.col.scroll then
+        local sc = sf.col.scroll
+        local maxS = math.max(0, y - (sc:GetHeight() or 0))
+        if (sc:GetVerticalScroll() or 0) > maxS then sc:SetVerticalScroll(maxS) end
+    end
     -- One page only, or a first-open step (rules, week): no column.
     local on = n > 1 and not Window.Gate()
     sf.col:SetShown(on)
@@ -338,9 +343,24 @@ local function buildSectionFrame(f, section)
         col:SetPoint("TOPLEFT", Window.THREAD_GAP, -8)
         col:SetPoint("BOTTOMLEFT", Window.THREAD_GAP, 8)
         col:SetWidth((section.compact and Window.PAGE_COL_COMPACT or Window.PAGE_COL) - Window.THREAD_GAP)
-        col.panel = W.Panel(col, "surfaceSunken")
-        col.panel:SetPoint("TOPLEFT")
-        col.panel:SetPoint("TOPRIGHT")
+        -- The buttons scroll (mouse wheel) when the window is too short for them all
+        -- (Kawa 2026-12-18: the Guild column ran out of the window at the bottom).
+        local scroll = CreateFrame("ScrollFrame", nil, col)
+        scroll:SetAllPoints()
+        col.scroll = scroll
+        col.panel = W.Panel(scroll, "surfaceSunken")
+        col.panel:SetWidth(col:GetWidth())
+        scroll:SetScrollChild(col.panel)
+        local function maxScroll() return math.max(0, (col.panel:GetHeight() or 0) - (scroll:GetHeight() or 0)) end
+        if scroll.EnableMouseWheel then scroll:EnableMouseWheel(true) end
+        scroll:SetScript("OnMouseWheel", function(self, delta)
+            local y = (self:GetVerticalScroll() or 0) - delta * (W.NAV_H + W.NAV_GAP)
+            self:SetVerticalScroll(math.max(0, math.min(maxScroll(), y)))
+            if Window.Relink then Window.Relink() end
+        end)
+        scroll:SetScript("OnSizeChanged", function(self)
+            if (self:GetVerticalScroll() or 0) > maxScroll() then self:SetVerticalScroll(maxScroll()) end
+        end)
         col.buttons, col.labels = {}, {}
         for _, def in ipairs(list) do
             if def.group and not col.labels[def.group] then
@@ -1064,3 +1084,16 @@ ns.Bus.On("Replica.Changed", function(_, kind)
         Window.ShowRevoked()
     end
 end)
+
+-- The gold thread again, after the page column scrolled (its picked button moved).
+function Window.Relink()
+    if not (frame and frame:IsShown() and current.section) then return end
+    local sf = frame.sections[current.section]
+    local b = sf and sf.col and sf.col:IsShown() and sf.col.buttons[current.page[current.section] or ""] or nil
+    if b and sf.col.scroll then
+        -- A button scrolled out of view: the thread stops at the menu button.
+        local top, sTop, sBot = b:GetTop(), sf.col.scroll:GetTop(), sf.col.scroll:GetBottom()
+        if top and sTop and sBot and (top > sTop + 1 or b:GetBottom() < sBot - 1) then b = nil end
+    end
+    frame.thread:Link(frame.nav[current.section], b)
+end

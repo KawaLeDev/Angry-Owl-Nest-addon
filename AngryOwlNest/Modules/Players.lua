@@ -243,7 +243,7 @@ function Players.Recap()
             if (info.level or 0) >= Players.MAX_LEVEL and info.class then
                 any = true
                 out.chars = out.chars + 1
-                local c = out.classes[info.class] or { n = 0, specs = {}, unknown = 0, names = {} }
+                local c = out.classes[info.class] or { n = 0, specs = {}, trees = { 0, 0, 0 }, unknown = 0, names = {} }
                 out.classes[info.class] = c
                 c.n = c.n + 1
                 -- Picked by hand first (Kawa 2026-12-17), else the talents read by the add-on.
@@ -260,9 +260,11 @@ function Players.Recap()
                 end
                 local role = sp and sp.r
                 if role ~= "tank" and role ~= "heal" and role ~= "dps" then role = nil end
-                if sp and sp.n then c.specs[sp.n] = (c.specs[sp.n] or 0) + 1 else c.unknown = c.unknown + 1 end
+                if sp and sp.n then c.specs[sp.n] = (c.specs[sp.n] or 0) + 1 end
+                local tree = sp and tonumber(sp.t)
+                if tree and c.trees[tree] then c.trees[tree] = c.trees[tree] + 1 else c.unknown = c.unknown + 1 end
                 out.roles[role or "unknown"] = out.roles[role or "unknown"] + 1
-                c.names[#c.names + 1] = { name = info.name or key, spec = label, online = info.online }
+                c.names[#c.names + 1] = { name = info.name or key, spec = label, tree = tree, online = info.online }
             end
         end
         if any then out.players = out.players + 1 end
