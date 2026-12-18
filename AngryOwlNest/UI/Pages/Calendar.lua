@@ -466,9 +466,13 @@ end
 ui.firstOn = firstOn
 ns._CalendarPicked = function() return st.selected, st.selAt end     -- tests
 
-function ui.pickDay(dayStart)
+-- `ev`: an icon of that day was clicked: that event opens (Kawa 2026-12-18).
+function ui.pickDay(dayStart, ev)
     st.day = dayStart
-    if st.mode == "view" then
+    if ev and ev.key and st.mode ~= "add" then
+        st.selected, st.selAt, st.emptyDay = ev.key, ev.at, nil
+        setMode("view")
+    elseif st.mode == "view" then
         local first = firstOn(dayStart)
         st.selected, st.selAt = first and first.ev.key or nil, first and first.at or nil
         st.emptyDay = not first and dayStart or nil
@@ -499,7 +503,7 @@ end
 local MONTH_NAMES = { "January", "February", "March", "April", "May", "June", "July", "August",
     "September", "October", "November", "December" }
 local WEEK = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
-local ICONS, HEAD_H = 4, 16
+local ICONS, HEAD_H = 8, 16
 
 -- Midnight of the 1st of a month (y, m), and the Monday on or before it.
 local function monthStart(y, m)
@@ -521,50 +525,40 @@ local function shortName(ev)
     return ((ev.title or ""):gsub("^[^:]-%s*:%s*", ""))
 end
 
--- Lay a day's events out in its cell, from the cell's own size.
+-- Lay a day's events out in its cell, from the cell's own size (Kawa 2026-12-18):
+-- icons only, side by side, wrapping to a second line, as big as fit (14 to 34 px),
+-- then "+N". A name would hide the next icon; hover an icon for its name.
 local NUM_H = 18                     -- the day number's line
 local function placeEvents(c, list)
     local w, h = (c.cw or 60) - 8, (c.ch or 60) - NUM_H - 4
-    for k = 1, ICONS do c.icons[k]:Hide(); c.names[k]:Hide() end
+    for k = 1, ICONS do c.icons[k]:Hide(); c.icons[k].ev = nil end
     c.more:SetText("")
-    local n = #list
+    local n = math.min(#list, ICONS)
     if n == 0 then return end
-    if n == 1 then
-        -- One event: a big icon in the middle, its name under it.
-        local size = math.floor(math.max(16, math.min(40, h * 0.6, w * 0.5)))
-        local ic, nm = c.icons[1], c.names[1]
-        ic:SetTexture((eventIcon(list[1])))
+    local gap, size, cols, rows = 3, 14, 1, 1
+    for s = 34, 14, -2 do
+        cols = math.max(1, math.floor((w + gap) / (s + gap)))
+        rows = math.max(1, math.floor((h + gap) / (s + gap)))
+        if cols * rows >= n or s == 14 then size = s break end
+    end
+    local fit = math.min(n, cols * rows)
+    if fit < #list then fit = math.max(1, math.min(fit, cols * rows - 1)) end   -- room for "+N"
+    local perRow = math.min(fit, cols)
+    local used = math.ceil(fit / perRow)
+    local top = NUM_H + math.max(0, math.floor((h - (used * size + (used - 1) * gap)) / 2))
+    for k = 1, fit do
+        local ic = c.icons[k]
+        local col, row = (k - 1) % perRow, math.floor((k - 1) / perRow)
+        local inRow = math.min(perRow, fit - row * perRow)
+        local left = math.floor(((c.cw or 60) - (inRow * size + (inRow - 1) * gap)) / 2)
+        ic.tex:SetTexture((eventIcon(list[k])))
         ic:SetSize(size, size)
         ic:ClearAllPoints()
-        ic:SetPoint("TOP", c, "TOP", 0, -(NUM_H + math.max(0, math.floor((h - size - 12) / 2))))
+        ic:SetPoint("TOPLEFT", c, "TOPLEFT", left + col * (size + gap), -(top + row * (size + gap)))
+        ic.ev = list[k]
         ic:Show()
-        nm:ClearAllPoints()
-        nm:SetPoint("TOP", ic, "BOTTOM", 0, -2)
-        nm:SetWidth(w)
-        nm:SetJustifyH("CENTER")
-        nm:SetText(shortName(list[1]))
-        nm:SetShown(h - size >= 10)
-        return
     end
-    -- Several: one line each (icon + name), as many as fit, then "+N".
-    local line = math.floor(math.max(14, math.min(22, h / math.min(n, ICONS))))
-    local fit = math.max(1, math.min(ICONS, n, math.floor(h / line)))
-    if fit < n then fit = math.max(1, math.min(fit, math.floor((h - 12) / line))) end
-    for k = 1, fit do
-        local ic, nm = c.icons[k], c.names[k]
-        ic:SetTexture((eventIcon(list[k])))
-        ic:SetSize(line - 2, line - 2)
-        ic:ClearAllPoints()
-        ic:SetPoint("TOPLEFT", c, "TOPLEFT", 4, -(NUM_H + (k - 1) * line))
-        ic:Show()
-        nm:ClearAllPoints()
-        nm:SetPoint("LEFT", ic, "RIGHT", 4, 0)
-        nm:SetWidth(math.max(10, w - line - 2))
-        nm:SetJustifyH("LEFT")
-        nm:SetText(shortName(list[k]))
-        nm:SetShown(w - line > 24)
-    end
-    if n > fit then c.more:SetText("+" .. (n - fit)) end
+    if #list > fit then c.more:SetText("+" .. (#list - fit)) end
 end
 
 -- The guild's own source: members' events, filters, my answers.
@@ -611,19 +605,28 @@ function ns.CalendarMonth(parent, onDay, src)
         c.bg = W.Box(c, "glass", "lineGold", "md")
         c.num = W.Text(c, "label", "ink")
         c.num:SetPoint("TOPLEFT", 5, -4)
-        -- Each event: its icon and its short name. Placed by placeEvents()
-        -- from the cell's size (one event: a big centred icon, the name under
-        -- it; several: one line each, as many as fit, then "+N").
-        c.icons, c.names = {}, {}
+        -- Each event: its icon only (placeEvents). Hover: its name in a small
+        -- tooltip; click: that event opens (Kawa 2026-12-18).
+        c.icons = {}
         for k = 1, ICONS do
-            local t = c:CreateTexture(nil, "ARTWORK")
-            t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-            t:Hide()
-            c.icons[k] = t
-            local n = W.Text(c, "label", "ink")
-            n:SetWordWrap(false)
-            n:Hide()
-            c.names[k] = n
+            local b = CreateFrame("Button", nil, c)
+            b.tex = b:CreateTexture(nil, "ARTWORK")
+            b.tex:SetAllPoints()
+            b.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            b:SetScript("OnEnter", function(self)
+                c:SetBorderColor("goldBright")
+                if not (self.ev and GameTooltip) then return end
+                GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+                GameTooltip:SetText(shortName(self.ev), 1, 0.82, 0.3)
+                GameTooltip:Show()
+            end)
+            b:SetScript("OnLeave", function(self)
+                c:SetBorderColor(c.rest or "lineGold")
+                if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+            end)
+            b:SetScript("OnClick", function(self) if c.dayStart then onDay(c.dayStart, self.ev) end end)
+            b:Hide()
+            c.icons[k] = b
         end
         c.more = W.Text(c, "label", "goldPale")
         c.more:SetPoint("BOTTOMRIGHT", -4, 4)
@@ -757,7 +760,7 @@ local function build(page)
     layout()
 
     -- The month (about 60 % of the height), then the list card.
-    ui.month = ns.CalendarMonth(left, function(dayStart) ui.pickDay(dayStart) end)
+    ui.month = ns.CalendarMonth(left, function(dayStart, ev) ui.pickDay(dayStart, ev) end)
     ui.month.title = mTitle
     ui.month:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -10)
     ui.month:SetPoint("RIGHT")
@@ -784,6 +787,13 @@ local function build(page)
         return ev.key == st.selected and (not ev.weekly or ev.at == shownAt(E.Get(st.selected)))
     end
     ui.list = W.List(listCard, 46, function(row)
+        -- The gold aura (Kawa 2026-12-18): the event open on the right, picked in the
+        -- month or here, glows so the match is plain.
+        row.glow = CreateFrame("Frame", nil, row)
+        row.glow:SetPoint("TOPLEFT", -2, 0)
+        row.glow:SetPoint("BOTTOMRIGHT", -4, 0)
+        W.Box(row.glow, "bronze", "goldBright", "md")
+        row.glow:Hide()
         row.box = CreateFrame("Frame", nil, row)
         row.box:SetPoint("TOPLEFT", 0, -2)
         row.box:SetPoint("BOTTOMRIGHT", -6, 2)
@@ -825,6 +835,7 @@ local function build(page)
         local h = ev.header == true
         row.head:SetShown(h)
         row.box:SetShown(not h)
+        row.glow:SetShown(not h and picked(ev))
         if h then
             row.head:SetText((ev.text or ""):upper())
             return
@@ -842,7 +853,7 @@ local function build(page)
             or (a == "maybe" and Theme.Hex("goldPale", L["You: maybe"]))
             or (a == "no" and Theme.Hex("muted", L["You: no"]))
             or Theme.Hex("goldBright", L["Not answered"]))
-        row.box:SetBorderColor(picked(ev) and "gold" or "line")
+        row.box:SetBorderColor(picked(ev) and "goldBright" or "line")
         row.bg:SetAlpha(picked(ev) and 1 or 0.8)
     end)
     ui.list:SetPoint("TOPLEFT", 6, -46)

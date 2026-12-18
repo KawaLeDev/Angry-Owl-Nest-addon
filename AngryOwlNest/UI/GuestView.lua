@@ -267,9 +267,9 @@ local friendMonth = {
     end,
     picked = function(d0) return st.fday == d0 end,
 }
-local function friendPickDay(d0)
+local function friendPickDay(d0, ev)
     st.fday = d0
-    local first = friendEventsOn(d0, d0 + 86400, ns.Util.Now())[1]
+    local first = ev or friendEventsOn(d0, d0 + 86400, ns.Util.Now())[1]
     if first then st.selected = first.k end
     if ui.answerErr then st.saveErr = nil end
     fillEvents()

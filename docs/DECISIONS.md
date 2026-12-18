@@ -1116,3 +1116,9 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Player card: pairsGrid boxes are at most 290 px and shrink with the card (2 per row).
 - Not done: sizing the player card to its content (it fills the height under the summary).
 
+## D109. Calendar month: icons only, gold aura on the open event (Kawa 2026-12-18, 0.36.0)
+- Day cells show only event icons (14-34 px, side by side, wrapping, "+N" past what fits, 8 at most); names hid
+  the next icon. Each icon is a button: hover = a small tooltip at the cursor with the event's short name
+  (instance name, else the title); click = that event opens (ui.pickDay(day, ev); friends: friendPickDay(day, ev)).
+- The list row of the event open on the right has a gold aura (bronze fill, bright gold border).
+

@@ -904,7 +904,7 @@ do
     ns.Window.Show("guild", "calendar", { event = key })
     local onyIcon = false
     for _, f in ipairs(tia.frames) do
-        if f.dayStart and f.icons and f.icons[1]._shown and tostring(f.icons[1]._tex or ""):find("Dragon_Black") then onyIcon = true end
+        if f.dayStart and f.icons and f.icons[1]._shown and tostring(f.icons[1].tex and f.icons[1].tex._tex or ""):find("Dragon_Black") then onyIcon = true end
     end
     env.SlashCmdList.ANGRYOWLNEST("event")
     local target = ns.Util.DayStart(now + 3 * 86400)
@@ -1029,6 +1029,20 @@ do
     print("discord card on My hub: " .. tostring(okSet) .. " " .. tostring(shown))
     if not (okSet and shown) then errors = errors + 1 end
     ns.Rules.SetDiscord("", "")
+end
+-- Calendar icons (Kawa 2026-12-18): a click on an event's icon opens that event; its list row glows.
+do
+    ns.Window.Show("guild", "calendar")
+    local icon
+    for _, f in ipairs(tia.frames) do
+        if f.tex and f.ev and f.ev.key and f._shown and not icon then icon = f end
+    end
+    if icon then click(icon) end
+    local sel = ns._CalendarPicked()
+    local glow = 0
+    for _, f in ipairs(tia.frames) do if f.glow and f.glow._shown and f.box and f.box._shown then glow = glow + 1 end end
+    print(string.format("calendar icon click opens that event: %s, glowing rows: %d", tostring(icon ~= nil and sel == icon.ev.key), glow))
+    if not (icon and sel == icon.ev.key and glow == 1) then errors = errors + 1 end
 end
 -- Out-of-date window (Kawa 2026-12-17).
 do

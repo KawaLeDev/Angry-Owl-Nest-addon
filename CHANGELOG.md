@@ -1,3 +1,10 @@
+# Angry Owl Nest 0.36.0
+
+## Changed
+- **Calendar: only icons in the month's days.** A name no longer hides the next event's icon. Hover an icon: its
+  name (Onyxia's Lair, Barrow Deeps...). Click an icon: that event opens on the right.
+- **Calendar: the event open on the right glows gold in the list below**, so you see which one it is.
+
 # Angry Owl Nest 0.35.0
 
 ## Changed
