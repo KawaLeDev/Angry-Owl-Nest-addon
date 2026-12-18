@@ -1,5 +1,12 @@
 # Angry Owl Nest 0.36.0
 
+## New
+- **Encyclopedia > Reputation: how to farm reputation fast.** The general rule first: normal mobs stop giving
+  reputation at a standing that depends on the faction (Friendly, Honored or Revered); bosses, quests and item
+  turn-ins keep counting up to Exalted. So farm the mobs first and keep your turn-ins and reputation-only quests
+  for later. Then each faction that differs: Argent Dawn, Cenarion Circle, Timbermaw Hold, Steamwheedle Cartel,
+  Gelkis and Magram, The Watchers, Thorium Brotherhood.
+
 ## Changed
 - **Calendar: only icons in the month's days.** A name no longer hides the next event's icon. Hover an icon: its
   name (Onyxia's Lair, Barrow Deeps...). Click an icon: that event opens on the right.

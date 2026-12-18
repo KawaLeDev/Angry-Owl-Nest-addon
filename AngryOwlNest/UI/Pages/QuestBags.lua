@@ -124,5 +124,5 @@ local function buildUseful(page)
     wip:SetWidth(560)
 end
 
-ns.Window.AddPage({ section = "encyclopedia", key = "useful", title = "Useful items", order = 32, group = "Quests & items", wip = true,
+ns.Window.AddPage({ section = "encyclopedia", key = "useful", title = "Useful items", order = 33, group = "Quests & items", wip = true,
     build = buildUseful })

@@ -191,7 +191,7 @@ do
     -- Four labelled parts (Kawa 2026-12-17): changes & classes, dungeons & raids, craft, quests & items.
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
-    if table.concat(enc, ",") ~= "changes,spells,macros,pets,dungeons,raids,professions,disenchant,camping,classquests,bags,useful" then errors = errors + 1 end
+    if table.concat(enc, ",") ~= "changes,spells,macros,pets,dungeons,raids,professions,disenchant,camping,classquests,bags,reputation,useful" then errors = errors + 1 end
     -- PvP, Crafting, Feathers menus gone (D87): their pages moved or parked.
     for _, gone in ipairs({ "pvp", "raid", "crafting", "shop" }) do
         if #ns.Window.Pages(gone) > 0 then print("menu still has pages: " .. gone); errors = errors + 1 end
@@ -1364,6 +1364,37 @@ do
     end
     print("camping: rules, alchemy tiers with blueprints and drops, cooking campfires: " .. tostring(ok))
     if not ok or os.getenv("SHOW") then print(alch); print(cook) end
+    if not ok then errors = errors + 1 end
+end
+-- Encyclopedia > Reputation (Kawa 2026-12-18): the general rule card first, then a faction (Timbermaw)
+-- shows its kill limit and its turn-ins. Every faction has at least one card with a title and a text.
+do
+    ns.Window.Show("encyclopedia", "reputation")
+    W:run(1)
+    local function cardTexts()
+        local all = {}
+        for _, f in ipairs(tia.frames) do
+            for _, fs in ipairs(rawget(f, "_strings") or {}) do
+                local t = rawget(fs, "_text")
+                if type(t) == "string" and f:IsShown() then all[#all + 1] = t end
+            end
+        end
+        return table.concat(all, "\n")
+    end
+    local rules = cardTexts()
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and f.key == "timbermaw" and f:IsShown() then click(f) end
+    end
+    W:run(1)
+    local tm = cardTexts()
+    local ok = rules:find("THE GENERAL RULE", 1, true) ~= nil and rules:find("HOW TO SAVE TIME", 1, true) ~= nil
+        and tm:find("until Revered", 1, true) ~= nil and tm:find("Winterfall Spirit Beads", 1, true) ~= nil
+    for _, f in ipairs(ns.ReputationData.factions) do
+        if not (f.key and f.name and f.icon and f.cards and #f.cards > 0) then ok = false end
+        for _, c in ipairs(f.cards or {}) do if not (c[1] and c[2] and #c[2] > 0) then ok = false end end
+    end
+    print("reputation: general rule, Timbermaw kill limit and turn-ins: " .. tostring(ok))
+    if not ok or os.getenv("SHOW") then print(rules); print(tm) end
     if not ok then errors = errors + 1 end
 end
 -- Encyclopedia > Quest bags (Kawa 2026-12-15): the Thawpelt Sack card shows its slots, both factions'

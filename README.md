@@ -36,7 +36,7 @@ The add-on is in English only.
 |---|---|
 | **My panel** (the window opens on My hub) | My hub (your week + your events) · My characters (with Tags) · My loot & reserves · My feathers · *Notes & settings:* My notepad · My settings |
 | **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Farm · Recipes · Orders · Donations |
-| **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Camping · Disenchanting · Companions · Class quests · Quest bags · Useful items · Changelog |
+| **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Camping · Disenchanting · Companions · Class quests · Quest bags · Reputation · Useful items · Changelog |
 | **Officers** *(officers only)* | Inbox (applications and ideas) · Officer tools · Announcements · Access |
 
 Simple rule: **My panel** is about you, **Guild** is what you do with the guild.
@@ -91,6 +91,8 @@ Type `/nest reset`.
 - **Camping** (Encyclopedia): how camping works, the three campfires (3, 5 or 10 objects) and every profession's camp objects,
   tier 1 to 3: the buff, the materials, the blueprint and which boss drops it, with the drop chance.
 - **Class quests** (Encyclopedia): Felsteed, Dreadsteed, Warhorse and Charger (Undead paladin lines too), step by step with materials.
+- **Reputation** (Encyclopedia): the general rule (normal mobs stop giving reputation at a standing that depends on the faction; bosses,
+  quests and turn-ins never stop), how to save time with it, then each faction that differs.
 - **Quest bags** (Encyclopedia): every quest reward bag of 12 slots or more on Forever (quivers and soul bags too): slots, level, faction, and the quests step by step.
 - A wrench icon means **work in progress**: Useful items and Vanity pets (Companions) are coming.
 - **Raids** and **Dungeons** (Encyclopedia): Forever's raid and dungeon guides, readable in game. Click a raid: its overview and

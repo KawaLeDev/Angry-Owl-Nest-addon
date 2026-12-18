@@ -1116,6 +1116,15 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Player card: pairsGrid boxes are at most 290 px and shrink with the card (2 per row).
 - Not done: sizing the player card to its content (it fills the height under the summary).
 
+## D108. Encyclopedia > Reputation (Kawa 2026-12-18, 0.36.0)
+- Kawa's ask: a general reputation farming guide, "one general rule, then the exceptions".
+- Kawa's rule of thumb was "mobs give reputation up to Revered". Checked on Forever guides: the limit depends on the
+  faction (Watchers trash and Bloodsail pirates Friendly, Cenarion cultists and outdoor Argent Dawn undead Honored,
+  Timbermaw furbolgs and Stratholme/Scholomance trash Revered). The page says so and lists the factions.
+- Page = Camping pattern: IconColumn (How reputation works + 7 factions, tip = their kill limit) + gold thread +
+  GuideReader cards. Data/Reputation.lua. Group "Quests & items", before Useful items (WIP).
+- Research notes: project knowledge/factions/reputation-farming.md. Unverified in game.
+
 ## D109. Calendar month: icons only, gold aura on the open event (Kawa 2026-12-18, 0.36.0)
 - Day cells show only event icons (14-34 px, side by side, wrapping, "+N" past what fits, 8 at most); names hid
   the next icon. Each icon is a button: hover = a small tooltip at the cursor with the event's short name
