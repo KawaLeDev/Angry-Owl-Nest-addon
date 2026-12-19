@@ -194,6 +194,18 @@ local function invalidate()
 end
 Events._Invalidate = invalidate
 
+-- Files wiped (Kawa 2026-12-19): my local list is new (u = 0) while the guild
+-- may still hold my record. Take that copy back before anything is changed or
+-- sent (Replica keeps a copy of my own record only when it came from me or an
+-- officer vouched for it). Returns the table to use.
+local function takeBackMine(t, kind, schema)
+    if (t.u or 0) > 0 then return t end
+    local me = ns.Transport.MyKey()
+    local own = me and Replica.Get(kind, me)
+    local d = own and type(own.d) == "table" and (own.d.u or 0) > 0 and Schema.Validate(schema, Util.Copy(own.d))
+    return d or t
+end
+
 local function guildData()
     local name = Guild.Name()
     if not name then return nil end
@@ -205,17 +217,32 @@ local function guildData()
     local me = ns.Transport.MyKey()
     g.evc = type(g.evc) == "table" and g.evc or {}
     if me and g.evc[me] == nil then
+        -- Only a real old list is published again: an empty one (files wiped,
+        -- Kawa 2026-12-19) would replace my events on every guildmate's client.
+        if type(g.events) == "table" and type(g.events.e) == "table" and #g.events.e > 0 then
+            Events._migrated = true      -- publish my own list once (see OnEnable)
+        end
         g.evc[me] = g.events or { u = 0, e = {} }
         g.events = nil
-        Events._migrated = true          -- publish my own list once (see OnEnable)
     end
     local mine = me and g.evc[me]
     mine = (type(mine) == "table" and Schema.Validate(Events.SCHEMA, mine)) or { u = 0, e = {} }
     if not me then return nil end
+    mine = takeBackMine(mine, "evt", Events.SCHEMA)
     g.evc[me] = mine
     g = setmetatable({ events = mine }, { __index = g, __newindex = g })
     g.rsvp = (type(g.rsvp) == "table" and Schema.Validate(Events.RSVP_SCHEMA, g.rsvp)) or { u = 0, r = {} }
+    g.rsvp = takeBackMine(g.rsvp, "rsvp", Events.RSVP_SCHEMA)
     return g
+end
+Events._GuildData = guildData
+-- A copy of my own record that an officer gives back after my files were
+-- wiped: guildData takes it when my local list is still new.
+for _, kind in ipairs({ "evt", "rsvp" }) do
+    Replica.OnRestore(kind, function()
+        guildData()
+        if Events._Invalidate then Events._Invalidate() end
+    end)
 end
 
 local function bump(t) t.u = math.max(Util.Now(), (t.u or 0) + 1) end

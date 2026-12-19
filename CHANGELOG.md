@@ -9,6 +9,12 @@
   it. Items you changed show "not saved yet" until then.
 - A soft reserve on an item that becomes hard reserved is freed: the player gets that reserve back.
 
+## Fixed: deleting your add-on files no longer erases your events for the guild
+- Before, if you deleted your add-on files (SavedVariables) and logged in again, your add-on sent an empty list
+  of your events to the guild, and your events disappeared for everyone. Now it sends nothing until you post or
+  change an event.
+- If an officer is online, your own events and sign-ups come back to you within a few minutes of logging in.
+
 # Angry Owl Nest 0.38.0
 
 ## Fixed: raid loot lists (soft reserves)

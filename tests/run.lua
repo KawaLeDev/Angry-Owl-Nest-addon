@@ -1062,6 +1062,58 @@ check("the rules stay accepted after a reinstall", bob2.ns.Charter.Accepted("g")
 end
 
 ----------------------------------------------------------------------
+section("files wiped: my events are not erased for the guild (Kawa 2026-12-19)")
+----------------------------------------------------------------------
+;(function()
+    -- 1) Guild master alone among officers: the wipe must not empty the guild's copies.
+    local Wx = World.new()
+    local gm = Wx:client("Kawa Gm", { rank = 0 })
+    local bob = Wx:client("Bob Doe", { rank = 4 })
+    for _, c in ipairs({ gm, bob }) do c.env.date, c.env.time = os.date, os.time end
+    Wx:run(60)
+    local now = gm.ns.Util.Now()
+    gm.ns.Events.Post({ kind = "raid", title = "Ony", at = now + 3600 })
+    gm.ns.Events.Post({ kind = "raid", title = "Hyjal", at = now + 7200, weekly = true })
+    Wx:run(30)
+    local function count(c, title)
+        local n = 0
+        for _, ev in ipairs(c.ns.Events.List()) do if ev.author == "Kawa Gm" or ev.key:find("^kawa") then n = n + 1 end end
+        return n
+    end
+    check("Bob sees the GM's 2 events", count(bob) == 2, count(bob))
+    gm:logout()
+    gm.inGuild = false
+    local gm2 = Wx:client("Kawa Gm", { rank = 0 })
+    gm2.env.date, gm2.env.time = os.date, os.time
+    Wx:run(150)
+    check("after the GM's wipe, Bob still sees them", count(bob) == 2, count(bob))
+    -- 2) Another officer online gives the GM's events back.
+    local Wy = World.new()
+    local k = Wy:client("Kawa Gm", { rank = 0 })
+    local eva = Wy:client("Eva Lune", { rank = 1 })
+    local cid = Wy:client("Cid Roux", { rank = 4 })
+    for _, c in ipairs({ k, eva, cid }) do c.env.date, c.env.time = os.date, os.time end
+    Wy:run(60)
+    now = k.ns.Util.Now()
+    local key = k.ns.Events.Post({ kind = "raid", title = "Ony", at = now + 3600 })
+    k.ns.Events.Post({ kind = "dungeon", title = "BRD", at = now + 7200 })
+    Wy:run(30)
+    cid.ns.Events.Answer(key, "yes", "dps")
+    Wy:run(30)
+    k:logout()
+    k.inGuild = false
+    local k2 = Wy:client("Kawa Gm", { rank = 0 })
+    k2.env.date, k2.env.time = os.date, os.time
+    Wy:run(200)
+    local mine = 0
+    for _, ev in ipairs(k2.ns.Events.List()) do if ev.mine then mine = mine + 1 end end
+    check("an officer gives the GM's events back", mine == 2, mine)
+    k2.ns.Events.Post({ kind = "raid", title = "Hyjal", at = now + 9000 })
+    Wy:run(30)
+    check("a new event after the wipe keeps the old ones", count(cid) == 3, count(cid))
+end)()
+
+----------------------------------------------------------------------
 section("boss health (D52)")
 ----------------------------------------------------------------------
 do

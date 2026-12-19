@@ -1163,3 +1163,16 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   locked they cannot pick another).
 - Tests: run.lua (officer HR on a member's raid, refused for members, while locked), ui.lua (HR click not sent
   before Save loot rules).
+
+## D113. Wiped files never erase my events for the guild (bug, Kawa 2026-12-19, 0.39.0)
+- Kawa deleted the add-on's files; at the next login `guildData()` treated the missing per-character list as the
+  "old account list" migration (D101-era, 2026-12-15) and published an EMPTY `evt` record 5 s after login. Its
+  revision is the server time, so every guildmate replaced the GM's events with nothing (and later logins synced it).
+- Fix (Modules/Events.lua): the migration publish only happens for a real non-empty old list; a new local list
+  (u = 0) first takes back the copy of my own `evt` / `rsvp` record when Replica holds one (only from me or an
+  officer who vouches, 0.20.0 security rule), also later through `Replica.OnRestore`.
+- Limit: with no other officer online, the GM's own events are not given back (members' copies are refused for my
+  own records by design), but they stay intact for the guild until the GM posts or edits an event.
+- Availability was already safe (no publish while u = 0); reserves have OnRestore since D51.
+- Test: run.lua "files wiped" (fails on the old code: 3 checks).
+
