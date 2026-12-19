@@ -104,11 +104,16 @@ ns.ProfGuideData = {
         [197] = "- First camp object: Faction Banner.\n"
             .. "- Five bags take one more bolt of cloth and hold more (11 Nov hotfix).",
         [185] = "- Campfires hold camp objects: Basic Campfire (skill 1) 3, Journeyman Campfire (skill 90) 5, "
-            .. "Expert Campfire (skill 200) 10.",
+            .. "Expert Campfire (skill 200) 10.\n"
+            .. "- Since 17 Dec, 8 recipes are no longer Bind on Pickup and sell for 5 silver (tradeable): Soaring Pamplona, "
+            .. "Bat Hachee, Savory Turtle Stew, Flank au Poivre, Bear Bruscitti, Swiftstrike Steak, Prehistoric Pulled "
+            .. "Raptor, Clam Linguine.",
         [129] = "- First camp object: First Aid Kit.\n- Healing Potions are First Aid recipes now.\n"
             .. "- Bandages and healing potions heal 25% more since 1 Dec.",
         [356] = "- First camp object: Fish Bowl (+8% to all stats at level 60).",
-        [182] = "- First camp object: Incense Candle.\n- Tauren: Cultivation can double an herb they stand next to.",
+        [182] = "- First camp object: Incense Candle.\n- Tauren: Cultivation can double an herb they stand next to.\n"
+            .. "- Since 17 Dec: twice as many herbs per node (not rare or quest herbs), and high-level herbs have a 1-3% "
+            .. "chance of a bonus Black Lotus.",
         [186] = "- First camp object: Lodestone.\n- Starter areas have fewer Poor Copper Veins.",
         [393] = "- First camp object: Camp Chair.\n- A creature can be skinned only once.",
     },

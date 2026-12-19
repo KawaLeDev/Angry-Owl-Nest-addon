@@ -274,8 +274,11 @@ ns.GuideData = {
             .. "5 targets (was 8). Gharalis -30% melee, Vicious Bite -40/-50%. Anara -10% health, Lunar Mark 3 "
             .. "targets, Expulsions 10 yd radius (was 20). Tracker Stillwind -30% health, no more Thrash or Biting "
             .. "Chill, Serrated Barb 5 targets. Nythus -20% health, Crushing Brambles can't be stunned. THE WILD "
-            .. "KING -30% melee, Dreamfall -60%, health -60% in the notes BUT -40% in game (Wowhead logs: 3.98 -> "
-            .. "2.39 million). NYTHUS: Crushing Brambles hit HARDER in logs (1,203 -> 1,624 per tick), not -10%."),
+            .. "KING -30% melee, Dreamfall -60%, health -40% (~2.4 million).\n"
+            .. "17 DEC 2026 (Blizzard): The Wild King health cut is 40%, \"60%\" was a typo. The 16 Dec Crushing "
+            .. "Brambles damage change did not work (they hit harder) and is removed: bramble damage is back to the "
+            .. "old value; they still can't be stunned. Elder Minderel now starts when Ala'ro is healed. Council of "
+            .. "Thorns and Anara Chillwind now reset when the raid leaves their area."),
         bosses = {
             boss("bandalar", "Bandalar", {
                 dmg = { "nature", "melee", "adds" },
@@ -379,7 +382,7 @@ ns.GuideData = {
             }),
             boss("anara-chillwind", "Anara Chillwind", {
                 dmg = { "arcane", "fire" },
-                o = T("NOW (15-16 Dec nerfs): -10% health, -15% melee. Lunar Mark 3 targets (was 6; 4 since 15 Dec), "
+                o = T("NOW (15-17 Dec hotfixes): resets when the raid leaves the area (17 Dec). -10% health, -15% melee. Lunar Mark 3 targets (was 6; 4 since 15 Dec), "
                     .. "Lunar Fire -13%. Lunar and Umbral Expulsion -20%, radius 10 yd (was 20). Starfall -30%, Lunar "
                     .. "Bombardment -25%, Umbral Mark -30%, Lunar Venting -25%. Singularity ticks every 1 s (was 0.5)."
                     .. "\n\nA priestess (Southern Peaks). Lunar and Umbral phases. 2 tanks, dispels are essential.\n\n"
@@ -391,7 +394,7 @@ ns.GuideData = {
             }),
             boss("elder-minderel", "Elder Minderel", {
                 dmg = { "arcane", "nature", "adds" },
-                o = T("NOW (15-16 Dec nerfs): Minderel and Ala'ro -20% health, Minderel -12% melee. Moonfire -20% hit "
+                o = T("NOW (15-17 Dec hotfixes): the fight starts when Ala'ro is healed (17 Dec). Minderel and Ala'ro -20% health, Minderel -12% melee. Moonfire -20% hit "
                     .. "(~1.6k), -35% over time. Enfeeble -35% (~2.3k). Wither and Bloom 4 targets (was 5). Cyclones "
                     .. "every 20 s later, Prismatic Afflictions 15 s later. Huntresses -20% health and melee, Glaives "
                     .. "jump to 2 (was 4). LUCENT BEAM: first hit +15% but -40% over time and 15 s rarer. Sentinels -40%"
@@ -427,7 +430,7 @@ ns.GuideData = {
             }),
             boss("council-of-thorns", "Council of Thorns", {
                 dmg = { "nature", "adds" },
-                o = T("NOW (15-16 Dec nerfs): Druids -15% health, Treants -50% health. Hurricane -40%, ticks every 3 s,"
+                o = T("NOW (15-17 Dec hotfixes): resets when the raid leaves the area (17 Dec). Druids -15% health, Treants -50% health. Hurricane -40%, ticks every 3 s,"
                     .. " 15 s rarer, slow halved. Force of Nature 10 s rarer. Dire Cat Form: -50% damage done. Maul and "
                     .. "Starsurge -25%. Mass Insect Swarm -20%, 5 targets (was 10). Empowering Roar +5% (was +10%). "
                     .. "WARNING: Lady Starsong's Astral Influence, Starsurge and Arcane Wrath can't be dodged by "
@@ -447,9 +450,10 @@ ns.GuideData = {
             }),
             boss("nythus-the-dreambound", "Nythus the Dreambound", {
                 dmg = { "nature", "adds" },
-                o = T("NOW (15-16 Dec nerfs): -20% health, -25% melee. Rootbound Agony and Emerald Lightning -40%. "
-                    .. "Crushing Brambles -30% health BUT can't be stunned and hit harder in logs (1,203 -> 1,624 per "
-                    .. "tick). Crushing Embrace cast 25 s (was 20)."
+                o = T("NOW (15-17 Dec hotfixes): -20% health, -25% melee. Rootbound Agony and Emerald Lightning -40%. "
+                    .. "Crushing Brambles -30% health, can't be stunned; their damage is back to the old value (17 Dec: "
+                    .. "Blizzard removed the 16 Dec damage change that made them hit harder). Crushing Embrace cast 25 s "
+                    .. "(was 20)."
                     .. "\n\nFIGHT DATA (Ctrl Alt Flex Hyjal PDF, 12 Dec)\nHealth unknown. ~5-6 min.\n- BREATH OF DECAY: "
                     .. "frontal on the tank, stacking debuff.\n- EMERALD LIGHTNING: chain lightning, stronger with "
                     .. "each jump.\n- CRUSHING BRAMBLES: adds that trap a player; if the cast ends, that player dies. "
@@ -460,12 +464,11 @@ ns.GuideData = {
                     .. "toward the wall, tanks swap every 2 stacks.\n- Raid in small groups of 2-3 with wide gaps; "
                     .. "never run between groups.\n- Assigned players kill each bramble as it spawns (no stuns "
                     .. "since 16 Dec).\n- Dream: healers spend freely. When it ends: every cooldown, potion and trinket, free "
-                    .. "trapped players.\n- 16 Dec: brambles can't be stunned any more and hit harder in logs "
-                    .. "(1,203 -> 1,624 per tick): kill them fast."),
+                    .. "trapped players.\n- Since 16 Dec brambles can't be stunned: kill them fast."),
             }),
             boss("the-wild-king", "The Wild King", {
                 dmg = { "nature", "melee", "adds" },
-                o = T("NOW (15-16 Dec nerfs): -40% health in game (~2.4 million; notes say -60%), -30% melee. Dreamfall"
+                o = T("NOW (15-17 Dec hotfixes): -40% health (~2.4 million, confirmed by Blizzard 17 Dec), -30% melee. Dreamfall"
                     .. " -60% (and -15% on 15 Dec). Dire Laceration -35% hit, -40% over time. Silken Tombs -30% health. "
                     .. "Malignancy -20%. Wild Spirits -25% health, Detonate -50%."
                     .. "\n\nValdrus Blackthorne, the last boss. About 8 min for a trained raid. Source: conquestcapped.com "

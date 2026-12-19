@@ -15,6 +15,9 @@ ns.ClassQuestData = {
           { text = "At level 40, your capital's warlock trainer gives Summon Felsteed (1/2)." },
           { text = "Go to Strahad Farsan in Ratchet (The Barrens) and talk to him: {q:4490:Summon Felsteed (2/2)}. Nothing to collect or kill." },
           { text = "Reward: Summon Felsteed, your 60% mount." },
+          { text = "No riding skill after the quest? Since the 18 Dec hotfix, Apprentice Riding is free: talk to the NPC below." },
+          { faction = "Horde", text = "Zevrost, Cleft of Shadow (Orgrimmar)." },
+          { faction = "Alliance", text = "Ursula Deline, The Slaughtered Lamb (Stormwind)." },
       } },
     { key = "dreadsteed", name = "Dreadsteed", class = "WARLOCK", lvl = 60, spell = 23161, gold = 406,
       steps = {
@@ -41,6 +44,9 @@ ns.ClassQuestData = {
           { faction = "Horde", text = "Undead paladins (new on Forever): Garen Largo (Undercity) gives {q:97022:Report to Danitha}." },
           { faction = "Horde", text = "Danitha Morr, Bandarion Keep (west Tirisfal Glades): {q:94971:A Paladin's Steed}. Talk to her: {s:1279399:Summon Warhorse} (undead horse)." },
           { text = "No gold to pay. The quest also teaches riding." },
+          { text = "No riding skill after the quest? Since the 18 Dec hotfix, Apprentice Riding is free: talk to the NPC below." },
+          { faction = "Alliance", text = "Lord Grayson Shadowbreaker, Cathedral of Light (Stormwind)." },
+          { faction = "Horde", text = "Danitha Morr, Bandarion Keep (west Tirisfal Glades)." },
       } },
     { key = "charger", name = "Charger", class = "PALADIN", lvl = 60, spell = 23214, hspell = 1296534, hname = "Summon Forsaken Charger", gold = 350,
       steps = {

@@ -4,7 +4,7 @@
 local _, ns = ...
 ns.Data = ns.Data or {}
 ns.Data.GameChanges = {
-    updated = "2026-12-17",
+    updated = "2026-12-19",
     upcoming = {
         { due = "Not dated", a = { "Economy" }, t = "Auction house deposit change, announced for Nov 10-11, delayed to a later maintenance. Not seen live since.", src = { "warcraftmaps aggregator" } },
         { due = "2027-02-05", a = { "System" }, t = "Hardcore mode opens Feb 4, 3 pm PST (Feb 5, 00:01 Paris). Permanent death (no Reincarnation or Soulstone), no automatic PvP flag, no battlegrounds, dungeons below 60 locked, new Duel to the Death. A dead character can transfer to another ruleset but never come back.", src = { "Blizzard announcement", "Kami Labs" } },
@@ -12,6 +12,20 @@ ns.Data.GameChanges = {
         { due = "Summer 2027", a = { "Raid", "Dungeon", "Profession" }, t = "Revamped iconic raid + 1 new raid, 2 new dungeons, world content, PvP season refresh, professions and Legacy updates.", src = { "Blizzard announcement", "Kami Labs" } },
     },
     log = {
+        { d = "2026-12-18", s = "live", a = { "Profession:Camping" }, t = "Camp buffs are no longer lost when a similar class buff lands: the camp buff gives nothing while the class buff is up, then works again when it ends.", src = { "Blizzard forum" } },
+        { d = "2026-12-18", s = "live", a = { "Raid:Barrow Deeps" }, t = "Sonya Darkhallow: players no longer stuck in combat in the Seat of the Raven; the Cache of the Wardens is lootable by everyone.", src = { "Blizzard forum" } },
+        { d = "2026-12-18", s = "live", a = { "Class:Warrior" }, t = "Iron Will now reduces fear and stun duration as intended.", src = { "Blizzard forum" } },
+        { d = "2026-12-18", s = "live", a = { "World" }, t = "Paladins and warlocks missing Apprentice Riding get it free from several NPCs after their level 40 class quest. Creature-specific attack power set bonuses now also give ranged attack power. Maraudon Shadowshard Fragments drop for the whole group; Blackmaw Hold \"The Reliquary of Tyr\" item lootable by several players.", src = { "Blizzard forum" } },
+        { d = "2026-12-17", s = "live", a = { "Profession:Herbalism" }, t = "Herbs per node doubled (not scarce or quest herbs). High-level herbs (Gromsblood, Golden Sansam, Dreamfoil, Mountain Silversage, Plaguebloom, Icecap, Black Lotus, Demonsage, Marefoil) have a 1-3% chance of 1 bonus Black Lotus.", src = { "Blizzard forum" } },
+        { d = "2026-12-17", s = "live", a = { "Profession:Cooking" }, t = "Soaring Pamplona, Bat Hachee, Savory Turtle Stew, Flank au Poivre, Bear Bruscitti, Swiftstrike Steak, Prehistoric Pulled Raptor and Clam Linguine recipes now sell for 5 silver and are no longer Bind on Pickup.", src = { "Blizzard forum" } },
+        { d = "2026-12-17", s = "live", a = { "Profession:Enchanting" }, t = "Enchant Bracer - Agility formula no longer Bind on Pickup. Pants of Conviction (Seal of Armorsmithing) now need the quest \"Friendly Advice\".", src = { "Blizzard forum" } },
+        { d = "2026-12-17", s = "live", a = { "Economy" }, t = "Mobs that drop food or potions drop mana potions twice as often and food a bit less often.", src = { "Blizzard forum" } },
+        { d = "2026-12-17", s = "live", a = { "Profession:Camping" }, t = "Camp Chair buff no longer stacks with Leader of the Pack or Moonkin Aura.", src = { "Blizzard forum" } },
+        { d = "2026-12-17", s = "live", a = { "Raid:Hyjal Summit" }, t = "Blizzard confirms The Wild King health cut was 40% (60% was a typo) and reverts the Nythus Crushing Brambles change that did not work. Elder Minderel starts when Ala'ro is healed; Council of Thorns and Anara Chillwind reset when you leave their area.", src = { "Blizzard forum" } },
+        { d = "2026-12-17", s = "live", a = { "Raid:Barrow Deeps" }, t = "Dead players can ask a ghostly Fallen Warden to teleport them to the Mount Hyjal entrance. Conqueror of the Deeps credit fixed (Del'lynar Songwood, Sonya Darkhallow); Legacy Point only on the next full clear.", src = { "Blizzard forum" } },
+        { d = "2026-12-17", s = "live", a = { "Class:Mage" }, t = "Arcane Wrath and Counterspell benefit from Arcane Subtlety; Arcane Wrath from Gnome Eureka!.", src = { "Blizzard forum" } },
+        { d = "2026-12-17", s = "live", a = { "Class:Warlock" }, t = "Rain of Fire channel no longer sped up by haste.", src = { "Blizzard forum" } },
+        { d = "2026-12-17", s = "live", a = { "Item" }, t = "Venomhide Ravasaur no longer needs Raptor Riding (3 s cast). Darkmoon Card: Heroism city bug fixed. Winter Veil hats now Cosmetic.", src = { "Blizzard forum" } },
         { d = "2026-12-16", s = "live", a = { "System" }, t = "Known bug (Blizzard, 17 Dec): the Group Finder can show raids done last week as still locked after the weekly reset. Blizzard says the raids are reset and the instance can be entered; no fix date.", src = { "Blizzard forum via Kami Labs" } },
         { d = "2026-12-16", s = "live", a = { "Raid:Barrow Deeps" }, t = "Hidden 9th boss Umbrinoth (resurrect Sonya Darkhallow to open the way) is optional and will NOT be nerfed, says Blizzard. First kill Dec 15.", src = { "Kami Labs" } },
         { d = "2026-12-16", s = "undocumented", a = { "Raid:Hyjal Summit" }, t = "Notes vs game: The Wild King lost 40% health in game (3.98 -> 2.39 million in combat logs), not the 60% in the notes. Nythus's Crushing Brambles hit harder (1,203 -> 1,624 per tick, about +35%) instead of the announced -10%. Blizzard has not commented.", src = { "Kami Labs (Wowhead combat logs)" } },

@@ -1,3 +1,17 @@
+# Angry Owl Nest 0.38.0
+
+## Changed (Blizzard hotfixes of 17 and 18 December)
+- **Hyjal Summit boss cards.** The Wild King's 40% health cut is confirmed (Blizzard: "60%" was a typo). The Nythus
+  Crushing Brambles damage change is removed, so their damage is back to the old value (still no stuns). Elder
+  Minderel starts when Ala'ro is healed; Council of Thorns and Anara Chillwind reset when you leave their area.
+- **Camping.** A camp buff now stays on you during a similar class buff: it gives nothing until the class buff ends,
+  then works again. The Camp Chair does not stack with Leader of the Pack or Moonkin Aura.
+- **Class quests.** Paladins and warlocks with no riding skill after their level 40 class quest get Apprentice
+  Riding free: the page names the NPC to talk to.
+- **Professions.** Herbalism: twice as many herbs per node, and a small bonus Black Lotus chance. Cooking: 8 recipes
+  are no longer Bind on Pickup.
+- **Game Changes** updated to 18 December.
+
 # Angry Owl Nest 0.37.0
 
 ## Changed

@@ -21,14 +21,16 @@ D.rules = {
         .. "4. Anyone gets the buffs, with or without the professions." },
     { "GOOD TO KNOW", "- All camp objects share a 1 hour cooldown: one object per player per hour.\n"
         .. "- Campfire: 5 minutes cooldown, it burns about 10 minutes.\n"
-        .. "- Camp buffs are weaker copies of class buffs and never stack with them: a real Arcane Intellect replaces the Incense Candle.\n"
+        .. "- Camp buffs are weaker copies of class buffs and never stack with them. Since 18 Dec the camp buff "
+        .. "stays on you but gives nothing while the class buff is up (any rank), and works again when it ends: "
+        .. "e.g. Mana Well shows 0 mp5 during Blessing of Wisdom.\n"
         .. "- Make objects in advance: they stack by 20 in your bags.\n"
         .. "- Tier 2 and tier 3 objects give the tier 1 buff of their profession too, and can be placed over the tier 1 object to replace it.\n"
         .. "- Tier 1 comes from the trainer (skill 20) or the quest Camping 101. Tiers 2 and 3 need a BLUEPRINT that drops in dungeons; "
         .. "the special tier 3 material drops from the same boss as its blueprint." },
     { "FOR A RAID NIGHT", "- An Expert Campfire holds 10 objects: one cook and 10 players with different professions fill it.\n"
         .. "- Class buffs win, so place the objects whose class buff your raid lacks (no druid: Enchanted Lute; no priest: First Aid Kit, Faction Banner).\n"
-        .. "- Buffs for everyone: Fish Bowl (8% all stats), Camp Chair (2% crit), Lodestone (melee attack power).\n"
+        .. "- Buffs for everyone: Fish Bowl (8% all stats), Camp Chair (2% crit, but not with a druid's Leader of the Pack or Moonkin Aura), Lodestone (melee attack power).\n"
         .. "- Not checked yet: whether Camp Benefits stay on you when you zone into a raid. Look at your buffs after you zone in." },
     { "REPORTED BY PLAYERS, NOT CONFIRMED", "- Rock Garden: Blizzard said it did not give the Lodestone buff; the ore node is slow to mine.\n"
         .. "- Arcane Salvager: a Boosted Disenchanting buff next to it, maybe a chance of one more of the best result.\n"
