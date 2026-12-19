@@ -1,3 +1,14 @@
+# Angry Owl Nest 0.39.0
+
+## New: officers hard reserve raid items
+- **Every officer can hard reserve (HR) items on any raid or dungeon event**, not only the one who posted it.
+  Open the event in **Guild > Calendar**, click **Loot & reserves** (or **Set up loot reserves**), then **HR** on
+  the items. Mats and recipes too: shift-click the item into the **Other item** box, then **HR**.
+- **Works during the raid**: officers can still change hard reserves after reserves are locked.
+- **Save loot rules button**: HR clicks and the soft reserve count (Off / 1 / 2 / 3) only take effect when you click
+  it. Items you changed show "not saved yet" until then.
+- A soft reserve on an item that becomes hard reserved is freed: the player gets that reserve back.
+
 # Angry Owl Nest 0.38.0
 
 ## Fixed: raid loot lists (soft reserves)

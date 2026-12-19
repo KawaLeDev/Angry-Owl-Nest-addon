@@ -1150,3 +1150,16 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - The day cell has no tooltip any more (it repeated the list below); only the event icons have one (the name).
 - Checked: an event on a next-month day shown in the grid opens on a click (icon or day), test in tests/ui.lua.
 
+## D112. Officers hard reserve raid items (Kawa 2026-12-19, 0.39.0)
+- Kawa: "an officer can HR items inside a raid". Before, only the event's organiser saw the HR buttons.
+- Now the organiser **and every officer** (`Events.CanEdit`) get the HR buttons, the soft reserve count and the
+  Other item HR box on My panel > My loot & reserves, for any raid, dungeon or farm event. An officer's change is
+  an officer edit (`Events.Edit`, record `ed`, fields `ins`/`sr`/`hr`; newest wins), so old clients see it too.
+- HR stays editable while reserves are locked (the lock stops members' reserves; officers decide HR during the raid).
+- Save rule (Kawa 2026-12-17): HR clicks and Off/1/2/3 fill a draft per event; **Save loot rules** sends them;
+  rows show "not saved yet"; leaving the page with a draft shows a card. Save HR as default waits for the save.
+- Calendar shows **Set up loot reserves** to officers on any raid/dungeon/farm event.
+- A soft reserve on an item that becomes HR is dropped (Reserves.Clean): the player gets the slot back (while
+  locked they cannot pick another).
+- Tests: run.lua (officer HR on a member's raid, refused for members, while locked), ui.lua (HR click not sent
+  before Save loot rules).

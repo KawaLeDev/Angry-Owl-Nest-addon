@@ -209,7 +209,7 @@ local function fillDetail()
     d.cancel.label:SetText(ev.cancelled and L["Restore"] or L["Cancel event"])
     d.whisper:SetShown(not ev.mine)
     local res = ns.Reserves.On(ev)
-    d.loot:SetShown(res or (ev.mine and not ev.cancelled and (ev.kind == "raid" or ev.kind == "dungeon" or ev.kind == "farm")))
+    d.loot:SetShown(res or (E.CanEdit(ev) and not ev.cancelled and (ev.kind == "raid" or ev.kind == "dungeon" or ev.kind == "farm")))
     if res and (ev.reserves or 0) > 0 then
         d.loot.label:SetText(string.format(L["Loot & reserves (%d / %d)"], #ns.Reserves.Mine(ev.key, st.detailAt), ev.reserves))
     else

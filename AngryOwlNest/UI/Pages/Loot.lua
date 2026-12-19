@@ -8,8 +8,10 @@
 -- With an event picked (top bar, or "Loot & reserves" in Calendar):
 --   members    MS / OS on an item = reserve it main spec / off spec
 --   organiser  soft reserves Off / 1 / 2 / 3, the instance, HR per item,
---              any other item (mats) by link; officers save the HR list as
---              the instance's default (filled in when an event is posted)
+--   + officers any other item (mats, recipes) by link, then "Save loot rules"
+--              (Kawa 2026-12-19: every officer may hard reserve items for a
+--              raid, also while it runs); officers save the HR list as the
+--              instance's default (filled in when an event is posted)
 -- Friends of the guild reserve from their panel (ns.LootPicker below).
 ----------------------------------------------------------------------
 local _, ns = ...
@@ -19,6 +21,8 @@ local R = ns.Reserves
 local I = "Interface\\Icons\\"
 local LOCK_ICON = "|TInterface\\LFGFrame\\UI-LFG-ICON-LOCK:14:14|t "
 local st = { inst = nil, event = nil, only = false }
+local CARD_H = 184
+local ORG_H = 34            -- the organiser's extra row (Save loot rules)
 local ui = {}
 
 ----------------------------------------------------------------------
@@ -155,7 +159,7 @@ local function makeList(parent, ctxFn)
         end)
         row.hr:SetSize(40, 22)
         row.hr:SetPoint("RIGHT", -8, 0)
-        row.hr.tooltip = L["Organiser: hard reserve this item (off roll for everyone)."]
+        row.hr.tooltip = L["Organiser and officers: hard reserve this item (off roll for everyone). Then click Save loot rules."]
         row:SetScript("OnEnter", function(self)
             if not (self.item and self.item.id) then return end
             self.bg:SetAlpha(0.5)
@@ -187,6 +191,9 @@ local function makeList(parent, ctxFn)
         local sub
         if hard then
             sub = Theme.Hex("danger", L["Hard reserved"]) .. Theme.Hex("muted", "  " .. L["(off roll)"])
+                .. ((ctx.pending and ctx.pending(it.id)) and Theme.Hex("goldBright", "  " .. L["not saved yet"]) or "")
+        elseif ctx and ctx.pending and ctx.pending(it.id) then
+            sub = Theme.Hex("goldBright", L["Hard reserve removed: not saved yet"])
         else
             local who = ctx and ctx.who(it.id) or {}
             if #who > 0 then
@@ -223,7 +230,7 @@ ns.LootList = { Make = makeList, Rows = rowsFor, ItemInfo = itemInfo, ParseItem 
 local function reserveEvents()
     local out = {}
     for _, ev in ipairs(ns.Events.Shown()) do
-        if not ev.cancelled and (R.On(ev) or (ev.mine and (ev.kind == "raid" or ev.kind == "dungeon" or ev.kind == "farm"))) then
+        if not ev.cancelled and (R.On(ev) or (ns.Events.CanEdit(ev) and (ev.kind == "raid" or ev.kind == "dungeon" or ev.kind == "farm"))) then
             out[#out + 1] = ev
         end
     end
@@ -270,8 +277,41 @@ local function pickInto(d, id, spec, max)
     return true
 end
 
+-- The loot rules (soft reserves per player, hard reserves) wait for "Save loot
+-- rules" too: the organiser or any officer (Kawa 2026-12-19). One draft per
+-- event; a draft nobody touched follows the saved rules.
+local function lootDraft(ev)
+    st.ld = st.ld or {}
+    local d = st.ld[ev.key]
+    if d and d.dirty then return d end
+    local hr = {}
+    for i, x in ipairs(ev.hr) do hr[i] = x end
+    d = { hr = hr, sr = ev.reserves or 0, dirty = false }
+    st.ld[ev.key] = d
+    return d
+end
+
+local function lootDirty(ev)
+    return ev ~= nil and st.ld ~= nil and st.ld[ev.key] ~= nil and st.ld[ev.key].dirty
+end
+
+local function draftHard(ev, id)
+    for _, x in ipairs(lootDraft(ev).hr) do if x == id then return true end end
+    return false
+end
+
+-- Sends the draft: the author's own event, or an officer's edit of it.
+local function saveLoot(ev)
+    local d = lootDraft(ev)
+    local ok, err = ns.Events.Edit(ev.key, { instance = ev.instance or st.inst, reserves = d.sr, hr = d.hr })
+    if ok then st.ld[ev.key] = nil end
+    return ok, err
+end
+ns.LootList.SaveLoot = saveLoot             -- tests
+
 local function memberCtx()
     local ev = curEvent()
+    local editor = ev ~= nil and ns.Events.CanEdit(ev)
     return {
         spec = function(id)
             if not ev then return nil end
@@ -290,18 +330,30 @@ local function memberCtx()
             return ok, err
         end,
         who = function(id) return ev and R.WhoFor(ev.key, id) or {} end,
-        hard = function(id) return ev ~= nil and R.IsHard(ev, id) end,
+        hard = function(id)
+            if not ev then return false end
+            if editor then return draftHard(ev, id) end
+            return R.IsHard(ev, id)
+        end,
+        -- The organiser's / officer's pick differs from what the guild sees.
+        pending = function(id)
+            return editor and lootDirty(ev) and draftHard(ev, id) ~= R.IsHard(ev, id)
+        end,
         canReserve = function() return onEventInst(ev) and (ev.reserves or 0) > 0 and not R.Locked(ev, st.at) end,
-        canHr = function() return onEventInst(ev) and ev.mine and not R.Locked(ev) end,
+        -- Officers may hard reserve while the raid runs (reserves locked): "inside a raid".
+        canHr = function() return onEventInst(ev) and editor end,
         toggleHr = function(id)
-            if not (ev and ev.mine) then return false end
+            if not (ev and editor) then return false end
+            local d = lootDraft(ev)
             local hr, found = {}, false
-            for _, x in ipairs(ev.hr) do if x == id then found = true else hr[#hr + 1] = x end end
+            for _, x in ipairs(d.hr) do if x == id then found = true else hr[#hr + 1] = x end end
             if not found then
                 if #hr >= ns.Events.HR_MAX then return false, "Too many hard reserves." end
                 hr[#hr + 1] = id
             end
-            return ns.Events.SetLoot(ev.key, { instance = ev.instance, reserves = ev.reserves, hr = hr })
+            d.hr, d.dirty = hr, true
+            if ui.fillLoot then ui.fillLoot() end
+            return true
         end,
     }
 end
@@ -402,13 +454,14 @@ local function fill()
         ui.mineText:SetText("")
         ui.lock:Hide()
     end
-    -- Organiser row.
-    local org = ev and ev.mine
-    ui.org:SetShown(org == true)
-    if org then
-        for n, b in pairs(ui.srBtns) do b:SetBorderColor((ev.reserves or 0) == n and "gold" or "line") end
-    end
-    ui.saveDefault:SetShown(org == true and R.CanEditDefaults() and ev.instance ~= nil)
+    -- Organiser / officer rows: soft reserves, then Save loot rules (Kawa 2026-12-19).
+    local org = ev ~= nil and ns.Events.CanEdit(ev)
+    ui.org:SetShown(org)
+    ui.saveLoot:SetShown(org)
+    ui.lootState:SetShown(org)
+    ui.card:SetHeight(org and CARD_H + ORG_H or CARD_H)
+    if org then ui.fillLoot() end
+    ui.saveDefault:SetShown(org and R.CanEditDefaults() and ev.instance ~= nil)
     -- Buttons on the bottom row of the card, packed from the right, never on top of each other.
     local prev
     for _, b in ipairs({ ui.saveDefault, ui.lock }) do
@@ -427,6 +480,7 @@ local function fill()
     local extra = {}
     if onEventInst(ev) then
         for _, id in ipairs(ev.hr) do extra[#extra + 1] = id end
+        if org then for _, id in ipairs(lootDraft(ev).hr) do extra[#extra + 1] = id end end
         for id in pairs(R.Of(ev.key).byItem) do extra[#extra + 1] = id end
         table.sort(extra)
     end
@@ -450,7 +504,6 @@ local function stepEvent(dir)
     fill()
 end
 
-local CARD_H = 184
 local function build(page)
     -- Column 1: instances (grouped, scrolls).
     local STEP = W.NAV_H + W.NAV_GAP
@@ -597,6 +650,7 @@ local function build(page)
     ui.saveDefault = W.Button(card, L["Save HR as default"], "ghost", function(self)
         local ev = curEvent()
         if not (ev and ev.instance) then return end
+        if lootDirty(ev) then ns.Print(L["Save the loot rules first."]); return end
         local ok, err = R.SetDefaultHr(ev.instance, ev.hr)
         if ok then self:Confirm() elseif err then ns.Print(L[err]) end
     end)
@@ -604,7 +658,7 @@ local function build(page)
     ui.saveDefault.tooltip = L["Officers: this event's hard reserves become the default for this instance. New events for it start with them."]
     -- Organiser: soft reserves 0..3 (SR+ later), on the bottom row, left.
     ui.org = CreateFrame("Frame", nil, card)
-    ui.org:SetPoint("BOTTOMLEFT", 12, 10)
+    ui.org:SetPoint("BOTTOMLEFT", 12, 10 + ORG_H)
     ui.org:SetSize(330, 24)
     local lab = W.Text(ui.org, "label", "inkMuted")
     lab:SetPoint("LEFT")
@@ -614,8 +668,9 @@ local function build(page)
     for n = 0, 3 do
         local b = W.Button(ui.org, n == 0 and L["Off"] or tostring(n), "ghost", function()
             local ev = curEvent()
-            if ev and ev.mine then
-                ns.Events.SetLoot(ev.key, { instance = ev.instance or st.inst, reserves = n, hr = ev.hr })
+            if ev and ns.Events.CanEdit(ev) then
+                local d = lootDraft(ev)
+                d.sr, d.dirty = n, true
                 fill()
             end
         end)
@@ -629,6 +684,41 @@ local function build(page)
     plus:SetPoint("LEFT", prev, "RIGHT", 10, 0)
     plus:SetDisabled(true)
     plus.tooltip = L["SR+: a bonus on your next roll for each lost roll. Not ready yet: the rules are still being decided."]
+    -- Save loot rules: soft reserves and hard reserves go out together (no click saves alone).
+    ui.saveLoot = W.Button(card, L["Save loot rules"], "primary", function(self)
+        local ev = curEvent()
+        if not (ev and lootDirty(ev)) then return end
+        local ok, err = saveLoot(ev)
+        if ok then
+            self:Confirm()
+            ui.lootState:SetText(Theme.Hex("success", L["Saved: sent to the guild."]))
+        else
+            ui.lootState:SetText(Theme.Hex("danger", L[err or "Could not save: try again."]))
+        end
+        fill()
+    end)
+    ui.saveLoot:SetSize(150, 24)
+    ui.saveLoot:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 12, 10)
+    ui.saveLoot.tooltip = L["Sends the soft reserve count and the hard reserves (HR) of this event to the guild."]
+    ui.lootState = W.Text(card, "small", "inkMuted")
+    ui.lootState:SetPoint("LEFT", plus, "RIGHT", 12, 0)
+    ui.lootState:SetPoint("RIGHT", card, "RIGHT", -12, 0)
+    ui.lootState:SetJustifyH("LEFT")
+    function ui.fillLoot()
+        local ev = curEvent()
+        if not (ev and ns.Events.CanEdit(ev)) then return end
+        local d = lootDraft(ev)
+        for n, b in pairs(ui.srBtns) do b:SetBorderColor(d.sr == n and "gold" or "line") end
+        ui.saveLoot:SetDisabled(not d.dirty)
+        ui.saveDefault:SetDisabled(d.dirty)
+        if d.dirty then
+            ui.lootState:SetText(Theme.Hex("goldBright", L["Not saved yet: click Save loot rules."]))
+        elseif not ev.mine then
+            ui.lootState:SetText(Theme.Hex("muted", L["Officer: you change the organiser's loot rules."]))
+        else
+            ui.lootState:SetText("")
+        end
+    end
 
     -- Other items: any link (mats, recipes not in the table), in a small card.
     ui.other = W.Input(right, L["Other item: shift-click it or type its id"])
@@ -692,6 +782,11 @@ end
 -- Leaving the page with reserves left (Kawa 2026-12-14): a gentle card, never a block.
 local function leave()
     local ev = curEvent()
+    if lootDirty(ev) and ns.Toast then
+        ns.Toast.Show(L["Loot rules not saved"], L["You changed hard reserves or soft reserves but did not click Save loot rules. Click to go back."],
+            function() ns.Window.Show("character", "loot", { event = ev.key }) end)
+        return
+    end
     if ev and st.rd and st.rd.dirty and ns.Toast then
         ns.Toast.Show(L["Reserves not saved"], L["You picked items but did not click Save my reserves. Click to go back."],
             function() ns.Window.Show("character", "loot", { event = ev.key }) end)

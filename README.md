@@ -211,13 +211,15 @@ GitHub CI (`.github/workflows/ci.yml`) runs all three on every push, then refres
 
 ## Loot reserves (soft reserve, hard reserve)
 
-For the organiser of a raid or dungeon:
+For the organiser of a raid or dungeon, and for every officer (on any raid or dungeon, even during the raid):
 1. **Guild > Calendar > Post an event**. Put the instance in the title ("Hyjal 20", "BRD full run").
 2. Under **SOFT RESERVES PER PLAYER**, pick **1**, **2** or **3** (or **Off**: a normal run, no reserves).
-3. **Post**. The **PvE > Loot & reserves** page opens on your event. Check the instance; click **HR** on any
+3. **Post**. The **My panel > My loot & reserves** page opens on your event (officers: open the event in the
+   Calendar, then **Loot & reserves** or **Set up loot reserves**). Check the instance; click **HR** on any
    item to hard reserve it (off roll for everyone). For mats or recipes not in the list: shift-click the item
    into the **Other item** box, then **HR**.
-4. Officers: **Save HR as default** keeps that list for the instance; new events for it start with it.
+4. Click **Save loot rules**. Nothing is sent before that.
+5. Officers: **Save HR as default** keeps that list for the instance; new events for it start with it.
 
 For everyone (members and friends of the guild):
 1. Open the event, click **Loot & reserves** (friends: **Reserve loot** on their panel).

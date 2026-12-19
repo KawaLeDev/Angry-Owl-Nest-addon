@@ -1157,6 +1157,32 @@ do
     if not pulled then errors = errors + 1 end
     ns.Events.Cancel(k2)
 end
+-- Hard reserves (Kawa 2026-12-19): an officer picks HR on a member's raid, nothing
+-- goes out before "Save loot rules"; then everyone sees it.
+do
+    local now = ns.Util.Now()
+    local key = bob.ns.Events.Post({ kind = "raid", title = "Ony HR", at = now + 86400, max = 40, instance = "OnyxiasLairNew", reserves = 1 })
+    W:run(10)
+    ns.Window.Show("raid", "loot", { event = key })
+    local row
+    for _, f in ipairs(tia.frames) do
+        if not row and type(f.item) == "table" and f.item.id and f.hr and f.hr._shown then row = f end
+    end
+    local id = row and row.item.id
+    if row then click(row.hr) end
+    local unsaved = id ~= nil and not ns.Reserves.IsHard(ns.Events.Get(key), id)
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and type(f.label) == "table" and (f.label._text == "Save loot rules" or f.restLabel == "Save loot rules") and f._shown then click(f) end
+    end
+    W:run(30)
+    local saved = id ~= nil and ns.Reserves.IsHard(ns.Events.Get(key), id)
+    local bobSees = id ~= nil and bob.ns.Reserves.IsHard(bob.ns.Events.Get(key), id)
+    ns.Window.Show("guild", "news")
+    print(string.format("officer HR on a member's raid: button %s, unsaved before Save %s, saved %s, organiser sees %s",
+        tostring(row ~= nil), tostring(unsaved), tostring(saved), tostring(bobSees)))
+    if not (row and unsaved and saved and bobSees) then errors = errors + 1 end
+    bob.ns.Events.Cancel(key)
+end
 -- Master loot: no roll when the chat message does not go out.
 do
     local saved = env.SendChatMessage

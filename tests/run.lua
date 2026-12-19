@@ -2576,6 +2576,27 @@ section("loot tables and reserves (D78)")
     check("organiser edits loot rules", rO.ns.Events.SetLoot(key, { instance = "MountHyjal", reserves = 0, hr = {} }) == true)
     Wr:run(20)
     check("off for everyone", rB.ns.Reserves.On(rB.ns.Events.Get(key)) == false)
+    -- Officers hard reserve items on any raid, also while it runs (Kawa 2026-12-19).
+    local mk = rB.ns.Events.Post({ kind = "raid", title = "Ony 40", at = now + 1200, instance = "OnyxiasLairNew", reserves = 1 })
+    Wr:run(20)
+    check("member reserves on a member's raid", R_C.SetSpec(mk, 278212, "ms") == true)
+    Wr:run(20)
+    check("another member cannot hard reserve", rC.ns.Events.Edit(mk, { hr = { 278212 } }) == false)
+    check("officer hard reserves on a member's raid", rO.ns.Events.Edit(mk, { instance = "OnyxiasLairNew", reserves = 1,
+        hr = { 278212, 12345 } }) == true)
+    Wr:run(20)
+    local mev = rC.ns.Events.Get(mk)
+    check("everyone sees the officer's HR (mats too)", mev and rC.ns.Reserves.IsHard(mev, 278212)
+        and rC.ns.Reserves.IsHard(mev, 12345) and mev.reserves == 1 and mev.instance == "OnyxiasLairNew")
+    check("a soft reserve on a now hard reserved item is freed", #R_C.Mine(mk) == 0
+        and #rO.ns.Reserves.WhoFor(mk, 278212) == 0)
+    rB.ns.Reserves.SetLock(mk, true)
+    Wr:run(20)
+    check("officer hard reserves while reserves are locked", rO.ns.Events.Edit(mk, { hr = { 12345 } }) == true)
+    Wr:run(20)
+    mev = rC.ns.Events.Get(mk)
+    check("locked raid: HR change shared, lock kept", mev and not rC.ns.Reserves.IsHard(mev, 278212)
+        and rC.ns.Reserves.Locked(mev) and #mev.hr == 1)
 end)()
 
 ----------------------------------------------------------------------
