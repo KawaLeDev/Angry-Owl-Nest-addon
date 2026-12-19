@@ -1175,4 +1175,7 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   own records by design), but they stay intact for the guild until the GM posts or edits an event.
 - Availability was already safe (no publish while u = 0); reserves have OnRestore since D51.
 - Test: run.lua "files wiped" (fails on the old code: 3 checks).
+- Same day: `Replica.FIRST` orders the inventory requests after a hello (rules, evt, rsvp, gst, char, sr, hrd, avail,
+  news, charter first): each peer answers in the order asked at ~1 frame / 1.1 s, so a full resync (several
+  minutes with a big guild) shows events early instead of last.
 

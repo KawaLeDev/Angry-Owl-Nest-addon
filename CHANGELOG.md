@@ -14,6 +14,7 @@
   of your events to the guild, and your events disappeared for everyone. Now it sends nothing until you post or
   change an event.
 - If an officer is online, your own events and sign-ups come back to you within a few minutes of logging in.
+- After a reinstall, the guild rules and the events arrive first; the rest (bank, recipes...) follows.
 
 # Angry Owl Nest 0.38.0
 

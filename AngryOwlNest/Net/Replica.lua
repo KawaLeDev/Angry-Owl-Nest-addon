@@ -35,6 +35,8 @@ Replica.GET_MAX = 24
 Replica.PULL_LOCK = 30          -- seconds one kind is pulled from one peer at a time
 Replica.HELLO_KINDS = 32          -- kinds in a hello's `k`; more go in `k2` (D56)
 Replica.REPLY_JITTER = { 2, 8 } -- seconds before answering a hello
+-- Kinds pulled first after a login or a wipe (smaller number first; others after).
+Replica.FIRST = { rules = 1, evt = 2, rsvp = 3, gst = 4, char = 5, sr = 6, hrd = 7, avail = 8, news = 9, charter = 10 }
 Replica.CONFIRMED_ONLY = {
     rules = true, banmod = true, spend = true, lh = true, lhs = true, srl = true, hrd = true, news = true,
     annc = true, att = true, don = true, charter = true, fchart = true, guide = true, guidemod = true,
@@ -261,7 +263,17 @@ local function onHello(msg)
         for kind, v in pairs(msg.data.k) do all[kind] = v end
         for kind, v in pairs(msg.data.k2) do all[kind] = all[kind] or v end
     end
-    for kind, theirs in pairs(all) do
+    -- What players see first is asked first (Kawa 2026-12-19: after a wipe the
+    -- events came last): each peer answers its whispers in the order asked.
+    local order = {}
+    for kind in pairs(all) do order[#order + 1] = kind end
+    table.sort(order, function(x, y)
+        local px, py = Replica.FIRST[x] or 99, Replica.FIRST[y] or 99
+        if px ~= py then return px < py end
+        return x < y
+    end)
+    for _, kind in ipairs(order) do
+        local theirs = all[kind]
         if kinds[kind] then
             local n, h = Replica.Digest(kind)
             if theirs.n > 0 and theirs.h ~= h then
