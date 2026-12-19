@@ -465,6 +465,7 @@ local function firstOn(dayStart)
 end
 ui.firstOn = firstOn
 ns._CalendarPicked = function() return st.selected, st.selAt end     -- tests
+ns._CalendarSelect = function(k) st.selected, st.selAt = k, nil end    -- tests
 
 -- `ev`: an icon of that day was clicked: that event opens (Kawa 2026-12-18).
 function ui.pickDay(dayStart, ev)
@@ -526,7 +527,8 @@ local function shortName(ev)
 end
 
 -- Lay a day's events out in its cell, from the cell's own size (Kawa 2026-12-18):
--- icons only, side by side, wrapping to a second line, as big as fit (14 to 34 px),
+-- icons only, side by side, wrapping to a second line, as big as fit (14 to 24 px,
+-- at most 45 % of the cell's height: Kawa 2026-12-19 found 34 px too big),
 -- then "+N". A name would hide the next icon; hover an icon for its name.
 local NUM_H = 18                     -- the day number's line
 local function placeEvents(c, list)
@@ -536,7 +538,8 @@ local function placeEvents(c, list)
     local n = math.min(#list, ICONS)
     if n == 0 then return end
     local gap, size, cols, rows = 3, 14, 1, 1
-    for s = 34, 14, -2 do
+    local biggest = math.max(14, math.min(24, math.floor((c.ch or 60) * 0.45)))
+    for s = biggest, 14, -2 do
         cols = math.max(1, math.floor((w + gap) / (s + gap)))
         rows = math.max(1, math.floor((h + gap) / (s + gap)))
         if cols * rows >= n or s == 14 then size = s break end
@@ -631,17 +634,9 @@ function ns.CalendarMonth(parent, onDay, src)
         c.more = W.Text(c, "label", "goldPale")
         c.more:SetPoint("BOTTOMRIGHT", -4, 4)
         c:SetScript("OnClick", function(self) if self.dayStart then onDay(self.dayStart) end end)
-        c:SetScript("OnEnter", function(self)
-            self:SetBorderColor("goldBright")
-            if not self.tip then return end
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(self.tip, 1, 1, 1, 1, true)
-            GameTooltip:Show()
-        end)
-        c:SetScript("OnLeave", function(self)
-            self:SetBorderColor(self.rest or "lineGold")
-            if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
-        end)
+        -- No day tooltip (Kawa 2026-12-19: it repeated the list); only the icons have one.
+        c:SetScript("OnEnter", function(self) self:SetBorderColor("goldBright") end)
+        c:SetScript("OnLeave", function(self) self:SetBorderColor(self.rest or "lineGold") end)
         m.cells[i] = c
     end
     local function layout()
@@ -759,14 +754,14 @@ local function build(page)
     bar:SetScript("OnSizeChanged", layout)
     layout()
 
-    -- The month (about 60 % of the height), then the list card.
+    -- The month (about 68 % of the height: taller days, Kawa 2026-12-19), then the list card.
     ui.month = ns.CalendarMonth(left, function(dayStart, ev) ui.pickDay(dayStart, ev) end)
     ui.month.title = mTitle
     ui.month:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -10)
     ui.month:SetPoint("RIGHT")
     ui.month:SetHeight(300)
     left:SetScript("OnSizeChanged", function(_, _, h)
-        ui.month:SetHeight(math.max(200, math.floor(((h or 500) - 70) * 0.6)))
+        ui.month:SetHeight(math.max(220, math.floor(((h or 500) - 70) * 0.68)))
     end)
     local listCard = CreateFrame("Frame", nil, left)
     listCard:SetPoint("TOPLEFT", ui.month, "BOTTOMLEFT", 0, -10)

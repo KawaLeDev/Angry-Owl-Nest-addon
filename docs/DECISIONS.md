@@ -1131,3 +1131,9 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   (instance name, else the title); click = that event opens (ui.pickDay(day, ev); friends: friendPickDay(day, ev)).
 - The list row of the event open on the right has a gold aura (bronze fill, bright gold border).
 
+## D110. Calendar day cells: sizes and one tooltip (Kawa 2026-12-19, 0.37.0)
+- Month height 68 % of the left side (was 60 %): taller days. Icons 14-24 px and at most 45 % of the cell height
+  (were up to 34 px).
+- The day cell has no tooltip any more (it repeated the list below); only the event icons have one (the name).
+- Checked: an event on a next-month day shown in the grid opens on a click (icon or day), test in tests/ui.lua.
+

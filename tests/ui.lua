@@ -1539,5 +1539,33 @@ do
         .. (ok and "" or (" " .. tostring(err))))
     if not ok then errors = errors + 1 end
 end
+-- Calendar: an event on a next-month day shown in the grid opens on a click (Kawa 2026-12-17).
+do
+    local now = ns.Util.Now()
+    local t = os.date("*t", now)
+    local nm = t.month == 12 and { t.year + 1, 1 } or { t.year, t.month + 1 }
+    -- The first Monday-to-Sunday days after this month that the grid shows.
+    local first = os.time({ year = nm[1], month = nm[2], day = 1, hour = 0 })
+    local wday = os.date("*t", first).wday
+    local key
+    if wday ~= 2 then           -- the grid shows the start of next month (it ends on a Sunday)
+        key = ns.Events.Post({ kind = "raid", title = "Onyxia next month", at = first + 20 * 3600 })
+    end
+    ns.Window.Show("guild", "calendar")
+    local icon
+    for _, f in ipairs(tia.frames) do if f.tex and f.ev and f.ev.key == key and f._shown then icon = f end end
+    if icon then click(icon) end
+    local sel = ns._CalendarPicked()
+    local cell = icon and icon:GetParent()
+    local cellOk = true
+    if cell and cell.dayStart then
+        ns._CalendarSelect(nil)
+        click(cell)
+        cellOk = ns._CalendarPicked() == key
+    end
+    print(string.format("next-month day: icon %s, icon click opens %s, day click opens %s", tostring(icon ~= nil),
+        tostring(sel == key), tostring(cellOk)))
+    if key and not (icon and sel == key and cellOk) then errors = errors + 1 end
+end
 print(string.format("frames built: %d, pages opened: %d, tabs clicked: %d, rows clicked: %d, UI errors: %d", frameCount, opened, clicked or 0, rows or 0, errors))
 os.exit(errors == 0 and 0 or 1)
