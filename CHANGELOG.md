@@ -1,10 +1,11 @@
 # Angry Owl Nest 0.37.0
 
 ## Changed
-- **Calendar: taller days, smaller icons.** The month takes a bit more of the page, so each day is taller, and the
-  event icons are smaller (they fit the day better).
+- **Calendar: taller days.** The month takes a bit more of the page, so each day is taller.
 
 ## Fixed
+- **Calendar: event icons centred in their day at every window size.** They sat low and off-centre on a big window
+  and spilled over the day's edges on a small one.
 - **Calendar: one tooltip only.** Hovering a day no longer shows a second text box with the day's events (the list
   below already has them). Hover an event's icon to see its name.
 

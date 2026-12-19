@@ -526,19 +526,25 @@ local function shortName(ev)
     return ((ev.title or ""):gsub("^[^:]-%s*:%s*", ""))
 end
 
--- Lay a day's events out in its cell, from the cell's own size (Kawa 2026-12-18):
--- icons only, side by side, wrapping to a second line, as big as fit (14 to 24 px,
--- at most 45 % of the cell's height: Kawa 2026-12-19 found 34 px too big),
--- then "+N". A name would hide the next icon; hover an icon for its name.
+-- Lay a day's events out in its cell (Kawa 2026-12-18/19): icons only, side by side,
+-- wrapping, as big as fit (14 to 34 px), then "+N". Placed from the cell's real size
+-- and anchored to its centre, again each time the cell changes size, so they stay
+-- centred inside the day at every window size (they drifted and spilled over).
+-- A name would hide the next icon; hover an icon for its name.
 local NUM_H = 18                     -- the day number's line
 local function placeEvents(c, list)
-    local w, h = (c.cw or 60) - 8, (c.ch or 60) - NUM_H - 4
+    c.list = list
+    local cw = (c.GetWidth and c:GetWidth() or 0)
+    local ch = (c.GetHeight and c:GetHeight() or 0)
+    if cw < 20 then cw = c.cw or 60 end
+    if ch < 20 then ch = c.ch or 60 end
+    local w, h = cw - 8, ch - NUM_H - 4
     for k = 1, ICONS do c.icons[k]:Hide(); c.icons[k].ev = nil end
     c.more:SetText("")
     local n = math.min(#list, ICONS)
     if n == 0 then return end
     local gap, size, cols, rows = 3, 14, 1, 1
-    local biggest = math.max(14, math.min(24, math.floor((c.ch or 60) * 0.45)))
+    local biggest = math.max(14, math.min(34, h))
     for s = biggest, 14, -2 do
         cols = math.max(1, math.floor((w + gap) / (s + gap)))
         rows = math.max(1, math.floor((h + gap) / (s + gap)))
@@ -548,16 +554,22 @@ local function placeEvents(c, list)
     if fit < #list then fit = math.max(1, math.min(fit, cols * rows - 1)) end   -- room for "+N"
     local perRow = math.min(fit, cols)
     local used = math.ceil(fit / perRow)
-    local top = NUM_H + math.max(0, math.floor((h - (used * size + (used - 1) * gap)) / 2))
+    local blockH = used * size + (used - 1) * gap
+    -- Centred in the whole day; pushed down only as far as needed to clear the number.
+    local top = math.max(NUM_H, math.floor((ch - blockH) / 2))
+    if top + blockH > ch - 2 then top = math.max(NUM_H - 2, ch - 2 - blockH) end
     for k = 1, fit do
         local ic = c.icons[k]
         local col, row = (k - 1) % perRow, math.floor((k - 1) / perRow)
         local inRow = math.min(perRow, fit - row * perRow)
-        local left = math.floor(((c.cw or 60) - (inRow * size + (inRow - 1) * gap)) / 2)
+        local rowW = inRow * size + (inRow - 1) * gap
+        -- Offsets from the cell's centre (x) and from its top (y).
+        local x = -rowW / 2 + col * (size + gap) + size / 2
+        local y = -(top + row * (size + gap) + size / 2)
         ic.tex:SetTexture((eventIcon(list[k])))
         ic:SetSize(size, size)
         ic:ClearAllPoints()
-        ic:SetPoint("TOPLEFT", c, "TOPLEFT", left + col * (size + gap), -(top + row * (size + gap)))
+        ic:SetPoint("CENTER", c, "TOP", math.floor(x + 0.5), math.floor(y + 0.5))
         ic.ev = list[k]
         ic:Show()
     end
@@ -634,6 +646,7 @@ function ns.CalendarMonth(parent, onDay, src)
         c.more = W.Text(c, "label", "goldPale")
         c.more:SetPoint("BOTTOMRIGHT", -4, 4)
         c:SetScript("OnClick", function(self) if self.dayStart then onDay(self.dayStart) end end)
+        c:SetScript("OnSizeChanged", function(self) if self.list then placeEvents(self, self.list) end end)
         -- No day tooltip (Kawa 2026-12-19: it repeated the list); only the icons have one.
         c:SetScript("OnEnter", function(self) self:SetBorderColor("goldBright") end)
         c:SetScript("OnLeave", function(self) self:SetBorderColor(self.rest or "lineGold") end)

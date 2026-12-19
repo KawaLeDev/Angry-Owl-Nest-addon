@@ -1132,8 +1132,10 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - The list row of the event open on the right has a gold aura (bronze fill, bright gold border).
 
 ## D110. Calendar day cells: sizes and one tooltip (Kawa 2026-12-19, 0.37.0)
-- Month height 68 % of the left side (was 60 %): taller days. Icons 14-24 px and at most 45 % of the cell height
-  (were up to 34 px).
+- Month height 68 % of the left side (was 60 %): taller days. Icons keep their size (14-34 px, Kawa liked it).
+- Placement fix: icons are placed from the cell's real size (GetWidth/GetHeight, not the size computed before the
+  window settled), anchored to the cell's centre, and placed again on each cell OnSizeChanged. They are centred in
+  the whole day, pushed down only to clear the day number (they sat low and spilled over at the minimum height).
 - The day cell has no tooltip any more (it repeated the list below); only the event icons have one (the name).
 - Checked: an event on a next-month day shown in the grid opens on a click (icon or day), test in tests/ui.lua.
 

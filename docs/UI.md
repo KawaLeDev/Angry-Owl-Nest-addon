@@ -126,6 +126,25 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
 - **Pickers instead of typing**: dates and times use < > buttons (and the mouse wheel), never a text box.
 - The window always fits the screen (`Window.Fit`); `/nest reset` brings it back.
 
+## 4b. Responsive layout (Kawa 2026-12-19)
+The window goes from `Window.WIDTH x Window.HEIGHT` (1120 x 620) up to the whole screen. Every page must look right
+at both ends. Rules:
+1. **Anchor to the container, never to the window.** Put things on the edges or the centre of their own card or
+   cell (`SetPoint("CENTER", cell, ...)`, `TOPLEFT` of the card...). No offset counted from the window or the page.
+2. **Sizes come from the parent**, with a min and a max: `width = clamp(min, max, parent width - padding)`.
+   Read the real size (`GetWidth()` / `GetHeight()`), not a size worked out before the window settled.
+3. **Lay out again when the size changes**: every block that places children by hand hooks `OnSizeChanged`
+   (its own frame, not only the page's).
+4. **Fixed sizes stay fixed** (icons, nav buttons 160 x 32): centre them in the space they get; only shrink an
+   icon when it would not fit the cell.
+5. **Too many items for the space**: wrap to the next line, then "+N", or scroll (mouse wheel). Never draw past the
+   card's edge.
+6. Text that can be long: one line with `SetWordWrap(false)` and a right anchor, or `W.FitWidth` when it wraps.
+7. Test a change at the smallest window and at full screen before calling it done (the tests cannot measure it:
+   the mock frames do not resolve anchors).
+
+Kawa can add rules here: one line each, with the date.
+
 ## 5. Cards (the main look)
 - **Every group of information sits inside a card** (global rule, Kawa 2026-12-14). No list, grid or block of
   text floats on the bare page: lists, item grids, detail panels and forms each get their own card.
