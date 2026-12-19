@@ -675,6 +675,15 @@ Kawa (2026-12-13), one batch:
 - **Guild recipes**: Crafting.MatsCost (Economy.Price; unknown prices listed, never guessed).
 - UNVERIFIED in game: all of the above (look, icons, C_Spell.GetSpellInfo by name on 1.60.1).
 
+## D111. Raid loot tables from 3 sources (Kawa 2026-12-19, 0.38.0)
+- Kawa: the soft reserve lists missed items (e.g. Parallax, the 2% haste staff). Cross AtlasLoot, Wowhead and the
+  Dungeon Journal; put unconfirmed items on the boss they most likely belong to.
+- Base: AtlasLoot Classic Forever v1.7.4 (Kawa's PC, 2026-12-19). Then `RAID_FIXES` in tools/gen_loot.lua moves
+  items to their boss and adds trash recipes / Onyxia extras. Priority: Wowhead drop data > Dungeon Journal 3.0.13
+  (Exehn) > AtlasLoot. Item ids only. 5 guesses, listed in docs/LOOT-SOURCES.md (with the refresh steps).
+- Barrow Deeps now has all 9 bosses; "Umbrinoth (Bonus Boss)" renamed "Umbrinoth" (same name as the guide);
+  Hyjal's "Boss not confirmed yet" list is empty, so it is gone. Reserves are stored by item id: none are lost.
+
 ## D78 — Loot tables, loot reserves (SR / HR), GPL
 Kawa (2026-12-13): "go GPL", use AtlasLoot's data, our own soft reserve system in game only.
 - **License**: GPL v2 or later (was MIT up to 0.12.0). Needed to reuse AtlasLoot's tables. LICENSE keeps the MIT

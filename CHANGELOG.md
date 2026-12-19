@@ -1,5 +1,14 @@
 # Angry Owl Nest 0.38.0
 
+## Fixed: raid loot lists (soft reserves)
+- **Barrow Deeps: all 9 bosses have their loot.** Del'lynar Songwood, Ravus and Darlissa, Sonya Darkhallow and
+  Umbrinoth were missing (e.g. Parallax, the staff with 2% attack and casting speed, is on Del'lynar Songwood).
+- **Hyjal Summit: no more "Boss not confirmed yet".** Every item is on its boss.
+- **Trash recipes** (the new Formulas, Patterns, Plans and Schematics) are in both raids' "Trash" list.
+- **Onyxia:** Onyxia Hide Backpack, Head of Onyxia, Mature Black Dragon Sinew and Draconic for Dummies added.
+- Lists checked against 3 sources: AtlasLoot (1.7.4), the Dungeon Journal add-on and Wowhead. A few items no source
+  places yet sit on their most likely boss (docs/LOOT-SOURCES.md).
+
 ## Changed (Blizzard hotfixes of 17 and 18 December)
 - **Hyjal Summit boss cards.** The Wild King's 40% health cut is confirmed (Blizzard: "60%" was a typo). The Nythus
   Crushing Brambles damage change is removed, so their damage is back to the old value (still no stuns). Elder

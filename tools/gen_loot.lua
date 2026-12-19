@@ -132,6 +132,113 @@ table.sort(list, function(a, b)
     return a.n < b.n
 end)
 
+-- Cross-check fixes for the Forever raids (2026-12-19) ----------------
+-- AtlasLoot is the base. Then each raid boss list is corrected with two more
+-- sources: the "Dungeon Journal" add-on by Exehn (3.0.13, boss and loot lists
+-- checked in game) and Wowhead Forever's drop data (which boss or boss chest
+-- the item was looted from). Item ids only: facts, no text copied.
+-- Rule: Wowhead drop data wins, then Dungeon Journal, then AtlasLoot.
+-- An item no source places yet goes on the boss it most likely belongs to
+-- (Kawa 2026-12-19: "put them on the boss they should belong to"); those are
+-- marked GUESS below and listed in docs/LOOT-SOURCES.md.
+local RAID_FIXES = {
+    BarrowDeepsRaid = {
+        rename = { ["Umbrinoth (Bonus Boss)"] = "Umbrinoth" },
+        move = {
+            [278943] = "Del'lynar Songwood", -- Bracers of Elsewhere: Wowhead (Del'lynar's Effects), DJ
+            [278665] = "Del'lynar Songwood", -- Riftbite: DJ
+            [278671] = "Del'lynar Songwood", -- Parallax (2% haste staff): Wowhead, DJ
+            [278940] = "Del'lynar Songwood", -- Circlet of Preserved Moments: DJ
+            [278945] = "Del'lynar Songwood", -- The Uncertain Circle: DJ
+            [279499] = "Del'lynar Songwood", -- Paradox Band: Wowhead, DJ
+            [278971] = "Del'lynar Songwood", -- Gloves of Distant Self: Wowhead
+            [278670] = "Ravus and Darlissa", -- Edge of Obsession: Wowhead (Darlissa), DJ
+            [278944] = "Sonya Darkhallow", -- Waistguard of the Inexorable: DJ
+            [278957] = "Sonya Darkhallow", -- Buriza-Do Kyanon: DJ
+            [278976] = "Sonya Darkhallow", -- Footpads of Final Judgment: DJ
+            [278979] = "Sonya Darkhallow", -- Warden's Resolve: DJ
+            [278980] = "Sonya Darkhallow", -- Hunter's Trophy: DJ
+            [278978] = "Sonya Darkhallow", -- Bracers of Unending Watch: GUESS (Warden theme)
+            [279503] = "Sonya Darkhallow", -- Talons of the Iron Raven: GUESS (item level 75, last boss)
+            [278970] = "Umbrinoth", -- Legwraps of Gathering Flame: Wowhead
+            [278608] = "Umbrinoth", -- Demonhide Harness: DJ
+            [278923] = "Umbrinoth", -- Grips of Tortured Worlds: DJ
+            [278926] = "Umbrinoth", -- Fallen World Girdle: Wowhead, DJ
+            [278678] = "Umbrinoth", -- Drazhuul, Harvester of Empires: GUESS (demon theme)
+            [278925] = "Umbrinoth", -- Skullforged Pauldrons: GUESS (demon theme)
+        },
+        -- Recipes from the raid's trash (DJ; Wowhead: e.g. Frost Elemental).
+        trash = { 279295, 279296, 279297, 279298, 279299, 279300, 279301, 279302, 279303, 279304, 279305,
+            279306, 279307, 279308, 279309, 279310, 279311, 279312, 279313, 279314, 279315, 279316, 279317,
+            279318, 279319, 279320, 279321, 279322 },
+    },
+    MountHyjal = {
+        move = {
+            [278441] = "Nythus the Dreambound", -- Dreamless Sky Epaulets: Wowhead (Dreambound Cache)
+            [278452] = "The Wild King", -- Warplate of Burden: GUESS (no data anywhere yet)
+            [280212] = "The Wild King", -- Band of Fallen Ambition: Wowhead, DJ
+            [280603] = "The Wild King", -- Gray Druid Moose Mount: Wowhead, DJ
+        },
+        trash = { 279295, 279296, 279297, 279298, 279299, 279300, 279301, 279302, 279304, 279305, 279306,
+            279307, 279308, 279309, 279312, 279313, 279315, 279316, 279317, 279318, 279319, 279320, 279321,
+            279322 },
+    },
+    OnyxiasLairNew = {
+        move = {
+            [17966] = "Onyxia", -- Onyxia Hide Backpack: Wowhead, DJ
+            [18423] = "Onyxia", -- Head of Onyxia: DJ
+            [18705] = "Onyxia", -- Mature Black Dragon Sinew: DJ
+            [21106] = "Onyxia", -- Draconic for Dummies: DJ
+            [21108] = "Onyxia", -- Draconic for Dummies: DJ
+        },
+    },
+}
+
+local function applyFixes(inst)
+    local fx = RAID_FIXES[inst.k]
+    if not fx then return end
+    local byName = {}
+    for _, b in ipairs(inst.b) do
+        b.n = (fx.rename and fx.rename[b.n]) or b.n
+        byName[b.n] = b
+    end
+    -- Take every moved item out of every list, then put it on its boss.
+    for _, b in ipairs(inst.b) do
+        local keep = {}
+        for _, id in ipairs(b.i) do
+            if not (fx.move and fx.move[id]) then keep[#keep + 1] = id end
+        end
+        b.i = keep
+    end
+    local ids = {}
+    for id in pairs(fx.move or {}) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        local b = assert(byName[fx.move[id]], "unknown boss " .. fx.move[id] .. " in " .. inst.k)
+        b.i[#b.i + 1] = id
+    end
+    if fx.trash then
+        local t = byName.Trash
+        if not t then
+            t = { n = "Trash", i = {}, trash = true }
+            inst.b[#inst.b + 1] = t
+            byName.Trash = t
+        end
+        local seen = {}
+        for _, id in ipairs(t.i) do seen[id] = true end
+        for _, id in ipairs(fx.trash) do
+            if not seen[id] then seen[id] = true; t.i[#t.i + 1] = id end
+        end
+    end
+    -- Drop lists left empty (e.g. "Boss not confirmed yet" once all are placed).
+    local kept = {}
+    for _, b in ipairs(inst.b) do
+        if #b.i > 0 then kept[#kept + 1] = b end
+    end
+    inst.b = kept
+end
+for _, inst in ipairs(list) do applyFixes(inst) end
+
 -- Write ---------------------------------------------------------------
 local function q(s) return string.format("%q", s) end
 local lines = {
@@ -140,8 +247,10 @@ local lines = {
     "-- a fork of AtlasLootClassic by Hoizame. Licensed GNU GPL v2: see LICENSE and README (Credits).",
     "-- Per instance: k key, n name, r raid, s size, id game instance id (GetInstanceInfo), f new in Forever,",
     "-- b bosses { n name, t trash, i item ids }.",
+    "-- Forever raids cross-checked with the Dungeon Journal add-on and Wowhead Forever drop data:",
+    "-- see RAID_FIXES in tools/gen_loot.lua and docs/LOOT-SOURCES.md.",
     "local _, ns = ...",
-    "ns.LootData = { source = " .. q("AtlasLoot Classic Forever " .. version) .. ", instances = {",
+    "ns.LootData = { source = " .. q("AtlasLoot Classic Forever " .. version .. ", raids cross-checked with Dungeon Journal and Wowhead") .. ", instances = {",
 }
 local items, bosses = 0, 0
 for _, inst in ipairs(list) do
