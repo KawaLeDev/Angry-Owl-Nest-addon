@@ -504,7 +504,7 @@ end
 local MONTH_NAMES = { "January", "February", "March", "April", "May", "June", "July", "August",
     "September", "October", "November", "December" }
 local WEEK = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
-local ICONS, HEAD_H = 8, 16
+local ICONS, HEAD_H = 3, 16
 
 -- Midnight of the 1st of a month (y, m), and the Monday on or before it.
 local function monthStart(y, m)
@@ -526,54 +526,44 @@ local function shortName(ev)
     return ((ev.title or ""):gsub("^[^:]-%s*:%s*", ""))
 end
 
--- Lay a day's events out in its cell (Kawa 2026-12-18/19): icons only, side by side,
--- wrapping, as big as fit (14 to 34 px), then "+N". Placed from the cell's real size
--- and anchored to its centre, again each time the cell changes size, so they stay
--- centred inside the day at every window size (they drifted and spilled over).
+-- Lay a day's events out in its cell (Kawa 2026-12-18/19): icons only, at most 3,
+-- side by side on ONE line, centred, never on top of each other; more than 3: "+N".
+-- Up to 34 px; smaller only when 3 do not fit the day. Placed from the cell's real
+-- size, anchored to its centre, again each time the cell changes size.
 -- A name would hide the next icon; hover an icon for its name.
 local NUM_H = 18                     -- the day number's line
+local MAX_SHOWN, GAP, MORE_W = 3, 3, 16
 local function placeEvents(c, list)
     c.list = list
     local cw = (c.GetWidth and c:GetWidth() or 0)
     local ch = (c.GetHeight and c:GetHeight() or 0)
     if cw < 20 then cw = c.cw or 60 end
     if ch < 20 then ch = c.ch or 60 end
-    local w, h = cw - 8, ch - NUM_H - 4
     for k = 1, ICONS do c.icons[k]:Hide(); c.icons[k].ev = nil end
     c.more:SetText("")
-    local n = math.min(#list, ICONS)
+    local n = math.min(#list, MAX_SHOWN)
     if n == 0 then return end
-    local gap, size, cols, rows = 3, 14, 1, 1
-    local biggest = math.max(14, math.min(34, h))
-    for s = biggest, 14, -2 do
-        cols = math.max(1, math.floor((w + gap) / (s + gap)))
-        rows = math.max(1, math.floor((h + gap) / (s + gap)))
-        if cols * rows >= n or s == 14 then size = s break end
-    end
-    local fit = math.min(n, cols * rows)
-    if fit < #list then fit = math.max(1, math.min(fit, cols * rows - 1)) end   -- room for "+N"
-    local perRow = math.min(fit, cols)
-    local used = math.ceil(fit / perRow)
-    local blockH = used * size + (used - 1) * gap
+    local extra = #list > n
+    local w = cw - 8 - (extra and MORE_W or 0)
+    local h = ch - NUM_H - 4
+    local size = math.floor(math.min(34, h, (w - (n - 1) * GAP) / n))
+    size = math.max(8, size)
+    local rowW = n * size + (n - 1) * GAP
     -- Centred in the whole day; pushed down only as far as needed to clear the number.
-    local top = math.max(NUM_H, math.floor((ch - blockH) / 2))
-    if top + blockH > ch - 2 then top = math.max(NUM_H - 2, ch - 2 - blockH) end
-    for k = 1, fit do
+    local top = math.max(NUM_H, math.floor((ch - size) / 2))
+    if top + size > ch - 2 then top = math.max(NUM_H - 2, ch - 2 - size) end
+    local shift = extra and -MORE_W / 2 or 0
+    for k = 1, n do
         local ic = c.icons[k]
-        local col, row = (k - 1) % perRow, math.floor((k - 1) / perRow)
-        local inRow = math.min(perRow, fit - row * perRow)
-        local rowW = inRow * size + (inRow - 1) * gap
-        -- Offsets from the cell's centre (x) and from its top (y).
-        local x = -rowW / 2 + col * (size + gap) + size / 2
-        local y = -(top + row * (size + gap) + size / 2)
+        local x = shift - rowW / 2 + (k - 1) * (size + GAP) + size / 2
         ic.tex:SetTexture((eventIcon(list[k])))
         ic:SetSize(size, size)
         ic:ClearAllPoints()
-        ic:SetPoint("CENTER", c, "TOP", math.floor(x + 0.5), math.floor(y + 0.5))
+        ic:SetPoint("CENTER", c, "TOP", math.floor(x + 0.5), -math.floor(top + size / 2 + 0.5))
         ic.ev = list[k]
         ic:Show()
     end
-    if #list > fit then c.more:SetText("+" .. (#list - fit)) end
+    if extra then c.more:SetText("+" .. (#list - n)) end
 end
 
 -- The guild's own source: members' events, filters, my answers.

@@ -1132,7 +1132,9 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - The list row of the event open on the right has a gold aura (bronze fill, bright gold border).
 
 ## D110. Calendar day cells: sizes and one tooltip (Kawa 2026-12-19, 0.37.0)
-- Month height 68 % of the left side (was 60 %): taller days. Icons keep their size (14-34 px, Kawa liked it).
+- Month height 68 % of the left side (was 60 %): taller days. Icons keep their size (up to 34 px, Kawa liked it).
+- At most 3 icons per day, side by side on one line, centred, never overlapping; smaller only when 3 do not fit
+  the day's width; a 4th and more: "+N" at the bottom right (Kawa: 3 at most).
 - Placement fix: icons are placed from the cell's real size (GetWidth/GetHeight, not the size computed before the
   window settled), anchored to the cell's centre, and placed again on each cell OnSizeChanged. They are centred in
   the whole day, pushed down only to clear the day number (they sat low and spilled over at the minimum height).

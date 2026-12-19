@@ -1567,5 +1567,29 @@ do
         tostring(sel == key), tostring(cellOk)))
     if key and not (icon and sel == key and cellOk) then errors = errors + 1 end
 end
+-- Calendar: 3 icons at most per day, side by side, no overlap, "+N" (Kawa 2026-12-19).
+do
+    local fake = {}
+    for k = 1, 4 do fake[k] = { key = "fake" .. k, kind = "dungeon", title = "Run " .. k, at = 0 } end
+    local src = { on = function() return fake end, tip = function() return "" end, picked = function() return false end,
+        month = { 2026, 12 } }
+    local host = env.CreateFrame("Frame", nil, env.UIParent)
+    local m = ns.CalendarMonth(host, function() end, src)
+    m:Fill()
+    local c = m.cells[10]
+    local shown, xs = 0, {}
+    for _, ic in ipairs(c.icons) do
+        if ic._shown then
+            shown = shown + 1
+            local pt = rawget(ic, "_anch") and rawget(ic, "_anch")[1]
+            xs[#xs + 1] = pt and pt[4] or 0
+        end
+    end
+    local apart = true
+    for k = 2, #xs do if xs[k] - xs[k - 1] < (c.icons[1]._w or 1) then apart = false end end
+    local more = c.more._text
+    print(string.format("calendar day with 4 events: %d icons, side by side %s, %s", shown, tostring(apart), tostring(more)))
+    if not (shown == 3 and apart and more == "+1") then errors = errors + 1 end
+end
 print(string.format("frames built: %d, pages opened: %d, tabs clicked: %d, rows clicked: %d, UI errors: %d", frameCount, opened, clicked or 0, rows or 0, errors))
 os.exit(errors == 0 and 0 or 1)

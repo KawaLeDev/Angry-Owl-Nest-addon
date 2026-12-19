@@ -4,6 +4,8 @@
 - **Calendar: taller days.** The month takes a bit more of the page, so each day is taller.
 
 ## Fixed
+- **Calendar: up to 3 events side by side in one day**, centred, never on top of each other (smaller only when 3
+  do not fit); more than 3 show "+1", "+2"...
 - **Calendar: event icons centred in their day at every window size.** They sat low and off-centre on a big window
   and spilled over the day's edges on a small one.
 - **Calendar: one tooltip only.** Hovering a day no longer shows a second text box with the day's events (the list
