@@ -16,6 +16,10 @@
 - If an officer is online, your own events and sign-ups come back to you within a few minutes of logging in.
 - After a reinstall, the guild rules and the events arrive first; the rest (bank, recipes...) follows.
 
+## Fixed: Calendar broken the first time you open it
+- In 0.38.0 the Calendar could show an error ("attempt to index local 'month'") on first open, and the event card
+  and sign-ups were missing. It now opens normally. Thanks to the guild member who found it.
+
 # Angry Owl Nest 0.38.0
 
 ## Fixed: raid loot lists (soft reserves)

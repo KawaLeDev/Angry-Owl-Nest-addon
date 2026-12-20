@@ -668,6 +668,8 @@ function ns.CalendarMonth(parent, onDay, src)
         local now = ns.Util.Now()
         local today = ns.Util.DayStart(now)
         local month = self.src.month or st.month
+        -- The game fires OnSizeChanged while build() runs, before show() picks the month (v0.38.0 crash).
+        if not month then return end
         local y, mo = month[1], month[2]
         local _, start = monthStart(y, mo)
         local s0 = date and date("*t", start)

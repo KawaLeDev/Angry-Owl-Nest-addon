@@ -14,9 +14,24 @@ local function stubObject(kind)
             calls[k] = (calls[k] or 0) + 1
             if k == "GetWidth" then return self._w end
             if k == "GetHeight" then return self._h end
-            if k == "SetWidth" then self._w = ... return end
-            if k == "SetHeight" then self._h = ... return end
-            if k == "SetSize" then self._w, self._h = ... return end
+            -- The real client fires OnSizeChanged right away when a size changes (v0.38.0 Calendar crash).
+            if k == "SetWidth" or k == "SetHeight" or k == "SetSize" then
+                local w, h = self._w, self._h
+                if k == "SetWidth" then w = ... elseif k == "SetHeight" then h = ... else w, h = ... end
+                -- A new frame is 0 x 0 in the game, so its first size always counts as a change.
+                local changed = not rawget(self, "_sized") or w ~= self._w or h ~= self._h
+                rawset(self, "_sized", true)
+                self._w, self._h = w, h
+                local sc = rawget(self, "_scripts")
+                local fn = changed and sc and sc.OnSizeChanged
+                if fn and not rawget(self, "_sizing") then
+                    rawset(self, "_sizing", true)
+                    local ok, err = pcall(fn, self, w, h)
+                    rawset(self, "_sizing", nil)
+                    if not ok then error(err, 0) end
+                end
+                return
+            end
             if k == "GetStringWidth" then return #self._text * 6 end
             if k == "SetText" then self._text = tostring((...) or "") return end
             if k == "SetTexture" then rawset(self, "_tex", (...)) return end
