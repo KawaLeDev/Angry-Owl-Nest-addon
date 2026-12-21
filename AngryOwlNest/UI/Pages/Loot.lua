@@ -186,7 +186,8 @@ local function makeList(parent, ctxFn)
         end
         local _, icon = itemInfo(it.id)
         row.icon:SetTexture(icon)
-        row.name:SetText(coloredName(it.id))
+        local tbc = ns.Loot.Unconfirmed(it.id) and ("  " .. Theme.Hex("muted", "(" .. L["To be confirmed"] .. ")")) or ""
+        row.name:SetText(coloredName(it.id) .. tbc)
         local hard = ctx and ctx.hard(it.id)
         local sub
         if hard then

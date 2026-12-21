@@ -2,7 +2,7 @@
 -- Loot tables from "AtlasLoot Classic Forever" 1.7.4 by Sliccer (CurseForge project 1422985),
 -- a fork of AtlasLootClassic by Hoizame. Licensed GNU GPL v2: see LICENSE and README (Credits).
 -- Per instance: k key, n name, r raid, s size, id game instance id (GetInstanceInfo), f new in Forever,
--- b bosses { n name, t trash, i item ids }.
+-- b bosses { n name, t trash, i item ids }. tbc = items whose boss is not confirmed yet.
 -- Forever raids cross-checked with the Dungeon Journal add-on and Wowhead Forever drop data:
 -- see RAID_FIXES in tools/gen_loot.lua and docs/LOOT-SOURCES.md.
 local _, ns = ...
@@ -16,7 +16,7 @@ ns.LootData = { source = "AtlasLoot Classic Forever 1.7.4, raids cross-checked w
   { n = "Del'lynar Songwood", i = { 278941, 278937, 278975, 278665, 278671, 278940, 278943, 278945, 278971, 279499 } },
   { n = "Ravus and Darlissa", i = { 279034, 279035, 279036, 278964, 278965, 278966, 278967, 278968, 278916, 279498, 278969, 278556, 278670 } },
   { n = "Sonya Darkhallow", i = { 279037, 279038, 279039, 278977, 278981, 269027, 278944, 278957, 278976, 278978, 278979, 278980, 279503 } },
-  { n = "Umbrinoth", i = { 278946, 278988, 278913, 278613, 278655, 278924, 278951, 278956, 278985, 278608, 278678, 278923, 278925, 278926, 278970 } },
+  { n = "Umbrinoth", i = { 278946, 278988, 278913, 278613, 278655, 278924, 278951, 278956, 278985, 278608, 278678, 278915, 278917, 278922, 278923, 278925, 278926, 278970, 278973, 278974, 278986, 278990, 280573 } },
   { n = "Trash", t = true, i = { 279511, 279512, 278992, 18291, 278991, 275985, 279307, 279295, 279296, 279297, 279298, 279299, 279300, 279301, 279302, 279303, 279304, 279305, 279306, 279308, 279309, 279310, 279311, 279312, 279313, 279314, 279315, 279316, 279317, 279318, 279319, 279320, 279321, 279322 } },
 } },
 { k = "MountHyjal", n = "Hyjal Summit", r = true, s = 20, id = nil, f = true, b = {
@@ -430,4 +430,4 @@ ns.LootData = { source = "AtlasLoot Classic Forever 1.7.4, raids cross-checked w
   { n = "Zerillis", i = { 12470, 274658 } },
   { n = "Trash", t = true, i = { 9512, 9484, 862, 6440, 9483, 2040, 5616, 9511, 9481, 9480, 9482, 9243 } },
 } },
-} }
+}, tbc = { [278915] = true, [278917] = true, [278922] = true, [278974] = true, [278990] = true, [280573] = true } }

@@ -4,14 +4,16 @@
 local _, ns = ...
 ns.Data = ns.Data or {}
 ns.Data.GameChanges = {
-    updated = "2026-12-19",
+    updated = "2026-12-21",
     upcoming = {
+        { due = "Not dated", a = { "System" }, t = "Patch 1.60.2 is on the test realm since Dec 16. No live date yet.", src = { "Kami Labs calendar" } },
         { due = "Not dated", a = { "Economy" }, t = "Auction house deposit change, announced for Nov 10-11, delayed to a later maintenance. Not seen live since.", src = { "warcraftmaps aggregator" } },
         { due = "2027-02-05", a = { "System" }, t = "Hardcore mode opens Feb 4, 3 pm PST (Feb 5, 00:01 Paris). Permanent death (no Reincarnation or Soulstone), no automatic PvP flag, no battlegrounds, dungeons below 60 locked, new Duel to the Death. A dead character can transfer to another ruleset but never come back.", src = { "Blizzard announcement", "Kami Labs" } },
         { due = "Spring 2027", a = { "Raid", "Dungeon", "World" }, t = "2 new raids, 2 new dungeons, new zone and quests, new legendary questline, PvP season refresh.", src = { "Blizzard announcement", "Kami Labs" } },
         { due = "Summer 2027", a = { "Raid", "Dungeon", "Profession" }, t = "Revamped iconic raid + 1 new raid, 2 new dungeons, world content, PvP season refresh, professions and Legacy updates.", src = { "Blizzard announcement", "Kami Labs" } },
     },
     log = {
+        { d = "2026-12-18", s = "undocumented", a = { "Raid:Barrow Deeps" }, t = "Nine epic items (item level 72) seen in game, not in Blizzard's notes: Pauldrons of Shattered Summits, Drape of the Black March, Legion Commander Mantle, Warhide Vest, Dreadbound Sabatons, Defiance Waistcord, Fallen World Girdle, Left and Right Tusk of Umbrinoth. Umbrinoth drops at least Warhide Vest, Defiance Waistcord and Fallen World Girdle; the boss of the other six is not confirmed yet. Stats may change.", src = { "Kami Labs", "ForeverChanges", "Wowhead" } },
         { d = "2026-12-18", s = "live", a = { "Profession:Camping" }, t = "Camp buffs are no longer lost when a similar class buff lands: the camp buff gives nothing while the class buff is up, then works again when it ends.", src = { "Blizzard forum" } },
         { d = "2026-12-18", s = "live", a = { "Raid:Barrow Deeps" }, t = "Sonya Darkhallow: players no longer stuck in combat in the Seat of the Raven; the Cache of the Wardens is lootable by everyone.", src = { "Blizzard forum" } },
         { d = "2026-12-18", s = "live", a = { "Class:Warrior" }, t = "Iron Will now reduces fear and stun duration as intended.", src = { "Blizzard forum" } },

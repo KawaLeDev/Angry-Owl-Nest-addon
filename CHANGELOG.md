@@ -7,6 +7,13 @@
 - **Friends of the guild see it** on **Friend of the guild › Recruitment**, between the recruitment text and the
   Apply card: which specs the guild is looking for, which are locked. Hover a spec for its full name.
 
+## New Barrow Deeps loot
+- **8 new epics** seen in game since Dec 18 are in **Loot & reserves** under **Umbrinoth**, so you can reserve them:
+  Left Tusk of Umbrinoth, Right Tusk of Umbrinoth, Pauldrons of Shattered Summits, Drape of the Black March,
+  Legion Commander Mantle, Warhide Vest, Dreadbound Sabatons, Defiance Waistcord.
+- Six of them show **(To be confirmed)**: they drop in the raid, but no one has confirmed the boss yet.
+- **Encyclopedia › Game Changes** updated.
+
 # Angry Owl Nest 0.39.0
 
 ## New: officers hard reserve raid items

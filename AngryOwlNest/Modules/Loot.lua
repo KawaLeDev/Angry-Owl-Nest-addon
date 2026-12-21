@@ -50,6 +50,12 @@ function Loot.Where(itemID)
     return type(itemID) == "number" and index[itemID] or nil
 end
 
+-- Seen in game, but no source names its boss yet (Data/Loot.lua tbc): shown "(To be confirmed)".
+function Loot.Unconfirmed(itemID)
+    local t = data().tbc
+    return t ~= nil and t[itemID] == true
+end
+
 -- "Sneed (The Deadmines)", "Trash (Hyjal Summit)"; nil if unknown. max places, "+N" after.
 function Loot.Text(itemID, max)
     local list = Loot.Where(itemID)
@@ -62,6 +68,7 @@ function Loot.Text(itemID, max)
     end
     local text = table.concat(parts, "; ")
     if #list > max then text = text .. string.format(" (+%d)", #list - max) end
+    if Loot.Unconfirmed(itemID) then text = text .. " - " .. ns.L["To be confirmed"] end
     return text
 end
 

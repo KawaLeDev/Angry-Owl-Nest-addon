@@ -2476,6 +2476,10 @@ section("loot tables and reserves (D78)")
     check("no classic raids", Lo.Get("MoltenCore") == nil and Lo.Get("Naxxramas") == nil)
     check("item -> boss and instance", (Lo.Text(270227) or ""):find("Faldrim Anvilmar (Hall of Thanes)", 1, true) ~= nil,
         Lo.Text(270227))
+    check("unconfirmed boss marked (Left Tusk of Umbrinoth)", Lo.Unconfirmed(278990)
+        and (Lo.Text(278990) or ""):find("Umbrinoth (Barrow Deeps) - To be confirmed", 1, true) ~= nil, Lo.Text(278990))
+    check("confirmed boss not marked (Warhide Vest)", not Lo.Unconfirmed(278973)
+        and (Lo.Text(278973) or ""):find("confirmed", 1, true) == nil, Lo.Text(278973))
     local inDm = false
     for _, w in ipairs(Lo.Where(251362) or {}) do if w.inst.k == "TheDeadmines" and w.boss.n == "Rhahk'Zor" then inDm = true end end
     check("recipe drop known (Plans: Protector's Gloves, Rhahk'Zor)", inDm)

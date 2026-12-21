@@ -166,7 +166,18 @@ local RAID_FIXES = {
             [278926] = "Umbrinoth", -- Fallen World Girdle: Wowhead, DJ
             [278678] = "Umbrinoth", -- Drazhuul, Harvester of Empires: GUESS (demon theme)
             [278925] = "Umbrinoth", -- Skullforged Pauldrons: GUESS (demon theme)
+            -- New epics seen in game Dec 18 (Kami Labs + ForeverChanges list them, no boss named).
+            [278973] = "Umbrinoth", -- Warhide Vest: Wowhead (dropped by Umbrinoth, 2026-12-21)
+            [278986] = "Umbrinoth", -- Defiance Waistcord: Wowhead (dropped by Umbrinoth, 2026-12-21)
+            [278990] = "Umbrinoth", -- Left Tusk of Umbrinoth: TO BE CONFIRMED (name)
+            [280573] = "Umbrinoth", -- Right Tusk of Umbrinoth: TO BE CONFIRMED (name)
+            [278915] = "Umbrinoth", -- Pauldrons of Shattered Summits: TO BE CONFIRMED
+            [278917] = "Umbrinoth", -- Drape of the Black March: TO BE CONFIRMED
+            [278922] = "Umbrinoth", -- Legion Commander Mantle: TO BE CONFIRMED
+            [278974] = "Umbrinoth", -- Dreadbound Sabatons: TO BE CONFIRMED
         },
+        -- Shown "(To be confirmed)" in the add-on: seen in game, boss not known by any source yet.
+        tbc = { 278915, 278917, 278922, 278974, 278990, 280573 },
         -- Recipes from the raid's trash (DJ; Wowhead: e.g. Frost Elemental).
         trash = { 279295, 279296, 279297, 279298, 279299, 279300, 279301, 279302, 279303, 279304, 279305,
             279306, 279307, 279308, 279309, 279310, 279311, 279312, 279313, 279314, 279315, 279316, 279317,
@@ -194,9 +205,14 @@ local RAID_FIXES = {
     },
 }
 
+local TBC = {}                  -- item ids shown "(To be confirmed)"
 local function applyFixes(inst)
     local fx = RAID_FIXES[inst.k]
     if not fx then return end
+    for _, id in ipairs(fx.tbc or {}) do
+        assert(fx.move and fx.move[id], "tbc item " .. id .. " has no boss in " .. inst.k)
+        TBC[#TBC + 1] = id
+    end
     local byName = {}
     for _, b in ipairs(inst.b) do
         b.n = (fx.rename and fx.rename[b.n]) or b.n
@@ -246,7 +262,7 @@ local lines = {
     "-- Loot tables from \"AtlasLoot Classic Forever\" " .. version .. " by Sliccer (CurseForge project 1422985),",
     "-- a fork of AtlasLootClassic by Hoizame. Licensed GNU GPL v2: see LICENSE and README (Credits).",
     "-- Per instance: k key, n name, r raid, s size, id game instance id (GetInstanceInfo), f new in Forever,",
-    "-- b bosses { n name, t trash, i item ids }.",
+    "-- b bosses { n name, t trash, i item ids }. tbc = items whose boss is not confirmed yet.",
     "-- Forever raids cross-checked with the Dungeon Journal add-on and Wowhead Forever drop data:",
     "-- see RAID_FIXES in tools/gen_loot.lua and docs/LOOT-SOURCES.md.",
     "local _, ns = ...",
@@ -264,7 +280,10 @@ for _, inst in ipairs(list) do
     end
     lines[#lines + 1] = "} },"
 end
-lines[#lines + 1] = "} }"
+table.sort(TBC)
+local tbc = {}
+for i, id in ipairs(TBC) do tbc[i] = "[" .. id .. "] = true" end
+lines[#lines + 1] = "}, tbc = { " .. table.concat(tbc, ", ") .. " } }"
 local fh = assert(io.open(out, "w"))
 fh:write(table.concat(lines, "\n"), "\n")
 fh:close()
