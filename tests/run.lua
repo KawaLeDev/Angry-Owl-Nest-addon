@@ -1676,6 +1676,32 @@ W19:run(10)
 local seenA = kA.ns.Kos.Seen("grim reaper")
 check("the guild learns where", seenA and seenA.zone == "Ashenvale" and seenA.by == "bob doe",
     seenA and tostring(seenA.zone))
+-- Only guildmates in the same zone hear it (Kawa 2026-12-21).
+do
+    local function sounds(c, myZone)
+        local n = 0
+        c.env.PlaySound = function() n = n + 1 end
+        c.env.SOUNDKIT = { RAID_WARNING = 8959 }
+        c.env.GetZoneText = function() return myZone end
+        c.ns.Kos._Reset()
+        c.ns.Kos._OnSeen({ data = { n = "Grim Reaper", z = "Ashenvale, Astranaar" }, senderKey = "bob doe" })
+        return n
+    end
+    check("same zone: alert sound", sounds(kA, "Ashenvale") == 1)
+    check("other zone: silent", sounds(kO, "Tanaris") == 0)
+    kA.ns.Store.Settings().kosSound = false
+    check("sound turned off in My settings", sounds(kA, "Ashenvale") == 0)
+    kA.ns.Store.Settings().kosSound = true
+    check("other zone still sees the sighting", kO.ns.Kos.Seen("grim reaper") ~= nil)
+    check("unknown place: silent", (function()
+        local n = 0
+        kO.env.PlaySound = function() n = n + 1 end
+        kO.env.GetZoneText = function() return "Ashenvale" end
+        kO.ns.Kos._Reset()
+        kO.ns.Kos._OnSeen({ data = { n = "Grim Reaper" }, senderKey = "bob doe" })
+        return n
+    end)() == 0)
+end
 -- A name not on the list is ignored, even if someone sends it.
 kB.ns.Protocol.Send("kosseen", { n = "Some One", z = "x" }, { channel = "GUILD" })
 W19:run(10)

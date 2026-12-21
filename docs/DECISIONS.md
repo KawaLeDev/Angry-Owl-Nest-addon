@@ -1229,3 +1229,9 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Guild > News > Edit this news (officers, when a post exists): editor filled, button Save the changes.
   `News.Post(title, text, true)` keeps the post's `u` (so nobody gets it as unread again) and sets `e` = edited at;
   News.Get picks the newest u, then the newest e. "Edited ... ago" under the post.
+
+## D119. Kill on sight warning: same zone only, sound toggle (Kawa 2026-12-21, 0.40.0)
+- Kawa: everyone on the map heard the warning. `kosseen` still goes to the whole guild (the page lists sightings),
+  but the receiver prints and plays the sound only when `Kos.SameZone(z)`: the zone part of the sender's place
+  ("Zone, Subzone") equals my GetZoneText(). Unknown place: silent. The spotter keeps the full alert.
+- Setting `kosSound` (default on): My settings > Interface > "Kill on sight: warning sound" (Save settings).

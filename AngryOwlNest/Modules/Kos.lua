@@ -250,7 +250,9 @@ local function alertOnScreen(text)
     if RaidNotice_AddMessage and RaidWarningFrame and ChatTypeInfo then
         pcall(RaidNotice_AddMessage, RaidWarningFrame, text, ChatTypeInfo.RAID_WARNING)
     end
-    if PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then pcall(PlaySound, SOUNDKIT.RAID_WARNING) end
+    if Store.Settings().kosSound ~= false and PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then
+        pcall(PlaySound, SOUNDKIT.RAID_WARNING)
+    end
 end
 
 local function readable(v) return Util.Readable(v) and v end
@@ -281,6 +283,15 @@ function Kos.Check(unit)
     invalidate()
 end
 
+-- Is the sighting's place ("Zone" or "Zone, Subzone") in my zone? Unknown place: no.
+function Kos.SameZone(where)
+    if type(where) ~= "string" then return false end
+    local mineZ = GetZoneText and GetZoneText() or ""
+    if not Util.Readable(mineZ) or mineZ == "" then return false end
+    local theirs = where:match("^([^,]+)") or where
+    return Util.Lower(theirs) == Util.Lower(mineZ)
+end
+
 -- Another member saw someone on the list.
 local function onSeen(msg)
     local _, key = clean(msg.data.n)
@@ -290,13 +301,18 @@ local function onSeen(msg)
     seen[key] = { at = now, zone = msg.data.z, by = msg.senderKey }
     invalidate()
     if not Store.Settings().kos then return end
+    -- Only guildmates in the same zone get the alert (Kawa 2026-12-21: the whole map
+    -- heard it). Everyone else just sees the sighting on the page, silently.
+    if not Kos.SameZone(msg.data.z) then return end
     if lastAlert[key] and now - lastAlert[key] < Kos.QUIET then return end
     lastAlert[key] = now
     local who = (ns.Players.CharInfo(msg.senderKey) or {}).name or msg.senderKey
     ns.Print(ns.Theme.Hex("danger", ns.L["Kill on sight"] .. " : ")
         .. string.format(msg.data.z and ns.L["%s seen at %s by %s"] or ns.L["%s seen by %s"],
             k.name, msg.data.z or who, who))
-    if PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then pcall(PlaySound, SOUNDKIT.RAID_WARNING) end
+    if Store.Settings().kosSound ~= false and PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then
+        pcall(PlaySound, SOUNDKIT.RAID_WARNING)
+    end
 end
 Kos._OnSeen = onSeen
 function Kos._Reset() for k in pairs(lastAlert) do lastAlert[k] = nil end end

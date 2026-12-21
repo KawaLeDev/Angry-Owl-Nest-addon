@@ -102,7 +102,8 @@ Type `/nest reset`.
   - An officer edits directly, adds a boss or a dungeon.
   - The notes on the new raids (opened on 9 December) are marked **UNVERIFIED** until the guild confirms them.
 - **Kill on sight** (Guild > People): the list of enemies, with a reason (Killing low levels, Camping, Sneaky attack,
-  or Other + a few words). Enemies on the list get a red owl stamp over their head (open world). To add one:
+  or Other + a few words). Enemies on the list get a red owl stamp over their head (open world). When someone spots
+  one, only guildmates in the same zone get the warning (sound can be turned off in My settings). To add one:
   right-click them › "Add to kill on sight", pick the reason, click **Add**; or
   `/nest kos` with them targeted (works in a macro).
   - When a member meets them (nameplate, mouse-over, target): a sound, an on-screen message, and the whole

@@ -32,6 +32,7 @@ local DEFAULT_SETTINGS = {
     exportFile = true,          -- write the full export into the SavedVariables at logout
     eventAlerts = true,         -- new guild events and "starting soon" reminders
     kos = true,
+    kosSound = true,            -- kill on sight: the raid-warning sound (Kawa 2026-12-21: can be turned off)
     orderAlerts = true,         -- crafting orders: tell crafters and the member who ordered                 -- kill on sight: alert, sound and screen message; guild sightings
     lang = "auto",
     welcomeSeen = false,        -- the tips (the "?" button) open once by themselves, after the rules

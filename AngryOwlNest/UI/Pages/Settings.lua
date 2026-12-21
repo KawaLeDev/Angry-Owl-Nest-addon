@@ -141,7 +141,7 @@ local function build(page)
         openBtn.label:SetText(L[OPEN_LABEL[nxt]])
         changed()
     end)
-    local inter = card(page, L["Interface"], CW, height(10, 0))
+    local inter = card(page, L["Interface"], CW, height(11, 0))
     inter:SetPoint("TOPLEFT", share, "BOTTOMLEFT", 0, -10)
     alpha:SetParent(inter)
     scale:SetParent(inter)
@@ -167,6 +167,8 @@ local function build(page)
             function() return s.banAlerts end, function(v) s.banAlerts = v end, pend),
         toggle(inter, L["Kill on sight: alert, sound, guild sightings"],
             function() return s.kos ~= false end, function(v) s.kos = v end, pend),
+        toggle(inter, L["Kill on sight: warning sound"],
+            function() return s.kosSound ~= false end, function(v) s.kosSound = v end, pend),
         toggle(inter, L["Alerts for crafting orders"],
             function() return s.orderAlerts ~= false end, function(v) s.orderAlerts = v end, pend),
         toggle(inter, L["Rounded corners (after /reload)"],
