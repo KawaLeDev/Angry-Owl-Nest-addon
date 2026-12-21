@@ -1899,6 +1899,54 @@ check("orders export matches the contract", ok21 == 0 or ok21 == true)
 end
 
 ----------------------------------------------------------------------
+section("guild market")
+----------------------------------------------------------------------
+do
+local W22 = World.new()
+local cO = W22:client("Own Er", { rank = 4 })
+local cA = W22:client("Ask Er", { rank = 4 })
+local cB = W22:client("Bob Bi", { rank = 4 })
+W22:run(150)
+local Mk = cO.ns.Market
+local id, sfx = Mk.ParseItem("|cff1eff00|Hitem:15210:0:0:0:0:0:-12:0:60|h[Raider's Shortsword of the Bear]|h|r")
+check("link with a suffix is read", id == 15210 and sfx == -12, tostring(id) .. " " .. tostring(sfx))
+check("plain link and bare id are read", Mk.ParseItem("|Hitem:2589::::::::60|h[Linen]|h") == 2589 and Mk.ParseItem(" 2589 ") == 2589)
+check("text without an item refused", Mk.ParseItem("hello") == nil and Mk.Offer("hello") == nil)
+local k22 = Mk.Offer("|cff1eff00|Hitem:15210:0:0:0:0:0:-12:0:60|h[Sword]|h|r", 2, "free")
+check("offer saved", k22 == "own er#1" and #Mk.Mine() == 1 and Mk.Mine()[1].qty == 2 and Mk.Mine()[1].suffix == -12, tostring(k22))
+W22:run(30)
+local seen = cA.ns.Market.Others()
+check("guildmate sees it with the owner's name", #seen == 1 and seen[1].by == "own er" and seen[1].note == "free", #seen)
+check("my own item is not in my Available list", #Mk.Others() == 0)
+check("I cannot ask for my own item", Mk.Ask(k22, true) == false)
+check("guildmate asks", cA.ns.Market.Ask(k22, true) and cA.ns.Market.Others()[1].asked)
+W22:run(30)
+local mo22 = Mk.Mine()[1]
+check("owner sees who asked", mo22 and #mo22.askers == 1 and mo22.askers[1].key == "ask er")
+local said22 = false
+for _, l in ipairs(cO.chat or {}) do if l:find("Ask Er", 1, true) and l:find("Market", 1, true) then said22 = true end end
+check("owner is told in chat", said22)
+cB.ns.Market.Ask(k22, true)
+cA.ns.Market.Ask(k22, false)
+W22:run(30)
+mo22 = Mk.Mine()[1]
+check("ask taken back, other ask kept", mo22 and #mo22.askers == 1 and mo22.askers[1].key == "bob bi")
+cO.env.date = os.date
+local fx22 = io.open("/tmp/aonest-export-market.json", "w")
+fx22:write((cO.ns.Export.Text({ "market" })))
+fx22:close()
+local ok22 = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('contracts/export-1.schema.json')); "
+    .. "d=json.load(open('/tmp/aonest-export-market.json')); jsonschema.validate(d,s); "
+    .. "m=d['sections']['market']; assert len(m)==1 and m[0]['suffix_id']==-12 and m[0]['asked_by']==['bob-bi'], m\"")
+check("market export matches the contract", ok22 == 0 or ok22 == true)
+check("owner removes it", Mk.Remove(1) and #Mk.Mine() == 0)
+W22:run(30)
+check("removed item gone for everyone", #cA.ns.Market.Others() == 0 and #cB.ns.Market.Others() == 0)
+for i = 1, 20 do Mk.Offer(tostring(2589 + i)) end
+check("open offers limited to 20", Mk.Offer("2589") == nil and #Mk.Mine() == 20)
+end
+
+----------------------------------------------------------------------
 section("charter")
 ----------------------------------------------------------------------
 do

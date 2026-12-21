@@ -1235,3 +1235,14 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   but the receiver prints and plays the sound only when `Kos.SameZone(z)`: the zone part of the sender's place
   ("Zone, Subzone") equals my GetZoneText(). Unknown place: silent. The spotter keeps the full alert.
 - Setting `kosSound` (default on): My settings > Interface > "Kill on sight: warning sound" (Save settings).
+
+## D120. Guild > Market (Kawa 2026-12-21, 0.41.0)
+- Kawa: a page next to Orders where members offer items; shift-click the item into the box, Save, it shows in a
+  list of available items, others ask the owner. Guild tax (Guild Coffers features) parked.
+- Modules/Market.lua + UI/Pages/Market.lua (group Craft, order 32.5). Records: `mkt` (my offers, per character,
+  20 open, 30 days: item id `i`, random suffix `s` so "of the Bear" survives, qty `q`, note `t`) and `mktask`
+  (my asks: map "owner#n" -> at). Both restore after lost SavedVariables (D51). Ask = a record + a chat-frame line
+  for the owner (setting `orderAlerts`); nothing goes to chat by itself, Whisper is a button. The hand-over is in
+  game (mail/trade); the owner clicks Remove. Export section `market` (contract updated).
+- Shift-click: hooks ChatEdit_InsertLink AND ChatFrameUtil.InsertLink (newer clients may call only the latter);
+  drop on the box works too. Unverified in game.

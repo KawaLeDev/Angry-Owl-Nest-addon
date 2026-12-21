@@ -35,7 +35,7 @@ The add-on is in English only.
 | Menu | Pages |
 |---|---|
 | **My hub** (the window opens on My agenda) | My agenda (your week + your events) · My characters (with Tags) · My loot & reserves · My feathers · *Notes & settings:* My notepad · My settings |
-| **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Farm · Recipes · Orders · Donations |
+| **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Farm · Recipes · Orders · Market · Donations |
 | **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Camping · Disenchanting · Companions · Class quests · Quest bags · Reputation · Useful items · Changelog |
 | **Officers** *(officers only)* | Inbox (applications and ideas) · Class recruitment · Officer tools · Announcements · Access |
 
@@ -83,6 +83,10 @@ Type `/nest reset`.
   before. Officers see the list, with **LATE** when it is less than a week.
 - **Orders** (Crafting): on a recipe, click **Order**. Guild crafters who know it are told; one clicks
   **I'll make it**, then **Done**. You are told, you click **Received**.
+- **Market** (Guild › Market): offer an item you don't need. Click the box, shift-click the item in your bags, set
+  **How many** and a short note if you want, click **Save**. Guildmates see it under **Available in the guild** and
+  click **Ask**; you are told in chat and see who asked under **My items**. **Whisper** them, give the item by mail or
+  trade, then click **Remove**. Offers disappear after 30 days.
 - **Spells** (Encyclopedia): pick a class in the left column, see its spells, levels and tooltips. Read from the game: each
   member's add-on reads its own spellbook and shares what the guild lacks. Nothing to do.
 - **Macros** (Encyclopedia): pick a class in the left column, pick a macro. **Make the macro** puts it in your character's macros

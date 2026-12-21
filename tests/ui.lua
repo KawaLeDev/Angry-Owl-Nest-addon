@@ -194,7 +194,7 @@ do
     for i, def in ipairs(ns.Window.Pages("guild")) do keys[i] = def.key end
     local order = table.concat(keys, ",")
     print("guild tabs: " .. order)
-    if order ~= "news,calendar,charter,recruit,roster,friends,banlist,kos,check,masterloot,farm,recipes,orders,donations" then
+    if order ~= "news,calendar,charter,recruit,roster,friends,banlist,kos,check,masterloot,farm,recipes,orders,market,donations" then
         errors = errors + 1
     end
     -- My hub (Kawa 2026-12-14): hub (with the week, 0.25.0), characters first.
@@ -1652,6 +1652,37 @@ do
         assert(ns.News.Unread() == nil, "not unread again")
     end)
     print("news: edit and save the changes: " .. tostring(ok) .. (ok and "" or (" " .. tostring(err))))
+    if not ok then errors = errors + 1 end
+end
+-- Guild > Market (Kawa 2026-12-21): shift-click an item into the box, Save, it is listed; Remove.
+do
+    local ok, err = pcall(function()
+        ns.Window.Show("guild", "market")
+        W:run(1)
+        local box
+        for _, f in ipairs(tia.frames) do
+            if f._kind == "EditBox" and rawget(f, "placeholder") == "Shift-click an item from your bags here" then box = f end
+        end
+        assert(box, "item box")
+        local save
+        for _, f in ipairs(tia.frames) do
+            if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Save" and f:GetParent() == box:GetParent() then save = f end
+        end
+        assert(save, "Save button")
+        click(save)
+        assert(#ns.Market.Mine() == 0, "empty box saves nothing")
+        box:SetText("|cffffffff|Hitem:2589::::::::60|h[Linen Cloth]|h|r")
+        click(save)
+        W:run(1)
+        assert(#ns.Market.Mine() == 1 and ns.Market.Mine()[1].item == 2589, "listed")
+        assert((box:GetText() or "") == "", "box emptied after Save")
+        local remove = button("Remove")
+        assert(remove, "Remove button on my item")
+        click(remove)
+        W:run(1)
+        assert(#ns.Market.Mine() == 0, "removed")
+    end)
+    print("market: shift-click item, Save, listed, Remove: " .. tostring(ok) .. (ok and "" or (" " .. tostring(err))))
     if not ok then errors = errors + 1 end
 end
 -- Kill on sight (Kawa 2026-12-21): red stamp over an enemy player on the list; reason buttons on the page.

@@ -169,7 +169,7 @@ local function build(page)
             function() return s.kos ~= false end, function(v) s.kos = v end, pend),
         toggle(inter, L["Kill on sight: warning sound"],
             function() return s.kosSound ~= false end, function(v) s.kosSound = v end, pend),
-        toggle(inter, L["Alerts for crafting orders"],
+        toggle(inter, L["Alerts for crafting orders and market asks"],
             function() return s.orderAlerts ~= false end, function(v) s.orderAlerts = v end, pend),
         toggle(inter, L["Rounded corners (after /reload)"],
             function() return s.round ~= false end, function(v) s.round = v end, pend),

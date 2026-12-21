@@ -25,6 +25,8 @@ You have nothing to fill in: the add-on reads what the game shows and shares it 
 - 🦉 **Farm for the guild without opening anything.** When your officers ask for an item, the mobs that drop it
   show the owl stamp and "Guild target", and the item glows gold in your bags.
 - 🔨 **Get it crafted.** See every recipe your guild knows and who is online to make it. Place an order in one click.
+- 🎁 **Share what you don't need.** Shift-click an item into the guild Market, click Save: guildmates see it and
+  ask you for it in one click.
 - 🛡️ **Stay safe.** A shared banlist warns you when a known scammer or ninja looter joins your group or whispers you.
 - 🪶 **Earn feathers.** Help the guild, come to events, give to the guild: feathers reward you.
 - 🗓️ **Say when you play.** Paint your usual week once; your officers see the best time to raid.

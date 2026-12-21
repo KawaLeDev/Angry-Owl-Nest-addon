@@ -1013,6 +1013,55 @@
             }
           }
         },
+        "market": {
+          "type": "array",
+          "description": "Guild market (30 days max): items members offer, and who asked for them.",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "by",
+              "item_id",
+              "quantity",
+              "at",
+              "asked_by"
+            ],
+            "properties": {
+              "by": {
+                "type": "string"
+              },
+              "item_id": {
+                "type": "integer"
+              },
+              "suffix_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "random suffix (of the Bear...), null when none"
+              },
+              "quantity": {
+                "type": "integer"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "at": {
+                "type": "string"
+              },
+              "asked_by": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "members who asked for it, first come first"
+              }
+            }
+          }
+        },
         "charter": {
           "type": "object",
           "additionalProperties": true,

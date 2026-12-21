@@ -1,4 +1,16 @@
-# Angry Owl Nest 0.40.0
+# Angry Owl Nest 0.41.0
+
+## New: the guild Market
+- **Guild › Market**, next to Orders: offer items you don't need to your guildmates.
+- **Offer an item**: click the box, then **shift-click the item in your bags** (or drop it on the box). Pick
+  **How many**, add a short note if you want ("free", "for mats", "5 gold"...), then click **Save**.
+- **Available in the guild**: every item your guildmates offer, with its real game link (hover it for the tooltip)
+  and the owner's name. Click **Ask**: the owner is told in chat. Changed your mind? **Cancel ask**.
+- **My items**: what you offer and who asked for it, first come first. **Whisper** them, give the item by mail or
+  trade, then click **Remove**.
+- Offers disappear after 30 days. Up to 20 items per character.
+- Don't want the chat line? My hub › My settings › **Alerts for crafting orders and market asks**.
+
 
 ## Renamed: My hub and My agenda
 - The left menu **My panel** is now **My hub**, with the hearthstone icon.
