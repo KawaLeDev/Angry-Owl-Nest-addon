@@ -13,14 +13,14 @@ invent a new look. If the direction changes, change this page first, then redraw
 ## 0b. Menus and navigation (design research, Kawa 2026-12-14)
 Taken from interface design references (NN/g, Unity, UX Collective; notes in project file
 reviews/hud-menu-design-advice.md). They decide where a page goes and what it shows.
-1. **Few top menus that never overlap.** Each menu name fits only one kind of thing: My panel (mine), Guild (ours),
+1. **Few top menus that never overlap.** Each menu name fits only one kind of thing: My hub (mine), Guild (ours),
    Encyclopedia (reference), Officers (officers only). A page that fits two menus is a sign to rethink.
 2. **Flat, not deep.** Any page at most 3 clicks from the left menu. A long page column is split into small
    groups under gold labels (Home, People, Raid leading, Craft...).
 3. **Specific names.** A label says what is inside ("Loot & reserves"), never "Other", "Misc" or "Tools".
-   A menu name is a clear noun ("My panel", Kawa 2026-12-14: never a bare "Me").
-4. **Most used first.** Order by importance and how often it changes. My panel: My hub, My characters, then
-   the rest. The window opens on My panel > My hub (0.25.0, Kawa), top to bottom in one scroll: one big
+   A menu name is a clear noun ("My hub", Kawa 2026-12-14: never a bare "Me").
+4. **Most used first.** Order by importance and how often it changes. My hub: My agenda, My characters, then
+   the rest. The window opens on My hub > My agenda (0.25.0, Kawa), top to bottom in one scroll: one big
    availability card (My usual week / Whole guild, server time, brushes, Save), **MY EVENTS** (the events I said
    Going or Maybe to, soonest first, click = Calendar), then a short **To do** list (rules changed, events to
    answer, reserves left to pick). It never copies a page of the same column (no feathers card).
@@ -106,7 +106,7 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
   gold line (`f.navCard`, buttons 8 px inside it). The card ends 8 px after the last button, never at the
   window's bottom. The space above the seal equals the space between the seal and that card
   (`Window.SEAL_GAP`, 12 px).
-- Header, top right, from right to left: close `X`, full screen, `?` (tips), gear (My panel > My settings), Feedback.
+- Header, top right, from right to left: close `X`, full screen, `?` (tips), gear (My hub > My settings), Feedback.
   No Settings button in the left menu (Kawa 2026-12-14).
 - **Text always wraps inside its card** (Kawa 2026-12-14): a wrapped text is anchored LEFT and RIGHT to its
   card, or sized with `W.FitWidth(text, maxWidth)` (never wider than its parent, re-measured on resize).
@@ -118,9 +118,9 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
   overlapping. Only a thin action bar may sit at the bottom, and only when nothing can slide under it.
 - **Anchor to the left**: cards, columns and tab bars pack from the left (next to the previous column); only
   the last area takes the extra width. Pages stop growing at `Window.PAGE_MAX` (1200 px), packed on the left.
-- **Few menus** (D87): My panel, Guild, Encyclopedia for members, plus Officers for officers. A page for officers or
+- **Few menus** (D87): My hub, Guild, Encyclopedia for members, plus Officers for officers. A page for officers or
   leaders only is hidden; a menu with nothing for the player is hidden; members hide menus they never use in
-  My panel > My settings > Menus I use. Parked pages (`def.parked`) are gone from every menu.
+  My hub > My settings > Menus I use. Parked pages (`def.parked`) are gone from every menu.
 - **Calendar**: a month grid of black glass day cells; each event shows as its game icon (the raid's own icon
   first), details in the tooltip and in the list card under the month.
 - **Pickers instead of typing**: dates and times use < > buttons (and the mouse wheel), never a text box.
@@ -203,5 +203,5 @@ Kawa can add rules here: one line each, with the date.
 2. A redraw of a screen only applies this page: cards, icons, gold highlights. No new style per screen.
 3. Redraw a screen only when Kawa asks for that screen. Card screens so far: raid and dungeon guides,
    Encyclopedia > Professions, Macros (drill-down), Companions (drill-down), Disenchanting (drill-down) and Game Changes, the tips (`?`), Guild > Recruitment,
-   the Calendar month, My panel > My hub (To do cards), My panel > My settings (one card per group).
+   the Calendar month, My hub > My agenda (To do cards), My hub > My settings (one card per group).
 4. Always keep the text detail next to an icon.

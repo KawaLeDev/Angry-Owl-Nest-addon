@@ -175,7 +175,7 @@ local function build(page)
     })
 
     -- MENUS I USE (D86): a member hides the menus they never open, so the
-    -- add-on stays small for them. My panel, Guild and Officers always stay.
+    -- add-on stays small for them. My hub, Guild and Officers always stay.
     local toggles = {}
     local menus = card(page, L["Menus I use"], CW, 0)
     menus:SetPoint("TOPLEFT", share, "TOPRIGHT", 10, 0)
@@ -183,7 +183,7 @@ local function build(page)
     hmh:SetWordWrap(true)
     hmh:SetJustifyH("LEFT")
     hmh:SetWidth(CW - 2 * PAD)
-    hmh:SetText(L["Untick a menu you never use: it leaves the left menu. My panel, Guild and Officers always stay."])
+    hmh:SetText(L["Untick a menu you never use: it leaves the left menu. My hub, Guild and Officers always stay."])
     toggles[1] = hmh
     for _, sec in ipairs(ns.Window.SECTIONS) do
         if not sec.core then

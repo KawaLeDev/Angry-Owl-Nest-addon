@@ -1210,3 +1210,22 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   Tests: every `map` has its file, all 13 Hyjal bosses have one; UI test opens Bandalar and finds the texture.
 - Unverified in game: the texture shows (24-bit TGA; existing add-on textures are 32-bit).
 
+## D116. Kill on sight: reasons, red stamp, wiped list fix (Kawa 2026-12-21, 0.40.0)
+- Reasons: entry field `k` (S.Tag, optional) = lowkill / camp / sneak / other (Kos.REASONS); "other" needs the note.
+  The page asks for a reason (4 buttons, the note box only for Other); `/nest kos` still adds without one. Old
+  versions ignore `k` and show the note only. Export `kos.added[].reason`.
+- Red stamp: UI/FarmMarks.lua draws Media/Mark desaturated + red + "Kill on sight" over the name plate of a player on
+  the list (Kos.EntryOfUnit); forbidden plates (instances) untouched; follows the alert setting.
+- Vanished name (Kawa's report): the list is per account; after a SavedVariables wipe the next Add published a list
+  without the old names, which replaced the member's record for everyone. Now `Replica.OnRestore("kos")` takes my own
+  list back first (test fails on the old code). Other possible causes, not bugs: the adder withdrew it, an officer
+  cleared it, or (rare) a player with 2 game accounts whose newer record lacks the name.
+
+## D117. Menu "My panel" -> "My hub", page "My hub" -> "My agenda" (Kawa 2026-12-21, 0.40.0)
+- Left menu: title My hub, icon INV_Misc_Rune_01 (hearthstone). Page key `hub` unchanged, title My agenda, icon
+  INV_Misc_Book_08 (exists: warcraft.wiki.gg file page). Every text and doc reference renamed.
+
+## D118. Edit the guild news (Kawa 2026-12-21, 0.40.0)
+- Guild > News > Edit this news (officers, when a post exists): editor filled, button Save the changes.
+  `News.Post(title, text, true)` keeps the post's `u` (so nobody gets it as unread again) and sets `e` = edited at;
+  News.Get picks the newest u, then the newest e. "Edited ... ago" under the post.

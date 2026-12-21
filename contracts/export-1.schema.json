@@ -894,6 +894,13 @@
                     },
                     "at": {
                       "type": "string"
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "lowkill, camp, sneak or other (added 2026-12-21; null = no reason picked)"
                     }
                   }
                 }

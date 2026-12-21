@@ -422,7 +422,7 @@ local function buildOfficers(page)
     tips:SetHeight(52)
     tips:SetText(L[OFFICER_TIPS])
 
-    -- The guild's Discord invite link (Kawa 2026-12-17): members see it on My hub,
+    -- The guild's Discord invite link (Kawa 2026-12-17): members see it on My agenda,
     -- friends of the guild on their Connection page. Saved only on Save.
     local hd = W.Text(right, "heading", "gold")
     hd:SetPoint("TOPLEFT", tips, "BOTTOMLEFT", 0, -6)

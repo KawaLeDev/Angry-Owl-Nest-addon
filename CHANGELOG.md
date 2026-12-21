@@ -1,5 +1,21 @@
 # Angry Owl Nest 0.40.0
 
+## Renamed: My hub and My agenda
+- The left menu **My panel** is now **My hub**, with the hearthstone icon.
+- The page the window opens on (your week, your events, To do) is now **My agenda**, with a book icon.
+
+## Kill on sight: reasons, red stamp, names that vanished
+- **Pick a reason** instead of typing: **Killing low levels**, **Camping**, **Sneaky attack**, or **Other** (then write
+  a few words). The list shows the reason under each name.
+- **Red owl stamp over their head**: an enemy on the list gets the guild's owl stamp in red and "Kill on sight" above
+  their name plate (open world; the game hides name plates from add-ons in dungeons and raids).
+- **Fixed: names could vanish from the list.** If a member's add-on files were deleted, the next name they added
+  replaced their whole list for the guild. Now their add-on first gets their list back from the guild.
+
+## Guild news: edit a post
+- Officers: **Guild › News › Edit this news** puts the post back in the editor; fix it and click **Save the changes**.
+  Everyone sees the corrected post. Members who already read it are not asked to read it again.
+
 ## New: class recruitment for officers
 - **Officers › Class recruitment**: the 9 classes and their 3 specs, with their game icons. Click a spec to open it
   (green tick) or lock it (padlock). Click a class to switch its 3 specs at once. **Open all** and **Lock all** help.

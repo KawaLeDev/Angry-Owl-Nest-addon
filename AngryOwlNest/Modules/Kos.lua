@@ -27,9 +27,33 @@ Kos.NOTE_MAX = 80
 Kos.MAX_CLEARED = 200
 Kos.QUIET = 120              -- seconds between two alerts for one name
 
+-- Ready-made reasons (Kawa 2026-12-21): pick one instead of typing; "Other" needs a few words.
+Kos.REASONS = {
+    { key = "lowkill", label = "Killing low levels" },
+    { key = "camp", label = "Camping" },
+    { key = "sneak", label = "Sneaky attack" },
+    { key = "other", label = "Other" },
+}
+local REASON_LABEL = {}
+for _, r in ipairs(Kos.REASONS) do REASON_LABEL[r.key] = r.label end
+-- The reason's words, or nil (an unknown word from a newer version reads "Other").
+function Kos.ReasonLabel(k)
+    if not k then return nil end
+    return REASON_LABEL[k] or REASON_LABEL.other
+end
+-- "Camping", "Other: ganks at the bank", or the note alone (older entries).
+function Kos.Why(k, note)
+    local label = Kos.ReasonLabel(k)
+    if label and k ~= "other" and REASON_LABEL[k] then
+        return note and (label .. ": " .. note) or label
+    end
+    return note or label
+end
+
 local S = Schema
 local NAME = S.Text(48)
-local ENTRY = S.Obj({ n = NAME, t = S.Opt(S.Text(Kos.NOTE_MAX)), at = S.Int(0, 2 ^ 40) })
+-- k = the reason (0.40.0 on, Kawa 2026-12-21): one of Kos.REASONS; older versions ignore it.
+local ENTRY = S.Obj({ n = NAME, t = S.Opt(S.Text(Kos.NOTE_MAX)), k = S.Opt(S.Tag()), at = S.Int(0, 2 ^ 40) })
 Kos.SCHEMA = S.Obj({ u = S.Int(0, 2 ^ 40), e = S.List(ENTRY, 64) })
 Kos.MOD_SCHEMA = S.Obj({ u = S.Int(0, 2 ^ 40), x = S.Map(S.Str(48), S.Int(0, 2 ^ 40), Kos.MAX_CLEARED) })
 Kos.SEEN_SCHEMA = S.Obj({ n = NAME, z = S.Opt(S.Text(64)) })
@@ -61,19 +85,30 @@ local function publishMine()
     if Guild.InGuild() then Replica.Publish("kos", mine()) end
 end
 
--- Put a player on the list (or update my note). Returns true, or nil and an error key.
-function Kos.Add(rawName, note)
+-- Files wiped (Kawa 2026-12-21: a name vanished): take my own list back from the
+-- guild's copy, so the next name I add does not publish a list without the old ones.
+Replica.OnRestore("kos", function(_, data)
+    mine()
+    if Replica.TakeBack(Store.Account(), "kos", data) then invalidate() end
+end)
+
+-- Put a player on the list (or update my note). `reason` = a Kos.REASONS key
+-- (optional: /nest kos adds without one); "other" needs a note.
+-- Returns true, or nil and an error key.
+function Kos.Add(rawName, note, reason)
     local name, key = clean(rawName)
     if not name then return nil, "Enter a character name." end
     if key == ns.Transport.MyKey() or Store.Account().chars[key] then return nil, "That is one of your characters." end
-    note = Util.CleanText(note or "", Kos.NOTE_MAX)
+    if reason ~= nil and not REASON_LABEL[reason] then return nil, "Pick a reason." end
+    note = Util.CleanText(note or "", Kos.NOTE_MAX) or ""
+    if reason == "other" and note == "" then return nil, "Write a few words for Other." end
     local m = mine()
     for i = #m.e, 1, -1 do
         if Util.Lower(m.e[i].n) == key then table.remove(m.e, i) end
     end
     if #m.e >= Kos.MAX_MINE then return nil, "You have too many names: withdraw an old one first." end
     local now = Util.Now()
-    m.e[#m.e + 1] = { n = name, t = note ~= "" and note or nil, at = now }
+    m.e[#m.e + 1] = { n = name, t = note ~= "" and note or nil, k = reason, at = now }
     m.u = math.max(now, m.u + 1)
     publishMine()
     return true
@@ -157,7 +192,7 @@ function Kos.Build()
                     list[#list + 1] = k
                 end
                 local info = ns.Players.CharInfo(src.a)
-                k.by[#k.by + 1] = { by = src.a, byName = info and info.name or src.a, t = e.t, at = e.at, mine = src.mine }
+                k.by[#k.by + 1] = { by = src.a, byName = info and info.name or src.a, t = e.t, k = e.k, at = e.at, mine = src.mine }
                 if e.at > k.last then k.last, k.name = e.at, e.n end
                 if src.mine then k.mine = true end
             end
@@ -220,6 +255,13 @@ end
 
 local function readable(v) return Util.Readable(v) and v end
 
+-- The list's entry for a unit token (a player on the list), or nil.
+function Kos.EntryOfUnit(unit)
+    if not (UnitIsPlayer and readable(UnitIsPlayer(unit))) then return nil end
+    local _, key = clean(Util.UnitName(unit))
+    return key and Kos.Get(key) or nil
+end
+
 -- A unit token (nameplateN, mouseover, target): is it someone on the list?
 function Kos.Check(unit)
     if not Store.Settings().kos then return end
@@ -267,7 +309,7 @@ ns.Export.Section("kos", function()
     for _, k in ipairs(Kos.List()) do
         local by = Json.Array()
         for i, b in ipairs(k.by) do
-            by[i] = { by = Util.Slug(b.by) or b.by, note = b.t or Json.null, at = Json.Time(b.at) }
+            by[i] = { by = Util.Slug(b.by) or b.by, note = b.t or Json.null, reason = b.k or Json.null, at = Json.Time(b.at) }
         end
         list[#list + 1] = { name = k.name, slug = Util.Slug(k.name), added = by }
     end

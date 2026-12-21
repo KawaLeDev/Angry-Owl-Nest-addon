@@ -2,7 +2,7 @@
 -- Angry Owl Nest - Guild > Kill on sight (People group; back in 0.29.0)
 -- Left, top: every enemy on the list, last sightings first. Left, bottom:
 -- the sightings since I logged in (was its own page until D66). Right: add
--- one (name or my target, optional note), then the selected name: who added
+-- one (name or my target, a ready-made reason; "Other" + a few words), then the selected name: who added
 -- it, when it was last seen; withdraw mine, or clear it (officer).
 -- Clicking a sighting selects that enemy.
 ----------------------------------------------------------------------
@@ -13,8 +13,9 @@ local K = ns.Kos
 local DETAIL_W = 330
 local SIGHT_H = 196      -- the sightings block at the bottom of the left column
 local INNER = DETAIL_W - 24
-local st = { selected = nil, text = "" }
+local st = { selected = nil, text = "", reason = nil }
 local ui = {}
+local syncReasons            -- defined below
 
 local function seenText(key)
     local s = K.Seen(key)
@@ -32,7 +33,7 @@ local function fillDetail()
     local lines = {}
     for _, b in ipairs(k.by) do
         lines[#lines + 1] = string.format(L["Added by %s, %s"], b.byName, W.Ago(b.at))
-            .. (b.t and ("\n   " .. Theme.Hex("goldPale", b.t)) or "")
+            .. (K.Why(b.k, b.t) and ("\n   " .. Theme.Hex("goldPale", K.Why(b.k, b.t))) or "")
     end
     d.by:SetText(table.concat(lines, "\n"))
     d.withdraw:SetShown(k.mine == true)
@@ -47,6 +48,14 @@ local function fill()
     ui.sight:SetItems(seen)
     ui.sightNone:SetShown(#seen == 0)
     fillDetail()
+end
+
+-- The picked reason in gold; the description box only for "Other".
+syncReasons = function()
+    for _, b in ipairs(ui.reasons or {}) do
+        b:SetBorderColor(b.reason == st.reason and "gold" or "line")
+    end
+    if ui.note then ui.note:SetShown(st.reason == "other") end
 end
 
 local function targetName()
@@ -97,7 +106,7 @@ local function build(page)
         end)
     end, function(row, k)
         row.name:SetText(k.name)
-        row.note:SetText((k.by[1] and k.by[1].t) or "")
+        row.note:SetText((k.by[1] and K.Why(k.by[1].k, k.by[1].t)) or "")
         row.seen:SetText(seenText(k.key))
         row.bg:SetAlpha(k.key == st.selected and 1 or 0)
     end)
@@ -160,21 +169,37 @@ local function build(page)
     ui.name = W.Input(panel, L["First Surname"])
     ui.name:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -10)
     ui.name:SetWidth(INNER)
-    ui.note = W.Input(panel, L["Why (optional)"])
-    ui.note:SetPoint("TOPLEFT", ui.name, "BOTTOMLEFT", 0, -8)
+    -- Why: 4 ready-made reasons (Kawa 2026-12-21); "Other" opens a box for a few words.
+    local why = W.Text(panel, "small", "goldPale")
+    why:SetPoint("TOPLEFT", ui.name, "BOTTOMLEFT", 0, -10)
+    why:SetText(L["Why?"])
+    ui.reasons = {}
+    for i, r in ipairs(K.REASONS) do
+        local b = W.Button(panel, L[r.label], "ghost", function() st.reason = r.key; syncReasons() end)
+        b.reason = r.key
+        ui.reasons[i] = b
+    end
+    W.Row({ ui.reasons[1], ui.reasons[2] }, INNER, 26, 8, function(b) b:SetPoint("TOPLEFT", why, "BOTTOMLEFT", 0, -6) end)
+    W.Row({ ui.reasons[3], ui.reasons[4] }, INNER, 26, 8, function(b) b:SetPoint("TOPLEFT", ui.reasons[1], "BOTTOMLEFT", 0, -6) end)
+    ui.note = W.Input(panel, L["Describe it (a few words)"])
+    ui.note:SetPoint("TOPLEFT", ui.reasons[3], "BOTTOMLEFT", 0, -8)
     ui.note:SetWidth(INNER)
     if ui.note.SetMaxLetters then ui.note:SetMaxLetters(K.NOTE_MAX) end
+    syncReasons()
     ui.err = W.Text(panel, "small", "danger")
     ui.err:SetPoint("TOPLEFT", ui.note, "BOTTOMLEFT", 0, -4)
     local target = W.Button(panel, L["My target"], "ghost", function() ui.name:SetText(targetName()) end)
     local add = W.Button(panel, L["Add"], "primary", function()
-        local ok, err = K.Add(ui.name:GetText(), ui.note:GetText())
+        if not st.reason then ui.err:SetText(L["Pick a reason."]); return end
+        local ok, err = K.Add(ui.name:GetText(), st.reason == "other" and ui.note:GetText() or nil, st.reason)
         if not ok then ui.err:SetText(L[err]); return end
         local _, key = ns.Banlist.CleanName(ui.name:GetText())
         st.selected = key
         ui.name:SetText("")
         ui.note:SetText("")
         ui.err:SetText("")
+        st.reason = nil
+        syncReasons()
         fill()
     end)
     W.Row({ target, add }, INNER, 28, 8, function(b) b:SetPoint("TOPLEFT", ui.note, "BOTTOMLEFT", 0, -20) end)

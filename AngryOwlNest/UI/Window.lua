@@ -39,7 +39,7 @@ Window.THREAD_GAP = W.COL_GAP - 4   -- page column offset: the menu card ends 4 
 -- Old menus (PvE "raid", PvP, Crafting, Feathers "shop") are gone: their pages
 -- moved (Window.MOVED) or are parked (def.parked, code kept).
 Window.SECTIONS = {
-    { key = "character", icon = "INV_Misc_Head_Human_01", title = "My panel", core = true },     -- opens on My hub
+    { key = "character", icon = "INV_Misc_Rune_01", title = "My hub", core = true },     -- opens on My agenda
     { key = "guild", icon = "INV_Shirt_GuildTabard_01", title = "Guild", core = true },     -- opens on News
     -- Friends of the guild only (0.29.0, Kawa 2026-12-16: same window as members,
     -- only the friend menus). UI/GuestView.lua fills it. Before Encyclopedia:
@@ -58,7 +58,7 @@ Window.MOVED = {
     ["raid/masterloot"] = "guild/masterloot", ["raid/check"] = "guild/check",
     ["crafting/recipes"] = "guild/recipes", ["crafting/orders"] = "guild/orders",
     ["shop/donations"] = "guild/donations",
-    ["character/availability"] = "character/hub", -- 0.25.0: the week is the first card of My hub
+    ["character/availability"] = "character/hub", -- 0.25.0: the week is the first card of My agenda
     ["pvp/kos"] = "guild/kos",                    -- 0.29.0: Kill on sight back, in Guild > People
 }
 
@@ -76,7 +76,7 @@ Window.PAGE_ICON = {
     ["guild/banlist"] = "Spell_Holy_Silence", ["guild/recruit"] = "INV_Crown_01",
     ["guild/check"] = "Ability_Warrior_BattleShout", ["guild/masterloot"] = "INV_Misc_Bag_10_Black",
     ["guild/recipes"] = "Trade_BlackSmithing", ["guild/orders"] = "INV_Misc_Note_02", ["guild/donations"] = "INV_Box_01",
-    ["character/hub"] = "INV_Misc_Rune_01", ["character/loot"] = "INV_Misc_Bag_09",
+    ["character/hub"] = "INV_Misc_Book_08", ["character/loot"] = "INV_Misc_Bag_09",
     ["character/mine"] = "INV_Misc_Head_Human_01",
     ["character/contribution"] = "INV_Misc_Gem_Pearl_04", ["character/passive"] = "INV_Misc_Coin_02",
     ["character/notepad"] = "INV_Misc_Note_06",
@@ -792,7 +792,7 @@ function Window.Next()
         Window.Show("character", "hub")
         ns.Welcome.Show()                    -- the tips, once
     else
-        Window.Show("character", "hub")      -- User > My hub (Kawa 2026-12-14)
+        Window.Show("character", "hub")      -- User > My agenda (Kawa 2026-12-14)
     end
 end
 
@@ -803,7 +803,7 @@ local LANDING = {
     guild = "news",                -- the guild news
     -- A friend not connected yet: the Connection page; then the events.
     friend = function() return ns.Guests and #ns.Guests.State().contacts == 0 and "connect" or "events" end,
-    character = "hub",             -- My hub: what is for me (Kawa 2026-12-14, was Guild > Home)
+    character = "hub",             -- My agenda: what is for me (Kawa 2026-12-14, was Guild > Home)
 }
 local function landing(sectionKey)
     local l = LANDING[sectionKey]
@@ -811,7 +811,7 @@ local function landing(sectionKey)
     return l and findPage(sectionKey, l) and l or nil
 end
 
--- Where the window opens: My hub for members, the friend's events for friends.
+-- Where the window opens: My agenda for members, the friend's events for friends.
 function Window.HomePage()
     if Window.GuestOnly() then return "friend", nil, nil end
     return "character", "hub", nil
@@ -834,7 +834,7 @@ function Window.Show(sectionKey, pageKey, args)
     end
     if not frame then frame = build() end
     -- A menu with nothing for this player (Officers for a member, a parked
-    -- page): My hub instead.
+    -- page): My agenda instead.
     if not firstOpen(sectionKey) then sectionKey, pageKey, args = Window.HomePage() end
     if not firstOpen(sectionKey) then return end
     if ns.Welcome then ns.Welcome.Hide() end     -- the tips close when a page is picked

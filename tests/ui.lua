@@ -197,7 +197,7 @@ do
     if order ~= "news,calendar,charter,recruit,roster,friends,banlist,kos,check,masterloot,farm,recipes,orders,donations" then
         errors = errors + 1
     end
-    -- My panel (Kawa 2026-12-14): hub (with the week, 0.25.0), characters first.
+    -- My hub (Kawa 2026-12-14): hub (with the week, 0.25.0), characters first.
     local me = {}
     for i, def in ipairs(ns.Window.Pages("character")) do me[i] = def.key end
     print("me tabs: " .. table.concat(me, ","))
@@ -236,7 +236,7 @@ end
 local notGated = ns.Window.Gate() == nil and not ns.Availability.Filled()
 print("I accept lets the member in, week not forced: " .. tostring(notGated))
 if not notGated then errors = errors + 1 end
--- 0.25.0 (Kawa): the week grid is the first card of My hub; the old page id leads there.
+-- 0.25.0 (Kawa): the week grid is the first card of My agenda; the old page id leads there.
 W:run(1)
 ns.Window.Show("character", "availability")
 local cells = 0
@@ -556,7 +556,7 @@ local allB = button("All characters")
 if allB then click(allB) end
 -- My economy is parked (D87): the page does not open, nothing to check until it comes back.
 print(string.format("my economy (parked): All characters button %s", tostring(allB ~= nil)))
--- Availability (in My hub): paint three hours, save, look at the guild, export.
+-- Availability (in My agenda): paint three hours, save, look at the guild, export.
 ns.Window.Show("character", "hub")
 local painted = 0
 env.IsMouseButtonDown = function() return true end
@@ -903,7 +903,7 @@ do
     local pvpHidden = not ns.Window.SectionShown("encyclopedia") and ns.Window.SectionShown("guild")
     ns.Store.Settings().hiddenMenus = nil
     ns.Window.RefreshNav()
-    print(string.format("menus: officer %s | member %s | leader panel shown %s, announcements hidden %s, officers -> My hub %s, Encyclopedia hidden %s",
+    print(string.format("menus: officer %s | member %s | leader panel shown %s, announcements hidden %s, officers -> My agenda %s, Encyclopedia hidden %s",
         officerSees, table.concat(member, ","), tostring(not leaderHidden), tostring(announceHidden), tostring(toHome), tostring(pvpHidden)))
     -- D87: Me, Guild, Encyclopedia (+ Officers); the Leader panel is for every member.
     if officerSees ~= "character,guild,encyclopedia,officers"
@@ -1068,7 +1068,7 @@ do
         tostring(grid ~= nil), saved, tostring(shown)))
     if not (grid and saved == 3 and shown) then errors = errors + 1 end
 end
--- Discord links (Kawa 2026-12-17): officers save them, My hub shows the members' one.
+-- Discord links (Kawa 2026-12-17): officers save them, My agenda shows the members' one.
 do
     ns.Window.Show("officers", "tools")
     W:run(1)
@@ -1079,7 +1079,7 @@ do
     for _, f in ipairs(tia.frames) do
         if f.url == "https://discord.gg/owls" and f._shown then shown = true end
     end
-    print("discord card on My hub: " .. tostring(okSet) .. " " .. tostring(shown))
+    print("discord card on My agenda: " .. tostring(okSet) .. " " .. tostring(shown))
     if not (okSet and shown) then errors = errors + 1 end
     ns.Rules.SetDiscord("", "")
 end
@@ -1135,7 +1135,7 @@ do
     if not (me and me.nick == "Kawa the Owl" and seen and seen.nick == "Kawa the Owl") then errors = errors + 1 end
     ns.Window.Show("character", "mine")
 end
--- My hub: the To do cards (may be none) and MY EVENTS (events I said yes/maybe to).
+-- My agenda: the To do cards (may be none) and MY EVENTS (events I said yes/maybe to).
 do
     local cards = ns.NewsView.ForYou()
     for _, c in ipairs(cards) do
@@ -1337,7 +1337,7 @@ do
     ns.GuestView._Page("events")
     ns.GuestView._Page("connect")
     W:run(1)
-    -- A friend reads every Encyclopedia page, like members; Guild and My panel stay closed.
+    -- A friend reads every Encyclopedia page, like members; Guild and My hub stay closed.
     for _, def in ipairs(ns.Window.Pages("encyclopedia")) do
         if not def.soon and not def.parked then ns.Window.Show("encyclopedia", def.key); W:run(1) end
     end
@@ -1626,6 +1626,66 @@ do
         end
     end)
     print("farm marks: bag halo, plate stamp, forbidden plate skipped, one toast, cleared when done: " .. tostring(ok)
+        .. (ok and "" or (" " .. tostring(err))))
+    if not ok then errors = errors + 1 end
+end
+-- Edit the news (Kawa 2026-12-21): Edit this news fills the editor, Save the changes corrects it.
+do
+    local ok, err = pcall(function()
+        assert(ns.News.Post("Raid", "Ony at 9"), "post")
+        ns.News.MarkRead()
+        ns.Window.Show("guild", "news")
+        W:run(1)
+        local edit = button("Edit this news")
+        assert(edit, "Edit this news button")
+        click(edit)
+        local save = button("Save the changes")
+        assert(save, "Save the changes button")
+        local area
+        for _, f in ipairs(tia.frames) do if f._kind == "EditBox" and f._text == "Ony at 9" then area = f end end
+        assert(area, "editor filled with the post")
+        area:SetText("Ony at 10")
+        click(save)
+        W:run(1)
+        local n = ns.News.Get()
+        assert(n.lines[1] == "Ony at 10" and n.edited, "corrected")
+        assert(ns.News.Unread() == nil, "not unread again")
+    end)
+    print("news: edit and save the changes: " .. tostring(ok) .. (ok and "" or (" " .. tostring(err))))
+    if not ok then errors = errors + 1 end
+end
+-- Kill on sight (Kawa 2026-12-21): red stamp over an enemy player on the list; reason buttons on the page.
+do
+    local ok, err = pcall(function()
+        assert(ns.Kos.Add("Red Rogue", nil, "camp"), "add")
+        W:run(1)
+        local plate = stubObject("NamePlate")
+        env.C_NamePlate = { GetNamePlateForUnit = function() return plate end }
+        env.UnitIsPlayer = function() return true end
+        env.UnitName = function() return "Red", "Rogue" end
+        env.UnitGUID = function() return "Player-1-0000001" end
+        ns.Bus._Dispatch("NAME_PLATE_UNIT_ADDED", "nameplate5")
+        local stamp
+        for _, f in ipairs(tia.frames) do
+            if rawget(f, "_parent") == plate and f.tex then stamp = f end
+        end
+        assert(stamp and stamp._shown, "red stamp on the plate")
+        env.UnitName = function() return "Nice", "Guy" end
+        ns:Get("FarmMarksUI")._MarkKos("nameplate5")
+        assert(not stamp._shown, "no stamp for a player not on the list")
+        -- The page: pick a reason, Other shows the box.
+        ns.Window.Show("guild", "kos")
+        W:run(1)
+        local other
+        for _, f in ipairs(tia.frames) do
+            if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Other" and f.reason == "other" then other = f end
+        end
+        assert(other, "Other button")
+        click(other)
+        assert(other.picked, "Other picked")
+        ns.Kos.Withdraw("red rogue")
+    end)
+    print("kill on sight: red stamp on the plate, none for others, reason buttons: " .. tostring(ok)
         .. (ok and "" or (" " .. tostring(err))))
     if not ok then errors = errors + 1 end
 end

@@ -44,7 +44,7 @@ Rules.SCHEMA = S.Obj({
     -- friends the officers allow to post raids. Other friends post the other kinds.
     tf = S.Opt(S.List(S.Str(64), 60)),
     -- The Discord invite links (0.32.0 on, Kawa 2026-12-17), shown with a copy box (an
-    -- add-on cannot open a web page): dc for members (My hub), df for friends of the
+    -- add-on cannot open a web page): dc for members (My agenda), df for friends of the
     -- guild (their Connection page). Two links: friends do not join the members' one.
     dc = S.Opt(S.Str(100, "^https://[%w%.%-/_]+$")),
     df = S.Opt(S.Str(100, "^https://[%w%.%-/_]+$")),

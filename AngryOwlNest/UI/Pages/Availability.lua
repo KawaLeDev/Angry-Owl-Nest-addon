@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - availability card (in My panel > My hub since 0.25.0, Kawa 2026-12-14)
+-- Angry Owl Nest - availability card (in My hub > My agenda since 0.25.0, Kawa 2026-12-14)
 --   My week     paint my usual hours (click or drag): available, if needed, not
 --   Whole guild how many players are available each hour (hover: who)
 --   Export      the guild's grids as JSON, to copy (Ctrl+C) and process elsewhere
@@ -110,7 +110,7 @@ end
 ----------------------------------------------------------------------
 -- Building
 ----------------------------------------------------------------------
--- Draws the whole availability view in `page` (a card of My hub): my usual
+-- Draws the whole availability view in `page` (a card of My agenda): my usual
 -- week or the whole guild, the server clock, the grid, the brushes and Save.
 -- Its height is AvailabilityView.HEIGHT.
 local function build(page)
@@ -285,7 +285,7 @@ local function show()
     redraw()
 end
 
--- My hub embeds it (UI/Pages/News.lua). 88 (grid top) + 214 (grid) + 16 + 114 (bar) + 16.
+-- My agenda embeds it (UI/Pages/News.lua). 88 (grid top) + 214 (grid) + 16 + 114 (bar) + 16.
 ns.AvailabilityView = { Build = build, Show = show,
     HEIGHT = 88 + 18 + 7 * CELL_H + 16 + 114 + 16, WIDTH = 16 + LABEL_W + 24 * CELL_W + 16 }
 ns.Bus.On("Availability.Changed", function()

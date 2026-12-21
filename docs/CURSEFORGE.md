@@ -29,7 +29,7 @@ You have nothing to fill in: the add-on reads what the game shows and shares it 
 - 🪶 **Earn feathers.** Help the guild, come to events, give to the guild: feathers reward you.
 - 🗓️ **Say when you play.** Paint your usual week once; your officers see the best time to raid.
 
-Never use a menu? Hide it (My panel › My settings). The add-on stays as small as you want.
+Never use a menu? Hide it (My hub › My settings). The add-on stays as small as you want.
 
 ## For raid leaders and officers
 

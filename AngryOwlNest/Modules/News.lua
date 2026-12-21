@@ -11,6 +11,8 @@
 --   "news"  officer record: { u = posted at (also the post's id), h = title,
 --           p = lines }; the newest record from an officer wins. Lines are a
 --           list because the wire refuses line breaks inside a text.
+--           e = edited at (0.40.0 on, Kawa 2026-12-21): a correction keeps the
+--           post's u, so members who read it are not asked to read it again.
 ----------------------------------------------------------------------
 local _, ns = ...
 local Util, Schema, Bus, Store, Replica, Guild = ns.Util, ns.Schema, ns.Bus, ns.Store, ns.Replica, ns.Guild
@@ -25,17 +27,19 @@ News.LOGIN_DELAY = 20           -- seconds after login: the guild's records have
 
 local S = Schema
 News.SCHEMA = S.Obj({ u = S.Int(0, 2 ^ 40), h = S.Opt(S.Text(News.TITLE_MAX)),
-    p = S.List(S.Text(News.LINE_MAX), News.LINES) })
+    p = S.List(S.Text(News.LINE_MAX), News.LINES), e = S.Opt(S.Int(0, 2 ^ 40)) })
 Replica.Kind("news", { schema = News.SCHEMA, max = 50 })
 
--- The current post: { u, title, lines = {...}, by } or nil.
+-- The current post: { u, title, lines = {...}, by, edited } or nil. The newest post
+-- wins; for one post, its newest correction.
 function News.Get()
     local best
     for _, rec in Replica.Each("news") do
-        if Guild.IsOfficer(rec.a) and (not best or rec.d.u > best.d.u) then best = rec end
+        if Guild.IsOfficer(rec.a) and Util.StampOk(rec.d.e or 0) and (not best or rec.d.u > best.d.u
+            or (rec.d.u == best.d.u and (rec.d.e or 0) > (best.d.e or 0))) then best = rec end
     end
     if not best or #best.d.p == 0 then return nil end
-    return { u = best.d.u, title = best.d.h, lines = best.d.p, by = best.a }
+    return { u = best.d.u, title = best.d.h, lines = best.d.p, by = best.a, edited = best.d.e }
 end
 
 function News.CanPost()
@@ -44,8 +48,11 @@ function News.CanPost()
 end
 
 -- Officer: post (replaces the previous post for everyone). Text may hold line breaks.
-function News.Post(title, text)
+-- edit = true: correct the current post instead (same post, nobody asked to read it again).
+function News.Post(title, text, edit)
     if not News.CanPost() then return nil, "Only officers can post guild news." end
+    local current = edit and News.Get()
+    if edit and not current then return nil, "No news to edit." end
     text = (text or ""):gsub("\r", ""):sub(1, News.TEXT_MAX)
     local lines, blank = {}, false
     for raw in (text .. "\n"):gmatch("(.-)\n") do
@@ -61,10 +68,11 @@ function News.Post(title, text)
     end
     if #lines == 0 then return nil, "Write the news first." end
     local h = Util.CleanText(title or "", News.TITLE_MAX)
-    local d = Schema.Validate(News.SCHEMA, { u = Util.Now(), h = (h ~= "" and h) or nil, p = lines })
+    local d = Schema.Validate(News.SCHEMA, { u = current and current.u or Util.Now(), h = (h ~= "" and h) or nil,
+        p = lines, e = current and math.max(Util.Now(), (current.edited or 0) + 1) or nil })
     if not d then return nil, "The news could not be saved." end
     Replica.Publish("news", d)
-    News.MarkRead(d.u)                  -- the author has read it
+    if not edit then News.MarkRead(d.u) end   -- the author has read it
     Bus.Emit("News.Changed")
     return true
 end

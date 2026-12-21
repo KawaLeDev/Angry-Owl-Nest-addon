@@ -1642,6 +1642,19 @@ check("add an enemy", kA.ns.Kos.Add("grim-reaper", "camps the flight master") ==
 W19:run(30)
 local gk = kB.ns.Kos.Get("grim reaper")
 check("the guild has the name", gk and gk.name == "Grim Reaper" and gk.by[1].t == "camps the flight master")
+-- Ready-made reasons (Kawa 2026-12-21): pick one; "Other" needs a few words.
+check("unknown reason refused", kB.ns.Kos.Add("Low Killer", nil, "bogus") == nil)
+check("Other without words refused", kB.ns.Kos.Add("Low Killer", "", "other") == nil)
+check("a ready-made reason", kB.ns.Kos.Add("Low Killer", nil, "lowkill") == true)
+check("Other with words", kB.ns.Kos.Add("Sly Guy", "ganks at the bank", "other") == true)
+W19:run(30)
+local lk, sg = kA.ns.Kos.Get("low killer"), kA.ns.Kos.Get("sly guy")
+check("the guild sees the reasons", lk and lk.by[1].k == "lowkill" and kA.ns.Kos.Why(lk.by[1].k, lk.by[1].t) == "Killing low levels"
+    and sg and kA.ns.Kos.Why(sg.by[1].k, sg.by[1].t) == "ganks at the bank"
+    and kA.ns.Kos.Why("camp", "at the flight master") == "Camping: at the flight master"
+    and kA.ns.Kos.Why("newword", nil) == "Other" and kA.ns.Kos.Why(nil, nil) == nil)
+kB.ns.Kos.Withdraw("low killer")
+kB.ns.Kos.Withdraw("sly guy")
 -- Bob targets Grim Reaper in Ashenvale: alert and the guild is told, never a raid mark (protected).
 local marks = {}
 kB.env.UnitIsPlayer = function() return true end
@@ -2163,6 +2176,16 @@ do
     check("next post is unread again", nO.ns.News.Post(nil, "Second") == true)
     Wn:run(30)
     check("new post shows again", N.Unread() and N.Unread().title == nil)
+    -- Edit the news (Kawa 2026-12-21): same post, corrected for everyone, not unread again.
+    N.MarkRead()
+    local before = N.Get().u
+    check("a member cannot edit", N.Post(nil, "Hacked", true) == nil)
+    check("officer corrects the news", nO.ns.News.Post("Fixed", "Second, corrected", true) == true)
+    Wn:run(30)
+    local c = N.Get()
+    check("everyone sees the correction", c and c.u == before and c.title == "Fixed" and c.lines[1] == "Second, corrected"
+        and c.edited ~= nil)
+    check("a correction is not unread again", N.Unread() == nil)
 end
 
 section("friends of the guild (guests)")
@@ -3289,6 +3312,27 @@ section("class recruitment (Kawa 2026-12-21)")
     local ex = off.ns.Export.Build and off.ns.Export.Build() or nil
     local sec = ex and ex.sections.recruitment
     check("export section", sec ~= nil and (sec.open and #sec.open == 0 and sec.saved_by == "ana-costa"))
+end)()
+
+----------------------------------------------------------------------
+section("kill on sight: a wiped member gets their list back (Kawa 2026-12-21)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local bob = W:client("Bob Doe", { rank = 4 })
+    local eva = W:client("Eva Lune", { rank = 1 })
+    W:run(60)
+    check("Bob adds an enemy", bob.ns.Kos.Add("Grim Reaper", nil, "camp") == true)
+    W:run(30)
+    check("Eva has it", eva.ns.Kos.Get("grim reaper") ~= nil)
+    bob:logout()                                      -- files wiped: no saved data
+    local bob2 = W:client("Bob Doe", { rank = 4 })
+    W:run(200)
+    check("Bob's list comes back", bob2.ns.Kos.Get("grim reaper") ~= nil)
+    bob2.ns.Kos.Add("Sly Guy", nil, "sneak")
+    W:run(30)
+    check("a new name keeps the old one for the guild", eva.ns.Kos.Get("grim reaper") ~= nil
+        and eva.ns.Kos.Get("sly guy") ~= nil)
 end)()
 
 print(string.format("%d passed, %d failed", pass, fail))

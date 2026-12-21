@@ -96,9 +96,9 @@ ns.Bus.On("News.Remind", function()
 end)
 
 ----------------------------------------------------------------------
--- User > My hub (was Guild > Home, D86; moved 2026-12-14): where the window opens.
+-- User > My agenda (was Guild > Home, D86; moved 2026-12-14): where the window opens.
 -- Guild > News: the guild news.
--- My hub: the availability card, MY EVENTS, then TO DO cards that answer "what
+-- My agenda: the availability card, MY EVENTS, then TO DO cards that answer "what
 -- do I do now?" (rules changed, events waiting for my answer, reserves left to pick);
 -- each card opens the page that deals with it. Right: the guild news.
 -- Officers: "Write the news" swaps the news for the editor.
@@ -149,7 +149,7 @@ function NewsView.ForYou()
             L["The officers updated the guild rules. Read them and click I accept."],
             function() ns.Window.Show("guild", "charter") end })
     end
-    -- No week card: the week is the first card of My hub (Kawa 2026-12-14).
+    -- No week card: the week is the first card of My agenda (Kawa 2026-12-14).
     -- No feathers card: My feathers is one click away in the same column.
     return out
 end
@@ -198,11 +198,16 @@ local function fillNews()
     if not officer then ui.writing = false end
     ui.write:SetShown(officer)
     ui.write.label:SetText(ui.writing and L["Back to the news"] or L["Write the news"])
+    ui.edit:SetShown(officer and n ~= nil and not ui.writing)
+    ui.postBtn.label:SetText(ui.editing and L["Save the changes"] or L["Post the news"])
+    if n and n.edited then
+        ui.read:SetText(bodyText(n) .. "\n\n" .. Theme.Hex("muted", string.format(L["Edited %s"], W.Ago(n.edited))))
+    end
     ui.side:SetShown(ui.writing)
     ui.newsBox:SetShown(not ui.writing)
 end
 
--- My hub (Kawa 2026-12-14, 0.25.0), top to bottom in one scroll: the
+-- My agenda (Kawa 2026-12-14, 0.25.0), top to bottom in one scroll: the
 -- availability card (my usual week / whole guild, server time), MY EVENTS
 -- (what I signed up for), then the To do cards.
 local HUB_ROW = 28
@@ -336,10 +341,27 @@ local function build(page)
     local fill = fillNews
     ui.write = W.Button(right, L["Write the news"], "ghost", function()
         ui.writing = not ui.writing
+        if ui.editing then                 -- leaving the correction: the editor starts empty again
+            ui.editing = false
+            ui.title:SetText("")
+            ui.area:SetText("")
+        end
         fill()
     end)
     ui.write:SetSize(150, 24)
     ui.write:SetPoint("TOPRIGHT")
+    -- Edit this news (Kawa 2026-12-21): the current post in the editor, then Save the changes.
+    ui.edit = W.Button(right, L["Edit this news"], "ghost", function()
+        local n = News.Get()
+        if not n then return end
+        ui.writing, ui.editing = true, true
+        ui.title:SetText(n.title or "")
+        ui.area:SetText(table.concat(n.lines, "\n"))
+        ui.status:SetText(L["You are correcting the current news: members who read it are not asked again."])
+        fill()
+    end)
+    ui.edit:SetSize(150, 24)
+    ui.edit:SetPoint("RIGHT", ui.write, "LEFT", -8, 0)
     local box = CreateFrame("Frame", nil, right)
     box:SetPoint("TOPLEFT", 0, -32)
     box:SetPoint("BOTTOMRIGHT")
@@ -377,21 +399,23 @@ local function build(page)
     ui.status:SetPoint("BOTTOMLEFT", 12, 52)
     ui.status:SetPoint("RIGHT", -12, 0)
     local postBtn = W.Button(side, L["Post the news"], "primary", function()
-        local ok, err = News.Post(ui.title:GetText(), ui.area:GetText())
+        local ok, err = News.Post(ui.title:GetText(), ui.area:GetText(), ui.editing)
         if ok then
             ui.area:SetText("")
             ui.title:SetText("")
-            ui.status:SetText(Theme.Hex("success", L["Posted. Members see it next time they open the Nest."]))
-            ui.writing = false
+            ui.status:SetText(Theme.Hex("success", ui.editing and L["Saved. Everyone sees the corrected news."]
+                or L["Posted. Members see it next time they open the Nest."]))
+            ui.writing, ui.editing = false, false
         else
             ui.status:SetText(Theme.Hex("danger", L[err] or err))
         end
         fill()
     end)
+    ui.postBtn = postBtn
     postBtn:SetSize(200, 30)
     postBtn:SetPoint("BOTTOMLEFT", 12, 12)
     ns.Bus.On("News.Changed", function() if page:IsShown() then fill() end end)
 end
 
 ns.Window.AddPage({ section = "guild", key = "news", title = "News", order = 2, group = "Home", build = build, show = fillNews })
-ns.Window.AddPage({ section = "character", key = "hub", title = "My hub", order = 1, build = buildHub, show = fillHub })
+ns.Window.AddPage({ section = "character", key = "hub", title = "My agenda", order = 1, build = buildHub, show = fillHub })

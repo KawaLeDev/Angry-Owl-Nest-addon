@@ -2,6 +2,7 @@
 -- Angry Owl Nest - Guild farm marks on screen (D106)
 -- Logic and data: Modules/FarmMarks.lua. Here, what the player sees:
 --   * mob tooltip: "<owl> Guild farm target : Rugged Leather";
+--   * kill on sight: the same stamp in RED + "Kill on sight" over an enemy player on the list;
 --   * the owl stamp + gold "Guild target" over the mob's name plate (the game hides name plates from
 --     add-ons inside dungeons and raids: tooltip and toast still work);
 --   * toast the first time you target such a mob in a session;
@@ -78,14 +79,50 @@ local function markPlate(unit)
     f:Show()
 end
 
+-- Kill on sight (Kawa 2026-12-21): the same stamp in red + "Kill on sight" over an
+-- enemy player on the guild's list (open world; instance plates are forbidden).
+local RED = { 1, 0.22, 0.18 }
+local kosMarks = setmetatable({}, weak)       -- [plate] = our frame
+local function markKos(unit)
+    local plate = plateFor(unit)
+    if not plate then return end
+    plateOfUnit[unit] = plate
+    local on = ns.Kos and ns.Store.Settings().kos and ns.Kos.EntryOfUnit(unit)
+    local f = kosMarks[plate]
+    if not on then
+        if f then f:Hide() end
+        return
+    end
+    if not f then
+        f = CreateFrame("Frame", nil, plate)
+        f:SetSize(30, 30)
+        f:SetPoint("BOTTOM", plate, "TOP", -34, 0)
+        local t = f:CreateTexture(nil, "OVERLAY")
+        t:SetAllPoints()
+        t:SetTexture(FM.ICON)
+        t:SetDesaturated(true)                    -- grey, then tinted: a clean red stamp
+        t:SetVertexColor(RED[1], RED[2], RED[3], 1)
+        f.tex = t
+        local label = f:CreateFontString(nil, "OVERLAY")
+        label:SetFont(ns.Theme.FONT_HEADING, 11, "OUTLINE")
+        label:SetTextColor(RED[1], RED[2], RED[3], 1)
+        label:SetPoint("LEFT", f, "RIGHT", 2, 0)
+        label:SetText(L["Kill on sight"])
+        kosMarks[plate] = f
+    end
+    f:Show()
+end
+UI._MarkKos = markKos
+
 local function unmarkPlate(unit)
     local plate = plateOfUnit[unit]
     plateOfUnit[unit] = nil
     if plate and plateMarks[plate] then plateMarks[plate]:Hide() end
+    if plate and kosMarks[plate] then kosMarks[plate]:Hide() end
 end
 
 local function refreshPlates()
-    for unit in pairs(plateOfUnit) do pcall(markPlate, unit) end
+    for unit in pairs(plateOfUnit) do pcall(markPlate, unit); pcall(markKos, unit) end
 end
 
 ----------------------------------------------------------------------
@@ -230,7 +267,8 @@ function UI:OnEnable()
             if not ok then ns.Log("error", "farm tooltip: %s", tostring(err)) end
         end)
     end
-    Bus.On("NAME_PLATE_UNIT_ADDED", function(_, unit) pcall(markPlate, unit) end)
+    Bus.On("NAME_PLATE_UNIT_ADDED", function(_, unit) pcall(markPlate, unit); pcall(markKos, unit) end)
+    Bus.On("Kos.Changed", function() ns.Coalesce("kosmarks.plates", 0.5, function() pcall(refreshPlates) end) end)
     Bus.On("NAME_PLATE_UNIT_REMOVED", function(_, unit) pcall(unmarkPlate, unit) end)
     Bus.On("PLAYER_TARGET_CHANGED", function() pcall(onTarget) end)
     local ok, err = pcall(hookBags)

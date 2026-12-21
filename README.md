@@ -21,7 +21,7 @@ When a guild member has a newer version, a big window tells you at login: update
 type /reload.
 
 **Guild Discord**: officers paste the links in Officers › Officer tools (one for members, one for friends of the
-guild) and click Save. Players find theirs on My hub (friends: Connection page) and click **Copy the link**.
+guild) and click Save. Players find theirs on My agenda (friends: Connection page) and click **Copy the link**.
 
 **Specs**: My characters › Specs: pick 1 or 2 specs per character (first = main), click **Save my specs**. The
 roster's level 60 summary counts them.
@@ -34,16 +34,16 @@ The add-on is in English only.
 
 | Menu | Pages |
 |---|---|
-| **My panel** (the window opens on My hub) | My hub (your week + your events) · My characters (with Tags) · My loot & reserves · My feathers · *Notes & settings:* My notepad · My settings |
+| **My hub** (the window opens on My agenda) | My agenda (your week + your events) · My characters (with Tags) · My loot & reserves · My feathers · *Notes & settings:* My notepad · My settings |
 | **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Farm · Recipes · Orders · Donations |
 | **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Camping · Disenchanting · Companions · Class quests · Quest bags · Reputation · Useful items · Changelog |
 | **Officers** *(officers only)* | Inbox (applications and ideas) · Class recruitment · Officer tools · Announcements · Access |
 
-Simple rule: **My panel** is about you, **Guild** is what you do with the guild.
+Simple rule: **My hub** is about you, **Guild** is what you do with the guild.
 The pages of a menu are in a column next to the left menu, linked to it by a thin gold line.
 The **Feedback** button at the top sends an idea to the officers.
-Your **nickname** (My panel › My characters › My nickname) shows next to your characters in the roster and sign-ups.
-Never use the Encyclopedia? **My panel › My settings › Menus I use** hides it. The gear button at the top right also
+Your **nickname** (My hub › My characters › My nickname) shows next to your characters in the roster and sign-ups.
+Never use the Encyclopedia? **My hub › My settings › Menus I use** hides it. The gear button at the top right also
 opens **My settings**.
 
 Drag the window to move it; drag the bottom-right corner to make it bigger (double-click the corner: normal
@@ -69,10 +69,10 @@ Type `/nest reset`.
   - **Import my ignore list** (Banlist page): one click adds your whole in-game ignore list, signed by you.
 - **Charter** (Guild › Charter): the guild rules, the raid roster rules and Raiding elsewhere. You accept the
   guild rules **once**: one click on **I have read and accept the guild rules**. When officers change them
-  later, User › My hub shows a card to read them again (nothing is locked). Officers edit them with **Edit the charter**.
+  later, User › My agenda shows a card to read them again (nothing is locked). Officers edit them with **Edit the charter**.
 - **First open**: the add-on opens by itself when you log in, on the guild rules. Accept them, read the tips
-  (the **?** at the top right opens them again), and you're in. Your usual week (My panel › My hub) is
-  not forced: My hub and a gold dot on **User** remind you until you fill it (+1 feather).
+  (the **?** at the top right opens them again), and you're in. Your usual week (My hub › My agenda) is
+  not forced: My agenda and a gold dot on **User** remind you until you fill it (+1 feather).
 - **Saving**: a click on a choice (Yes / Maybe / No, a role, a tag, a setting, MS / OS) only picks it.
   Click the gold **Save** button next to it (**Save my answer**, **Save settings**...) to send it: the button
   reads **Saved** for 2 seconds and the line next to it says **Saved**. My notepad saves as you type.
@@ -101,7 +101,9 @@ Type `/nest reset`.
     (**Proposals** button on the Raids or Dungeons page). Then the whole guild sees it.
   - An officer edits directly, adds a boss or a dungeon.
   - The notes on the new raids (opened on 9 December) are marked **UNVERIFIED** until the guild confirms them.
-- **Kill on sight** (Guild > People): the list of enemies. To add one: right-click them › "Add to kill on sight", or
+- **Kill on sight** (Guild > People): the list of enemies, with a reason (Killing low levels, Camping, Sneaky attack,
+  or Other + a few words). Enemies on the list get a red owl stamp over their head (open world). To add one:
+  right-click them › "Add to kill on sight", pick the reason, click **Add**; or
   `/nest kos` with them targeted (works in a macro).
   - When a member meets them (nameplate, mouse-over, target): a sound, an on-screen message, and the whole
     guild gets "X seen at this place".
@@ -215,7 +217,7 @@ GitHub CI (`.github/workflows/ci.yml`) runs all three on every push, then refres
 For the organiser of a raid or dungeon, and for every officer (on any raid or dungeon, even during the raid):
 1. **Guild > Calendar > Post an event**. Put the instance in the title ("Hyjal 20", "BRD full run").
 2. Under **SOFT RESERVES PER PLAYER**, pick **1**, **2** or **3** (or **Off**: a normal run, no reserves).
-3. **Post**. The **My panel > My loot & reserves** page opens on your event (officers: open the event in the
+3. **Post**. The **My hub > My loot & reserves** page opens on your event (officers: open the event in the
    Calendar, then **Loot & reserves** or **Set up loot reserves**). Check the instance; click **HR** on any
    item to hard reserve it (off roll for everyone). For mats or recipes not in the list: shift-click the item
    into the **Other item** box, then **HR**.
