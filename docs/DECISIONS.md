@@ -1179,3 +1179,17 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   news, charter first): each peer answers in the order asked at ~1 frame / 1.1 s, so a full resync (several
   minutes with a big guild) shows events early instead of last.
 
+## D114. Class recruitment: officers open or lock each spec (Kawa 2026-12-21, 0.40.0)
+- Kawa: officers get a panel with every class and each spec; clicking a spec's icon activates it for recruitment;
+  friends of the guild see on their application page what the guild recruits and what is locked.
+- Officers › Class recruitment (UI/Pages/RecruitClasses.lua, officers only): 9 small gold class cards (same look as
+  the roster's class summary), 3 talent trees each (icon, short name, green tick = open / padlock = locked). Click a
+  tree, or a class for its 3 trees; Open all / Lock all; explicit **Save** (Kawa's Save rule, 2026-12-17).
+- Data (Modules/Recruitment.lua): officer record `rcls` = { u, o = open specs "WARRIOR1".."DRUID3" } (class token +
+  classic tree 1-3, Characters.TREE_NAMES order); newest officer record wins; CONFIRMED_ONLY. Unknown codes dropped
+  (40 accepted, 27 written). Export section `recruitment` (open class/spec list, saved_at, saved_by).
+- Friends: optional `gev.rc` = { u, o } sent only once an officer saved; the friend keeps the last one (cleared on a
+  guild change). Friend of the guild › Recruitment shows it with the shared widget UI/RecruitGrid.lua (read only);
+  before any officer saves, the card says the officers have not picked the classes yet.
+- Classes: the 9 classic classes and talent trees (Forever 1.60.1 talents per tree via C_SpecializationInfo, see
+  Characters.ReadSpec). Members' Guild › Recruitment (officer roles) is unchanged.

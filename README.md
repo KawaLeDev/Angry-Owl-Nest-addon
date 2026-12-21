@@ -37,7 +37,7 @@ The add-on is in English only.
 | **My panel** (the window opens on My hub) | My hub (your week + your events) · My characters (with Tags) · My loot & reserves · My feathers · *Notes & settings:* My notepad · My settings |
 | **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Farm · Recipes · Orders · Donations |
 | **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Camping · Disenchanting · Companions · Class quests · Quest bags · Reputation · Useful items · Changelog |
-| **Officers** *(officers only)* | Inbox (applications and ideas) · Officer tools · Announcements · Access |
+| **Officers** *(officers only)* | Inbox (applications and ideas) · Class recruitment · Officer tools · Announcements · Access |
 
 Simple rule: **My panel** is about you, **Guild** is what you do with the guild.
 The pages of a menu are in a column next to the left menu, linked to it by a thin gold line.
@@ -143,7 +143,8 @@ Type `/nest reset`.
      an event, Recruitment, Rules, Connection) and the whole **Encyclopedia**. In Events they see the month,
      who signed up (name, class, role, like the guild sees it), click **Yes** / **Maybe** / **No**, a role,
      then **Save my answer**. In Availability they paint their usual week (**Save**) and see the whole guild's
-     week to pick a time for their own events.
+     week to pick a time for their own events. In Recruitment they see which class specs the guild recruits
+     (green tick) and which are locked (padlock), then can apply.
      How it works: a friend's add-on asks a guild member it knows (online, with the add-on) at login, every
      15 minutes, when the window opens and after each Save. If none is online, the answer waits and the
      event card says "not sent yet".

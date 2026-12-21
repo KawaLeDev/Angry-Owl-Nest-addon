@@ -3235,5 +3235,42 @@ section("friend application per character (bug Kawa 2026-12-16)")
         and (texts["Gus Alt"] or ""):find("priest", 1, true) ~= nil, #apps)
 end)()
 
+----------------------------------------------------------------------
+section("class recruitment (Kawa 2026-12-21)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local off = W:client("Ana Costa", { rank = 0 })
+    local mem = W:client("Bob Doe", { rank = 4 })
+    local fr = W:client("Gus Pug", { inGuild = false })
+    W:run(60)
+    local R = off.ns.Recruitment
+    check("never set: nothing open", next((R.Open())) == nil and select(2, R.Open()) == nil)
+    check("a member cannot change it", mem.ns.Recruitment.Save({ WARRIOR1 = true }) == nil)
+    check("officer saves open specs", R.Save({ WARRIOR3 = true, PRIEST1 = true, BOGUS9 = true }) == true)
+    W:run(30)
+    local seen = mem.ns.Recruitment.Open()
+    check("members get it, unknown specs dropped", seen.WARRIOR3 and seen.PRIEST1 and not seen.BOGUS9
+        and #mem.ns.Recruitment.OpenList() == 2)
+    -- A member's own record is ignored.
+    mem.ns.Replica.Publish("rcls", { u = W.now + 99, o = { "MAGE1" } })
+    W:run(30)
+    check("a member's record is ignored", not off.ns.Recruitment.Open().MAGE1)
+    -- The friend gets it in the guild's answer.
+    fr.ns.Guests.Refresh("Ana Costa")
+    W:run(20)
+    local fs = fr.ns.Guests.Recruiting()
+    check("friend sees the open specs", fs and fs.WARRIOR3 and fs.PRIEST1 and not fs.MAGE1)
+    check("officer locks all", R.Save({}) == true)
+    W:run(10)
+    fr.ns.Guests.Refresh("Ana Costa")
+    W:run(20)
+    fs = fr.ns.Guests.Recruiting()
+    check("friend sees every spec locked", fs ~= nil and next(fs) == nil)
+    local ex = off.ns.Export.Build and off.ns.Export.Build() or nil
+    local sec = ex and ex.sections.recruitment
+    check("export section", sec ~= nil and (sec.open and #sec.open == 0 and sec.saved_by == "ana-costa"))
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

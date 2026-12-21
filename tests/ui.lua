@@ -1018,7 +1018,7 @@ do
     local head
     local trees = 0
     for _, f in ipairs(tia.frames) do
-        if f.tiles and f.head then
+        if f.tiles and f.head and not f.recruitGrid then
             head = f.head._text
             for _, t in ipairs(f.tiles) do trees = trees + #t.trees end
         end
@@ -1029,6 +1029,33 @@ do
         and type(r.chars) == "number" and head and head:find("LEVEL 60", 1, true) ~= nil
     print(string.format("roster summary: tree read %s/%s, card %s", tostring(newShape and newShape.n), tostring(oldShape and oldShape.n), tostring(head)))
     if not ok then errors = errors + 1 end
+end
+-- Officers > Class recruitment (Kawa 2026-12-21): click specs, a class, Save.
+do
+    ns.Window.Show("officers", "classes")
+    W:run(1)
+    local grid
+    for _, f in ipairs(tia.frames) do
+        if f.recruitGrid and f.head and f.head._text == "CLASS RECRUITMENT" then grid = f end
+    end
+    local saved = 0
+    if grid then
+        click(grid.tiles[1].trees[3])                 -- Warrior Protection
+        click(grid.tiles[5])                          -- Priest: its 3 specs
+        click(grid.tiles[5].trees[3])                 -- then Shadow locked again
+        local before = not (ns.Recruitment.Open()).WARRIOR3          -- clicks alone save nothing
+        for _, f in ipairs(tia.frames) do
+            if rawget(f, "_parent") == grid and type(f.label) == "table" and f.label._text == "Save" then click(f) end
+        end
+        W:run(1)
+        local set = ns.Recruitment.Open()
+        for _ in pairs(set) do saved = saved + 1 end
+        saved = before and set.WARRIOR3 and set.PRIEST1 and set.PRIEST2 and not set.PRIEST3 and saved or -saved
+    end
+    local shown = grid and grid.tiles[1].trees[3].open and not grid.tiles[1].trees[1].open
+    print(string.format("class recruitment: officer grid %s, saved only on Save, %d open, ticks shown %s",
+        tostring(grid ~= nil), saved, tostring(shown)))
+    if not (grid and saved == 3 and shown) then errors = errors + 1 end
 end
 -- Discord links (Kawa 2026-12-17): officers save them, My hub shows the members' one.
 do
@@ -1284,6 +1311,17 @@ do
     W:run(1)
     G.Apply("I heal on my priest every evening and love your raids.")
     ns.GuestView._Page("recruit")
+    -- The specs the guild recruits, as the guild sent them (gev rc).
+    gs.rc = { u = 1, o = { "MAGE2", "DRUID3" } }
+    ns.GuestView._Page("recruit")
+    W:run(1)
+    local fgrid
+    for _, f in ipairs(tia.frames) do
+        if f.recruitGrid and f.head and f.head._text == "CLASSES WE RECRUIT" then fgrid = f end
+    end
+    local fOk = fgrid and fgrid.tiles[7].trees[2].open and fgrid.tiles[9].trees[3].open and not fgrid.tiles[1].trees[1].open
+    print("friend panel: classes we recruit shown " .. tostring(fOk))
+    if not fOk then errors = errors + 1 end
     ns.GuestView._Page("rules")
     ns.GuestView._Page("events")
     ns.GuestView._Page("connect")

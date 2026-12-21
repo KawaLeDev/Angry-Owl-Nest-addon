@@ -1260,6 +1260,53 @@
               }
             }
           }
+        },
+        "recruitment": {
+          "type": "object",
+          "description": "Specs the guild recruits, set by officers on Officers > Class recruitment; every other spec is locked. saved_at null = never set. Added 2026-12-21.",
+          "additionalProperties": true,
+          "required": [
+            "open"
+          ],
+          "properties": {
+            "open": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "required": [
+                  "class",
+                  "spec"
+                ],
+                "properties": {
+                  "class": {
+                    "type": "string",
+                    "pattern": "^[A-Z]+$"
+                  },
+                  "spec": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "saved_at": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "saved_by": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
         }
       },
       "required": [],

@@ -1,3 +1,12 @@
+# Angry Owl Nest 0.40.0
+
+## New: class recruitment for officers
+- **Officers › Class recruitment**: the 9 classes and their 3 specs, with their game icons. Click a spec to open it
+  (green tick) or lock it (padlock). Click a class to switch its 3 specs at once. **Open all** and **Lock all** help.
+  Nothing changes until you click **Save**.
+- **Friends of the guild see it** on **Friend of the guild › Recruitment**, between the recruitment text and the
+  Apply card: which specs the guild is looking for, which are locked. Hover a spec for its full name.
+
 # Angry Owl Nest 0.39.0
 
 ## New: officers hard reserve raid items

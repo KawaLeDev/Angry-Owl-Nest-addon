@@ -39,7 +39,7 @@ Replica.REPLY_JITTER = { 2, 8 } -- seconds before answering a hello
 Replica.FIRST = { rules = 1, evt = 2, rsvp = 3, gst = 4, char = 5, sr = 6, hrd = 7, avail = 8, news = 9, charter = 10 }
 Replica.CONFIRMED_ONLY = {
     rules = true, banmod = true, spend = true, lh = true, lhs = true, srl = true, hrd = true, news = true,
-    annc = true, att = true, don = true, charter = true, fchart = true, guide = true, guidemod = true,
+    annc = true, rcls = true, att = true, don = true, charter = true, fchart = true, guide = true, guidemod = true,
     kosmod = true, shop = true, farm = true,
 }
 

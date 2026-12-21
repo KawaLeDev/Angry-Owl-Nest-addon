@@ -68,13 +68,7 @@ Guests.QUERY_SCHEMA = S.Obj({
 })
 
 -- The three specs of each class (talent trees); a friend picks the 2 they play.
-Guests.SPECS = {
-    WARRIOR = { "Arms", "Fury", "Protection" }, PALADIN = { "Holy", "Protection", "Retribution" },
-    HUNTER = { "Beast Mastery", "Marksmanship", "Survival" }, ROGUE = { "Assassination", "Combat", "Subtlety" },
-    PRIEST = { "Discipline", "Holy", "Shadow" }, SHAMAN = { "Elemental", "Enhancement", "Restoration" },
-    MAGE = { "Arcane", "Fire", "Frost" }, WARLOCK = { "Affliction", "Demonology", "Destruction" },
-    DRUID = { "Balance", "Feral", "Restoration" },
-}
+Guests.SPECS = ns.Recruitment.SPECS
 Guests.SPECS_MAX = 2
 Guests.FRIEND_DAYS = 30         -- a friend stays on the members' roster this long after their last visit
 Guests.EVENTS_SCHEMA = S.Obj({
@@ -92,6 +86,9 @@ Guests.EVENTS_SCHEMA = S.Obj({
     -- counted (n), then per hour (server time, Monday 0 AM first) how many are
     -- available (y) and available if needed (m), one base-36 digit each.
     av = S.Opt(S.Obj({ n = S.Int(0, 9999), y = S.Str(7 * 24, "^[0-9a-z]+$"), m = S.Str(7 * 24, "^[0-9a-z]+$") })),
+    -- 0.40.0 on (Kawa 2026-12-21): the specs the guild recruits (Officers > Class
+    -- recruitment): saved at, open specs ("WARRIOR1"...). Absent = never set.
+    rc = S.Opt(S.Obj({ u = STAMP, o = ns.Recruitment.LIST })),
     e = S.List(S.Obj({
         k = EVENT_KEY, kd = S.Tag(), t = S.Text(48), at = STAMP,
         d = S.Opt(S.Int(0, 24 * 60)), n = S.Opt(S.Text(120)), max = S.Opt(S.Int(1, 40)),
@@ -176,6 +173,8 @@ function Guests.Reply(heldVersion, guestKey)
     end
     local ad = ns.Announce and ns.Announce.Recruitment()
     if ad then data.ra = ad end
+    local open, openAt = ns.Recruitment.Open()
+    if openAt then data.rc = { u = openAt, o = ns.Recruitment.ToList(open) } end
     data.av = ns.Availability and ns.Availability.Summary() or nil
     data.dc = ns.Rules.Discord(true)                 -- the friends' link, never the members' one
     if type(ns.VERSION) == "string" and ns.VERSION:find("^[%w%.%-]+$") and #ns.VERSION <= 24 then data.vr = ns.VERSION end
@@ -560,11 +559,12 @@ local function onEvents(msg)
     if Guild.InGuild() or not Guild.IsHome(msg.data.g) then return end     -- only our guild, only for outsiders
     pending = nil
     local st = Guests.State()
-    if st.guild ~= msg.data.g then st.fc = nil end            -- another guild: its own rules
+    if st.guild ~= msg.data.g then st.fc, st.rc = nil, nil end   -- another guild: its own rules, its own recruitment
     st.guild, st.events, st.at = msg.data.g, msg.data.e, Util.Now()
     st.revoked = msg.data.rv == true or nil             -- D84: the friend panel shows "Access removed"
     st.trusted = msg.data.tf == true or nil              -- 0.27.0: may post raids
     st.ad = msg.data.ra                                  -- the guild's recruitment text
+    st.rc = msg.data.rc or st.rc                         -- the specs the guild recruits (0.40.0 on)
     st.av = msg.data.av or st.av                         -- the whole guild's week (0.32.0 on)
     st.gv = msg.data.vr or st.gv                         -- the guild's add-on version (out-of-date window)
     -- The Discord link: a 0.32.0+ member (who sends vr) without one means "removed".
@@ -670,6 +670,14 @@ end
 function Guests.MyEventKey(id)
     local me = ns.Transport.MyKey()
     return me and (me .. "#" .. id) or nil
+end
+
+-- The specs my guild recruits: set { ["WARRIOR1"] = true }, or nil when the
+-- officers never set them (or the members who answered are older than 0.40.0).
+function Guests.Recruiting()
+    local rc = Guests.State().rc
+    if type(rc) ~= "table" or type(rc.o) ~= "table" then return nil end
+    return ns.Recruitment.ToSet(rc.o)
 end
 
 -- Apply to join the guild (the Recruitment page): one text the officers read
