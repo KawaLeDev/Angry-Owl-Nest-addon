@@ -56,10 +56,15 @@ Old name: before release the first boss was called "Deepscar Matriarch"; the gam
 - Raid-wide poison: poison removal, Poison Cleansing Totem. Nature Protection Potions recommended.
 
 ## 4. Well of Sorrow (a corrupted moonwell)
-- **Power Overwhelming** (half the damage on the first kill): the well's energy, free spells and +3 % haste,
-  but a stack every 3 s deals Frost damage to you and within 8 yd. Spread out, do not stack too high.
-- **Merciless Flood**: Frost damage on the whole raid.
-- Mid-fight, adds that leave a poison pool when they die: kill them in a corner.
+Full strat, numbers and positions map: project knowledge `raids/barrow-deeps/well-of-sorrow.md` (checked 2026-12-19).
+- 1 tank, 2 healers, 7 DPS. DPS race: **enrage at 5:00** (since the Dec 16 hotfix).
+- **Always someone in melee** (the tank), or Violent Swell hits the raid ~4 times per second.
+- **Power Overwhelming** on 3 players: free spells, +3 % haste, but a Frost pulse every 3 s on them and within 8 yd.
+  Carriers stand 8 yd from everyone.
+- **Corrupted Tears** (3 adds): kill them one at a time on 3 spots next to the tank. Each leaves a **green pool**:
+  a carrier stepping in loses all stacks and is immune 30 s. Healers call who clears.
+- **Merciless Flood** (whole room) and **Hydraulic Press** (tank): heal up before each.
+- Under 30 %: stop clearing, all cooldowns.
 
 ## 5. Amethrax (amethyst crystals)
 - Cycle: Geode Pulse ×2, then Amethyst Expulsion, then Crystal Breaker ×3, repeat.

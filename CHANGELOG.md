@@ -11,6 +11,12 @@
 - Offers disappear after 30 days. Up to 20 items per character.
 - Don't want the chat line? My hub › My settings › **Alerts for crafting orders and market asks**.
 
+## Fixes in the guides
+- **Well of Sorrow** (Encyclopedia › Raids › Barrow Deeps): the boss card was wrong ("kill the adds in a corner").
+  Rewritten: the adds' **green pools are the fix** (step in to lose your Power Overwhelming stacks), keep someone in
+  melee, carriers 8 yd apart, enrage at 5:00, 1 tank / 2 healers / 7 DPS.
+- **The Watchers**: the Unsullied Owl Statuette gives its 1,500 reputation **only once per character**.
+
 
 ## Renamed: My hub and My agenda
 - The left menu **My panel** is now **My hub**, with the hearthstone icon.

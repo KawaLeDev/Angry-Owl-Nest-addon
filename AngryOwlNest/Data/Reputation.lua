@@ -78,7 +78,7 @@ D.factions = {
       cards = {
         { "KILLS", "- Barrow Deeps trash: 5 to 40 each, only while Neutral: it stops at Friendly.\n"
             .. "- Bosses keep giving reputation." },
-        { "NO LIMIT", "- Unsullied Owl Statuette quest: 1,500." },
+        { "NO LIMIT", "- Bosses: 700 each kill, every kill.\n- Unsullied Owl Statuette quest: 1,500, but ONCE per character." },
         { "NOT CONFIRMED", "One guide only (December 2026). Check your reputation bar after a raid." },
       } },
     { key = "thorium", name = "Thorium Brotherhood", icon = "INV_Ingot_Thorium", tip = "No kills: turn-ins only",

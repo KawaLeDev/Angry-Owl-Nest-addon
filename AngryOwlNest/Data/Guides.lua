@@ -37,7 +37,7 @@ ns.GuideData = {
             .. "DOOR STEPS (Ctrl Alt Flex door guide, Wowhead, 10 Dec): 1) the 5 Corrupted Shards (84-100% drop) "
             .. "combine into the Corrupted Gemstone: quest Secret of the Barrow Deeps, Thera Duskwhisper in "
             .. "Winterspring. 2) Honored with The Watchers (9,000 rep from Neutral; trash 5-40 rep each only until "
-            .. "Friendly, then bosses and quests; Unsullied Owl Statuette = 1,500). 3) At Honored buy the Intricate "
+            .. "Friendly, then bosses and quests; Unsullied Owl Statuette = 1,500, once per character). 3) At Honored buy the Intricate "
             .. "Filigree from Nelanna Keeneye, quartermaster outside the Winterspring entrance (52.8, 40.4)."),
         -- Which entrance leads where (wowforever.be layout notes, 12 Dec 2026; other guides do not map it yet).
         entrances = {
@@ -124,15 +124,28 @@ ns.GuideData = {
                 c = T("Nature Protection Potions."),
             }),
             boss("well-of-sorrow", "Well of Sorrow", {
-                dmg = { "frost", "poison", "adds" },
-                o = T("NOW (15-16 Dec nerfs): ENRAGE TIMER +60 s. Corrupted Tears -10% health. Merciless Flood -25%, "
-                    .. "Power Overwhelming -25% (and -10% on 15 Dec): stacks hurt much less."
-                    .. "\n\nA corrupted moonwell. Killed on opening night.\n\n"
-                    .. "- POWER OVERWHELMING (half the damage on the first kill): the well's energy makes spells free "
-                    .. "and gives haste, but every 3 s a stack deals Frost damage to you and players within 8 yd. "
-                    .. "Spread out, do not let it pile up.\n"
-                    .. "- MERCILESS FLOOD: Frost damage on the whole raid.\n"
-                    .. "- Mid-fight, adds that leave a poison pool when they die: kill them in a corner."),
+                dmg = { "frost", "adds", "melee" },
+                o = T("NOW (15-16 Dec nerfs): ENRAGE at 5:00 (was 4:00). Corrupted Tears -10% health. Merciless Flood "
+                    .. "-25%, Power Overwhelming -25% (and -10% on 15 Dec)."
+                    .. "\n\nA corrupted moonwell in a round room. It does not move, no phases: one loop until it dies. "
+                    .. "It is a DPS race: enrage at 5:00 = wipe.\n\n"
+                    .. "- KEEP SOMEONE IN MELEE (the tank, always): with nobody in melee, Violent Swell hits the whole "
+                    .. "raid about 4 times per second.\n"
+                    .. "- POWER OVERWHELMING on 3 players (new carriers about every 30 s): a stack every 3 s. Spells "
+                    .. "cost no mana and +3% haste per stack, but each stack pulses Frost on the carrier and everyone "
+                    .. "within 8 yd. Carriers stand 8 yd from everyone and spam their costly spells.\n"
+                    .. "- CORRUPTED TEARS (3 adds, about every 40 s): the tank taunts them. Kill them ONE AT A TIME, "
+                    .. "each on its own spot next to the tank (P1, P2, P3). Each dead Tear leaves a GREEN POOL: that is "
+                    .. "the fix, not a danger. A carrier who steps in loses all stacks and is immune for 30 s. One "
+                    .. "carrier per pool.\n"
+                    .. "- HEALERS CALL who clears (\"R1 to P1\"), not a timer. Tank clears around 18-20 stacks.\n"
+                    .. "- MERCILESS FLOOD (2 s cast, whole room, about every 28 s): top the raid up before it, use a "
+                    .. "raid cooldown.\n"
+                    .. "- HYDRAULIC PRESS (about every 19 s): big Frost hit on the tank, top the tank before it.\n"
+                    .. "- BOSS UNDER 30%: nobody clears any more, every cooldown and potion, kill before 5:00."),
+                g = T("1 tank, 2 healers, 7 DPS (no tank swap)."),
+                c = T("Frost resistance helps everyone. Tank: Greater Frost Protection Potion, Flask of the Titans. "
+                    .. "Healers: mana potions, runes. DPS: best flask and potions."),
             }),
             boss("amethrax", "Amethrax", {
                 dmg = { "melee", "unknown" },
