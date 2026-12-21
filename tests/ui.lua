@@ -783,6 +783,17 @@ do
         and ns.Guides.Get("barrow-deeps").entrances[1].zone == "Winterspring"
     print(string.format("guide cards: %d boss tiles, boss opened, damage icons, %d text boxes: %s", tiles, #secs, tostring(ok)))
     if not ok then errors = errors + 1 end
+    -- Hyjal boss page: a POSITIONS card shows the boss's own drawing (Media/Maps).
+    ns.Window.Show("encyclopedia", "raids", { page = "hyjal-summit/bandalar" })
+    local map
+    for _, f in ipairs(tia.frames) do
+        for _, t in ipairs(rawget(f, "_made") or {}) do
+            if type(rawget(t, "_tex")) == "string" and rawget(t, "_tex"):find("Maps\\Hyjal%-bandalar") then map = t end
+        end
+    end
+    local mapOk = map ~= nil and map._shown ~= false
+    print("guide positions drawing on a Hyjal boss page: " .. tostring(mapOk))
+    if not mapOk then errors = errors + 1 end
     ns.GuideReader.ShowWindow("hyjal-summit/anara-chillwind")
     local gw = env.AngryOwlNestGuides ~= nil
     print("guides window (friends): " .. tostring(gw))

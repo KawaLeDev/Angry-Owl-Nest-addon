@@ -76,7 +76,7 @@ end
 -- page = { id, kind, name, where, size, level, o, g, c, bosses = {page}, parent,
 --          by (officer key) / at (time) when the guild changed it, builtin,
 --          shipped only: tips, hotfix, entrances, entrancesTitle, entrancesNote (instances),
---          dmg, door, slug (bosses) }
+--          dmg, door, slug, map (bosses) }
 function Guides.Build()
     local instances, byId = {}, {}
     for _, inst in ipairs(ns.GuideData or {}) do
@@ -92,7 +92,7 @@ function Guides.Build()
             local t = b.o or {}
             local bp = { id = inst.id .. "/" .. b.id, kind = "boss", name = b.name, parent = page,
                 o = pick(t.o), g = pick(t.g), c = pick(t.c), builtin = true, unverified = inst.unverified,
-                dmg = b.dmg, door = b.door, slug = b.id }
+                dmg = b.dmg, door = b.door, slug = b.id, map = b.map }
             page.bosses[#page.bosses + 1] = bp
             byId[bp.id] = bp
         end

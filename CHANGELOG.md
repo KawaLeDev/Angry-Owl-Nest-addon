@@ -7,6 +7,13 @@
 - **Friends of the guild see it** on **Friend of the guild › Recruitment**, between the recruitment text and the
   Apply card: which specs the guild is looking for, which are locked. Hover a spec for its full name.
 
+## Hyjal Summit guide updated for tonight's raids
+- **Encyclopedia › Raids › Hyjal Summit**: the real layout (Bandalar, then 3 wings in any order, then the Rootspire
+  once all 9 wing bosses are dead) and a **suggested route**.
+- **Every Hyjal boss page** now starts with **DO THIS** (the 4 things that matter) and the last changes, with all
+  hotfixes up to Dec 17.
+- **New POSITIONS drawing** on each Hyjal boss page: where tanks, healers and damage dealers stand, and what to avoid.
+
 ## New Barrow Deeps loot
 - **8 new epics** seen in game since Dec 18 are in **Loot & reserves** under **Umbrinoth**, so you can reserve them:
   Left Tusk of Umbrinoth, Right Tusk of Umbrinoth, Pauldrons of Shattered Summits, Drape of the Black March,

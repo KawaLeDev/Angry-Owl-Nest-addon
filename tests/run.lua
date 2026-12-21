@@ -1709,6 +1709,21 @@ check("unverified notes flagged, cleared by an officer's edit", G20.Get("barrow-
 check("built-in pages", G20.Get("barrow-deeps") and #G20.Get("barrow-deeps").bosses == 9
     and #G20.Get("hyjal-summit").bosses == 13 and ony and ony.o and ony.c)
 check("raids listed first", G20.Instances()[1].kind == "raid" and G20.Instances()[4].kind == "dungeon")
+do  -- Positions drawings: every boss map names a texture shipped in Media/Maps, all 13 Hyjal bosses have one.
+    local missing, n = {}, 0
+    for _, inst in ipairs(G20.Instances()) do
+        for _, b in ipairs(inst.bosses) do
+            if b.map then
+                n = n + 1
+                local f = io.open("AngryOwlNest/Media/Maps/" .. b.map .. ".tga", "rb")
+                if f then f:close() else missing[#missing + 1] = b.map end
+            end
+        end
+    end
+    local hy = 0
+    for _, b in ipairs(G20.Get("hyjal-summit").bosses) do if b.map then hy = hy + 1 end end
+    check("boss maps shipped (" .. n .. ")", #missing == 0 and hy == 13, table.concat(missing, ", "))
+end
 check("search finds a boss's raid", G20.Search("sonya")[1].id == "barrow-deeps")
 -- A member proposes a strategy: not the guild's text yet.
 check("member cannot edit", G20.Save("barrow-deeps/amethrax", { o = "x" }) == nil)

@@ -52,7 +52,11 @@ GuideReader.CARD_ICON = {
     game = ICON .. "INV_Misc_Spyglass_03",
     warning = ICON .. "INV_Misc_QuestionMark",
     door = ICON .. "INV_Misc_Key_03",
+    map = ICON .. "INV_Misc_Map_01",
 }
+-- Positions drawings (Data/Guides.lua boss t.map): 512x512 textures, the drawing fills the top 512x356.
+GuideReader.MAP_DIR = "Interface\\AddOns\\AngryOwlNest\\Media\\Maps\\"
+GuideReader.MAP_W, GuideReader.MAP_H, GuideReader.MAP_TEX = 512, 356, 512
 local SKULL = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 
 -- "|T...|t": a game icon inside a line of text, its border trimmed.
@@ -222,11 +226,13 @@ function GuideReader.Cards(parent, onPick)
         c.body:SetJustifyV("TOP")
         if c.body.SetSpacing then c.body:SetSpacing(3) end
         W.EnableLinks(c)        -- spell/item/quest links in the text: hover = game tooltip
+        c.pic = c:CreateTexture(nil, "ARTWORK")   -- positions drawing (POSITIONS card only)
+        c.pic:Hide()
         return c
     end
 
-    -- A box: icon + title, then text (or room for tiles: extraH).
-    local function card(y, icon, title, text, extraH, color)
+    -- A box: icon + title, then text (or room for tiles: extraH); pic = a positions drawing under the text.
+    local function card(y, icon, title, text, extraH, color, pic)
         used.card = used.card + 1
         local c = pools.card[used.card]
         if not c then c = newCard(); pools.card[used.card] = c end
@@ -244,7 +250,22 @@ function GuideReader.Cards(parent, onPick)
         -- Mouse only on cards with links and no boss tiles (tiles stay clickable).
         W.LinksOn(c, (extraH or 0) == 0 and W.HasLinks(c.body:GetText()))
         local th = (text and text ~= "") and (c.body:GetStringHeight() or 0) or 0
-        local h = PAD + 26 + th + (extraH or 0) + PAD
+        local ph = 0
+        if pic then
+            -- Drawing at most its own size (512 px wide), never wider than the card.
+            local pw = math.min(GuideReader.MAP_W, w - 2 * PAD)
+            ph = math.floor(pw * GuideReader.MAP_H / GuideReader.MAP_W)
+            c.pic:SetTexture(GuideReader.MAP_DIR .. pic)
+            c.pic:SetTexCoord(0, 1, 0, GuideReader.MAP_H / GuideReader.MAP_TEX)
+            c.pic:ClearAllPoints()
+            c.pic:SetPoint("TOPLEFT", PAD, -(PAD + 26 + th + 8))
+            c.pic:SetSize(pw, ph)
+            c.pic:Show()
+            ph = ph + 8
+        else
+            c.pic:Hide()
+        end
+        local h = PAD + 26 + th + ph + (extraH or 0) + PAD
         c:SetHeight(h)
         c:Show()
         return c, y + h + GAP
@@ -414,6 +435,12 @@ function GuideReader.Cards(parent, onPick)
                 head.back:SetShown(p.parent ~= nil)
                 head:Show()
                 y = y + 72 + 2 * PAD + GAP
+                if p.map then
+                    local _
+                    _, y = card(y, GuideReader.CARD_ICON.map, L["POSITIONS"], Theme.Hex("muted",
+                        L["Our own drawing, top view, not to scale. Blue T tank, green H healer, red R/M ranged/melee, gold B boss, purple adds, red zones danger."]),
+                        nil, nil, p.map)
+                end
                 if p.o then
                     y = textCards(y, p.o, L["THE FIGHT"])
                 else

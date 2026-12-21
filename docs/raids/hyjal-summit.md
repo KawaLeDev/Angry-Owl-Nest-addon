@@ -1,4 +1,21 @@
-# Hyjal Summit (20 players) — UNVERIFIED notes (2026-12-10)
+# Hyjal Summit (20 players)
+
+## Update 2026-12-21 (verified, after the 10-17 Dec hotfixes)
+- **Layout** (Warcraft Tavern, ConquestCapped, Talents Forever, MMOnster agree): Bandalar first; three wings in any
+  order: **Verdant Labyrinth** (east: Ancient of Decay, Time-Lost Battalion, Sylvestris Dusksong), **Undergrove**
+  (north: Old Gloomlurker, Gharalis, Kathris), **Southern Peaks** (south: Anara Chillwind, Elder Minderel, Tracker
+  Stillwind). The **Rootspire** (Council of Thorns, Nythus, The Wild King) opens when all 9 wing bosses are dead.
+  The Wild King is the last boss (warcraft.wiki.gg).
+- **Suggested route** (ours): Bandalar > Verdant Labyrinth (short, cut 30-40% on 16 Dec) > Undergrove > Southern
+  Peaks (most wipes in week 1) > Rootspire.
+- Boss pages in game (Data/Guides.lua) start with **DO THIS** (4 lines) and **LAST CHANGES**; each has a
+  **POSITIONS** drawing (own work: docs/raids/maps/*.svg, tools/make_raid_maps.py).
+- Sources: ConquestCapped boss guides (updated 18-20 Dec), Blizzard hotfix thread 2403040 (10-18 Dec; no Hyjal
+  change on 18 Dec), Kami Labs (16 Dec notes vs game). Full player guide with the same drawings: project file
+  knowledge/raids/hyjal-summit/hyjal-summit.md.
+- The notes below are the original 2026-12-10 notes (some superseded above).
+
+# Original notes — UNVERIFIED (2026-12-10)
 
 At the top of Mount Hyjal, near Nordrassil. 20 players, level 60, 13 bosses, no attunement. This is **not**
 the Burning Crusade raid: old TBC guides do not apply.

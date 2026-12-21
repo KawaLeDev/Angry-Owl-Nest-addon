@@ -1193,3 +1193,20 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   before any officer saves, the card says the officers have not picked the classes yet.
 - Classes: the 9 classic classes and talent trees (Forever 1.60.1 talents per tree via C_SpecializationInfo, see
   Characters.ReadSpec). Members' Guild › Recruitment (officer roles) is unchanged.
+
+## D115. Hyjal Summit guide refresh + positions drawings (Kawa 2026-12-21, 0.40.0)
+- Kawa raids Hyjal (20) on Dec 21 and asked for more accurate info on the whole raid, a boss route, and small
+  schematics in raid guides.
+- Data/Guides.lua Hyjal: instance text = verified layout (3 wings + Rootspire after all 9) and a suggested route;
+  WINGS card lists each wing's bosses; tips = group (4 tank-capable players, 5 healers, kick rotation),
+  resistances, dangerous trash. Each boss text now opens with DO THIS (4 Pareto lines) and LAST CHANGES (the
+  NOW line), then the old FIGHT DATA / TACTICS, corrected with ConquestCapped (18-20 Dec): Heaven's Wrath,
+  Ancient of Decay data, Gloomlurker lake reset + 30 yd Wail, Gharalis pearls/phases/water, Kathris starts ~40%,
+  Anara Cascade/Bulwark/Singularity, Council shared health (CC), Nythus talk to start.
+- Positions drawings: boss field `map` (Guides.Build copies it) -> GuideReader POSITIONS card under the head box
+  with the texture Media/Maps/<map>.tga (512x512, 24-bit uncompressed, drawing in the top 512x356, cropped by
+  SetTexCoord; shown at most 512 px wide). Source SVGs docs/raids/maps/, made by tools/make_raid_maps.py (Node +
+  Playwright render, PIL). Our own drawings (no Blizzard map art). 13 textures ~10 MB on disk (zip compresses).
+  Tests: every `map` has its file, all 13 Hyjal bosses have one; UI test opens Bandalar and finds the texture.
+- Unverified in game: the texture shows (24-bit TGA; existing add-on textures are 32-bit).
+
