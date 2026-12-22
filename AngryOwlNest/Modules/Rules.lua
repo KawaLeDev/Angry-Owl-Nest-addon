@@ -48,6 +48,9 @@ Rules.SCHEMA = S.Obj({
     -- guild (their Connection page). Two links: friends do not join the members' one.
     dc = S.Opt(S.Str(100, "^https://[%w%.%-/_]+$")),
     df = S.Opt(S.Str(100, "^https://[%w%.%-/_]+$")),
+    -- Events and sign-ups also go to the Discord channel linked to the guild (0.42.0 on,
+    -- Modules/DiscordLink.lua), for the guild's bot.
+    dl = S.Opt(S.Bool()),
     -- Later: shop, tasks per rank... (new optional fields; older versions ignore them)
 })
 Rules.REVOKE_MAX = 100
@@ -98,7 +101,7 @@ function Rules.Get()
         keep = Util.Copy(d.keep or {}),
         rv = Util.Copy(d.rv or {}),
         tf = Util.Copy(d.tf or {}),
-        dc = d.dc, df = d.df,
+        dc = d.dc, df = d.df, dl = d.dl == true,
         author = current and current.author or nil, at = current and current.at or nil,
     }
 end
@@ -156,7 +159,7 @@ function Rules.Edit(fn)
     local cur = Rules.Get()
     local copy = { u = 0, pts = Util.Copy(cur.pts), perm = Util.Copy(cur.perm), bankers = Util.Copy(cur.bankers),
         keep = Util.Copy(cur.keep), rv = Util.Copy(cur.rv),
-        tf = Util.Copy(cur.tf), dc = cur.dc, df = cur.df }
+        tf = Util.Copy(cur.tf), dc = cur.dc, df = cur.df, dl = cur.dl or nil }
     fn(copy)
     local n = 0
     for _ in pairs(copy.pts.items or {}) do n = n + 1 end
@@ -198,14 +201,18 @@ function Rules.CleanDiscord(text)
     return "https://discord.gg/" .. code
 end
 
--- Officers: set both links, members' then friends' ("" removes one).
+-- Officers: set both links, members' then friends' ("" removes one);
+-- tell = events and sign-ups also go to the linked Discord channel (nil: as it was).
 -- Returns true, or nil and an error.
-function Rules.SetDiscord(members, friends)
+function Rules.SetDiscord(members, friends, tell)
     local m, err = Rules.CleanDiscord(members)
     if m == nil then return nil, err end
     local f, err2 = Rules.CleanDiscord(friends)
     if f == nil then return nil, err2 end
-    return Rules.Edit(function(c) c.dc, c.df = m or nil, f or nil end)
+    return Rules.Edit(function(c)
+        c.dc, c.df = m or nil, f or nil
+        if tell ~= nil then c.dl = tell or nil end
+    end)
 end
 
 -- May this character post an event of this kind? ("officers" kinds: officers only.)

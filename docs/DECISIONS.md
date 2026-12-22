@@ -1246,3 +1246,17 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   game (mail/trade); the owner clicks Remove. Export section `market` (contract updated).
 - Shift-click: hooks ChatEdit_InsertLink AND ChatFrameUtil.InsertLink (newer clients may call only the latter);
   drop on the box works too. Unverified in game.
+
+## D121. Events and sign-ups between the game and Discord (Kawa 2026-12-22, 0.42.0)
+- Kawa: members sign up in game or on Discord, both lists the same. No Windows app now (a companion may come later):
+  after a Discord sign-up the bot shows the member one line to paste in the Discord channel linked to the guild.
+- Discord to game: every add-on reads the line (`CHAT_MSG_GUILD_DISCORD`), waits 1 to 10 s, and the first one shares it
+  (record `dsc`). Lines written while nobody was in game: the channel's history (C_Club stream type Discord) at login.
+- Game to Discord: a click on Save my answer, Post, Save the changes, Cancel or Restore also writes a line in the channel.
+  Off until an officer ticks it in Officer tools (rules field `dl`): useless before the guild's bot runs.
+- Trust: the game hides who wrote a Discord message, so a line can name another player. Accepted: answers show
+  "on Discord", a newer answer in game replaces them, and a line never changes an event posted in game.
+- The add-on hides the lines from the chat window. `/nest discord` tells what was read, `/nest discord <words>` writes there.
+- Verified by Kawa on Forever (2026-12-22, /run lines): an add-on reads Discord messages live and in the channel's
+  history, and writes in the channel on a click (shown on Discord under the player's Discord name).
+- Unverified: messages sent while no guild member was in game, players without a linked Battle.net account.

@@ -140,7 +140,10 @@ Events.SCHEMA = S.Obj({ u = STAMP, e = S.List(EVENT, 32), ed = S.Opt(S.List(EDIT
 -- builds drop it and show the character who sent the record).
 -- a: "every week" (Kawa 2026-12-15): a standing answer for all weeks of a weekly event,
 -- until changed; one week can still be answered on its own ("<key>#<start>", below).
-local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), c = S.Opt(S.Str(64)), a = S.Opt(S.Bool()) })
+-- t: when this answer was given (0.42.0 on; older builds drop it, the record's time then stands
+-- in for it), to compare it with an answer given on Discord (Modules/DiscordLink.lua).
+local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), c = S.Opt(S.Str(64)), a = S.Opt(S.Bool()),
+    t = S.Opt(STAMP) })
 Events.RSVP_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(80, "^.+#%d+$"), ANSWER, 64) })
 
 -- Friends of the guild: their answers, kept by the member they signed up through.
@@ -556,6 +559,8 @@ function Events.Answer(key, status, role, char, at, every)
         return false, string.format("Level %d at least for this event.", ev.minLevel)
     end
     local r = g.rsvp.r
+    for _, a in pairs(r) do a.t = a.t or g.rsvp.u end       -- from an older version
+    local before = ev and Events.Week(key, at).myAt
     if ev and ev.weekly then
         local cur = ev.at
         if not at or at < cur then at = cur end
@@ -580,6 +585,8 @@ function Events.Answer(key, status, role, char, at, every)
     else
         r[key] = { s = status, r = role, o = nil, c = char }
     end
+    -- The one just given: newer than what it replaces, even from a Discord clock slightly ahead.
+    for _, a in pairs(r) do a.t = a.t or math.max(Util.Now(), (before or 0) + 1) end
     -- Forget answers to events that are gone, and weeks that are over.
     local n = 0
     for k in pairs(r) do
@@ -668,7 +675,7 @@ function Events.Build()
                         duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,
                         instance = e.ins, reserves = e.sr or 0, hr = e.hr or {}, srPlus = e.srp == true,
                         locked = e.lk ~= nil and e.lk == at, minLevel = e.lv,
-                        mine = author == me, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
+                        updated = e.eu or e.id, mine = author == me, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
                     list[#list + 1] = ev
                     byKey[ev.key] = ev
                 end
@@ -702,9 +709,43 @@ function Events.Build()
                 duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,
                 instance = e.ins, reserves = e.sr or 0, hr = {}, srPlus = false,
                 locked = e.lk ~= nil and e.lk == at, minLevel = e.lv,
-                mine = false, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
+                updated = e.eu, mine = false, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
             list[#list + 1] = ev
             byKey[ev.key] = ev
+        end
+    end
+    -- Events made on Discord (0.42.0, D121). Officers edit and cancel them like any other.
+    local dscEvents, dscAnswers = {}, {}
+    if ns.DiscordLink then dscEvents, dscAnswers = ns.DiscordLink.Changes() end
+    for id, x in pairs(dscEvents) do
+        local e = Events._Edited({ k = x.k, t = x.t, at = x.at, d = x.d, max = x.max, lv = x.lv, w = x.w, x = x.x, eu = x.u }, edits[id])
+        local kind = isIn(Events.KINDS, e.k) and e.k or "other"
+        local at = Events.Occurrence(e, now)
+        if not Events.Over(e, at, now) then
+            local ev = { key = id, author = "discord", authorName = "Discord", fromDiscord = true,
+                kind = kind, title = e.t, at = at, weekly = e.w == true, audience = e.aud, firstAt = e.at, guests = e.g ~= false,
+                duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,
+                instance = e.ins, reserves = e.sr or 0, hr = e.hr or {}, srPlus = false,
+                locked = e.lk ~= nil and e.lk == at, minLevel = e.lv,
+                updated = e.eu, mine = false, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
+            list[#list + 1] = ev
+            byKey[ev.key] = ev
+        end
+    end
+    -- The name both sides use for an event: "ana-costa#1766400000".
+    local bySlug = {}
+    local function slugOf(key)
+        local author, id = key:match("^(.+)#(%d+)$")
+        return Util.Slug(author) .. "#" .. id
+    end
+    for _, ev in ipairs(list) do ev.slug = slugOf(ev.key); bySlug[ev.slug] = ev end
+    for copy, key in pairs(alias) do bySlug[slugOf(copy)] = bySlug[slugOf(copy)] or byKey[key] end
+    local dscFor = {}
+    for id, answers in pairs(dscAnswers) do
+        local ev = bySlug[id]
+        if ev then
+            dscFor[ev.key] = dscFor[ev.key] or {}
+            for _, a in ipairs(answers) do table.insert(dscFor[ev.key], a) end
         end
     end
     -- Answers. A player's characters share one list of answers (the account's
@@ -747,13 +788,29 @@ function Events.Build()
                 if not b or x.r > b.r then best[x.pid] = { r = x.r, who = x.who, a = a } end
             end
         end
+        -- Answers given on Discord: a player's newest one counts, whichever side it comes from.
+        local guests = {}
+        for _, x in ipairs(dscFor[ev.key] or {}) do
+            if not ev.weekly or x.at == at then
+                local char, main = x.c:gsub("-", " "), x.p and x.p:gsub("-", " ")
+                local member = (Guild.IsMember(char) and char) or (main and Guild.IsMember(main) and main)
+                local a = { s = x.s, r = x.r, t = x.u }
+                if member then
+                    local pid = playerOf(member)
+                    local b = best[pid]
+                    if not b or x.u > (b.a.t or b.r) then best[pid] = { r = x.u, who = char, a = a, d = x } end
+                elseif not ns.Rules.Revoked(char) and (not guests[char] or x.u > guests[char].a.t) then
+                    guests[char] = { a = a, d = x }
+                end
+            end
+        end
         for pid, b in pairs(best) do
             local a, char = b.a, b.who
             if a.c and a.c ~= b.who and playerOf(a.c) == pid and Guild.IsMember(a.c) then char = a.c end
             local role = isIn(Events.ROLES, a.r or "") and a.r or nil
             local info = ns.Players.CharInfo(char)
-            local entry = { key = char, name = info.name, class = info.class, level = info.level, role = role,
-                online = info.online, player = pid }
+            local entry = { key = char, name = info.name or Events._NameOf(char), class = info.class or (b.d and b.d.k), level = info.level,
+                role = role, online = info.online, player = pid, t = a.t or b.r, discord = b.d ~= nil }
             -- Under the event's level (an older version let them sign up): listed with the no's.
             local low = Events.TooLow(ev, info.level)
             if low then entry.low = true end
@@ -761,7 +818,7 @@ function Events.Build()
             if low then a = { s = "no", r = a.r, a = a.a } end
             bucket[#bucket + 1] = entry
             if a.s == "yes" and role then ev.roles[role] = ev.roles[role] + 1 end
-            if pid == myPlayer then ev.myAnswer, ev.myRole, ev.myChar, ev.myEvery = a.s, role, char, a.a == true end
+            if pid == myPlayer then ev.myAnswer, ev.myRole, ev.myChar, ev.myEvery, ev.myAt = a.s, role, char, a.a == true, entry.t end
         end
         -- Friends: per guest, the newest answer among the members' records.
         if ev.guests then
@@ -771,14 +828,17 @@ function Events.Build()
                     if (alias[key0] or key0) == ev.key and isIn(Events.STATUS, a.s)
                         and (not ev.weekly or not a.o or a.o == at) and (a.o or at == cur) then
                         local b = gb[x.gk]
-                        if not b or a.t > b.a.t then gb[x.gk] = { n = x.gr.n, c = x.gr.c, l = x.gr.l, a = a } end
+                        if (not b or a.t > b.a.t) and not (guests[x.gk] and guests[x.gk].a.t > a.t) then gb[x.gk] = { n = x.gr.n, c = x.gr.c, l = x.gr.l, a = a } end
                     end
                 end
+            end
+            for char, x in pairs(guests) do
+                if not gb[char] then gb[char] = { n = Events._NameOf(char), c = x.d.k, a = x.a, d = true } end
             end
             for gk, b in pairs(gb) do
                 local role = isIn(Events.ROLES, b.a.r or "") and b.a.r or nil
                 local entry = { key = gk, name = Util.DisplayName(b.n) or gk, class = b.c, role = role, guest = true,
-                    level = b.l, whisper = (b.n:gsub(" ", "-")), player = "guest:" .. gk }
+                    level = b.l, whisper = (b.n:gsub(" ", "-")), player = "guest:" .. gk, t = b.a.t, discord = b.d }
                 local low = Events.TooLow(ev, b.l)
                 if low then entry.low = true end
                 local bucket = (not low and b.a.s == "yes" and ev.going) or (not low and b.a.s == "maybe" and ev.maybe) or ev.no
@@ -800,7 +860,7 @@ function Events.Build()
         if a.at ~= b.at then return a.at < b.at end
         return a.key < b.key
     end)
-    cache = { list = list, byKey = byKey, at = now, edits = edits, weeks = {} }
+    cache = { list = list, byKey = byKey, bySlug = bySlug, at = now, edits = edits, weeks = {} }
     return cache
 end
 
@@ -832,6 +892,14 @@ end
 function Events.Get(key)
     local c = ensure()
     return c.byKey[key] or (Events._alias and Events._alias[key] and c.byKey[Events._alias[key]]) or nil
+end
+
+-- An event by the name both the game and Discord use ("ana-costa#1766400000").
+function Events.BySlug(slug) return ensure().bySlug[slug] end
+
+-- "ana costa" -> "Ana Costa", for a player we only know by key.
+function Events._NameOf(key)
+    return (key:gsub("^%l", string.upper):gsub(" %l", string.upper))
 end
 
 -- The events a list shows me (Kawa 2026-12-12, D71): members don't see
@@ -884,7 +952,7 @@ local function checkNew(initial)
             -- Only events posted while I am online, not the backlog at login.
             if not initial and not ev.mine and not ev.cancelled and ev.at + 3600 > now and Events.ForMe(ev) then
                 notify(string.format(ns.L["%s posts: %s, %s. /nest to join."],
-                    (ns.Players.CharInfo(ev.author) or {}).name or ev.author, ev.title, Events.When(ev.at)))
+                    ev.authorName or (ns.Players.CharInfo(ev.author) or {}).name or ev.author, ev.title, Events.When(ev.at)))
             end
         end
     end
@@ -951,9 +1019,9 @@ end)
 function Events:OnEnable()
     local ready = false
     Bus.On("Replica.Changed", function(_, kind)
-        if kind == "evt" or kind == "rsvp" or kind == "gst" then
+        if kind == "evt" or kind == "rsvp" or kind == "gst" or kind == "dsc" then
             invalidate()
-            if kind == "evt" and ready then ns.Coalesce("events.new", 1, function() checkNew(false) end) end
+            if (kind == "evt" or kind == "dsc") and ready then ns.Coalesce("events.new", 1, function() checkNew(false) end) end
         end
     end)
     Bus.On("Guild.Changed", invalidate)

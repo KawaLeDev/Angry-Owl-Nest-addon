@@ -1772,5 +1772,40 @@ do
     print(string.format("calendar day with 4 events: %d icons, side by side %s, %s", shown, tostring(apart), tostring(more)))
     if not (shown == 3 and apart and more == "+1") then errors = errors + 1 end
 end
+-- Events to the linked Discord channel (D121): an officer ticks it, Save applies it, then an
+-- answer saved in the Calendar also goes to the channel. Never before.
+do
+    env.C_GuildInfo.IsDiscordStreamSeparate = function() return true end
+    local lines = {}
+    env.SendChatMessage = function(text, channel) if channel == "GUILD_DISCORD" then lines[#lines + 1] = text end end
+    local key = ns.Events.Post({ kind = "dungeon", title = "Discord test", at = ns.Util.Now() + 7200 })
+    local function answer(role)
+        ns.Window.Show("guild", "calendar", { event = key })
+        W:run(1)
+        clickAll(role)
+        clickAll("Save my answer")
+        W:run(1)
+    end
+    answer("Healer")
+    local quiet = #lines == 0
+    ns.Window.Show("officers", "tools")
+    W:run(1)
+    local box
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and type(f.label) == "table" and (f.label._text or ""):find("linked Discord channel", 1, true) then box = f end
+    end
+    if box then click(box) end
+    local picked = box and ns.Rules.Get().dl == false
+    for _, f in ipairs(tia.frames) do
+        if box and rawget(f, "_parent") == rawget(box, "_parent") and type(f.label) == "table" and f.label._text == "Save" then click(f) end
+    end
+    W:run(1)
+    local on = ns.Rules.Get().dl
+    answer("DPS")
+    local told = #lines == 2 and lines[1]:find("Discord test", 1, true) and lines[2]:find(";dps;yes;", 1, true) ~= nil
+    print(string.format("Discord lines: none before %s, applied only on Save %s, sent after %s", tostring(quiet),
+        tostring(picked and on), tostring(told)))
+    if not (quiet and picked and on and told) then errors = errors + 1 end
+end
 print(string.format("frames built: %d, pages opened: %d, tabs clicked: %d, rows clicked: %d, UI errors: %d", frameCount, opened, clicked or 0, rows or 0, errors))
 os.exit(errors == 0 and 0 or 1)

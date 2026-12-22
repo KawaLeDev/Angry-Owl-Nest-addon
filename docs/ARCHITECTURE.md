@@ -254,6 +254,12 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
 - Posting never signs the organiser up (D65): they answer from the event like everyone else.
 - **Audience** (`aud`, a tag): only players with it are alerted; everyone sees the event.
 
+- **Discord** (`Modules/DiscordLink.lua`, D121): `dsc`, 4 records per member (`<member>#1` to `#4`) with the changes
+  their client heard first in the Discord channel linked to the guild: `{ u, e = events made on Discord, a = answers }`.
+  Events are named as in the bot, `<author slug>#<id>`, or `discord#<id>` when made on Discord. `Events.Build` merges
+  them; per player the newest answer counts (`t` in `rsvp`, optional, 0.42.0). Only Encode / Decode / Hear / CatchUp
+  know about chat lines: another carrier (a companion app) would call `Link.Take` with the same changes.
+
 ## 11b. Attendance
 
 - `att`: officers' ledger (several pages, like `don`). Entry `{ ev, k, t, at, v, w }`: the event, its kind,

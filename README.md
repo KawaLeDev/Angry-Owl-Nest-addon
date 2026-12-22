@@ -23,6 +23,10 @@ type /reload.
 **Guild Discord**: officers paste the links in Officers › Officer tools (one for members, one for friends of the
 guild) and click Save. Players find theirs on My agenda (friends: Connection page) and click **Copy the link**.
 
+**Events on Discord too**: with the guild's bot, a member who signs up on Discord pastes the bot's line in the Discord
+channel linked to the guild, and the Calendar shows it. For the other way, officers tick **Send events and sign-ups to
+the linked Discord channel** in Officers › Officer tools and click Save. Check it with `/nest discord`.
+
 **Specs**: My characters › Specs: pick 1 or 2 specs per character (first = main), click **Save my specs**. The
 roster's level 60 summary counts them.
 

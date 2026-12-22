@@ -155,7 +155,7 @@ local function fillDetail()
         .. (ev.weekly and ("  " .. Theme.Hex("muted", L["(every week)"])) or ""))
     -- That week's own sign-ups (Kawa 2026-12-15: one answer per week).
     local wev = E.Week(ev.key, at) or ev
-    d.by:SetText(string.format(L["Posted by %s"], ev.authorName and (ev.authorName .. " " .. L["(friend of the guild)"])
+    d.by:SetText(ev.fromDiscord and L["Posted on Discord"] or string.format(L["Posted by %s"], ev.authorName and (ev.authorName .. " " .. L["(friend of the guild)"])
         or (ns.Players.CharInfo(ev.author) or {}).name or ev.author))
     d.note:SetText(ev.note or "")
     d.count:SetText(string.format(ev.max and "%d / %d" or "%d", #wev.going, ev.max or 0)
@@ -207,7 +207,7 @@ local function fillDetail()
     d.cancel:SetShown(E.CanEdit(ev))
     d.edit:SetShown(E.CanEdit(ev) and not ev.cancelled)
     d.cancel.label:SetText(ev.cancelled and L["Restore"] or L["Cancel event"])
-    d.whisper:SetShown(not ev.mine)
+    d.whisper:SetShown(not ev.mine and not ev.fromDiscord)
     local res = ns.Reserves.On(ev)
     d.loot:SetShown(res or (E.CanEdit(ev) and not ev.cancelled and (ev.kind == "raid" or ev.kind == "dungeon" or ev.kind == "farm")))
     if res and (ev.reserves or 0) > 0 then
@@ -383,6 +383,7 @@ local function submit()
             weekly = s.weekly, audience = s.audience or false, guests = s.guests, minLevel = s.minLevel or 0,
             instance = inst or false, reserves = s.reserves or 0, hr = hr })
         if not ok then f.err:SetText(L[err or "Pick a time."]); return end
+        ns.DiscordLink.TellEvent(ev.key)
         st.selected, st.day, st.published, st.selAt = ev.key, ns.Util.DayStart(at), ev.key, nil
         setMode("view")
         ui.fill()
@@ -395,6 +396,7 @@ local function submit()
         note = f.note:GetText(), weekly = s.weekly, audience = s.audience, guests = s.guests, minLevel = s.minLevel,
         instance = inst, reserves = s.reserves, hr = inst and ns.Reserves.DefaultHr(inst) or nil })
     if not key then f.err:SetText(L[err or "Pick a time."]); return end
+    ns.DiscordLink.TellEvent(key)
     st.selected, st.selAt = key, nil
     st.published = key           -- the detail shows "Online" in green (Kawa: was it posted?)
     setMode("view")
@@ -978,6 +980,7 @@ local function build(page)
             st.saveErr = L[err or "Could not save: try again."]
         else
             st.as, st.draft, st.saveErr = dr.c, nil, nil
+            ns.DiscordLink.TellAnswer(ev.key, st.detailAt, every)
             self:Confirm()
         end
         fillDetail()
@@ -1009,7 +1012,7 @@ local function build(page)
     d.done = W.Text(c, "small", "success", "CENTER")
     d.cancel = W.Button(c, L["Cancel event"], "ghost", function()
         local ev = E.Get(st.selected)
-        if ev then E.Cancel(ev.key, not ev.cancelled) end
+        if ev and E.Cancel(ev.key, not ev.cancelled) then ns.DiscordLink.TellEvent(ev.key) end
     end)
     d.edit = W.Button(c, L["Edit event"], "ghost", function()
         local ev = E.Get(st.selected)
@@ -1053,7 +1056,8 @@ local function build(page)
         local nick = pl and pl.nick and Theme.Hex("goldPale", "  " .. pl.nick) or ""
         row.name:SetText((absent and Theme.Hex("muted", x.name .. "  " .. L["(absent)"]) or (Theme.ClassText(x.class, x.name) .. nick))
             .. (x.guest and Theme.Hex("goldPale", "  " .. L["(friend)"])
-                or (x.online and "" or Theme.Hex("muted", "  " .. L["(offline)"]))))
+                or (x.online and "" or Theme.Hex("muted", "  " .. L["(offline)"])))
+            .. (x.discord and Theme.Hex("muted", "  " .. L["on Discord"]) or ""))
         row.role:SetText((x.role and L[x.role] or "") .. (p.status == "maybe" and ("  " .. L["maybe"]) or ""))
     end)
     d.people:SetPoint("TOPLEFT", d.hint, "BOTTOMLEFT", 0, -6)

@@ -255,6 +255,7 @@ local function fillOfficers()
     oui.bankers:SetItems(r.bankers)
     put(oui.discord, r.dc or "")
     put(oui.discordF, r.df or "")
+    if oui.tell.pick == nil then oui.tell.label:SetText(W.Tick(r.dl, L["Send events and sign-ups to the linked Discord channel"])) end
     for k, b in pairs(oui.perm) do
         local who = r.perm[k] == "officers" and L["officers"] or L["everyone"]
         b.label:SetText(L[k] .. " : " .. who)
@@ -435,9 +436,9 @@ local function buildOfficers(page)
     oui.discordF:SetPoint("RIGHT", -84, 0)
     local saveDc
     saveDc = W.Button(right, L["Save"], "primary", function()
-        local ok, err = R.SetDiscord(oui.discord:GetText(), oui.discordF:GetText())
+        local ok, err = R.SetDiscord(oui.discord:GetText(), oui.discordF:GetText(), oui.tell.pick)
         if not ok then oui.err:SetText(L[err] or err); return end
-        oui.discord.typed, oui.discordF.typed = nil, nil
+        oui.discord.typed, oui.discordF.typed, oui.tell.pick = nil, nil, nil
         saveDc:Confirm()
     end)
     saveDc:SetPoint("TOPLEFT", oui.discord, "TOPRIGHT", 6, 0)
@@ -447,10 +448,22 @@ local function buildOfficers(page)
     oui.editOnly[#oui.editOnly + 1] = oui.discordF
     oui.editOnly[#oui.editOnly + 1] = saveDc
     oui.saveDc = saveDc
+    -- Events for the guild's Discord bot (D121): picked here, applied by Save like the links.
+    oui.tell = W.Button(right, "", "ghost", function(self)
+        local on = self.pick
+        if on == nil then on = R.Get().dl end
+        self.pick = not on
+        self.label:SetText(W.Tick(self.pick, L["Send events and sign-ups to the linked Discord channel"]))
+    end)
+    oui.tell:SetHeight(22)
+    oui.tell:SetPoint("TOPLEFT", oui.discordF, "BOTTOMLEFT", 0, -4)
+    oui.tell:SetPoint("RIGHT", -14, 0)
+    oui.tell.tooltip = L["For the guild's Discord bot. When a member saves an answer or posts an event, one line also goes to the Discord channel linked to the guild. Then click Save."]
+    oui.editOnly[#oui.editOnly + 1] = oui.tell
 
     -- Banker characters: their bags and bank count as guild stock (Guild > Guild bank).
     local hb = W.Text(right, "heading", "gold")
-    hb:SetPoint("TOPLEFT", oui.discordF, "BOTTOMLEFT", 0, -10)
+    hb:SetPoint("TOPLEFT", oui.tell, "BOTTOMLEFT", 0, -10)
     hb:SetText(L["Banker characters"])
     local addBanker = W.Input(right, L["Character name"])
     addBanker:SetPoint("TOPLEFT", hb, "BOTTOMLEFT", 0, -6)

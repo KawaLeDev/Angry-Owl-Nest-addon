@@ -126,6 +126,11 @@ commands.boss = function()
     if ns.BossHealth then ns.BossHealth.Report() end
 end
 
+-- /nest discord: is the linked Discord channel read? (Modules/DiscordLink.lua)
+commands.discord = function(rest)
+    if ns.DiscordLink then ns.DiscordLink.Slash(rest) end
+end
+
 -- /nest macros: check the macro library's spells against the game.
 commands.macros = function()
     if not ns.Encyclopedia then return end
@@ -150,7 +155,7 @@ commands.options = function()
 end
 
 commands.help = function()
-    ns.Print("/nest, /nest options, /nest event, /nest friend, /nest invite [%s], /nest check, /nest boss, /nest macros, "
+    ns.Print("/nest, /nest options, /nest event, /nest friend, /nest invite [%s], /nest check, /nest boss, /nest discord, /nest macros, "
         .. "/nest ban [%s], /nest kos [%s], /nest status, /nest log, /nest sync, /nest reset, /nest debug", L["name"], L["name"], L["name"])
 end
 

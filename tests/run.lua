@@ -3409,5 +3409,180 @@ section("kill on sight: a wiped member gets their list back (Kawa 2026-12-21)")
         and eva.ns.Kos.Get("sly guy") ~= nil)
 end)()
 
+----------------------------------------------------------------------
+section("events between the game and Discord (D121)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local off = W:client("Ana Costa", { rank = 0, class = "PRIEST" })
+    local bob = W:client("Bob Stone", { rank = 4, class = "ROGUE" })
+    local all = { off, bob }
+    -- The linked channel: what one side writes, every client in game reads.
+    local channel = {}
+    local function hear(text) for _, c in ipairs(all) do if c.online then c:event("CHAT_MSG_GUILD_DISCORD", text, "|Kz1|k") end end end
+    local function link(c)
+        c.env.C_GuildInfo.IsDiscordStreamSeparate = function() return true end
+        c.env.SendChatMessage = function(text, kind)
+            channel[#channel + 1] = { text = text, kind = kind }
+            c.said = (c.said or 0) + 1
+            hear(text)
+        end
+    end
+    for _, c in ipairs(all) do link(c) end
+    W:run(100)
+    local L = bob.ns.DiscordLink
+    local t0 = W.now
+    local function b36(n) return L.Encode({ type = "answer", i = "a#1", at = n, c = "a", s = "no", u = 0 }):match("a#1;([0-9a-z]+);") end
+
+    -- The same lines are checked in the bot's tests (test/events.test.ts): the two must agree.
+    local ev = L.Decode("[Nest] Event {A1;E;discord#1766400000;raid;t7q84g;50;k;1o;1;0;t7o2yo;Hyjal Summit}")
+    check("bot's event line", ev and ev.t == "Hyjal Summit" and ev.at == 1766500000 and ev.u == 1766400000
+        and ev.d == 180 and ev.max == 20 and ev.lv == 60 and ev.w == true and ev.x == nil)
+    local an = L.Decode("[Nest] Bob Stone: yes (dps) {A1;S;discord#1766400000;t7q84g;bob-stone;ana-costa;ROGUE;dps;yes;t7o31g;}")
+    check("bot's answer line", an and an.c == "bob-stone" and an.p == "ana-costa" and an.k == "ROGUE" and an.r == "dps"
+        and an.s == "yes" and an.u == 1766400100)
+    check("junk is no line", not L.Decode("hello {A1;S;x}") and not L.Decode("{A1;E;discord#1;raid;zzz") and not L.Decode(""))
+    local long = L.Encode({ type = "event", i = ("x"):rep(60) .. "#1766400000", k = "dungeon", t = ("\195\169"):rep(300), at = t0, u = t0, w = true })
+    check("a line fits the chat", #long <= 255 and L.Decode(long) ~= nil, #long)
+
+    -- Discord to game: an event and a sign-up pasted in the channel.
+    local function evLine(u, title, x)
+        return L.Encode({ type = "event", i = "discord#77", k = "raid", t = title, at = t0 + 7200, d = 180, max = 20, x = x, u = u })
+    end
+    local function anLine(slug, status, u, p, cls)
+        return L.Encode({ type = "answer", i = "discord#77", at = t0 + 7200, c = slug, p = p, k = cls or "ROGUE", r = "dps", s = status, u = u })
+    end
+    hear(evLine(t0, "Hyjal Summit"))
+    hear(anLine("bob-stone", "yes", t0))
+    W:run(30)
+    for _, c in ipairs(all) do
+        local e = c.ns.Events.Get("discord#77")
+        check(c.name .. " sees the Discord event and its sign-up", e and e.title == "Hyjal Summit" and #e.going == 1
+            and e.going[1].key == "bob stone" and e.going[1].discord == true and e.roles.dps == 1)
+    end
+    check("my own Discord answer is mine", bob.ns.Events.Get("discord#77").myAnswer == "yes")
+    local n = 0
+    for _ in off.ns.Replica.Each("dsc") do n = n + 1 end
+    check("one client shares it, not everyone", n == 1, n)
+    local late = W:client("Late Comer", { rank = 4 })
+    all[#all + 1] = late
+    link(late)
+    W:run(120)
+    check("a member who logs in later gets it", late.ns.Events.Get("discord#77") ~= nil and #late.ns.Events.Get("discord#77").going == 1)
+
+    -- The newest answer wins, both ways; the same line pasted again changes nothing.
+    check("answer in game", bob.ns.Events.Answer("discord#77", "maybe", "dps") == true)
+    hear(anLine("bob-stone", "yes", t0))
+    W:run(30)
+    check("the newer game answer wins", #off.ns.Events.Get("discord#77").maybe == 1 and #off.ns.Events.Get("discord#77").going == 0)
+    hear(anLine("bob-stone", "no", W.now))
+    W:run(30)
+    check("then the newer Discord answer", #off.ns.Events.Get("discord#77").no == 1 and #off.ns.Events.Get("discord#77").maybe == 0)
+    -- One player, one answer: an alt named with the main; a name outside the guild is shown too.
+    hear(anLine("bob-alt", "yes", W.now, "bob-stone"))
+    hear(anLine("zed-far", "yes", W.now, nil, "MAGE"))
+    hear(anLine("eve-late", "yes", W.now + 7200))
+    W:run(30)
+    local e = off.ns.Events.Get("discord#77")
+    check("an alt takes the player's place, an unknown name shows, a future stamp does not", #e.going == 2 and #e.no == 0, #e.going)
+    local far
+    for _, x in ipairs(e.going) do if x.key == "zed far" then far = x end end
+    check("the unknown name reads well", far and far.name == "Zed Far" and far.class == "MAGE" and far.discord == true)
+
+    -- A pasted line can't touch an event of the game; an officer's edit of a Discord event works.
+    local key = off.ns.Events.Post({ kind = "dungeon", title = "Stratholme", at = W.now + 9000 })
+    W:run(30)
+    hear(L.Encode({ type = "event", i = "ana-costa#" .. key:match("#(%d+)"), k = "raid", t = "Hacked", at = t0 + 9000, x = true, u = W.now }))
+    W:run(30)
+    check("a game event can't be changed by a pasted line", bob.ns.Events.Get(key).title == "Stratholme" and not bob.ns.Events.Get(key).cancelled)
+    check("an officer edits a Discord event", off.ns.Events.Edit("discord#77", { title = "Hyjal, wave 2" }) == true)
+    W:run(30)
+    check("everyone sees the edit", bob.ns.Events.Get("discord#77").title == "Hyjal, wave 2")
+
+    -- Game to Discord: nothing until an officer turns it on, then only what the click is about.
+    check("off by default", bob.ns.DiscordLink.TellAnswer(key) == false and #channel == 0)
+    check("officer turns it on", off.ns.Rules.SetDiscord("", "", true) == true)
+    W:run(30)
+    check("saving the links again keeps it on", off.ns.Rules.SetDiscord("", "") == true and off.ns.Rules.Get().dl == true)
+    W:run(30)
+    key = off.ns.Events.Post({ kind = "dungeon", title = "Scholomance", at = W.now + 9000 })
+    W:run(30)
+    bob.ns.Events.Answer(key, "yes", "dps")
+    check("the sign-up goes out", bob.ns.DiscordLink.TellAnswer(key) and true)
+    check("with its event first, never told before", #channel == 2 and channel[1].text:find("{A1;E;ana%-costa#") ~= nil
+        and channel[2].text:find("^%[Nest%] Bob Stone: yes %(dps%) {A1;S;ana%-costa#") ~= nil and channel[2].kind == "GUILD_DISCORD")
+    local sent = L.Decode(channel[2].text)
+    check("the line tells the answer", sent and sent.c == "bob-stone" and sent.k == "ROGUE" and sent.at == bob.ns.Events.Get(key).at)
+    W:run(30)
+    off.ns.Events.Answer(key, "maybe", "heal")
+    off.ns.DiscordLink.TellAnswer(key)
+    check("the event is not told twice", #channel == 3)
+    W:run(30)
+    check("our own lines add nothing to the Discord record", #off.ns.Events.Get(key).going == 1 and not off.ns.Events.Get(key).going[1].discord)
+    -- Weekly: "every week" and one week.
+    local wk = off.ns.Events.Post({ kind = "raid", title = "Onyxia", at = W.now + 9000, weekly = true })
+    W:run(30)
+    local at = bob.ns.Events.Get(wk).at
+    bob.ns.Events.Answer(wk, "yes", "dps", nil, at, true)
+    bob.ns.DiscordLink.TellAnswer(wk, at, true)
+    check("every week is told", channel[#channel].text:find(";yes;[0-9a-z]+;1}$") ~= nil)
+    bob.ns.Events.Answer(wk, "no", nil, nil, at + 604800)
+    bob.ns.DiscordLink.TellAnswer(wk, at + 604800)
+    check("one later week is told with its own date", channel[#channel].text:find(";" .. b36(at + 604800) .. ";", 1, true) ~= nil
+        and channel[#channel].text:find(";no;[0-9a-z]+;}$") ~= nil)
+    W:run(30)
+
+    -- Lines are hidden from the chat window; protected text is left alone.
+    check("chat hides the lines only", L._Filter(nil, "X", evLine(t0, "x")) and not L._Filter(nil, "X", "hello"))
+
+    -- Nobody in game: the channel's history at login.
+    for _, c in ipairs(all) do c:logout() end
+    local back = W:client("Bob Stone", { rank = 4, class = "ROGUE" })
+    local stamp = math.floor(W.now)
+    local asked
+    back.env.C_Club = {
+        GetGuildClubId = function() return "9" end,
+        GetStreams = function() return { { streamId = "1", streamType = 1 }, { streamId = "4", streamType = 3 } } end,
+        FocusStream = function() return true end,
+        RequestMoreMessagesBefore = function(_, id) asked = id return false end,
+        GetMessageRanges = function() return { { oldestMessageId = {}, newestMessageId = {} } } end,
+        GetMessagesBefore = function()
+            return { { content = "hi all" }, { content = L.Encode({ type = "event", i = "discord#99", k = "raid", t = "Night raid", at = stamp + 7200, u = stamp }) },
+                { content = L.Encode({ type = "answer", i = "discord#99", at = stamp + 7200, c = "zed-far", s = "yes", r = "tank", u = stamp }) } }
+        end,
+    }
+    W:run(200)
+    local night = back.ns.Events.Get("discord#99")
+    check("old messages are read at login", asked == "4" and night and night.title == "Night raid" and #night.going == 1)
+    check("/nest discord says it", pcall(back.ns.DiscordLink.Slash, ""))
+
+    -- A full raid at once, with long names: nobody is lost, every page reaches the others.
+    local list = {}
+    for i = 1, 60 do
+        local tail = string.char(97 + i % 26, 97 + math.floor(i / 26))
+        list[i] = { type = "answer", i = "maximilienne-of-stormreach#1766400000", at = stamp + 7200, c = "quite-a-long-surname" .. tail,
+            p = "another-long-surname", k = "WARRIOR", r = "tank", s = "maybe", u = stamp + i }
+    end
+    check("sixty at once", back.ns.DiscordLink.Take(list) == 60)
+    W:run(60)
+    local other = W:client("Eva Lune", { rank = 1 })
+    W:run(200)
+    local _, answers = other.ns.DiscordLink.Changes()
+    check("all sixty reach the others", #(answers["maximilienne-of-stormreach#1766400000"] or {}) == 60)
+    -- The largest page: one message.
+    local rec = { u = stamp, e = {}, a = {} }
+    for i = 1, back.ns.DiscordLink.MAX_ANSWERS do
+        rec.a[i] = { i = "maximilienne-of-stormreach#1766400000", at = stamp, u = stamp, c = "quite-a-long-first-and-surname" .. i,
+            p = "another-long-first-and-surname", k = "WARRIOR", r = "tank", s = "maybe" }
+    end
+    for i = 1, back.ns.DiscordLink.MAX_EVENTS do
+        rec.e[i] = { i = "discord#" .. (stamp + i), k = "dungeon", t = ("x"):rep(48), at = stamp, u = stamp, d = 1440, max = 40, lv = 60, w = true, x = true }
+    end
+    back.ns.Replica.Publish("dsc", rec, "bob stone#4")
+    W:run(60)
+    local got = other.ns.Replica.Get("dsc", "bob stone#4")
+    check("the largest page fits a message", got and #got.d.a == back.ns.DiscordLink.MAX_ANSWERS and #got.d.e == back.ns.DiscordLink.MAX_EVENTS)
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)
