@@ -39,7 +39,7 @@ The add-on is in English only.
 | Menu | Pages |
 |---|---|
 | **My hub** (the window opens on My agenda) | My agenda (your week, your events, your crafting orders) · My characters (with Tags) · My loot & reserves · My feathers · *Notes & settings:* My notepad · My settings |
-| **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Farm · Recipes · Orders · Market · Donations |
+| **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Teams · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Farm · Recipes · Orders · Market · Donations |
 | **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Camping · Disenchanting · Companions · Class quests · Quest bags · Reputation · Useful items · Changelog |
 | **Officers** *(officers only)* | Inbox (applications and ideas) · Class recruitment · Officer tools · Announcements · Access |
 
@@ -167,6 +167,9 @@ Type `/nest reset`.
     once for both (tick **I come to both parts**) or for one part; their reserves count for both.
   - **Pick who comes** (raids; organiser and officers): more players can sign up than there are seats. Tick who comes,
     then **Save the picks**: everyone sees if they are picked or in reserve.
+  - **Teams** (Guild › Teams; officers): click **New team**, name it, choose PvE, PvP or RP, add players, then **Save the
+    team**. In the event form, choose the **Team**: its players get the seats first, the others can sign up as reserves.
+    Your team's events come first in the list; other teams' events are greyed.
   - **Bench**: next to I'm in, Maybe and Can't. "I can fill in if someone is missing." The raid leader sees it when picking.
   - **Minimum level** (in the form): characters under it can only answer Can't.
   - By default everyone can post; raids are for officers (Officers › Officer tools, type by type). **Weekly**: an

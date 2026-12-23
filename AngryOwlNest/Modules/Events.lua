@@ -145,6 +145,8 @@ local EVENT = S.Obj({
     -- told apart by "Part 1" / "Part 2" in their titles):
     pr = S.Opt(S.Int(1, 2)),                     -- which part this is
     pk = S.Opt(STAMP),                           -- the id of the other part (same author)
+    tm = S.Opt(STAMP),                           -- the team it is for (Modules/Teams.lua, 0.44.0 on; older builds
+                                                 -- drop it and show an event for everyone)
 })
 -- An officer's edit of someone else's event (0.19.0 on; older builds drop it
 -- and show the author's version). The newest edit wins, the author's or an officer's.
@@ -155,9 +157,10 @@ local EDIT = S.Obj({
     n = S.Opt(S.Text(Events.NOTE_MAX)), max = S.Opt(S.Int(1, 40)), x = S.Opt(S.Bool()), w = S.Opt(S.Bool()),
     ins = S.Opt(S.Str(40, "^[%w':]+$")), sr = S.Opt(S.Int(0, 3)), hr = S.Opt(S.List(S.Int(1, 2 ^ 31 - 1), 48)),
     lk = S.Opt(STAMP), aud = S.Opt(S.Tag()), g = S.Opt(S.Bool()), lv = S.Opt(S.Int(1, Events.MAX_LEVEL)),
+    tm = S.Opt(STAMP),
     clr = S.Opt(S.List(S.Tag(), 8)),             -- fields taken off (an optional field set back to none)
 })
-Events.EDIT_FIELDS = { "t", "at", "d", "n", "max", "x", "w", "ins", "sr", "hr", "lk", "aud", "g", "lv" }
+Events.EDIT_FIELDS = { "t", "at", "d", "n", "max", "x", "w", "ins", "sr", "hr", "lk", "aud", "g", "lv", "tm" }
 Events.SCHEMA = S.Obj({ u = STAMP, e = S.List(EVENT, 32), ed = S.Opt(S.List(EDIT, 16)) })   -- we write at most MAX_OPEN
 -- o: the occurrence answered (start time), for weekly events; older versions leave it out.
 -- c: the character who comes, when the player signs up an alt (0.9.0-dev44 on; older
@@ -315,11 +318,14 @@ function Events.Post(o)
     local id = now
     for _, e in ipairs(g.events.e) do if e.id >= id then id = e.id + 1 end end
     local note = Util.CleanText(o.note or "", Events.NOTE_MAX)
-    local aud = o.audience and isIn(ns.Characters.TAGS, o.audience) and o.audience or nil
+    -- For a team: its players are the ones told, no tag on top.
+    local team = ns.Teams.Get(o.team)
+    local aud = not team and o.audience and isIn(ns.Characters.TAGS, o.audience) and o.audience or nil
     g.events.e[#g.events.e + 1] = { id = id, k = o.kind, t = title, at = math.floor(at),
         d = tonumber(o.duration) and math.floor(tonumber(o.duration)) or nil,
         n = note ~= "" and note or nil, max = tonumber(o.max) and math.floor(tonumber(o.max)) or nil,
-        w = o.weekly and true or nil, aud = aud, g = o.guests ~= false, lv = Events.CleanLevel(o.minLevel) }
+        w = o.weekly and true or nil, aud = aud, g = o.guests ~= false, lv = Events.CleanLevel(o.minLevel),
+        tm = team and team.id or nil }
     local posted = g.events.e[#g.events.e]
     Events._SetLoot(posted, o)
     if o.at2 then Events._Split(g, posted, o.at2) end
@@ -436,8 +442,8 @@ function Events.CanEdit(ev)
 end
 
 -- o: any of title, at, duration, note, max, weekly, cancelled, instance,
--- reserves, hr, lock (true/false). Fields left out stay as they are.
--- The loot settings and the lock of a raid over 2 days are the same for both parts.
+-- reserves, hr, lock (true/false), team (a team's id, false = everyone). Fields left out stay as they are.
+-- The loot settings, the lock and the team of a raid over 2 days are the same for both parts.
 -- Returns true, or false and an error key.
 function Events.Edit(key, o)
     local ev = Events.Get(key)
@@ -445,7 +451,7 @@ function Events.Edit(key, o)
     local ok, err = Events._Edit(key, o)
     -- (A weekly raid: only when the other part's current week is the same one.)
     if ok and other and other.at == Events.Get(other.key).at then
-        local same = { instance = o.instance, reserves = o.reserves, hr = o.hr, lock = o.lock }
+        local same = { instance = o.instance, reserves = o.reserves, hr = o.hr, lock = o.lock, team = o.team }
         if next(same) ~= nil then Events._Edit(other.key, same) end
     end
     return ok, err
@@ -488,6 +494,10 @@ function Events._Edit(key, o)
     end
     if o.audience ~= nil then
         if o.audience and isIn(ns.Characters.TAGS, o.audience) then x.aud = o.audience else clr[#clr + 1] = "aud" end
+    end
+    if o.team ~= nil then
+        local team = o.team and ns.Teams.Get(o.team)
+        if team then x.tm = team.id else clr[#clr + 1] = "tm" end
     end
     if o.instance ~= nil or o.reserves ~= nil or o.hr ~= nil then
         local loot = {}
@@ -773,7 +783,7 @@ function Events.Build()
                         weekly = e.w == true, audience = e.aud, firstAt = e.at, guests = e.g ~= false,
                         duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,
                         instance = e.ins, reserves = e.sr or 0, hr = e.hr or {}, srPlus = e.srp == true,
-                        locked = e.lk ~= nil and e.lk == at, minLevel = e.lv,
+                        locked = e.lk ~= nil and e.lk == at, minLevel = e.lv, teamId = e.tm,
                         part = e.pk and e.pr or nil, pair = e.pr and e.pk and (author .. "#" .. e.pk) or nil,
                         updated = e.eu or e.id, mine = author == me, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
                     list[#list + 1] = ev
@@ -808,7 +818,7 @@ function Events.Build()
                 kind = kind, title = e.t, at = at, weekly = e.w == true, firstAt = e.at, guests = true,
                 duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,
                 instance = e.ins, reserves = e.sr or 0, hr = {}, srPlus = false,
-                locked = e.lk ~= nil and e.lk == at, minLevel = e.lv,
+                locked = e.lk ~= nil and e.lk == at, minLevel = e.lv, teamId = e.tm,
                 updated = e.eu, mine = false, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
             list[#list + 1] = ev
             byKey[ev.key] = ev
@@ -826,7 +836,7 @@ function Events.Build()
                 kind = kind, title = e.t, at = at, weekly = e.w == true, audience = e.aud, firstAt = e.at, guests = e.g ~= false,
                 duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,
                 instance = e.ins, reserves = e.sr or 0, hr = e.hr or {}, srPlus = false,
-                locked = e.lk ~= nil and e.lk == at, minLevel = e.lv,
+                locked = e.lk ~= nil and e.lk == at, minLevel = e.lv, teamId = e.tm,
                 updated = e.eu, mine = false, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
             list[#list + 1] = ev
             byKey[ev.key] = ev
@@ -961,9 +971,13 @@ function Events.Build()
                 end
             end
         end
-        -- By name; those picked first, the bench last.
+        ns.Teams.Seat(ev, myPlayer)
+        -- By name; those picked (or with a seat of the event's team) first, then the team, the bench last.
+        local TEAM = { main = 1, res = 2 }
         local function byName(x, y)
             if (x.picked or false) ~= (y.picked or false) then return x.picked == true end
+            if (x.seat or false) ~= (y.seat or false) then return x.seat == true end
+            if x.team ~= y.team then return (TEAM[x.team] or 3) < (TEAM[y.team] or 3) end
             if (x.bench or false) ~= (y.bench or false) then return y.bench == true end
             return x.name < y.name
         end
@@ -1044,8 +1058,10 @@ end
 local told = {}                     -- [key] = true once announced this session
 local reminded = {}
 
--- Is this event for me? (no audience, or one of my characters has its tag)
+-- Is this event for me? (for a team: one of my characters is in it; else no
+-- audience, or one of my characters has its tag)
 function Events.ForMe(ev)
+    if ev.team then return ns.Teams.MyChar(ev.team) ~= nil end
     if not ev.audience then return true end
     for _, t in ipairs(ns.Characters.AllTags()) do if t == ev.audience then return true end end
     return false
@@ -1130,7 +1146,7 @@ ns.Export.Section("events", function()
             title = ev.title, starts_at = Json.Time(ev.at), duration_minutes = ev.duration or Json.null,
             note = ev.note or Json.null, size = ev.max or Json.null, posted_by = Util.Slug(ev.author),
             cancelled = ev.cancelled, going = names(ev.going), maybe = names(ev.maybe),
-            weekly = ev.weekly, audience = ev.audience or Json.null, open_to_guests = ev.guests,
+            weekly = ev.weekly, audience = ev.audience or Json.null, team_id = ev.team and ev.team.id or Json.null, open_to_guests = ev.guests,
             instance = ev.instance or Json.null, soft_reserves = ev.reserves, hard_reserved = Json.Array({ unpack(ev.hr) }) }
     end
     return list

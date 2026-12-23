@@ -101,6 +101,7 @@ Guests.EVENTS_SCHEMA = S.Obj({
             m = S.Opt(S.Bool()), f = S.Opt(S.Bool()), k = S.Opt(S.Bool()), b = S.Opt(S.Bool()) }), 80)),     -- k picked, b bench (0.43.0 on)
         pn = S.Opt(S.Int(0, 80)),                     -- players picked by the leader (0.43.0 on; absent = not yet)
         me = S.Opt(S.Tag()),                          -- "in" / "res": am I picked (0.43.0 on)
+        tn = S.Opt(S.Text(24)), ti = S.Opt(S.Bool()), -- for a team: its name, am I in it (0.44.0 on)
         -- Loot reserves (D78, 0.13.0 on): instance, soft reserves per player, hard-reserved items.
         ins = S.Opt(S.Str(40, "^[%w':]+$")), sr = S.Opt(S.Int(0, 3)), hr = S.Opt(S.List(ITEM, 48)),
         lk = S.Opt(S.Bool()),                         -- reserves locked (0.19.0 on)
@@ -165,7 +166,8 @@ function Guests.OpenEvents(guestKey)
                 by = ev.authorName or (ns.Players.CharInfo(ev.author) or {}).name, y = math.min(99, #ev.going), m = math.min(99, #ev.maybe),
                 p = roster(ev), pn = ev.picks and math.min(80, ev.picked) or nil, me = pm, ins = ev.instance, sr = ev.reserves > 0 and ev.reserves or nil,
                 hr = #ev.hr > 0 and ev.hr or nil, lk = ns.Reserves and ns.Reserves.Locked(ev) or nil,
-                lv = ev.minLevel }
+                lv = ev.minLevel, tn = ev.team and ev.team.name or nil,
+                ti = ev.team and guestKey and ns.Teams.Standing(ev.team, guestKey) and true or nil }
         end
     end
     return out

@@ -626,6 +626,13 @@
               "open_to_guests": {
                 "type": "boolean",
                 "description": "Friends of the guild (players outside it) may sign up."
+              },
+              "team_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Id of the team the event is for, see the section teams (added 2026-12-23; null = everyone)."
               }
             }
           }
@@ -1383,6 +1390,90 @@
                   "type": "null"
                 }
               ]
+            }
+          }
+        },
+        "teams": {
+          "type": "array",
+          "description": "Rosters made by the officers (added 2026-12-23, v0.44.0). A character is in one team of each type at most.",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "id",
+              "name",
+              "type",
+              "days",
+              "from_minutes",
+              "to_minutes",
+              "players"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "description": "pve, pvp or rp"
+              },
+              "days": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "description": "Usual days."
+              },
+              "from_minutes": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Usual start, minutes after midnight, server time."
+              },
+              "to_minutes": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "players": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "required": [
+                    "character",
+                    "role",
+                    "reserve",
+                    "guest"
+                  ],
+                  "properties": {
+                    "character": {
+                      "type": "string",
+                      "pattern": "^[^\\sA-Z]+(-[^\\sA-Z]+)*$"
+                    },
+                    "role": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "tank, heal or dps"
+                    },
+                    "reserve": {
+                      "type": "boolean"
+                    },
+                    "guest": {
+                      "type": "boolean",
+                      "description": "A friend of the guild."
+                    }
+                  }
+                }
+              }
             }
           }
         }

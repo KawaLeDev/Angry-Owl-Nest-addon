@@ -36,6 +36,7 @@ local function presenceMode(ev)
     return ev and ev.at <= ns.Util.Now() and not ev.cancelled and ns.Attendance.CanConfirm()
 end
 local ui = {}
+local T = ns.Teams
 
 local function kindText(k) return Theme.Hex(KIND_COLOR[k] or "goldPale", L[k]) end
 
@@ -57,23 +58,40 @@ function ns.SignupCount(going, max, picked)
     if max and going > max then return string.format(L["%d signed up, %d seats"], going, max) end
     return string.format(max and L["%d / %d going"] or L["%d going"], going, max or 0)
 end
+-- The same for an event: until the leader picks, a team's event counts the team's players.
+-- `short`: without the others (the narrow lists).
+local function eventCount(ev, short)
+    if ev.team and not ev.picks then
+        local others = #ev.going - ev.seated
+        return string.format(ev.max and L["%d / %d from the team"] or L["%d from the team"], ev.seated, ev.max or 0)
+            .. ((others > 0 and not short) and string.format(L[", +%d"], others) or "")
+    end
+    return ns.SignupCount(#ev.going, ev.max, ev.picks and ev.picked)
+end
+-- Lists: my team's events first, then those for everyone, then the other teams' (greyed), by time.
+local function teamFirst(a, b)
+    local ra, rb = T.Rank(a), T.Rank(b)
+    if ra ~= rb then return ra < rb end
+    return a.at < b.at
+end
 ns.CalendarIcon = eventIcon -- My agenda > MY EVENTS uses the same icons
 
 -- "Weekly · for Raiders" after the kind, when it applies.
 local function extras(ev)
     local parts = {}
     if ev.weekly then parts[#parts + 1] = L["weekly"] end
-    if ev.audience then parts[#parts + 1] = string.format(L["for %s"], ns.Characters.TagLabel(ev.audience) or ev.audience) end
+    if ev.team then parts[#parts + 1] = string.format(L["for %s"], ev.team.name)
+    elseif ev.audience then parts[#parts + 1] = string.format(L["for %s"], ns.Characters.TagLabel(ev.audience) or ev.audience) end
     if ev.guests then parts[#parts + 1] = L["friends welcome"] end
     if ev.minLevel then parts[#parts + 1] = string.format(L["level %d+"], ev.minLevel) end
     return #parts > 0 and Theme.Hex("muted", "  " .. table.concat(parts, " - ")) or ""
 end
 
 -- Which of my characters signs up for this event: the one already signed up,
--- else the one picked last (st.as), else the one I am playing.
+-- else the one in the event's team, else the one picked last (st.as), else the one I am playing.
 local function signupChar(ev)
     local mine = E.MyChars()
-    local want = (ev and ev.myChar) or st.as
+    local want = (ev and ev.myChar) or (ev and ev.team and T.MyChar(ev.team)) or st.as
     for _, c in ipairs(mine) do if c.key == want then return c, mine end end
     return mine[1], mine
 end
@@ -194,7 +212,7 @@ local function fillDetail()
     d.by:SetText(ev.fromDiscord and L["Posted on Discord"] or string.format(L["Posted by %s"], ev.authorName and (ev.authorName .. " " .. L["(friend of the guild)"])
         or (ns.Players.CharInfo(ev.author) or {}).name or ev.author))
     d.note:SetText(ev.note or "")
-    d.count:SetText(ns.SignupCount(#wev.going, ev.max, wev.picks and wev.picked)
+    d.count:SetText(eventCount(wev)
         .. "   " .. Theme.Hex("muted", string.format(L["T %d  H %d  D %d"], wev.roles.tank, wev.roles.heal, wev.roles.dps)))
     local dr = draftFor(ev, wev)
     -- A raid over 2 days: both parts with their day, the one shown in gold.
@@ -257,13 +275,19 @@ local function fillDetail()
     if not dirty and not st.saveErr and E.Signed(wev.myAnswer) then
         local line = (wev.myPick == "in" and Theme.Hex("success", L["You are picked for this raid."]))
             or (wev.myPick == "res" and Theme.Hex("goldPale", L["You are in reserve: you come if a seat gets free."]))
+            or (wev.mySeat == "in" and Theme.Hex("success", string.format(L["You have a seat with your team, %s."], wev.team.name)))
+            or (wev.mySeat and wev.myAnswer == "yes" and Theme.Hex("goldPale",
+                string.format(L["You are in reserve: the players of %s come first."], wev.team.name)))
             or (wev.myAnswer == "bench" and Theme.Hex("goldPale", L["You are on the bench: you come if someone is missing."]))
             or (ev.max and #wev.going > ev.max and Theme.Hex("goldPale", L["More players than seats: the raid leader will pick who comes."]))
         if line then d.saved:SetText((d.saved:GetText() or "") .. "\n" .. line) end
+    elseif not st.saveErr and wev.team and not wev.picks and T.Standing(wev.team, dr.c) ~= "main" and not E.Signed(wev.myAnswer) then
+        d.saved:SetText((d.saved:GetText() or "") .. "\n" .. Theme.Hex("goldPale",
+            string.format(L["This event is for %s. You can sign up as a reserve."], wev.team.name)))
     end
     d.saved:SetShown(not ev.cancelled)
     local signed = #wev.going + #wev.maybe
-    d.pick:SetShown(ev.kind == "raid" and not ev.cancelled and signed > 0 and E.CanEdit(ev))
+    d.pick:SetShown((ev.kind == "raid" or ev.team) and not ev.cancelled and signed > 0 and E.CanEdit(ev))
     d.pick.label:SetText(wev.picks and string.format(L["Change who comes (%d picked)"], wev.picked)
         or string.format(L["Pick who comes (%d signed up)"], signed))
     local people = {}
@@ -323,6 +347,7 @@ end
 -- up; nothing is sent before Save the picks.
 ----------------------------------------------------------------------
 local ROLE_RANK = { tank = 1, heal = 2, dps = 3 }
+local TEAM_RANK = { main = 1, res = 2 }
 local function pickEvent()
     local ev = st.pick and E.Get(st.pick.key)
     return ev and (E.Week(ev.key, st.pick.at) or ev)
@@ -336,6 +361,7 @@ local function fillPick()
     table.sort(people, function(a, b)
         local ra, rb = ROLE_RANK[a.who.role] or 4, ROLE_RANK[b.who.role] or 4
         if ra ~= rb then return ra < rb end
+        if a.who.team ~= b.who.team then return (TEAM_RANK[a.who.team] or 3) < (TEAM_RANK[b.who.team] or 3) end
         if (a.who.bench or false) ~= (b.who.bench or false) then return b.who.bench == true end    -- bench last
         return a.who.name < b.who.name
     end)
@@ -366,7 +392,8 @@ local function openPick()
     local other = otherPart(wev)
     st.pick = { key = ev.key, at = wev.at, on = {}, both = other ~= nil and not other.picks }
     for _, bucket in ipairs({ wev.going, wev.maybe }) do
-        for _, x in ipairs(bucket) do if x.picked then st.pick.on[x.player] = true end end
+        for _, x in ipairs(bucket) do -- (an event for a team: its players are ticked, the leader changes what is needed)
+            if x.picked or x.seat then st.pick.on[x.player] = true end end
     end
     ui.showMode("pick")
 end
@@ -420,7 +447,17 @@ local function syncForm()
     f.weekly.label:SetText(W.Tick(s.weekly, L["Every week"]))
     f.guests:SetBorderColor(s.guests and "gold" or "line")
     f.guests.label:SetText(W.Tick(s.guests, L["Friends"]))
-    f.audience.label:SetText(L["For: "] .. (s.audience and ns.Characters.TagLabel(s.audience) or L["everyone"]))
+    -- The team it is for (D127): shown once the officers made one. Its players are the ones told.
+    local team = T.Get(s.team)
+    local teams = #T.All() > 0
+    f.team:SetShown(teams)
+    if not teams then f.teamPop:Hide() end
+    f.team.label:SetText(L["Team: "] .. (team and team.name or L["everyone"]) .. Theme.Hex("muted", "  (" .. L["change"] .. ")"))
+    f.team:SetBorderColor(team and "gold" or "line")
+    f.whenLabel:ClearAllPoints()
+    f.whenLabel:SetPoint("TOPLEFT", teams and f.team or f.title, "BOTTOMLEFT", 0, -10)
+    f.audience:SetDisabled(team ~= nil)
+    f.audience.label:SetText(L["For: "] .. (team and L["the team"] or s.audience and ns.Characters.TagLabel(s.audience) or L["everyone"]))
     f.day.label:SetText(s.day == 0 and L["Today"] or (s.day == 1 and L["Tomorrow"]
         or (date and ns.Util.Day(ns.Util.Now() + s.day * 86400, true)
         or ("+" .. s.day))))
@@ -487,12 +524,14 @@ local function setMode(mode)
     ui.formScroll:SetShown(mode == "add")
     ui.formScroll:SetVerticalScroll(0)
     if ui.form.instPop then ui.form.instPop:Hide() end
+    if ui.form.teamPop then ui.form.teamPop:Hide() end
     if mode == "add" then
         -- The day picked in the month (when it can be planned), 9 PM.
         local day = 0
         if st.day then day = math.floor((st.day - ns.Util.DayStart(ns.Util.Now())) / 86400 + 0.5) end
         if day < 0 or day > E.PLAN_DAYS then day = 0 end
-        st.form = { kind = nil, day = day, min = 21 * 60, max = nil, weekly = false, audience = nil, guests = true, reserves = 0 }
+        st.form = { kind = nil, day = day, min = 21 * 60, max = nil, weekly = false, audience = nil, guests = true, reserves = 0,
+            dayPicked = st.day ~= nil }
         if ui.form.ok then ui.form.ok.label:SetText(L["Post"]) end
         ui.form.title:SetText("")
         ui.form.note:SetText("")
@@ -516,6 +555,23 @@ local function stepTime(n)
     syncForm()
 end
 
+-- The form's team (nil = everyone). A new event takes the team's usual hour, and
+-- its next usual day unless a day is picked already.
+function ui.setTeam(id)
+    local s, team = st.form, T.Get(id)
+    s.team = team and team.id or nil
+    if ui.form.teamPop then ui.form.teamPop:Hide() end
+    local at = not s.editing and T.Next(team)
+    local t = at and date and date("*t", at)
+    if t then
+        s.exact, s.min = nil, t.hour * 60 + t.min
+        if not s.dayPicked then
+            s.day = math.max(0, math.floor((ns.Util.DayStart(at) - ns.Util.DayStart(ns.Util.Now())) / 86400 + 0.5))
+        end
+    end
+    syncForm()
+end
+
 -- Edit an event (Kawa 2026-12-14): the posting form, filled with the event; Save changes it.
 function ui.editEvent(ev)
     setMode("add")
@@ -529,6 +585,7 @@ function ui.editEvent(ev)
     s.instance, s.reserves = ev.instance, ev.reserves or 0
     s.minLevel = ev.minLevel
     s.hasPart = ev.part ~= nil or not ev.mine
+    s.team = ev.teamId
     ui.form.title:SetText(ev.title)
     ui.form.note:SetText(ev.note or "")
     ui.form.ok.label:SetText(L["Save"])
@@ -551,7 +608,8 @@ local function submit()
         local hr = ev.hr
         if inst ~= ev.instance then hr = inst and ns.Reserves.DefaultHr(inst) or {} end
         local ok, err = E.Edit(ev.key, { title = f.title:GetText(), at = at, max = s.max or false, note = f.note:GetText(),
-            weekly = s.weekly, audience = s.audience or false, guests = s.guests, minLevel = s.minLevel or 0,
+            weekly = s.weekly, audience = not s.team and s.audience or false, guests = s.guests, minLevel = s.minLevel or 0,
+            team = s.team or false,
             instance = inst or false, reserves = s.reserves or 0, hr = hr })
         if not ok then f.err:SetText(L[err or "Pick a time."]); return end
         if at2 and not s.hasPart then
@@ -569,7 +627,7 @@ local function submit()
     -- The instance picked in the form, else the one the title names.
     local inst = s.instance or ns.Loot.Guess(f.title:GetText())
     local key, err = E.Post({ kind = s.kind, title = f.title:GetText(), at = at, at2 = at2, max = s.max,
-        note = f.note:GetText(), weekly = s.weekly, audience = s.audience, guests = s.guests, minLevel = s.minLevel,
+        note = f.note:GetText(), weekly = s.weekly, audience = s.audience, guests = s.guests, minLevel = s.minLevel, team = s.team,
         instance = inst, reserves = s.reserves, hr = inst and ns.Reserves.DefaultHr(inst) or nil })
     if not key then f.err:SetText(L[err or "Pick a time."]); return end
     ns.DiscordLink.TellEvent(key)
@@ -591,7 +649,9 @@ end
 -- List: the events of the picked day, then the next ones.
 ----------------------------------------------------------------------
 local function passes(ev)
-    if st.filter == "mine" then return E.Signed(ev.myAnswer) end
+    if st.filter == "mine" then
+        return E.Signed(ev.myAnswer) or (ev.team and ev.myAnswer ~= "no" and T.MyChar(ev.team) ~= nil) or false
+    end
     return not st.filter or ev.kind == st.filter
 end
 
@@ -607,7 +667,11 @@ local function fillList()
         -- Kawa 2026-12-17: every week showed this week's "You go").
         if t then shown[#shown + 1] = E.Week(ev.key, t) or ev end
     end
-    table.sort(shown, function(x, y) return x.at < y.at end)
+    table.sort(shown, function(x, y)
+        local dx, dy = ns.Util.DayStart(x.at), ns.Util.DayStart(y.at)
+        if dx ~= dy then return dx < dy end
+        return teamFirst(x, y)
+    end)
     for _, ev in ipairs(shown) do
         local day = dayLabel(ev.at)
         if day ~= lastDay then
@@ -638,9 +702,12 @@ local function firstOn(dayStart)
         local at = passes(ev) and E.OccursIn(ev, dayStart, dayStart + 86400)
         if at then
             local x = { ev = ev, at = at }
-            -- Not cancelled first, then the earliest.
+            local rank = T.Rank(ev)
+            x.rank = rank
+            -- Not cancelled first, then my team's, then the earliest.
             if not best or (best.ev.cancelled and not ev.cancelled)
-                or ((best.ev.cancelled or false) == (ev.cancelled or false) and at < best.at) then best = x end
+                or ((best.ev.cancelled or false) == (ev.cancelled or false)
+                    and (rank < best.rank or (rank == best.rank and at < best.at))) then best = x end
         end
     end
     return best
@@ -666,7 +733,7 @@ function ui.pickDay(dayStart, ev)
         if n < 0 or n > E.PLAN_DAYS then
             ui.form.err:SetText(L["Pick a day from today to 8 weeks ahead."])
         else
-            st.form.day, st.form.exact = n, nil
+            st.form.day, st.form.exact, st.form.dayPicked = n, nil, true
             ui.form.err:SetText("")
             syncForm()
         end
@@ -740,6 +807,9 @@ local function placeEvents(c, list)
         local ic = c.icons[k]
         local x = shift - rowW / 2 + (k - 1) * (size + GAP) + size / 2
         ic.tex:SetTexture((eventIcon(list[k])))
+        local grey = T.Other(list[k])          -- another team's event
+        ic.tex:SetDesaturated(grey)
+        ic.tex:SetAlpha(grey and 0.45 or 1)
         ic:SetSize(size, size)
         ic:ClearAllPoints()
         ic:SetPoint("CENTER", c, "TOP", math.floor(x + 0.5), -math.floor(top + size / 2 + 0.5))
@@ -757,6 +827,7 @@ local guildSource = {
             local at = not ev.cancelled and passes(ev) and E.OccursIn(ev, d0, d1, now)
             if at then list[#list + 1] = E.Week(ev.key, at) or ev end
         end
+        table.sort(list, teamFirst)
         return list
     end,
     tip = function(ev)
@@ -808,6 +879,7 @@ function ns.CalendarMonth(parent, onDay, src)
                 if not (self.ev and GameTooltip) then return end
                 GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
                 GameTooltip:SetText(shortName(self.ev), 1, 0.82, 0.3)
+                if self.ev.team then GameTooltip:AddLine(string.format(L["for %s"], self.ev.team.name), 1, 1, 1) end
                 GameTooltip:Show()
             end)
             b:SetScript("OnLeave", function(self)
@@ -931,7 +1003,7 @@ local function build(page)
             fillList()
         end)
         b.label:SetText(GR.Inline(I .. FILTER_ICON[k], 14) .. " " .. (k == "all" and L["All"] or (k == "mine" and L["Mine"] or L[k])))
-        b.tooltip = (k == "all" and L["Show every kind of event."]) or (k == "mine" and L["Only the events you go to (or maybe)."])
+        b.tooltip = (k == "all" and L["Show every kind of event."]) or (k == "mine" and L["Only the events you go to (or maybe), and those of your team."])
             or string.format(L["Show only %s events."], L[k])
         ui.filters[k] = b
         order[#order + 1] = b
@@ -1026,16 +1098,20 @@ local function build(page)
             return
         end
         row.icon:SetTexture((eventIcon(ev)))
-        row.icon:SetDesaturated(ev.cancelled and true or false)
-        row.title:SetText(ev.cancelled and Theme.Hex("muted", ev.title) or ev.title)
+        local other = T.Other(ev)              -- another team's event: greyed, still open to reserves
+        row.icon:SetDesaturated((ev.cancelled or other) and true or false)
+        row.box:SetAlpha((other and not picked(ev)) and 0.55 or 1)
+        row.title:SetText((ev.cancelled or other) and Theme.Hex("muted", ev.title) or ev.title)
         local by = ev.authorName or (ns.Players.CharInfo(ev.author) or {}).name or ev.author
         row.sub:SetText(ns.Util.Clock(ev.at) .. "  -  " .. L[ev.kind]
+            .. (ev.team and Theme.Hex("goldPale", "  -  " .. string.format(L["for %s"], ev.team.name)) or "")
             .. (ev.weekly and ("  -  " .. L["every week"]) or "") .. "  -  " .. string.format(L["by %s"], by or "?"))
-        row.n:SetText(ns.SignupCount(#ev.going, ev.max, ev.picks and ev.picked))
+        row.n:SetText(eventCount(ev, true))
         local a = ev.myAnswer
         row.mine:SetText(ev.cancelled and Theme.Hex("danger", L["Cancelled"])
             or (ev.myPick == "in" and Theme.Hex("success", L["You are picked"]))
             or (ev.myPick == "res" and Theme.Hex("goldPale", L["In reserve"]))
+            or (ev.mySeat == "res" and a == "yes" and Theme.Hex("goldPale", L["In reserve"]))
             or (a == "yes" and Theme.Hex("success", L["You go"]))
             or (a == "maybe" and Theme.Hex("goldPale", L["You: maybe"]))
             or (a == "bench" and Theme.Hex("goldPale", L["You: bench"]))
@@ -1229,7 +1305,7 @@ local function build(page)
     end)
     d.edit.tooltip = L["Change the day, time, size, instance or text. The organiser and the officers can."]
     d.pick = W.Button(c, "", "primary", openPick)
-    d.pick.tooltip = L["More players can sign up than there are seats. Choose who comes: everyone sees if they are picked or in reserve."]
+    d.pick.tooltip = L["More players can sign up than there are seats (a team's players are ticked first). Choose who comes: everyone sees if they are picked or in reserve."]
     d.loot = W.Button(c, L["Loot & reserves"], "primary", function()
         local ev = E.Get(st.selected)
         if ev then ns.Window.Show("character", "loot", { event = ev.key, at = st.detailAt }) end
@@ -1270,7 +1346,7 @@ local function build(page)
                 or (x.online and "" or Theme.Hex("muted", "  " .. L["(offline)"])))
             .. (x.discord and Theme.Hex("muted", "  " .. L["on Discord"]) or ""))
         row.role:SetText((x.role and L[x.role] or "") .. (x.bench and ("  " .. L["on the bench"]) or (p.status == "maybe" and ("  " .. L["maybe"]) or ""))
-            .. (x.picked and ("  " .. Theme.Hex("success", L["picked"])) or ((x.picked == false and not x.bench) and ("  " .. L["reserve"]) or "")))
+            .. (x.picked and ("  " .. Theme.Hex("success", L["picked"])) or (((x.picked == false or (x.seat == false and p.status == "yes")) and not x.bench) and ("  " .. L["reserve"]) or "")))
     end)
     d.people:SetPoint("TOPLEFT", d.hint, "BOTTOMLEFT", 0, -6)
     d.people:SetPoint("BOTTOMRIGHT", -12, 10)
@@ -1336,7 +1412,8 @@ local function build(page)
     end, function(row, it)
         local x = it.who
         row.name:SetText(W.Tick(st.pick and st.pick.on[x.player], Theme.ClassText(x.class, x.name))
-            .. (x.guest and Theme.Hex("goldPale", "  " .. L["(friend)"]) or ""))
+            .. (x.guest and Theme.Hex("goldPale", "  " .. L["(friend)"]) or "")
+            .. (x.team and Theme.Hex("muted", "  " .. (x.team == "main" and L["team"] or L["team reserve"])) or ""))
         row.role:SetText((x.role and L[x.role] or "") .. (x.bench and ("  " .. L["on the bench"]) or (it.maybe and ("  " .. L["maybe"]) or "")))
     end)
     p.listTop = function(above)
@@ -1396,6 +1473,7 @@ local function build(page)
     -- It fills the title and the group size and drives the loot reserves list.
     f.inst = W.Button(f, L["Pick instance"], "ghost", function()
         if f.instPop:IsShown() then f.instPop:Hide(); return end
+        f.teamPop:Hide()
         local raid = st.form.kind == "raid"
         local items = {}
         for _, inst in ipairs(ns.Loot.Instances()) do
@@ -1453,8 +1531,58 @@ local function build(page)
     if f.title.SetMaxLetters then f.title:SetMaxLetters(E.TITLE_MAX) end
     -- WHEN (D86): the day = a click in the month or < >; the time with < >
     -- (15 minutes a step) or Now. Nothing to type.
+    -- The team it is for (D127): a list like the instances'; the team's usual hour (and day) follow.
+    f.team = W.Button(f, "", "ghost", function()
+        if f.teamPop:IsShown() then f.teamPop:Hide(); return end
+        f.instPop:Hide()
+        local want = T.KIND_TYPE[st.form.kind or "raid"]
+        local items = {}
+        for _, team in ipairs(T.All()) do items[#items + 1] = team end
+        table.sort(items, function(a, b)
+            if (a.type == want) ~= (b.type == want) then return a.type == want end
+            if a.type ~= b.type then return a.type < b.type end
+            return ns.Util.Lower(a.name) < ns.Util.Lower(b.name)
+        end)
+        table.insert(items, 1, { everyone = true, name = L["everyone"] })
+        f.teamList:SetItems(items)
+        f.teamPop:Show()
+    end)
+    f.team:SetHeight(26)
+    f.team:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -6)
+    f.team:SetPoint("RIGHT")
+    f.team.tooltip = L["A team the officers made (Guild > Teams): its players get the first seats and the message. Everyone else can still sign up, as a reserve."]
+    f.teamPop = CreateFrame("Frame", nil, f)
+    f.teamPop:Hide()
+    f.teamPop:SetFrameStrata("DIALOG")
+    W.Box(f.teamPop, "surfaceRaised", "lineGold", "md")
+    f.teamPop:SetPoint("TOPLEFT", f.team, "BOTTOMLEFT", 0, -2)
+    f.teamPop:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", 0, 0)
+    f.teamPop:EnableMouse(true)
+    f.teamList = W.List(f.teamPop, 26, function(row)
+        row.bg = W.Surface(row, "surface", "sm")
+        row.bg:SetAlpha(0)
+        row.text = W.Text(row, "body")
+        row.text:SetPoint("LEFT", 8, 0)
+        row.text:SetPoint("RIGHT", -80, 0)
+        row.text:SetJustifyH("LEFT")
+        row.text:SetWordWrap(false)
+        row.size = W.Text(row, "small", "inkMuted")
+        row.size:SetPoint("RIGHT", -6, 0)
+        row:SetScript("OnEnter", function(self) self.bg:SetAlpha(1) end)
+        row:SetScript("OnLeave", function(self) self.bg:SetAlpha(0) end)
+        row:SetScript("OnClick", function(self)
+            if self.item then ui.setTeam(self.item.id) end
+        end)
+    end, function(row, team)
+        row.text:SetText(team.name)
+        row.size:SetText(team.everyone and "" or (T.LABEL[team.type] .. ", " .. T.Count(team.players).n .. "p"))
+    end)
+    f.teamList:SetPoint("TOPLEFT", 4, -4)
+    f.teamList:SetPoint("BOTTOMRIGHT", -4, 4)
     local lw = label(L["WHEN (or click a day in the month)"], f.title)
+    f.whenLabel = lw
     local function shiftDay(n)
+        st.form.dayPicked = true
         st.form.day = math.max(0, math.min(E.PLAN_DAYS, st.form.day + n))
         st.form.exact = nil
         f.err:SetText("")
@@ -1637,7 +1765,9 @@ local function show(_, args)
         st.day = ns.Util.DayStart(ev.at)
         st.selected, st.selAt = args.event, args.at
         setMode("view")
-    elseif args and args.post then setMode("add")
+    elseif args and args.post then
+        setMode("add")
+        if args.team then ui.setTeam(args.team) end
     elseif st.mode ~= "add" and not (st.mode == "pick" and pickEvent()) then setMode("view") end
     fillList()
 end

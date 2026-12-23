@@ -36,11 +36,14 @@ Replica.PULL_LOCK = 30          -- seconds one kind is pulled from one peer at a
 Replica.HELLO_KINDS = 32          -- kinds in a hello's `k`; more go in `k2` (D56)
 Replica.REPLY_JITTER = { 2, 8 } -- seconds before answering a hello
 -- Kinds pulled first after a login or a wipe (smaller number first; others after).
-Replica.FIRST = { rules = 1, evt = 2, rsvp = 3, gst = 4, char = 5, sr = 6, hrd = 7, avail = 8, news = 9, charter = 10 }
+Replica.FIRST = { rules = 1, team = 1.5, evt = 2, rsvp = 3, gst = 4, char = 5, sr = 6, hrd = 7, avail = 8, news = 9, charter = 10 }
+-- Read again from the author when the copy came through someone else: an older
+-- version passes a record on without the fields it does not know (D127).
+Replica.FIRST_HAND = { evt = true }
 Replica.CONFIRMED_ONLY = {
     rules = true, banmod = true, spend = true, lh = true, lhs = true, srl = true, hrd = true, news = true,
     annc = true, rcls = true, att = true, don = true, charter = true, fchart = true, guide = true, guidemod = true,
-    kosmod = true, shop = true, farm = true, pick = true,
+    kosmod = true, shop = true, farm = true, pick = true, team = true,
 }
 
 -- A record's own stamp (field u) must not be in the future.
@@ -183,7 +186,9 @@ function Replica.Put(kind, id, author, rev, data, confirmed, via)
         if old.a ~= author then return false end
         if old.c and not confirmed then return false end           -- never downgrade
         if rev < old.r then return false end
-        if rev == old.r and (old.c or not confirmed) then return false end
+        -- Same revision: only a confirmed copy over an unconfirmed one, or the author's own over a passed-on one.
+        local better = confirmed and (not old.c or (via == nil and old.via and Replica.FIRST_HAND[kind]))
+        if rev == old.r and not better then return false end
     else
         -- A new id: make room, dropping the oldest unconfirmed record first.
         local n, oldestId, oldestRank = 0, nil, nil
@@ -254,6 +259,29 @@ local function sendHello(channel, target)
 end
 Replica.SendHello = sendHello
 
+-- Is this copy worth asking its author for? The digest only compares revisions:
+-- it never tells that a copy is unconfirmed or passed on by an older version.
+local function wantsAuthor(kind, rec)
+    return not rec.c or (Replica.FIRST_HAND[kind] and rec.via ~= nil)
+end
+
+local confirmWithAuthor
+
+-- `senderKey` is online: ask for their own copy of what we hold second-hand.
+-- Returns true when an officer could confirm copies of `kind` we cannot read yet.
+local function askSender(kind, senderKey)
+    if not (Replica.CONFIRMED_ONLY[kind] or Replica.FIRST_HAND[kind]) then return false end
+    local unread = false
+    for id, rec in pairs(bucket(kind) or {}) do
+        if rec.a == senderKey and wantsAuthor(kind, rec) then
+            confirmWithAuthor(senderKey, kind, id)
+        elseif not rec.c and Replica.CONFIRMED_ONLY[kind] then
+            unread = true
+        end
+    end
+    return unread and Guild.IsOfficer(senderKey)
+end
+
 local function onHello(msg)
     local now = clock()
     local differs = false
@@ -276,8 +304,9 @@ local function onHello(msg)
         local theirs = all[kind]
         if kinds[kind] then
             local n, h = Replica.Digest(kind)
-            if theirs.n > 0 and theirs.h ~= h then
-                differs = true
+            local unread = theirs.n > 0 and askSender(kind, msg.senderKey)
+            if theirs.n > 0 and (theirs.h ~= h or unread) then
+                differs = differs or theirs.h ~= h
                 if (pullLock[kind] or 0) <= now then
                     pullLock[kind] = now + Replica.PULL_LOCK
                     ns.Protocol.Send("invq", { k = kind }, { channel = "WHISPER", target = msg.replyTo })
@@ -351,7 +380,7 @@ end
 -- A record that reached us second-hand (unconfirmed): ask its author for
 -- their own copy, if they are online. At most one request per author a minute.
 local askAuthor, askedAt, pendingAsk = {}, {}, {}
-local function confirmWithAuthor(author, kind, id)
+function confirmWithAuthor(author, kind, id)
     local m = Guild.Member(author)
     if not (m and m.online) then return end
     askAuthor[author] = askAuthor[author] or {}
@@ -370,7 +399,7 @@ local function confirmWithAuthor(author, kind, id)
             local ids = {}
             for rid in pairs(set) do
                 local rec = Replica.Get(k, rid)
-                if rec and not rec.c and #ids < Replica.GET_MAX then ids[#ids + 1] = rid end
+                if rec and wantsAuthor(k, rec) and #ids < Replica.GET_MAX then ids[#ids + 1] = rid end
             end
             if #ids > 0 then
                 table.sort(ids)

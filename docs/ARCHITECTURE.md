@@ -257,6 +257,10 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
 
 - **Picks** (`Modules/Picks.lua`, D124): `pick`, one record per raid night (`<author>#1` to `#20`): who comes among
   those who signed up, as a list of teams.
+- **Teams** (`Modules/Teams.lua`, D127): `team`, one record per team (`<officer>#1` to `#20`): `{ u, id, n = name, k = pve|pvp|rp,
+  d = days, h, e = usual hours, m = { {c, r = role, b = reserve, n = name of a friend} }, x = deleted }`; the newest `u` per id
+  among current officers counts. An event points to it with `tm` (optional, 0.44.0; older versions drop it). Seats are
+  computed on each client (`Teams.Seat`), never sent; picks win over them.
 - **Discord** (`Modules/DiscordLink.lua`, D121): `dsc`, 4 records per member (`<member>#1` to `#4`) with the changes
   their client heard first in the Discord channel linked to the guild: `{ u, e = events made on Discord, a = answers }`.
   Events are named as in the bot, `<author slug>#<id>`, or `discord#<id>` when made on Discord. `Events.Build` merges

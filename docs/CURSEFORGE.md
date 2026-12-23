@@ -36,7 +36,7 @@ Never use a menu? Hide it (My hub › My settings). The add-on stays as small as
 ## For raid leaders and officers
 
 Any member can post a raid and lead it: one-click buff, flask and food check, loot rolls and **Give to** the winner, a loot history,
-event and reserve settings, guild news and rules, ready-made recruitment messages, and the class specs you recruit
+event and reserve settings, teams with their own raids, guild news and rules, ready-made recruitment messages, and the class specs you recruit
 (friends of the guild see them before they apply).
 
 ## Good to know

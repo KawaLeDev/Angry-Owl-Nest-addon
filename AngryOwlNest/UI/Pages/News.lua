@@ -253,7 +253,9 @@ local function fillHub()
         local answer = ev.myAnswer == "maybe" and Theme.Hex("gold", L["Maybe"]) or Theme.Hex("success", L["Going"])
         if ev.myAnswer == "bench" then answer = Theme.Hex("goldPale", L["Bench"]) end
         if ev.myPick == "in" then answer = Theme.Hex("success", L["Picked"])
-        elseif ev.myPick == "res" then answer = Theme.Hex("goldPale", L["In reserve"]) end
+        elseif ev.myPick == "res" or (ev.mySeat == "res" and ev.myAnswer == "yes") then
+            answer = Theme.Hex("goldPale", L["In reserve"])
+        end
         r.text:SetText(ev.title .. "   " .. Theme.Hex("goldPale", ns.Events.When(ev.at))
             .. Theme.Hex("muted", string.format("   %d%s   ", #ev.going, ev.max and ("/" .. ev.max) or "")) .. answer)
         r:Show()

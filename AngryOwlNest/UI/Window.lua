@@ -72,6 +72,7 @@ Window.GROUPS = { "Home", "People", "Raid leading", "Craft", "Notes & settings",
 Window.PAGE_ICON = {
     ["guild/news"] = "INV_Misc_Note_01", ["guild/calendar"] = "INV_Misc_PocketWatch_01",
     ["guild/roster"] = "INV_Shirt_GuildTabard_01", ["guild/friends"] = "INV_Misc_GroupNeedMore",
+    ["guild/teams"] = "INV_BannerPVP_01",
     ["guild/bank"] = "INV_Misc_Bag_10_Black", ["guild/farm"] = "Trade_Herbalism", ["guild/charter"] = "INV_Scroll_03",
     ["guild/banlist"] = "Spell_Holy_Silence", ["guild/recruit"] = "INV_Crown_01",
     ["guild/check"] = "Ability_Warrior_BattleShout", ["guild/masterloot"] = "INV_Misc_Bag_10_Black",

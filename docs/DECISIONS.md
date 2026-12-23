@@ -1314,3 +1314,21 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   one: who, item link, quantity, note, **Whisper**, **I'll make it**. Close marks them seen. Off with "orderAlerts".
 - Taken, closed and one's own orders (any character) do not count.
 - My agenda: card MY ORDERS, two short lists: I ORDERED (with status) and I CAN MAKE (waiting, or taken by me).
+
+## D127. Teams made by the officers (Kawa 2026-12-23, 0.44.0)
+- Kawa: soon 2 or 3 groups of 10 for the same raid, and the same need in PvP and RP. Officers build teams with a free name
+  and a type (PvE, PvP, RP), optional usual days and hours, players and a few reserves. **Guild > Teams**, one **Save the
+  team** button; deleting needs two clicks.
+- A character is in one team of each type at most.
+- Event form: **Team** = Everyone or one team. The team's players who sign up get the seats first, in the team's order;
+  the others can still sign up and are in reserve. **Pick who comes** starts with these seats ticked, and saved picks
+  always win.
+- My team's events come first. Another team's events are greyed, never hidden: a player can offer to fill in.
+- Tags stay separate: they only sort the candidates when building a team.
+- Record `team` (Modules/Teams.lua), `CONFIRMED_ONLY`; event field `tm` (optional). If an officer steps down, another
+  officer's client republishes their teams. The bot export has `teams` and `team_id`; the Discord lines do not change.
+- Members on 0.43.0 see and answer the event as one open to everyone; the leader's picks reach them.
+- An older version passes an event on without `tm`, and the hello digest only compares revisions. So an event that came
+  through someone else is read once more from its author when they are online (`Replica.FIRST_HAND`), and unconfirmed
+  copies of officers' records are confirmed when their author or an officer says hello.
+- Unverified in game: the look of the page and of the greyed events.

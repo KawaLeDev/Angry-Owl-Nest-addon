@@ -194,7 +194,7 @@ do
     for i, def in ipairs(ns.Window.Pages("guild")) do keys[i] = def.key end
     local order = table.concat(keys, ",")
     print("guild tabs: " .. order)
-    if order ~= "news,calendar,charter,recruit,roster,friends,banlist,kos,check,masterloot,farm,recipes,orders,market,donations" then
+    if order ~= "news,calendar,charter,recruit,roster,teams,friends,banlist,kos,check,masterloot,farm,recipes,orders,market,donations" then
         errors = errors + 1
     end
     -- My hub (Kawa 2026-12-14): hub (with the week, 0.25.0), characters first.
@@ -1947,6 +1947,78 @@ do
     print(string.format("raid picks: opened %s, rows %s, nothing before Save %s, saved %s", tostring(opened2), tostring(a and b),
         tostring(before), tostring(ok)))
     if not (opened2 and a and b and before and ok) then errors = errors + 1 end
+end
+-- Teams (D127): an officer builds one with the form, nothing is shared before Save the team; the
+-- Calendar form then offers it, and the event shows for that team.
+do
+    local function press(text)
+        for _, f in ipairs(tia.frames) do
+            if f._kind == "Button" and type(f.label) == "table" and (f.label._text or ""):find(text, 1, true) and f._shown then click(f); return true end
+        end
+    end
+    local function box(hint)
+        for _, f in ipairs(tia.frames) do if f._kind == "EditBox" and rawget(f, "placeholder") == hint then return f end end
+    end
+    ns.Window.Show("guild", "teams")
+    W:run(1)
+    local opened2 = press("New team")
+    box("Team name (e.g. Barrow Deeps 1)"):SetText("Team Night")
+    press("Wed")
+    local added = 0
+    for _, who in ipairs({ "tia fil", "bob doe" }) do
+        for _, f in ipairs(tia.frames) do
+            if type(f.item) == "table" and f.item.key == who and f.info and f._shown then click(f); added = added + 1; break end
+        end
+    end
+    local function rowOf(who)
+        for _, f in ipairs(tia.frames) do
+            if type(f.item) == "table" and f.item.p and f.item.p.key == who and f.move and f._shown then return f end
+        end
+    end
+    local r = rowOf("bob doe")
+    if r then click(r.move) end                    -- Bob: a reserve
+    r = rowOf("tia fil")
+    if r then click(r.role); click(r.role) end
+    local before = #ns.Teams.All() == 0
+    press("Save the team")
+    W:run(20)
+    local team = ns.Teams.All()[1]
+    local saved = team and team.name == "Team Night" and team.days[1] == 3 and #team.players == 2 and team.of["bob doe"].reserve == true
+    local shared = #bob.ns.Teams.All() == 1
+    print(string.format("teams: form opened %s, %d added, nothing before Save %s, saved %s, shared %s", tostring(opened2), added,
+        tostring(before), tostring(saved), tostring(shared)))
+    if not (opened2 and added == 2 and before and saved and shared) then errors = errors + 1 end
+    -- Post for the team from its page.
+    clickAll("Post an event")
+    W:run(1)
+    local inForm = ns.Window.Current() == "guild/calendar"
+    clickAll("Raid")
+    press("Team: Team Night")                      -- the list opens: everyone, then the team
+    local listed = 0
+    for _, f in ipairs(tia.frames) do
+        if type(f.item) == "table" and f._shown and f.size and (f.item.everyone or f.item.name == "Team Night") then listed = listed + 1 end
+    end
+    for _, f in ipairs(tia.frames) do
+        if type(f.item) == "table" and f._shown and f.size and f.item.name == "Team Night" then click(f); break end
+    end
+    clickAll("Post")
+    W:run(20)
+    local ev
+    for _, e in ipairs(ns.Events.List()) do if e.team and e.team.id == (team and team.id) then ev = e end end
+    print(string.format("event for a team: form %s, list %d, posted %s, Bob sees the team %s", tostring(inForm), listed, tostring(ev ~= nil),
+        tostring(ev and bob.ns.Events.Get(ev.key).team and true)))
+    if not (inForm and listed == 2 and ev and bob.ns.Events.Get(ev.key).team) then errors = errors + 1 end
+    -- Deleting takes two clicks.
+    ns.Window.Show("guild", "teams")
+    W:run(1)
+    press("Edit team")
+    press("Delete team")
+    local kept = #ns.Teams.All() == 1
+    press("Click again to delete")
+    W:run(5)
+    print(string.format("team deleted on the second click only: %s", tostring(kept and #ns.Teams.All() == 0)))
+    if not (kept and #ns.Teams.All() == 0) then errors = errors + 1 end
+    if ev then ns.Events.Cancel(ev.key) end
 end
 print(string.format("frames built: %d, pages opened: %d, tabs clicked: %d, rows clicked: %d, UI errors: %d", frameCount, opened, clicked or 0, rows or 0, errors))
 os.exit(errors == 0 and 0 or 1)

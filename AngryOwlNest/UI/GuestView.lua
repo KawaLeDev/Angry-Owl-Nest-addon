@@ -111,6 +111,11 @@ local function fillEvents()
         status = status .. "\n" .. (e.me == "in" and Theme.Hex("success", L["You are picked for this raid."])
             or Theme.Hex("goldPale", L["You are in reserve: you come if a seat gets free."]))
     end
+    -- For a team (D127): its players come first.
+    if e.tn and not e.me and not dirty then
+        status = status .. "\n" .. Theme.Hex("goldPale", string.format(e.ti and L["This event is for your team, %s."]
+            or L["This event is for the team %s: its players come first, the others are reserves."], e.tn))
+    end
     f.answerErr:SetText(status)
     local res = (e.sr or 0) > 0 or #(e.hr or {}) > 0
     f.loot:SetShown(res and not e.x)

@@ -61,6 +61,7 @@ Modules\FarmMarks.lua
 Modules\Events.lua
 Modules\DiscordLink.lua
 Modules\Picks.lua
+Modules\Teams.lua
 Modules\Attendance.lua
 Modules\Points.lua
 Modules\RaidCheck.lua
@@ -105,6 +106,7 @@ UI\Pages\Orders.lua
 UI\Pages\Market.lua
 UI\Pages\ProfGuides.lua
 UI\Pages\Guild.lua
+UI\Pages\Teams.lua
 UI\Pages\FriendsRoster.lua
 UI\Pages\Charter.lua
 UI\Pages\Welcome.lua

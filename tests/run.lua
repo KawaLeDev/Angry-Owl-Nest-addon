@@ -3861,5 +3861,173 @@ section("sign up as Bench (D125, Kawa 2026-12-23)")
     check("a friend moves from bench to maybe", org.ns.Guests.Keep("pug ger", "Pug Ger", { [k] = { s = "maybe", r = "tank", t = now + 1 } }, "MAGE") == true)
 end)()
 
+----------------------------------------------------------------------
+section("teams made by the officers, events for a team (D127, Kawa 2026-12-23)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local org = W:client("Org Anizer", { rank = 0 })
+    local off = W:client("Off Icer", { rank = 1 })
+    local m = {}
+    for i, n in ipairs({ "Ann", "Ben", "Cid", "Dan", "Eve" }) do m[i] = W:client(n .. " Raider", { rank = 4 }) end
+    for _, c in ipairs({ org, off, unpack(m) }) do c.env.date, c.env.time = os.date, os.time end
+    W:run(60)
+    local T, DAY = org.ns.Teams, 86400
+    local function p(key, role, reserve) return { key = key, role = role, reserve = reserve } end
+    -- Building.
+    check("not in the first 90 s with empty files", select(2, T.Save({ name = "A", type = "pve" })):find("logged in") ~= nil)
+    W:run(60)
+    check("a member can't make a team", m[1].ns.Teams.Save({ name = "Mine", type = "pve" }) == nil)
+    check("a name is needed", T.Save({ name = " ", type = "pve" }) == nil)
+    local t1 = T.Save({ name = "Barrow Deeps 1", type = "pve", days = { 3, 1 }, from = 20 * 60, to = 23 * 60,
+        players = { p("ann raider", "tank"), p("ben raider", "heal"), p("cid raider", "dps", true) } })
+    local t2, err2 = T.Save({ name = "Barrow Deeps 2", type = "pve", players = { p("ann raider", "tank") } })
+    check("one team per type for a character", t1 and t2 == nil and err2:find("Ann Raider is already in Barrow Deeps 1") ~= nil, err2)
+    check("not the same name twice", T.Save({ name = "barrow deeps 1", type = "pvp" }) == nil)
+    t2 = T.Save({ name = "Barrow Deeps 2", type = "pve", players = { p("dan raider", "dps") } })
+    local t3 = T.Save({ name = "Night Wolves", type = "pvp", players = { p("ann raider", "dps") } })
+    check("another type is fine", t2 and t3 and t1 ~= t2 and t2 ~= t3)
+    local said = {}
+    m[1].ns.Events._notify = function(x) said[#said + 1] = x end
+    W:run(40)
+    local a1 = m[1].ns.Teams.Get(t1)
+    check("members see the team", a1 and a1.name == "Barrow Deeps 1" and #a1.players == 3 and a1.players[3].reserve == true)
+    check("Ann is in 2 teams, and told", m[1].ns.Teams.MyChar(a1) == "ann raider" and #said == 2, #said)
+    check("usual days as text", m[1].ns.Teams.WhenText(a1) == "Mon, Wed, 8:00 PM to 11:00 PM (server time)", m[1].ns.Teams.WhenText(a1))
+    local nextAt = T.Next(a1)
+    local off0 = org.ns.Availability.ServerOffset() * 60
+    local d = os.date("!*t", nextAt + off0)
+    check("next usual night", nextAt > org.ns.Util.Now() and d.hour == 20 and (d.wday == 2 or d.wday == 4))
+    -- Another officer changes it; the version opened before is refused.
+    check("an officer changes another's team", off.ns.Teams.Save({ id = t1, u = off.ns.Teams.Get(t1).u, name = "Barrow Deeps 1", type = "pve",
+        players = { p("ann raider", "tank"), p("ben raider", "heal"), p("cid raider", "dps", true) } }) == t1)
+    local old = T.Get(t1).u
+    W:run(20)
+    check("the newest version wins", T.Get(t1).by == "off icer" and T.Get(t1).from == nil)
+    check("not over a version I have not seen", T.Save({ id = t1, u = old, name = "X", type = "pve" }) == nil)
+    -- Forgery.
+    m[4].ns.Replica.Publish("team", { u = m[4].ns.Util.Now() + 5, id = t1, n = "Hacked", k = "pve", m = {} }, "dan raider#1")
+    W:run(20)
+    check("a member's own team record is ignored", T.Get(t1).name == "Barrow Deeps 1")
+
+    -- A raid over 2 days for team 1: seats, reserves, Everyone else may sign up.
+    local t0 = org.ns.Util.Now() + 7200
+    local inst
+    for _, i in ipairs(org.ns.Loot.Instances()) do if i.n:find("Barrow") then inst = i.k end end
+    local k1 = org.ns.Events.Post({ kind = "raid", title = "Raid : Barrow Deeps", at = t0, at2 = t0 + DAY, max = 10, team = t1, instance = inst, reserves = 1 })
+    W:run(30)
+    local k2 = org.ns.Events.OtherPart(org.ns.Events.Get(k1)).key
+    check("both parts are for the team", m[1].ns.Events.Get(k1).team.id == t1 and m[1].ns.Events.Get(k2).team.id == t1)
+    check("my team's event is for me, not for Dan", m[1].ns.Events.ForMe(m[1].ns.Events.Get(k1)) and not m[4].ns.Events.ForMe(m[4].ns.Events.Get(k1)))
+    check("another team's event is greyed, last", m[4].ns.Teams.Other(m[4].ns.Events.Get(k1)) and m[4].ns.Teams.Rank(m[4].ns.Events.Get(k1)) == 3
+        and m[1].ns.Teams.Rank(m[1].ns.Events.Get(k1)) == 1)
+    for _, i in ipairs({ 5, 4, 3, 1 }) do m[i].ns.Events.Answer(k1, "yes", "dps") end
+    m[2].ns.Events.Answer(k1, "maybe", "heal")
+    local item = org.ns.Loot.Items(inst)[1]
+    m[4].ns.Reserves.SetSpec(k1, item, "ms")
+    W:run(30)
+    local ev = org.ns.Events.Get(k1)
+    check("the team's player has a seat, first in the list", ev.seated == 1 and ev.going[1].key == "ann raider" and ev.going[1].seat == true)
+    check("then the team's reserve", ev.going[2].key == "cid raider" and ev.going[2].team == "res" and ev.going[2].seat == false)
+    check("everyone else is in reserve", m[4].ns.Events.Get(k1).mySeat == "res" and m[1].ns.Events.Get(k1).mySeat == "in")
+    check("signed up: no longer greyed", not m[4].ns.Teams.Other(m[4].ns.Events.Get(k1)))
+    check("loot reserves count until the leader picks", #org.ns.Reserves.WhoFor(k1, item) == 1)
+    -- The leader's picks decide.
+    check("the leader takes Dan too", org.ns.Picks.Set(k1, t0, { "ann raider", "dan raider" }) == true)
+    W:run(30)
+    ev = m[4].ns.Events.Get(k1)
+    check("picks replace the seats", ev.myPick == "in" and ev.mySeat == false and ev.seated == 0 and ev.picked == 2)
+    -- Friends of the guild get the team's name.
+    local reply = org.ns.Guests.Reply()
+    check("friends see the team", reply.e[1].tn == "Barrow Deeps 1" and org.ns.Schema.Validate(org.ns.Guests.EVENTS_SCHEMA, reply) ~= nil)
+    -- An officer gives the raid to team 2, then to everyone: both parts follow.
+    check("edited by an officer", off.ns.Events.Edit(k2, { team = t2 }) == true)
+    W:run(30)
+    check("both parts moved to team 2", m[4].ns.Events.Get(k1).team.id == t2 and m[4].ns.Events.Get(k2).team.id == t2)
+    off.ns.Events.Edit(k1, { team = false })
+    W:run(30)
+    check("everyone again", m[4].ns.Events.Get(k1).team == false and m[4].ns.Events.Get(k2).team == false)
+    check("an edit of the title keeps the team", (function()
+        org.ns.Events.Edit(k1, { team = t1 })
+        org.ns.Events.Edit(k1, { title = "New title - Part 1" })
+        return org.ns.Events.Get(k1).team.id == t1
+    end)())
+    -- More team players than seats: the team's order decides.
+    local k3 = org.ns.Events.Post({ kind = "raid", title = "Small", at = t0, max = 1, team = t1, weekly = true })
+    T.Save({ id = t1, u = T.Get(t1).u, name = "Barrow Deeps 1", type = "pve",
+        players = { p("ben raider", "heal"), p("ann raider", "tank"), p("eve raider", "dps") } })
+    W:run(30)
+    for _, i in ipairs({ 1, 2, 5 }) do m[i].ns.Events.Answer(k3, "yes", "dps") end
+    W:run(30)
+    ev = m[2].ns.Events.Get(k3)
+    check("one seat: the first of the team", ev.seated == 1 and ev.mySeat == "in" and m[1].ns.Events.Get(k3).mySeat == "res")
+    check("next week has its own seats", m[2].ns.Events.Week(k3, t0 + 7 * DAY).seated == 0 and m[2].ns.Events.Week(k3, t0 + 7 * DAY).mySeat == false)
+    -- A late login gets the teams; an officer who steps down leaves them in place.
+    local late = W:client("Lou Late", { rank = 4 })
+    W:run(200)
+    check("a late login sees the teams", #late.ns.Teams.All() == 3)
+    check("saved by the officer before stepping down", off.ns.Teams.Save({ id = t2, u = off.ns.Teams.Get(t2).u, name = "Barrow Deeps 2", type = "pve",
+        players = { p("dan raider", "dps") } }) == t2)
+    W:run(30)
+    off.rank = 4
+    for _, c in ipairs(W.clients) do c:event("GUILD_ROSTER_UPDATE", true) end
+    W:run(60)
+    check("the team stays, under another officer", m[4].ns.Teams.Get(t2) ~= nil and m[4].ns.Teams.Get(t2).by == "org anizer")
+    -- The export (contract).
+    local fx = io.open("/tmp/aonest-teams.json", "w")
+    fx:write((m[4].ns.Export.Text()))
+    fx:close()
+    local okt = os.execute("python3 -c \"import json,jsonschema; s=json.load(open('contracts/export-1.schema.json')); "
+        .. "d=json.load(open('/tmp/aonest-teams.json')); jsonschema.validate(d,s); t=d['sections']['teams']; "
+        .. "assert any(x['name']=='Barrow Deeps 1' and x['players'] for x in t); "
+        .. "assert any(e['team_id']==" .. t1 .. " for e in d['sections']['events'])\"")
+    check("teams in the export (contract)", okt == 0 or okt == true)
+    -- Deleting: the events stay, open to everyone.
+    check("a member can't delete", off.ns.Teams.Remove(t1) == nil)
+    check("deleted", T.Remove(t1) == true)
+    W:run(30)
+    check("gone for all, its raid is for everyone", m[2].ns.Teams.Get(t1) == nil and m[2].ns.Events.Get(k3).team == false
+        and m[2].ns.Events.Get(k3).mySeat == false)
+end)()
+
+----------------------------------------------------------------------
+section("second-hand copies: read again from their author (D127)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local org = W:client("Org Anizer", { rank = 0 })
+    local ann = W:client("Ann Raider", { rank = 4 })
+    for _, c in ipairs({ org, ann }) do c.env.date, c.env.time = os.date, os.time end
+    W:run(120)
+    local id = org.ns.Teams.Save({ name = "Team A", type = "pve", players = { { key = "ann raider", role = "tank" } } })
+    local key = org.ns.Events.Post({ kind = "raid", title = "Raid", at = org.ns.Util.Now() + 7200, max = 10, team = id })
+    W:run(40)
+    local saved = org:logout()
+    local late = W:client("Lou Late", { rank = 4 })
+    late.env.date, late.env.time = os.date, os.time
+    W:run(120)
+    check("no officer online: the team can't be trusted yet", #late.ns.Teams.All() == 0)
+    -- An officer on 0.43.0 passed the event on, without the team.
+    local rec = late.ns.Replica.Get("evt", "org anizer")
+    rec.c, rec.via = true, "old officer"
+    for _, list in pairs(rec.d) do
+        if type(list) == "table" then for _, e in pairs(list) do if type(e) == "table" then e.tm = nil end end end
+    end
+    late.ns.Events._Invalidate()
+    check("event known, its team lost", late.ns.Events.Get(key) and not late.ns.Events.Get(key).team)
+    org = W:client("Org Anizer", { rank = 0, saved = saved })
+    org.env.date, org.env.time = os.date, os.time
+    W:run(120)
+    check("the officer is back: team and event complete", #late.ns.Teams.All() == 1
+        and late.ns.Events.Get(key).team and late.ns.Events.Get(key).team.id == id)
+    local n = #W.sent
+    W:run(40 * 60)
+    local asked = 0
+    for i = n + 1, #W.sent do
+        if W.sent[i].from == "Lou Late" and W.sent[i].channel == "WHISPER" then asked = asked + 1 end
+    end
+    check("asked once, not at every hello", asked == 0, asked)
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)
