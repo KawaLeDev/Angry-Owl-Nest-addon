@@ -166,7 +166,7 @@ Events.SCHEMA = S.Obj({ u = STAMP, e = S.List(EVENT, 32), ed = S.Opt(S.List(EDIT
 -- until changed; one week can still be answered on its own ("<key>#<start>", below).
 -- t: when this answer was given (0.42.0 on; older builds drop it, the record's time then stands
 -- in for it), to compare it with an answer given on Discord (Modules/DiscordLink.lua).
--- b: a Maybe that means Bench (0.44.0 on; older builds drop it and show Maybe).
+-- b: a Maybe that means Bench (0.43.0 on; older builds drop it and show Maybe).
 local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), c = S.Opt(S.Str(64)), a = S.Opt(S.Bool()),
     t = S.Opt(STAMP), b = S.Opt(S.Bool()) })
 Events.RSVP_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(80, "^.+#%d+$"), ANSWER, 64) })

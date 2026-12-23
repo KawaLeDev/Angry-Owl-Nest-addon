@@ -1283,7 +1283,7 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - `Professions.lua` leftOf takes the wrap off; `CooldownsOf` also corrects times shared by older versions.
 - Likely cause of Kawa's report, not confirmed: what the screen showed is not known yet.
 
-## D124. More sign-ups than seats, the raid leader picks (Kawa 2026-12-23, 0.44.0)
+## D124. More sign-ups than seats, the raid leader picks (Kawa 2026-12-23, 0.43.0)
 - Kawa: 15 players may apply for a raid of 10; the leader chooses at the end. Signing up was never refused when full, but
   nobody could tell who comes.
 - Raids: button **Pick who comes** (organiser, officers) on the event card opens a list of those who signed up (Maybe
@@ -1300,14 +1300,14 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   new format. Rosters themselves: not decided, not built.
 - Not on Discord: the bot does not know the picks; sign-up lines are unchanged. Unverified in game: the look.
 
-## D125. Sign up as Bench (Kawa 2026-12-23, 0.44.0)
+## D125. Sign up as Bench (Kawa 2026-12-23, 0.43.0)
 - Kawa: next to I'm in, Maybe and Can't, a player can apply "as a reserve". Word on screen: **Bench** ("reserve" already
   means soft reserves, and "In reserve" = not picked). For members and friends of the guild.
 - Not counted as going; listed after the Maybes, "on the bench", also in Pick who comes. Not picked automatically.
 - Sent as `maybe` + the optional mark `b` (`Events.Choice`, `Events.CHOICES`): a new status word would make the player
   disappear for older versions, which show Maybe instead. Discord also shows Maybe (its format has three answers).
 
-## D126. Crafting orders: a big panel at opening, and My orders on My agenda (Kawa 2026-12-23, 0.44.0)
+## D126. Crafting orders: a big panel at opening, and My orders on My agenda (Kawa 2026-12-23, 0.43.0)
 - Kawa: crafters see a panel like the guild news the first time they open the add-on after an order they can make; one
   panel sums up all waiting orders. After the news (one cover at a time), never over the first-open steps or for friends.
 - Opens when at least one waiting order is new to this account (`ordersSeen`, `<order key>@<time>`); lists every waiting

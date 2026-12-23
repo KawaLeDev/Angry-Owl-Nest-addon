@@ -98,9 +98,9 @@ Guests.EVENTS_SCHEMA = S.Obj({
         -- Who signed up (0.9.0-dev95 on; older builds drop it and show the counts only).
         -- n name, c class, r role, m = maybe (else going), f = friend of the guild.
         p = S.Opt(S.List(S.Obj({ n = S.Text(48), c = S.Opt(CLASS), r = S.Opt(S.Tag()),
-            m = S.Opt(S.Bool()), f = S.Opt(S.Bool()), k = S.Opt(S.Bool()), b = S.Opt(S.Bool()) }), 80)),     -- k picked, b bench (0.44.0 on)
-        pn = S.Opt(S.Int(0, 80)),                     -- players picked by the leader (0.44.0 on; absent = not yet)
-        me = S.Opt(S.Tag()),                          -- "in" / "res": am I picked (0.44.0 on)
+            m = S.Opt(S.Bool()), f = S.Opt(S.Bool()), k = S.Opt(S.Bool()), b = S.Opt(S.Bool()) }), 80)),     -- k picked, b bench (0.43.0 on)
+        pn = S.Opt(S.Int(0, 80)),                     -- players picked by the leader (0.43.0 on; absent = not yet)
+        me = S.Opt(S.Tag()),                          -- "in" / "res": am I picked (0.43.0 on)
         -- Loot reserves (D78, 0.13.0 on): instance, soft reserves per player, hard-reserved items.
         ins = S.Opt(S.Str(40, "^[%w':]+$")), sr = S.Opt(S.Int(0, 3)), hr = S.Opt(S.List(ITEM, 48)),
         lk = S.Opt(S.Bool()),                         -- reserves locked (0.19.0 on)

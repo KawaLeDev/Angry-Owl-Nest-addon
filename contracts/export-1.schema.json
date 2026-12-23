@@ -570,7 +570,7 @@
                     },
                     "bench": {
                       "type": "boolean",
-                      "description": "Signed up as a reserve: comes if someone is missing (always listed under maybe; added 0.44.0)."
+                      "description": "Signed up as a reserve: comes if someone is missing (always listed under maybe; added 0.43.0)."
                     }
                   }
                 }
@@ -607,7 +607,7 @@
                     },
                     "bench": {
                       "type": "boolean",
-                      "description": "Signed up as a reserve: comes if someone is missing (always listed under maybe; added 0.44.0)."
+                      "description": "Signed up as a reserve: comes if someone is missing (always listed under maybe; added 0.43.0)."
                     }
                   }
                 }
