@@ -39,6 +39,8 @@ Never use a menu? Hide it (My hub › My settings). The add-on stays as small as
 Any member can post a raid and lead it: one-click buff, flask and food check, loot rolls and **Give to** the winner, a loot history,
 event and reserve settings, teams with their own raids, guild news and rules, ready-made recruitment messages, and the class specs you recruit
 (friends of the guild see them before they apply).
+Officers answer applications together: click an applicant, write, **Send**. The applicant gets a whisper, and every officer
+sees the conversation (the applicant is told first).
 
 ## Good to know
 
