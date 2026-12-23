@@ -76,6 +76,7 @@ Modules\Charter.lua
 Modules\Firsts.lua
 Modules\Feedback.lua
 Modules\Usage.lua
+Modules\Tax.lua
 Modules\BossHealth.lua
 Modules\Encyclopedia.lua
 Modules\Disenchant.lua
@@ -123,6 +124,7 @@ UI\Pages\RecruitClasses.lua
 UI\Pages\Access.lua
 UI\Pages\Inbox.lua
 UI\Pages\Usage.lua
+UI\Pages\Tax.lua
 UI\Pages\Calendar.lua
 UI\Pages\Loot.lua
 UI\Pages\MasterLoot.lua

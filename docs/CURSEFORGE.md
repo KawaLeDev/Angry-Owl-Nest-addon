@@ -29,6 +29,7 @@ You have nothing to fill in: the add-on reads what the game shows and shares it 
   ask you for it in one click.
 - 🛡️ **Stay safe.** A shared banlist warns you when a known scammer or ninja looter joins your group or whispers you.
 - 🪶 **Earn feathers.** Help the guild, come to events, give to the guild: feathers reward you.
+- 💰 **Fund the guild, if you want.** Pick a percentage of what you earn; see your last 7 days and pay at the guild bank in one click.
 - 🗓️ **Say when you play.** Paint your usual week once; your officers see the best time to raid.
 
 Never use a menu? Hide it (My hub › My settings). The add-on stays as small as you want.

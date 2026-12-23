@@ -1989,6 +1989,188 @@ check("open offers limited to 20", Mk.Offer("2589") == nil and #Mk.Mine() == 20)
 end
 
 ----------------------------------------------------------------------
+section("guild tax (D131, Kawa 2026-12-23)")
+----------------------------------------------------------------------
+do
+local WT = World.new()
+local boss = WT:client("Tax Boss", { rank = 0 })
+local bob = WT:client("Tax Bob", { rank = 4 })
+WT:run(150)
+local T, env = bob.ns.Tax, bob.env
+for _, c in ipairs({ boss, bob }) do
+    c.env.date = os.date
+    c.env.time = function(t) return t and os.time(t) or math.floor(WT.now) end
+end
+-- The game's functions, listened to by hooks the module installed at login: installed again here.
+local inbox, invoices, tabs, repair = {}, {}, 2, 0
+env.GetInboxNumItems = function() return #inbox end
+env.GetInboxHeaderInfo = function(i)
+    local m = inbox[i]
+    if m then return nil, nil, m.from, m.subject, m.money, 0, 30, nil, nil, m.returned end
+end
+env.GetInboxInvoiceInfo = function(i)
+    local m = inbox[i]
+    if m and m.deposit then return "seller", "Item", "Buyer", m.money - m.deposit, 0, m.deposit, 5 end
+end
+env.GetNumGuildBankTabs = function() return tabs end
+env.GetRepairAllCost = function() return repair, true end
+env.AUCTION_SOLD_MAIL_SUBJECT = "Auction successful: %s"
+env.AUCTION_OUTBID_MAIL_SUBJECT = "Outbid on %s"
+env.AUCTION_REMOVED_MAIL_SUBJECT = "Auction cancelled: %s"
+env.TakeInboxMoney = function() end
+env.BuybackItem = function() end
+env.hooksecurefunc = function(name, fn)
+    local old = env[name]
+    env[name] = function(...) old(...); fn(...) end
+end
+T:OnEnable()
+bob.ns.Bus._Dispatch("PLAYER_ENTERING_WORLD")
+-- OnEnable ran twice (login and here), so the login's listeners must not count again: only gold that moved counts.
+local function gold(d) bob.money = (bob.money or 0) + d; bob:event("PLAYER_MONEY") end
+local function ev(...) bob:event(...) end
+local function got(k) return T.Totals(1).i[k] or 0 end
+local function out(k) return T.Totals(1).x[k] or 0 end
+
+check("no answer yet: nothing due", not T.Mine().answered and T.Mine().owed == 0)
+ev("LOOT_OPENED"); gold(1000); ev("LOOT_CLOSED")
+check("income is followed before any answer, without tax", got("loot") == 1000 and T.Mine().owed == 0, got("loot"))
+check("choice saved", T.Save(5, false, 0) and T.Mine().rate == 5 and T.Mine().answered)
+WT:run(5)
+ev("LOOT_OPENED"); gold(10000); ev("LOOT_CLOSED")
+check("5 % of looted coins", T.Mine().owed == 500, T.Mine().owed)
+WT:run(5)
+gold(200); ev("CHAT_MSG_MONEY", "Your share of the loot is 2 Silver.")
+check("group share: gold first, message after", got("loot") == 11200, got("loot"))
+WT:run(5)
+ev("CHAT_MSG_MONEY", "x"); gold(200)
+check("group share: message first", got("loot") == 11400, got("loot"))
+WT:run(5)
+gold(4000); ev("QUEST_TURNED_IN", 1, 0, 4000)
+check("quest reward", got("quest") == 4000, got("quest"))
+WT:run(5)
+gold(77); WT:run(5)
+check("unknown source: shown, no tax", got("other") == 77 and T.Mine().owed == 720, T.Mine().owed)
+-- Vendor: greys, purchase, repair, item bought back.
+repair = 300
+ev("MERCHANT_SHOW"); gold(2000)
+check("vendor sale", got("vendor") == 2000 and T.Mine().owed == 820)
+gold(-150); WT:run(1)
+repair = 0; gold(-300); WT:run(1)
+check("purchase and repair told apart", out("buy") == 150 and out("repair") == 300, out("buy") .. "/" .. out("repair"))
+env.BuybackItem(1); gold(-1000); WT:run(1)
+check("bought back: the sale and its tax are undone", got("vendor") == 1000 and T.Mine().owed == 770, T.Mine().owed)
+ev("MERCHANT_CLOSED"); WT:run(5)
+-- Trade.
+ev("TRADE_SHOW"); ev("TRADE_CLOSED"); gold(6000)
+check("player trade counts by default", got("trade") == 6000 and T.Mine().owed == 1070, T.Mine().owed)
+WT:run(5)
+-- Mailbox: a sale (deposit given back), a player's mail of the same amount, a refund, a take-all.
+inbox = { { from = "Ann Smith", subject = "for you", money = 9600 }, { from = "Horde Auction House", subject = "Auction successful: Cloak", money = 9600, deposit = 100 },
+    { from = "Horde Auction House", subject = "Outbid on Sword", money = 5000 } }
+ev("MAIL_SHOW")
+env.TakeInboxMoney(2); table.remove(inbox, 2); ev("MAIL_INBOX_UPDATE"); gold(9600)
+check("auction sale: price less the cut, without the deposit", got("auction") == 9500 and got("mail") == 0, got("auction"))
+check("auction sale taxed", T.Mine().owed == 1545, T.Mine().owed)
+gold(9600)
+check("player mail of the same amount: not taxed", got("mail") == 9600 and T.Mine().owed == 1545, got("mail"))
+env.TakeInboxMoney(2); gold(5000)
+check("outbid refund is not income", T.Mine().owed == 1545 and got("auction") == 9500 and got("mail") == 9600)
+ev("MAIL_CLOSED"); WT:run(5)
+inbox = { { from = "Horde Auction House", subject = "Auction successful: A", money = 1010, deposit = 10 },
+    { from = "Bob Friend", subject = "hi", money = 333 }, { from = "Horde Auction House", subject = "Auction successful: B", money = 2020, deposit = 20 } }
+ev("MAIL_SHOW")
+env.TakeInboxMoney(3); env.TakeInboxMoney(2); env.TakeInboxMoney(1)
+env.TakeInboxMoney(1)                                   -- a mail add-on trying again
+inbox = {}; ev("MAIL_INBOX_UPDATE"); ev("MAIL_CLOSED"); WT:run(4)
+gold(3363)                                              -- all three at once, after the mailbox closed
+check("take all, in one go, late: each mail once", got("auction") == 12500 and got("mail") == 9933, got("auction") .. "/" .. got("mail"))
+WT:run(5)
+gold(3030); WT:run(5)
+check("the same mails never count twice", got("auction") == 12500)
+-- Expenses.
+ev("AUCTION_HOUSE_SHOW", 1); gold(-700); ev("AUCTION_HOUSE_CLOSED"); WT:run(5)
+ev("TAXIMAP_OPENED", 1); ev("TAXIMAP_CLOSED"); gold(-90); WT:run(5)
+ev("TRAINER_SHOW"); gold(-80); ev("TRAINER_CLOSED"); WT:run(5)
+check("flights and training", out("flight") == 90 and out("train") == 80)
+-- Officers switch a source off; the rate changes for the future only.
+local owed = T.Mine().owed
+check("a member cannot change the rules", T.SetRules(10, {}) == nil)
+check("officer saves", boss.ns.Tax.SetRules(7, { trade = false }))
+WT:run(60)
+check("members get the rules", T.Recommended() == 7 and not T.Counts("trade") and T.Counts("loot"))
+ev("TRADE_SHOW"); gold(5000); ev("TRADE_CLOSED"); WT:run(5)
+check("source switched off: followed, not taxed", got("trade") == 11000 and T.Mine().owed == owed, T.Mine().owed)
+check("another officer setting keeps the tax rules", boss.ns.Rules.Edit(function(c) c.pts.gold = 200 end) and boss.ns.Tax.Recommended() == 7)
+-- The presentation text.
+local BT = boss.ns.Tax
+check("default presentation follows the percentage", T.Speech():find("starting with 7 %", 1, true) ~= nil and select(2, T.Speech()) == false)
+check("officer writes another text", BT.SetRules(7, { trade = false }, "Hello owls!\n- more bank pages\nThanks 100 %"))
+WT:run(60)
+check("members read it, line breaks kept", T.Speech() == "Hello owls!\n- more bank pages\nThanks 100 %" and not T.Counts("trade"), T.Speech())
+check("saving the ticks alone keeps the text", BT.SetRules(8, { trade = false }) and select(2, BT.Speech()) == true)
+check("too long a text is refused", BT.SetRules(7, {}, string.rep("a", 901)) == nil)
+check("back to the default", BT.SetRules(7, { trade = false }, BT.DefaultSpeech(7)) and select(2, BT.Speech()) == false)
+WT:run(60)
+T.Save(10, false, 0)
+check("a new percentage leaves what is due alone", T.Mine().owed == owed)
+ev("LOOT_OPENED"); gold(10000); ev("LOOT_CLOSED"); WT:run(5)
+check("and counts from now on", T.Mine().owed == owed + 1000, T.Mine().owed)
+-- Seven days: a payment settles the oldest day first, unpaid older days stay in the total.
+local day1 = T.Mine().owed
+WT.now = WT.now + 3 * 86400
+ev("LOOT_OPENED"); gold(20000); ev("LOOT_CLOSED"); WT:run(5)
+local wk = T.Week(7)
+check("each day has its line", #wk.days == 7 and wk.days[1].income == 20000 and wk.days[1].tax == 2000 and math.floor(wk.days[4].due) == day1,
+    wk.days[4].due)
+check("total due", wk.total == day1 + 2000 and wk.older == 0, wk.total)
+-- Paying at the guild bank.
+local deposits = {}
+env.DepositGuildBankMoney = function(n) deposits[#deposits + 1] = n; gold(-n) end
+check("pay away from the bank refused", T.Pay() == nil and #deposits == 0)
+ev("GUILDBANKFRAME_OPENED"); WT:run(3)
+check("nothing is taken by itself unless ticked", #deposits == 0)
+gold(-day1); WT:run(3)
+wk = T.Week(7)
+check("deposit by hand pays the oldest day", wk.days[4].due == 0 and math.floor(wk.days[1].due + 0.5) == 2000 and wk.total >= 1999, wk.total)
+tabs = 3; gold(-50000); WT:run(3)
+check("a new bank tab is not a payment", T.Mine().paid == day1, T.Mine().paid)
+T.Save(10, false, bob.money - 500)
+check("never below the gold kept", T.Pay() and deposits[1] == 500, deposits[1])
+T.Save(10, false, 0)
+WT:run(5)
+check("pay now", T.Pay() and T.Mine().owed == 0, T.Mine().owed)
+ev("GUILDBANKFRAME_CLOSED"); WT:run(5)
+local n = #deposits
+T.Save(10, true, 0)
+ev("LOOT_OPENED"); gold(200000); ev("LOOT_CLOSED"); WT:run(5)
+ev("GUILDBANKFRAME_OPENED"); WT:run(3)
+check("automatic payment when ticked", #deposits == n + 1 and deposits[n + 1] == 20000 and T.Mine().owed == 0, deposits[n + 1])
+env.DepositGuildBankMoney = function() end
+ev("LOOT_OPENED"); ev("LOOT_CLOSED")
+ev("GUILDBANKFRAME_CLOSED"); WT:run(5)
+ev("LOOT_OPENED"); gold(50000); ev("LOOT_CLOSED"); WT:run(5)
+ev("GUILDBANKFRAME_OPENED"); WT:run(10)
+check("refused by the game: still due", T.Mine().owed == 5000, T.Mine().owed)
+ev("GUILDBANKFRAME_CLOSED"); WT:run(5)
+-- Unpaid for more than a week: kept on the "older" line.
+WT.now = WT.now + 9 * 86400
+wk = T.Week(7)
+check("older unpaid days stay in the total", wk.older == 5000 and wk.total == 5000, wk.older)
+-- What the officers see.
+WT:run(60)
+local g = boss.ns.Tax.Guild()
+check("officers see the percentage and what was paid", g.part == 1 and g.list[1].rate == 10 and g.paid == T.Mine().paid and g.paid > 0, g.paid)
+local rec
+for _, r in boss.ns.Replica.Each("gtax") do rec = r.d end
+local keys = {}
+for k in pairs(rec) do keys[#keys + 1] = k end
+table.sort(keys)
+check("nothing else is shared", table.concat(keys, ",") == "l,m,p,r,u", table.concat(keys, ","))
+T.Save(0, true, 0)
+check("not taking part: nothing due, no automatic payment", T.Mine().owed == 0 and not T.Mine().auto and T.Mine().answered)
+end
+
+----------------------------------------------------------------------
 section("charter")
 ----------------------------------------------------------------------
 do

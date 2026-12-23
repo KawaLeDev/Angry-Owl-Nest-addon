@@ -51,6 +51,9 @@ Rules.SCHEMA = S.Obj({
     -- Events and sign-ups also go to the Discord channel linked to the guild (0.42.0 on,
     -- Modules/DiscordLink.lua), for the guild's bot.
     dl = S.Opt(S.Bool()),
+    -- Guild tax (0.46.0 on, Modules/Tax.lua): r recommended percentage, off = income
+    -- sources that do not count (all count by default), s = the officers' own presentation text.
+    tx = S.Opt(S.Obj({ r = S.Opt(S.Int(0, 100)), s = S.Opt(S.Text(1200)), off = S.Opt(S.Map(S.Tag(), S.Bool(), 16)) })),
     -- Later: shop, tasks per rank... (new optional fields; older versions ignore them)
 })
 Rules.REVOKE_MAX = 100
@@ -102,6 +105,7 @@ function Rules.Get()
         rv = Util.Copy(d.rv or {}),
         tf = Util.Copy(d.tf or {}),
         dc = d.dc, df = d.df, dl = d.dl == true,
+        tx = { r = d.tx and d.tx.r or nil, s = d.tx and d.tx.s or nil, off = Util.Copy(d.tx and d.tx.off or {}) },
         author = current and current.author or nil, at = current and current.at or nil,
     }
 end
@@ -159,7 +163,7 @@ function Rules.Edit(fn)
     local cur = Rules.Get()
     local copy = { u = 0, pts = Util.Copy(cur.pts), perm = Util.Copy(cur.perm), bankers = Util.Copy(cur.bankers),
         keep = Util.Copy(cur.keep), rv = Util.Copy(cur.rv),
-        tf = Util.Copy(cur.tf), dc = cur.dc, df = cur.df, dl = cur.dl or nil }
+        tf = Util.Copy(cur.tf), dc = cur.dc, df = cur.df, dl = cur.dl or nil, tx = Util.Copy(cur.tx) }
     fn(copy)
     local n = 0
     for _ in pairs(copy.pts.items or {}) do n = n + 1 end

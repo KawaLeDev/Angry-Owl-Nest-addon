@@ -8,6 +8,8 @@ read_globals = {
     "UnitArmor", "UnitResistance", "GetZoneText", "StaticPopup_Show", "IsModifiedClick",
     "GetSubZoneText", "GetRaidTargetIndex", "SetRaidTarget", "UnitIsPlayer",
     "C_FriendList",
+    "DepositGuildBankMoney", "GetRepairAllCost", "GetInboxNumItems", "GetInboxHeaderInfo", "GetInboxInvoiceInfo",
+    "TakeInboxMoney", "AutoLootMailItem", "BuybackItem", "SendMail",
     "GetGuildBankItemInfo", "GetGuildBankItemLink", "GetGuildBankMoney", "GetGuildBankTabInfo",
     "GetNumGuildBankTabs", "QueryGuildBankTab",
   "C_AddOns", "C_ChatInfo", "C_Container", "ChatFrame_OpenChat", "ChatFrameUtil", "C_ClassColor", "C_GuildInfo", "C_Item", "C_Spell", "C_Timer", "C_TradeSkillUI",

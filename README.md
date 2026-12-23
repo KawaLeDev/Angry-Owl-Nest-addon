@@ -38,10 +38,10 @@ The add-on is in English only.
 
 | Menu | Pages |
 |---|---|
-| **My hub** (the window opens on My agenda) | My agenda (your week, your events, your crafting orders) · My characters (with Tags) · My loot & reserves · My feathers · *Notes & settings:* My notepad · My settings |
+| **My hub** (the window opens on My agenda) | My agenda (your week, your events, your crafting orders) · My characters (with Tags) · My loot & reserves · My feathers · My guild tax · *Notes & settings:* My notepad · My settings |
 | **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Teams · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Farm · Recipes · Orders · Market · Donations |
 | **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Camping · Disenchanting · Companions · Class quests · Quest bags · Reputation · Useful items · Changelog |
-| **Officers** *(officers only)* | Inbox (applications and ideas) · Class recruitment · Officer tools · Announcements · Access · Most viewed (guild totals per page, no names) |
+| **Officers** *(officers only)* | Inbox (applications and ideas) · Class recruitment · Guild tax · Officer tools · Announcements · Access · Most viewed (guild totals per page, no names) |
 
 Simple rule: **My hub** is about you, **Guild** is what you do with the guild.
 The pages of a menu are in a column next to the left menu, linked to it by a thin gold line.
@@ -93,6 +93,10 @@ Type `/nest reset`.
   **How many** and a short note if you want, click **Save**. Guildmates see it under **Available in the guild** and
   click **Ask**; you are told in chat and see who asked under **My items**. **Whisper** them, give the item by mail or
   trade, then click **Remove**. Offers disappear after 30 days.
+- **My guild tax** (My hub › My guild tax): not mandatory. Click **I take part**, pick your percentage, click
+  **Save my choice**. The add-on follows your income and shows the last 7 days and the **total due**. At the guild bank,
+  click **Pay now** (or tick automatic payment). Officers: **Officers › Guild tax** for the recommended percentage, the
+  income that counts, the presentation text and who takes part.
 - **Spells** (Encyclopedia): pick a class in the left column, see its spells, levels and tooltips. Read from the game: each
   member's add-on reads its own spellbook and shares what the guild lacks. Nothing to do.
 - **Macros** (Encyclopedia): pick a class in the left column, pick a macro. **Make the macro** puts it in your character's macros
@@ -277,5 +281,6 @@ GNU GPL v2 or later (`LICENSE`); versions up to 0.12.0 were MIT. Loot tables com
 Where items come from (dungeon, boss, zone, mob, vendor, quest) comes from the WoW Forever database of
 [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT, Copyright (c) 2026 AllTheThings WoW Addon),
 and so does which mob drops what (`Data/Drops.lua`, rebuilt by `tools/gen_drops.py`).
+The guild tax's gold tracking is adapted from [Guild Coffers](https://github.com/FoobyGitHub/guild-coffers) (MIT, Copyright (c) 2026 FoobyGitHub).
 
 Built with [Claude Code](https://claude.com/claude-code) by Anthropic.

@@ -201,7 +201,7 @@ do
     local me = {}
     for i, def in ipairs(ns.Window.Pages("character")) do me[i] = def.key end
     print("me tabs: " .. table.concat(me, ","))
-    if table.concat(me, ",") ~= "hub,mine,loot,contribution,notepad,settings,feedback" then errors = errors + 1 end
+    if table.concat(me, ",") ~= "hub,mine,loot,contribution,tax,notepad,settings,feedback" then errors = errors + 1 end
     local enc = {}
     -- Four labelled parts (Kawa 2026-12-17): changes & classes, dungeons & raids, craft, quests & items.
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
@@ -2122,6 +2122,31 @@ do
     if ev then ns.Events.Cancel(ev.key) end
 end
 -- Every main button on screen without scrolling, at the smallest window and a big one (Kawa 2026-12-23).
+-- Guild tax (D131): nothing applies before Save, on the member's page and on the officers' one.
+do
+    local T = ns.Tax
+    local function press(what)
+        for _, f in ipairs(tia.frames) do
+            local sc = rawget(f, "_scripts")
+            local t = type(f.label) == "table" and f.label._text
+            if type(t) == "string" and t:find(what, 1, true) and sc and sc.OnClick and f._shown ~= false then sc.OnClick(f); return true end
+        end
+    end
+    ns.Window.Show("character", "tax")
+    local had = press("I take part")
+    local before = not T.Mine().answered
+    press("Save my choice")
+    local took = T.Mine().rate == 5 and T.Mine().auto == false
+    ns.Window.Show("officers", "tax")
+    press("Player trades")
+    local kept = T.Counts("trade")
+    press("Save for the guild")
+    W:run(20)
+    local off = not T.Counts("trade") and T.Recommended() == 5 and select(2, T.Speech()) == false
+    print(string.format("guild tax: button %s, nothing before Save %s, 5 %% saved %s, officers' tick waits %s, saved %s", tostring(had),
+        tostring(before), tostring(took), tostring(kept), tostring(off)))
+    if not (had and before and took and kept and off) then errors = errors + 1 end
+end
 errors = errors + dofile(ROOT .. "tests/layout.lua")
 print(string.format("frames built: %d, pages opened: %d, tabs clicked: %d, rows clicked: %d, UI errors: %d", frameCount, opened, clicked or 0, rows or 0, errors))
 os.exit(errors == 0 and 0 or 1)

@@ -143,6 +143,7 @@ function Client:makeEnv(opts)
             return ticker
         end,
     }
+    env.date = os.date
     env.debugstack = function() return "" end
     env.InCombatLockdown = function() return c.combat == true end
     -- Frames

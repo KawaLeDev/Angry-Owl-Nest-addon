@@ -42,6 +42,10 @@ CurseForge project 1422985), a fork of AtlasLootClassic by Hoizame
 (https://github.com/Hoizame/AtlasLootClassic), licensed under the GNU General
 Public License version 2 (full text below).
 
+AngryOwlNest/Modules/Tax.lua reuses parts of Guild Coffers' gold tracking,
+https://github.com/FoobyGitHub/guild-coffers, used under the MIT License
+(Copyright (c) 2026 FoobyGitHub; same permission notice as above).
+
 World of Warcraft is a trademark of Blizzard Entertainment, Inc. This project
 is not affiliated with or endorsed by Blizzard Entertainment.
 

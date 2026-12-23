@@ -1364,3 +1364,26 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - A number without a Forever source ends with the wrench and "old Classic data" (`old()`): remove it only with a source.
 - "You, right now" reads UnitArmor and UnitResistance out of combat only; the card is absent when the game gives nothing.
 - Research and sources: project file knowledge/data/mechanics/game-mechanics.md. Unverified in game: the look of the graphs.
+
+## D131. My guild tax (Kawa 2026-12-23, 0.46.0)
+- Kawa: a voluntary guild tax to pay for guild bank pages, missing recipes, herbs for consumables, later big crafts. 5 % to
+  start. Members pick their percentage; officers tick which income sources count (all on by default) and can rewrite the text.
+- **My hub > My guild tax**: the presentation, my choice, the last 7 days (income counted, tax, due), total due, income and
+  spending. **Officers > Guild tax**: recommended percentage, sources, presentation text, who takes part and what they paid.
+- Sources: looted coins, quest rewards, vendor sales, auction sales, player trades. **Never counted**: player mail (Kawa), auction
+  deposits given back, outbid refunds, guild bank withdrawals, gold of unknown origin (shown as Other).
+- An auction sale is told by the invoice of its mail (`GetInboxInvoiceInfo`, "seller"; else the subject). Counted: the gold
+  received less the returned deposit, so the price less the auction cut. Every money mail is listed before it is opened and
+  counted once, when its gold arrives: take-all add-ons are safe, even when several mails arrive as one sum.
+- A payment settles the oldest day first; days older than 7 stay in the total as one line. A new percentage only counts for
+  later income. "Not for now" clears what is due. One bill for all the characters of the account in the guild.
+- Paying: **Pay now** at the guild bank (`DepositGuildBankMoney`). Automatic payment is a tick, off by default, from 1 gold due.
+  "Gold always kept on me" is never touched. A deposit by hand counts too. A refused deposit gives no error, so it only counts
+  when the gold leaves.
+- Shared (record `gtax`, one per character): percentage, paid per month and in total, last payment. Income and spending never
+  leave the player's PC. The paid amounts are what each add-on reports; the guild bank's own log is the proof.
+- Rules field `tx`. An officer on an older version who saves Officer tools removes it: back to the defaults.
+- Known limits: a trade with one's own second account counts as a trade; a deposit above what is due is a gift, not a credit.
+- Gold tracking adapted from Guild Coffers (MIT, notice in LICENSE). Never hook a guild bank function: its author found that
+  the game then ignores add-on deposits.
+- Unverified in game: the payment, the sale invoice, the look of both pages.
