@@ -24,3 +24,7 @@ who takes part and what they paid.
   first. **Stop sharing** ends it at any time; it also ends 3 days after your last message.
 - **Limits of the game:** a whisper needs the other player online, and whispers received in a dungeon, raid or battleground
   can't be added to the conversation.
+
+## Game changes
+**Encyclopedia › Game Changes** is up to date to December 23: Fire and Arcane mage damage is up (Arcane Wrath +19%,
+Fireball +13%...), and Blizzard expects more class changes in January.

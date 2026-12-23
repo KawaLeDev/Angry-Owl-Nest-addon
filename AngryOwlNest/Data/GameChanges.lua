@@ -4,20 +4,23 @@
 local _, ns = ...
 ns.Data = ns.Data or {}
 ns.Data.GameChanges = {
-    updated = "2026-12-21",
+    updated = "2026-12-23",
     upcoming = {
-        { due = "Not dated", a = { "System" }, t = "Patch 1.60.2 is on the test realm since Dec 16. No live date yet.", src = { "Kami Labs calendar" } },
+        { due = "January 2027", a = { "System" }, t = "Blizzard expects more class changes in January. No class or number named yet.", src = { "Blizzard forum" } },
+        { due = "Not dated", a = { "System" }, t = "Patch 1.60.2 is on the test realm since Dec 15 (Dec 16 in Europe). No live date yet, and the player-facing content is not published. Add-ons will need an update for it (Interface 16002).", src = { "Blizzard forum", "Warcraft Wiki" } },
         { due = "Not dated", a = { "Economy" }, t = "Auction house deposit change, announced for Nov 10-11, delayed to a later maintenance. Not seen live since.", src = { "warcraftmaps aggregator" } },
         { due = "2027-02-05", a = { "System" }, t = "Hardcore mode opens Feb 4, 3 pm PST (Feb 5, 00:01 Paris). Permanent death (no Reincarnation or Soulstone), no automatic PvP flag, no battlegrounds, dungeons below 60 locked, new Duel to the Death. A dead character can transfer to another ruleset but never come back.", src = { "Blizzard announcement", "Kami Labs" } },
         { due = "Spring 2027", a = { "Raid", "Dungeon", "World" }, t = "2 new raids, 2 new dungeons, new zone and quests, new legendary questline, PvP season refresh.", src = { "Blizzard announcement", "Kami Labs" } },
         { due = "Summer 2027", a = { "Raid", "Dungeon", "Profession" }, t = "Revamped iconic raid + 1 new raid, 2 new dungeons, world content, PvP season refresh, professions and Legacy updates.", src = { "Blizzard announcement", "Kami Labs" } },
     },
     log = {
+        { d = "2026-12-22", s = "live", a = { "Class:Mage" }, t = "Fire and Arcane base damage up: Arcane Wrath +19%, Arcane Blast +14%, Arcane Missiles +13%, Fireball +13% and Pyroblast +11% (direct hit only, not the burn), Scorch +12%, Fire Blast +9%. Came with the weekly maintenance: Dec 22 US, Dec 23 Europe.", src = { "Blizzard forum", "ForeverChanges" } },
         { d = "2026-12-18", s = "undocumented", a = { "Raid:Barrow Deeps" }, t = "Nine epic items (item level 72) seen in game, not in Blizzard's notes: Pauldrons of Shattered Summits, Drape of the Black March, Legion Commander Mantle, Warhide Vest, Dreadbound Sabatons, Defiance Waistcord, Fallen World Girdle, Left and Right Tusk of Umbrinoth. Umbrinoth drops at least Warhide Vest, Defiance Waistcord and Fallen World Girdle; the boss of the other six is not confirmed yet. Stats may change.", src = { "Kami Labs", "ForeverChanges", "Wowhead" } },
         { d = "2026-12-18", s = "live", a = { "Profession:Camping" }, t = "Camp buffs are no longer lost when a similar class buff lands: the camp buff gives nothing while the class buff is up, then works again when it ends.", src = { "Blizzard forum" } },
         { d = "2026-12-18", s = "live", a = { "Raid:Barrow Deeps" }, t = "Sonya Darkhallow: players no longer stuck in combat in the Seat of the Raven; the Cache of the Wardens is lootable by everyone.", src = { "Blizzard forum" } },
         { d = "2026-12-18", s = "live", a = { "Class:Warrior" }, t = "Iron Will now reduces fear and stun duration as intended.", src = { "Blizzard forum" } },
         { d = "2026-12-18", s = "live", a = { "World" }, t = "Paladins and warlocks missing Apprentice Riding get it free from several NPCs after their level 40 class quest. Creature-specific attack power set bonuses now also give ranged attack power. Maraudon Shadowshard Fragments drop for the whole group; Blackmaw Hold \"The Reliquary of Tyr\" item lootable by several players.", src = { "Blizzard forum" } },
+        { d = "2026-12-17", s = "undocumented", a = { "Raid:Barrow Deeps" }, t = "Secret quest found by players: Sonya's Darkened Glaive (one-handed sword from Sonya Darkhallow) can become Quel'Shalla, the Perfect Darkness. Show it to Maerion Thaelemaches (Mount Hyjal), then Lorekeeper Lydros (Dire Maul library), back to Maerion, then beat Umbrinoth with the glaive equipped. The last step is not fully understood yet.", src = { "Icy Veins", "Kami Labs" } },
         { d = "2026-12-17", s = "live", a = { "Profession:Herbalism" }, t = "Herbs per node doubled (not scarce or quest herbs). High-level herbs (Gromsblood, Golden Sansam, Dreamfoil, Mountain Silversage, Plaguebloom, Icecap, Black Lotus, Demonsage, Marefoil) have a 1-3% chance of 1 bonus Black Lotus.", src = { "Blizzard forum" } },
         { d = "2026-12-17", s = "live", a = { "Profession:Cooking" }, t = "Soaring Pamplona, Bat Hachee, Savory Turtle Stew, Flank au Poivre, Bear Bruscitti, Swiftstrike Steak, Prehistoric Pulled Raptor and Clam Linguine recipes now sell for 5 silver and are no longer Bind on Pickup.", src = { "Blizzard forum" } },
         { d = "2026-12-17", s = "live", a = { "Profession:Enchanting" }, t = "Enchant Bracer - Agility formula no longer Bind on Pickup. Pants of Conviction (Seal of Armorsmithing) now need the quest \"Friendly Advice\".", src = { "Blizzard forum" } },
