@@ -89,3 +89,6 @@ The files also show a hidden 9th boss, Umbrinoth, outside the 8 of the achieveme
 ## Update 13 Dec 2026
 - Door steps from Ctrl Alt Flex door video youtube.com/watch?v=SlDolMmiDEk (cites Wowhead, wowforever.be): shards -> Corrupted Gemstone -> Honored Watchers -> Intricate Filigree (Nelanna Keeneye 52.8,40.4).
 - Ctrl Alt Flex 5-boss video youtube.com/watch?v=Rxwn_khWclA cites Umbral Market + Kesslive; no new numbers beyond the guide.
+
+## Update 23 Dec 2026
+- Sonya Darkhallow: Shadow Sphere damage -25% (22 Dec, not in Blizzard's notes; ForeverChanges and WoW Handbook).

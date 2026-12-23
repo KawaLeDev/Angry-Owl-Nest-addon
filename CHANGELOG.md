@@ -28,3 +28,6 @@ who takes part and what they paid.
 ## Game changes
 **Encyclopedia › Game Changes** is up to date to December 23: Fire and Arcane mage damage is up (Arcane Wrath +19%,
 Fireball +13%...), and Blizzard expects more class changes in January.
+- **Undocumented changes too**, found by players and Kami Labs: Shadow Oil, Frost Oil and Dragonbreath Chili no longer scale
+  with spell power, Arcanum of Rapidity now speeds up spells, two solo gold farms are closed, and more.
+- **Sonya Darkhallow's card**: her Shadow Spheres deal 25% less damage.

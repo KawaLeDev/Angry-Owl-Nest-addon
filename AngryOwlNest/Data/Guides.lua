@@ -76,7 +76,8 @@ ns.GuideData = {
             .. "Chain Lightning -20%. WELL OF SORROW: ENRAGE TIMER +60 s, Merciless Flood and Power Overwhelming "
             .. "-25%. RAVUS AND DARLISSA -40% health and melee, Ravish -35%. Del'lynar -20% health and melee, Runic "
             .. "Tempest -33% and starts 1.5 s later. Sonya and Avatar of Vengeance -20% health, Fan of Knives "
-            .. "5 s longer recast, Deepening Shadows -50%."),
+            .. "5 s longer recast, Deepening Shadows -50%.\n"
+            .. "22 DEC 2026 (found by players, not in Blizzard's notes): Sonya's Shadow Spheres -25% damage."),
         bosses = {
             boss("chillhowl", "Chillhowl", {
                 dmg = { "frost", "melee" },
@@ -202,7 +203,7 @@ ns.GuideData = {
                 dmg = { "shadow", "melee" }, door = true,
                 o = T("NOW (15-16 Dec nerfs): -20% health, -15% melee. Avatar of Vengeance -20% health (~230k), -25% "
                     .. "melee. Fan of Knives every 5 s later, -20% hit (~2.1k), -25% bleed, smaller. Deepening Shadows "
-                    .. "-50%."
+                    .. "-50%. Shadow Spheres -25% damage (22 Dec, found by players)."
                     .. "\n\nLast boss, up the stairs behind the locked door. 2 tanks, 2 healers on the first logged "
                     .. "kill (~5 min). Sources: Kesslive video + Umbral Market logs via Kami Labs (16-17 Dec).\n\n"
                     .. "- SHADOW STRIKE: tank loses 95% armor and takes shadow damage, with a knockback (FORCEFUL KICK).\n"
