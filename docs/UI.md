@@ -201,6 +201,8 @@ Kawa can add rules here: one line each, with the date.
 - `W.WorkInProgress(parent, text)`, `W.WipIcon(size)`, `W.WIP_ICON`: the work in progress card and icon (8).
 - `W.Box`, `W.Panel`, `W.Border`: boxes and outlines. `W.Button` (`ghost`, `primary`, `nav`).
 - `ns.GuideReader.Stack(parent)`: a scrolling column of cards. `ns.GuideReader.Cards`: raid and dungeon guides.
+- `W.Graph(parent)`: a curve in a card with a hover readout (UI/Graph.lua). `W.TextBar(pct, color)`: a bar inside a text.
+  Green arrows inside a text: `Media/ArrowUp`, `Media/ArrowDown` (Encyclopedia > Game mechanics).
 - `W.IconColumn`: the left column to pick a category. `W.ClassIcon`: a round class icon.
 - `W.GoldThread(frame)` (the gold thread) and the macro card layout in `UI/Pages/Encyclopedia.lua`: the drill-down pattern.
 

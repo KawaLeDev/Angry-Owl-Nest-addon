@@ -10,6 +10,13 @@ You never have to scroll to find **Save**, **Post** or **Apply** again, even in 
 - **Friends of the guild:** in **Events**, the event you pick opens on the right, with all its buttons.
 - **Officer tools:** one button, **Save all changes**. Who may post events is now saved with it, not at the click.
 
+## New guide: Game mechanics
+**Encyclopedia › Game mechanics** explains how stats and combat work, with simple words, bars and graphs:
+- **Stats by class:** what Strength, Agility, Stamina, Intellect and Spirit give your class.
+- **Armor and Resistance:** how much damage they stop, with a graph you can hover, and your own numbers.
+- **Hit chance, tank defense** (440 Defense, crushing blows), **piercing, crit and haste, Spirit and mana**.
+- Numbers known only from the original game are marked "old Classic data".
+
 ## New for officers: Most viewed pages
 **Officers › Most viewed** shows which pages the guild opens most, and which guides nobody reads. These are guild totals:
 no player names.

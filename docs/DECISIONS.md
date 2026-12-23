@@ -1352,3 +1352,15 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   are told apart by topic (Raids, Macros...), not by boss: that would make every player's record much longer.
 - 41 pages today, all in one record; the limit is 64. Friends of the guild are not counted.
 - Opening the page already on screen again does not count. My agenda opens first, so it has many views by itself.
+
+## D130. Encyclopedia > Game mechanics (Kawa 2026-12-23, 0.45.0)
+- Kawa: one page on how stats and combat work (stats per class, armor, resistance with a graph, hit, defense cap, crushing
+  blows, piercing), visual and easy to read, placed before Spells. Old Classic numbers are fine when labelled as old.
+- Page key `mechanics`, order 1.5 (the Encyclopedia still opens on Changelog). Column 1 = 8 subjects; Stats by class adds a
+  class column, opened on the player's class. Data/Mechanics.lua (formulas), UI/Pages/Mechanics.lua, `W.Graph` (UI/Graph.lua).
+- **Resistance is not linear on Forever**: players' logs fit r / (r + 8 x level + 19), levels 20 to 50; level 60 is worked out.
+  The client's character sheet still uses the original line (75 % at 5 x level). The graph shows both. When someone measures
+  level 60 raid bosses, update `M.Resist` and the "How sure is this" card.
+- A number without a Forever source ends with the wrench and "old Classic data" (`old()`): remove it only with a source.
+- "You, right now" reads UnitArmor and UnitResistance out of combat only; the card is absent when the game gives nothing.
+- Research and sources: project file knowledge/data/mechanics/game-mechanics.md. Unverified in game: the look of the graphs.

@@ -98,6 +98,7 @@ Type `/nest reset`.
 - **Macros** (Encyclopedia): pick a class in the left column, pick a macro. **Make the macro** puts it in your character's macros
   (Esc › Macros), ready to drag to a bar. **Copy** shows it for Ctrl+C. Spell names follow your game's language.
 - **Companions** (Encyclopedia): Beasts and Beast training (hunter pet skills, their ranks and the beasts that teach them); Demons (warlock), how to get each one, their skills and Grimoires.
+- **Game mechanics** (Encyclopedia): what each stat gives your class, armor and resistance graphs, hit, tank defense, piercing.
 - **Camping** (Encyclopedia): how camping works, the three campfires (3, 5 or 10 objects) and every profession's camp objects,
   tier 1 to 3: the buff, the materials, the blueprint and which boss drops it, with the drop chance.
 - **Class quests** (Encyclopedia): Felsteed, Dreadsteed, Warhorse and Charger (Undead paladin lines too), step by step with materials.

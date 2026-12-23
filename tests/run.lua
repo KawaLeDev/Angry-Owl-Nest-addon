@@ -2220,6 +2220,19 @@ do
         for _, m in ipairs(q.mats or {}) do if not (m[1] > 0 and m[2] > 0 and m[3]) then check("mat in " .. q.key, false) end end
     end
     end)()
+    -- Game mechanics (Kawa 2026-12-23): the formulas give the numbers checked on Forever.
+    do
+        local M = eA.ns.Mechanics
+        local function near(a, b, d) return math.abs(a - b) <= (d or 0.001) end
+        check("resistance: 1 point = 998 of 1,000", math.floor(1000 * (1 - M.Resist(1)) + 0.5) == 998)
+        check("resistance constant as measured (179 at 20, 417 at 50)", near(M.Resist(179, 20), 0.5) and near(M.Resist(417, 50), 0.5, 0.002))
+        check("old resistance line: 315 = 75 %", near(M.ResistOld(315), 0.75) and near(M.ResistOld(1000), 0.75))
+        check("armor: 3,677 = 40.1 % for a level 60, cap at 17,265", near(M.Armor(3677, 60), 0.401) and near(M.Armor(M.ARMOR_CAP), 0.75)
+            and M.Armor(50000) == 0.75)
+        check("440 defense = no critical hit from a raid boss", near(M.CritTaken(300), 5.6) and near(M.CritTaken(440), 0)
+            and near(M.CritTaken(425, 60), 0) and near(M.CritTaken(435, 62), 0))
+        check("spirit: 50 = 62.5 mana, 100 = 93.75", near(M.SpiritRegen(50), 62.5) and near(M.SpiritRegen(100), 93.75))
+    end
     -- Disenchanting (Kawa 2026-12-15): chances add up to 100, brackets follow each other,
     -- every material is known, and an item finds its bracket by quality, class and item level.
     ;(function()

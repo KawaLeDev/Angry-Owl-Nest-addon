@@ -206,7 +206,7 @@ do
     -- Four labelled parts (Kawa 2026-12-17): changes & classes, dungeons & raids, craft, quests & items.
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
-    if table.concat(enc, ",") ~= "changes,spells,macros,pets,dungeons,raids,professions,disenchant,camping,classquests,bags,reputation,useful" then errors = errors + 1 end
+    if table.concat(enc, ",") ~= "changes,mechanics,spells,macros,pets,dungeons,raids,professions,disenchant,camping,classquests,bags,reputation,useful" then errors = errors + 1 end
     -- PvP, Crafting, Feathers menus gone (D87): their pages moved or parked.
     for _, gone in ipairs({ "pvp", "raid", "crafting", "shop" }) do
         if #ns.Window.Pages(gone) > 0 then print("menu still has pages: " .. gone); errors = errors + 1 end
@@ -1534,6 +1534,51 @@ do
     end
     print("camping: rules, alchemy tiers with blueprints and drops, cooking campfires: " .. tostring(ok))
     if not ok or os.getenv("SHOW") then print(alch); print(cook) end
+    if not ok then errors = errors + 1 end
+end
+-- Encyclopedia > Game mechanics (Kawa 2026-12-23): every subject and every class draws its cards; the
+-- resistance numbers follow the Forever formula; no broken text.
+do
+    ns.Window.Show("encyclopedia", "mechanics")
+    W:run(1)
+    local mp = ns.MechanicsPage
+    local function cardTexts()
+        local all = {}
+        for _, f in ipairs(tia.frames) do
+            for _, fs in ipairs(rawget(f, "_strings") or {}) do
+                local t = rawget(fs, "_text")
+                if type(t) == "string" and f:IsShown() then all[#all + 1] = t end
+            end
+        end
+        return table.concat(all, "\n")
+    end
+    local function pick(key)
+        for _, f in ipairs(tia.frames) do
+            if f._kind == "Button" and f.key == key and f:IsShown() then click(f) end
+        end
+        W:run(1)
+        return cardTexts()
+    end
+    local ok = true
+    local function want(key, ...)
+        local text = pick(key)
+        for _, s in ipairs({ ... }) do
+            if not text:find(s, 1, true) then print("game mechanics " .. key .. ": missing " .. s); ok = false end
+        end
+        if text:find("nil", 1, true) then print("game mechanics " .. key .. ": nil in the text"); ok = false end
+    end
+    want("stats", "STRENGTH", "STAMINA")
+    for _, c in ipairs(ns.Encyclopedia.CLASSES) do want(c, "AGILITY", "FOR EVERYONE") end
+    want("ROGUE", "14.5", "old Classic data")
+    want("armor", "17,265", "DAMAGE STOPPED BY ARMOR")
+    want("resist", "998", "straight line", "HOW SURE IS THIS", "NOT A STRAIGHT LINE")
+    want("hit", "17%", "GLANCING")
+    want("defense", "440", "102.4%", "CRUSHING")
+    want("pierce", "SPELL PIERCING", "5.7%")
+    want("crit", "200%", "2.73")
+    want("mana", "5 SECOND RULE")
+    for key in pairs(mp.SHOW) do want(key) end
+    print("game mechanics: 8 subjects, 9 classes: " .. tostring(ok))
     if not ok then errors = errors + 1 end
 end
 -- Encyclopedia > Reputation (Kawa 2026-12-18): the general rule card first, then a faction (Timbermaw)

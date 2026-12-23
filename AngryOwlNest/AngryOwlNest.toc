@@ -43,6 +43,7 @@ Data\Camping.lua
 Data\Reputation.lua
 Data\Disenchant.lua
 Data\GameChanges.lua
+Data\Mechanics.lua
 
 Modules\Characters.lua
 Modules\Professions.lua
@@ -90,6 +91,7 @@ Modules\MasterLoot.lua
 UI\Theme.lua
 UI\Widgets.lua
 UI\Window.lua
+UI\Graph.lua
 UI\GuideReader.lua
 UI\GuestView.lua
 UI\Minimap.lua
@@ -127,6 +129,7 @@ UI\Pages\MasterLoot.lua
 UI\Pages\Raid.lua
 UI\Pages\Guides.lua
 UI\Pages\Encyclopedia.lua
+UI\Pages\Mechanics.lua
 UI\Pages\Camping.lua
 UI\Pages\Disenchant.lua
 UI\Pages\QuestBags.lua

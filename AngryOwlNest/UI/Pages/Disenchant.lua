@@ -44,17 +44,7 @@ end
 
 local function link(id) return W.ItemLink(id, (DE.Mat(id))) end
 
--- A chance bar inside the text: gold part = the chance, dark part = the rest,
--- always the same total width so the bars line up.
-local BAR_W = 140
-local function bar(pct)
-    local fill = math.floor(BAR_W * pct / 100 + 0.5)
-    if pct > 0 and fill < 2 then fill = 2 end
-    local out = ""
-    if fill > 0 then out = "|TInterface\\Buttons\\WHITE8X8:10:" .. fill .. ":0:0:8:8:0:8:0:8:205:159:67|t" end
-    if BAR_W - fill > 0 then out = out .. "|TInterface\\Buttons\\WHITE8X8:10:" .. (BAR_W - fill) .. ":0:0:8:8:0:8:0:8:58:50:38|t" end
-    return out
-end
+local bar = W.TextBar        -- a chance bar inside the text
 
 local function count(min, max) return min == max and ("x" .. min) or ("x" .. min .. "-" .. max) end
 

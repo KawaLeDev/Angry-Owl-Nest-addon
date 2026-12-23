@@ -265,6 +265,19 @@ function W.WipIcon(size)
     size = size or 14
     return "|T" .. W.WIP_ICON .. ":" .. size .. ":" .. size .. ":0:0:64:64:5:59:5:59|t"
 end
+-- A bar inside a text: gold part = pct (0-100), dark part = the rest, always
+-- the same total width so the bars line up. color = "r:g:b" for another fill.
+W.TEXT_BAR_W = 140
+function W.TextBar(pct, color)
+    local all = W.TEXT_BAR_W
+    local fill = math.min(all, math.floor(all * pct / 100 + 0.5))
+    if pct > 0 and fill < 2 then fill = 2 end
+    local out = ""
+    if fill > 0 then out = "|TInterface\\Buttons\\WHITE8X8:10:" .. fill .. ":0:0:8:8:0:8:0:8:" .. (color or "205:159:67") .. "|t" end
+    if all - fill > 0 then out = out .. "|TInterface\\Buttons\\WHITE8X8:10:" .. (all - fill) .. ":0:0:8:8:0:8:0:8:58:50:38|t" end
+    return out
+end
+
 function W.WorkInProgress(parent, text)
     local c = W.Card(parent)
     c:SetHeight(84)
