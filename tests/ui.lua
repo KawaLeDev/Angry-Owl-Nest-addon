@@ -1887,6 +1887,23 @@ do
         tostring(picked and on), tostring(told)))
     if not (quiet and picked and on and told) then errors = errors + 1 end
 end
+-- Officers > Most viewed (D129): readable names, most viewed first, no player names.
+do
+    for _ = 1, 500 do bob.ns.Usage.Count("encyclopedia/raids") end
+    bob.ns.Usage._Share(true)
+    W:run(30)
+    ns.Window.Show("officers", "usage")
+    W:run(1)
+    local first, named
+    for _, f in ipairs(tia.frames) do
+        if type(f.item) == "table" and f.item.views and f._shown then
+            if f.item.rank == 1 then first = f.name._text end
+            if (f.name._text or ""):find("Bob") then named = true end
+        end
+    end
+    print("most viewed pages: first " .. tostring(first) .. ", player names " .. tostring(named or false))
+    if not (first and first:find("Raids", 1, true) and first:find("Encyclopedia", 1, true) and not named) then errors = errors + 1 end
+end
 -- Officer tools: who may post is a pick too, applied by Save all changes (Kawa 2026-12-23).
 do
     W:run(3)

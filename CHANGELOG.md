@@ -10,6 +10,10 @@ You never have to scroll to find **Save**, **Post** or **Apply** again, even in 
 - **Friends of the guild:** in **Events**, the event you pick opens on the right, with all its buttons.
 - **Officer tools:** one button, **Save all changes**. Who may post events is now saved with it, not at the click.
 
+## New for officers: Most viewed pages
+**Officers › Most viewed** shows which pages the guild opens most, and which guides nobody reads. These are guild totals:
+no player names.
+
 ## Fixed
 - Small windows: cards and buttons no longer run past the edge or cover each other in My characters, My settings, My
   notepad, Loot & reserves, Recipes, Master loot, Announcements, Charter and the Changelog.

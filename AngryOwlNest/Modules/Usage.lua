@@ -71,6 +71,27 @@ function Usage.All()
     return best
 end
 
+-- The guild's totals per page (Officers > Most viewed, D129): how many views, by how many
+-- players. Never who. Pages that moved keep their old views. Second and third values:
+-- players counted, window opens.
+function Usage.Totals()
+    local views, players, count, opens = {}, {}, 0, 0
+    local moved = ns.Window and ns.Window.MOVED or {}
+    for _, b in pairs(Usage.All()) do
+        count, opens = count + 1, opens + b.d.w
+        local seen = {}
+        for page, n in pairs(b.d.p) do
+            page = moved[page] or page
+            views[page] = (views[page] or 0) + n
+            if n > 0 and not seen[page] then
+                seen[page] = true
+                players[page] = (players[page] or 0) + 1
+            end
+        end
+    end
+    return { views = views, players = players }, count, opens
+end
+
 ns.Export.Section("usage", function()
     local Json, list = ns.Json, ns.Json.Array()
     for id, b in pairs(Usage.All()) do

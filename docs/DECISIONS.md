@@ -1344,3 +1344,11 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   first card. Friends' Events: month and list on the left, the event on the right, full height, like the Calendar.
 - `tests/layout.lua` opens every page and form as an officer, a member and a friend, at 1120 x 620 and 1690 x 885, and
   fails when a gold button is cut, covered or outside its card. Text widths are estimated: the real game stays the judge.
+
+## D129. Most viewed pages (Kawa 2026-12-23, 0.45.0)
+- Kawa: see what people look at, without making the add-on heavy. **Officers > Most viewed**: one row per page, most viewed
+  first, with views and number of players. Guild totals only, never a name. Pages nobody opened are listed last.
+- Uses the counts of D48 (record `use`); nothing new is counted or sent. Each Encyclopedia topic is its own page, so guides
+  are told apart by topic (Raids, Macros...), not by boss: that would make every player's record much longer.
+- 41 pages today, all in one record; the limit is 64. Friends of the guild are not counted.
+- Opening the page already on screen again does not count. My agenda opens first, so it has many views by itself.

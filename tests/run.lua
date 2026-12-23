@@ -1002,6 +1002,15 @@ fB.ns.Usage._Share(true)
 Wf:run(30)
 local use = fA.ns.Usage.All()[fA.ns.Players.OfChar("bob doe").id]
 check("usage shared", use and use.d.w == 1 and use.d.p["guild/calendar"] == 2 and use.d.p["bad page name!"] == nil)
+-- Guild totals for the officers (D129): old page names count for the new page, no names.
+fB.ns.Usage.Count("raid/loot")
+fB.ns.Usage.Count("character/loot")
+fB.ns.Usage._Share(true)
+Wf:run(30)
+local totals, counted = fA.ns.Usage.Totals()
+check("usage totals", counted == 1 and totals.views["guild/calendar"] == 2 and totals.players["guild/calendar"] == 1, counted)
+check("usage totals: moved page", totals.views["character/loot"] == 2 and totals.players["character/loot"] == 1
+    and totals.views["raid/loot"] == nil, totals.views["character/loot"])
 local fx = io.open("/tmp/aonest-export-firsts.json", "w")
 fx:write((fA.ns.Export.Text({ "first_steps", "usage" })))
 fx:close()

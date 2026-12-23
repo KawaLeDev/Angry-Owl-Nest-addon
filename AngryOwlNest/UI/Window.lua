@@ -90,7 +90,7 @@ Window.PAGE_ICON = {
     ["encyclopedia/bags"] = "INV_Misc_Bag_08", ["encyclopedia/useful"] = "INV_Misc_PocketWatch_02",
     ["encyclopedia/changes"] = "INV_Scroll_05",
     ["officers/tools"] = "INV_Crown_01", ["officers/announce"] = "Spell_Holy_Resurrection", ["officers/access"] = "INV_Misc_Key_03",
-    ["officers/inbox"] = "INV_Letter_15",
+    ["officers/inbox"] = "INV_Letter_15", ["officers/usage"] = "INV_Misc_Spyglass_03",
     ["friend/events"] = "INV_Misc_PocketWatch_01", ["friend/post"] = "INV_Scroll_03", ["friend/recruit"] = "INV_Crown_01",
     ["friend/rules"] = "INV_Scroll_08", ["friend/connect"] = "INV_Misc_GroupNeedMore", ["friend/availability"] = "INV_Misc_PocketWatch_02",
     ["character/settings"] = "INV_Misc_Gear_01", ["character/feedback"] = "INV_Letter_15",
