@@ -53,8 +53,11 @@ local function changed() Bus.Emit("Tax.Changed") end
 ----------------------------------------------------------------------
 -- What is kept on this account
 ----------------------------------------------------------------------
-function Tax.DayKey(t) return tonumber(date("%Y%m%d", t or Util.Now())) end
-local function monthKey(t) return tonumber(date("%Y%m", t or Util.Now())) end
+function Tax.DayKey(t)
+    local d = Util.Date(t or Util.Now())
+    return d.year * 10000 + d.month * 100 + d.day
+end
+local function monthKey(t) return math.floor(Tax.DayKey(t) / 100) end
 
 local function int(v) return Util.Finite(v) and math.max(0, math.floor(v)) or 0 end
 

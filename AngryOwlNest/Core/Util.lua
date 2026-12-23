@@ -284,18 +284,100 @@ function Util.HourText(h, m)
     return string.format("%d:%02d %s", h12, tonumber(m) or 0, h < 12 and "AM" or "PM")
 end
 
--- Midnight (local time) of the day of `t`.
-function Util.DayStart(t)
-    if not (date and time and t) then return t end
-    local d = date("*t", t)
-    d.hour, d.min, d.sec = 0, 0, 0
-    return time(d)
+----------------------------------------------------------------------
+-- Dates and hours shown or typed are always SERVER time (Kawa 2026-12-23,
+-- D133), whatever the player's own clock says. Never call date("*t") or
+-- time({...}) for a shown date: use Util.Date and Util.TimeOf.
+----------------------------------------------------------------------
+-- My UTC offset in minutes, from the computer's clock.
+function Util.LocalOffset(t)
+    if not (date and time) then return 0 end
+    t = t or time()
+    local here, utc = date("*t", t), date("!*t", t)
+    utc.isdst = here.isdst
+    local off = math.floor((time(here) - time(utc)) / 60 + 0.5)
+    return math.max(-14 * 60, math.min(14 * 60, off))
 end
 
--- A time: "9:00 PM".
+-- The server's UTC offset in minutes, now (to the quarter hour).
+-- C_DateAndTime.GetServerTimeLocal (Forever 1.60.1 has it) minus
+-- GetServerTime; else GetGameTime against UTC; else my own offset.
+function Util.ServerOffset()
+    local off
+    local D = C_DateAndTime
+    if D and D.GetServerTimeLocal and GetServerTime then
+        local ok, sl = pcall(D.GetServerTimeLocal)
+        local utc = GetServerTime()
+        if ok and type(sl) == "number" and type(utc) == "number" then off = (sl - utc) / 60 end
+    end
+    if not off and GetGameTime and date then
+        local h, m = GetGameTime()
+        local u = date("!*t")
+        if type(h) == "number" and type(m) == "number" then
+            off = (h * 60 + m) - (u.hour * 60 + u.min)
+            if off > 14 * 60 then off = off - 1440 elseif off < -12 * 60 then off = off + 1440 end
+        end
+    end
+    if not off then return Util.LocalOffset() end
+    off = math.floor(off / 15 + 0.5) * 15
+    return math.max(-14 * 60, math.min(14 * 60, off))
+end
+
+-- Midnight UTC of a day, in seconds; d may run past the month (day 32 = the next month's).
+local function utcDay(y, m, d)
+    if m <= 2 then y = y - 1 end
+    local era = math.floor(y / 400)
+    local yoe = y - era * 400
+    local doy = math.floor((153 * (m + (m > 2 and -3 or 9)) + 2) / 5)
+    local doe = yoe * 365 + math.floor(yoe / 4) - math.floor(yoe / 100) + doy
+    return (era * 146097 + doe - 719468 + d - 1) * 86400
+end
+
+-- European summer time: last Sunday of March to last Sunday of October, 1 AM UTC.
+local function euSummer(t)
+    local y = date("!*t", t).year
+    local function lastSunday(m)
+        local last = utcDay(y, m, 31)
+        return last - ((last / 86400 + 4) % 7) * 86400 + 3600      -- 1 January 1970 was a Thursday
+    end
+    return t >= lastSunday(3) and t < lastSunday(10)
+end
+
+-- The server's UTC offset at another moment (an event after the hour change).
+local function offsetAt(t)
+    local now, off = Util.Now(), Util.ServerOffset()
+    if GetCurrentRegion and GetCurrentRegion() == 3 then
+        return off + (euSummer(t) and 60 or 0) - (euSummer(now) and 60 or 0)
+    end
+    -- Elsewhere: my computer knows the change when it is on the server's time zone.
+    if Util.LocalOffset(now) == off then return Util.LocalOffset(t) end
+    return off
+end
+
+-- The server's date and hour at `t`: like date("*t"); nil without date().
+function Util.Date(t)
+    if not (date and t) then return nil end
+    return date("!*t", t + offsetAt(t) * 60)
+end
+
+-- Seconds of a server date { year, month, day, hour, min }; day may run past the month.
+function Util.TimeOf(d)
+    local wall = utcDay(d.year, d.month, d.day) + (d.hour or 0) * 3600 + (d.min or 0) * 60
+    local t = wall - offsetAt(wall) * 60
+    return wall - offsetAt(t) * 60
+end
+
+-- Midnight (server time) of the day of `t`.
+function Util.DayStart(t)
+    if not (date and t) then return t end
+    local d = Util.Date(t)
+    return Util.TimeOf({ year = d.year, month = d.month, day = d.day })
+end
+
+-- A time: "9:00 PM" (server time).
 function Util.Clock(t)
     if not (date and t) then return tostring(t) end
-    local d = date("*t", t)
+    local d = Util.Date(t)
     local h12 = d.hour % 12
     if h12 == 0 then h12 = 12 end
     return string.format("%d:%02d %s", h12, d.min, d.hour < 12 and "AM" or "PM")
@@ -304,7 +386,7 @@ end
 -- A day: "Dec 10"; with the weekday: "Thu Dec 10".
 function Util.Day(t, withWeekday)
     if not (date and t) then return tostring(t) end
-    local d = date("*t", t)
+    local d = Util.Date(t)
     local s = MONTHS[d.month] .. " " .. d.day
     return withWeekday and (WEEKDAYS[d.wday] .. " " .. s) or s
 end

@@ -892,12 +892,43 @@ check("lock seen", EC.Get(key) and EC.Get(key).locked == true)
 eA.ns.Events.SetLock(key, false)
 W11:run(30)
 check("unlock seen", EC.Get(key) and EC.Get(key).locked == false)
--- Times: "today 21:00" from a local time.
+-- Times: "today 21:00" from a server time (the test game has no server clock: my own).
 local at21 = EB.TimeAt(0, "21:00")
-check("local time to server time", at21 and os.date("%H:%M", at21) == "21:00")
+check("typed hour to seconds", at21 and os.date("%H:%M", at21) == "21:00")
 check("bad time refused", EB.TimeAt(0, "25:00") == nil and EB.TimeAt(0, "abc") == nil)
 check("when: now", EB.When(now11, now11) == "now")
 check("when: today", EB.When(at21, at21 - 60):find("^today 9:00 PM") ~= nil, EB.When(at21, at21 - 60))
+-- Server time everywhere (Kawa 2026-12-23, D133): players in other time zones read the same hour.
+do
+    local e, U = eB.env, eB.ns.Util
+    local oldD, oldS, oldR, oldDate, oldTime = e.C_DateAndTime, e.GetServerTime, e.GetCurrentRegion, e.date, e.time
+    local now, server = 1798041600, 60                      -- Dec 23 2026, 4 PM UTC = 5 PM on the server
+    e.GetServerTime = function() return now end
+    e.C_DateAndTime = { GetServerTimeLocal = function() return now + server * 60 end }
+    e.GetCurrentRegion = function() return 3 end
+    for _, zone in ipairs({ -300, 60, 120, 600 }) do        -- the player's own clock: must not matter
+        e.date = function(f, t)
+            if f:sub(1, 1) == "!" then return os.date(f, t) end
+            return os.date("!" .. f, (t or now) + zone * 60)
+        end
+        e.time = function(t) return t and os.time(t) - zone * 60 or now end
+        local at = EB.TimeAt(0, "9:00 PM")
+        check("9 PM typed is 9 PM server, clock " .. zone, at == 1798056000, at)
+        check("9 PM server shown, clock " .. zone, EB.WhenServer(at, now) == "today 9:00 PM server time", EB.WhenServer(at, now))
+        check("server midnight, clock " .. zone, U.DayStart(at) == 1797980400 and U.Day(U.DayStart(at), true) == "Wed Dec 23")
+        check("next days, clock " .. zone, EB.When(EB.TimeAt(1, "0:30"), now) == "tomorrow 12:30 AM"
+            and EB.When(EB.TimeAt(9, "20:00"), now) == "Fri Jan 1 8:00 PM", EB.When(EB.TimeAt(9, "20:00"), now))
+    end
+    -- The hour change (March 28 2027): an event posted before it keeps its hour after it.
+    now = 1805500800                                        -- March 20 2027
+    local before, after = EB.TimeAt(0, "9:00 PM"), EB.TimeAt(10, "9:00 PM")
+    check("9 PM after the summer change", after - before == 10 * 86400 - 3600 and U.Clock(after) == "9:00 PM", after - before)
+    server, now = 120, 1806364800                           -- March 30: the server is on summer time
+    check("same events once the hour changed", U.Clock(after) == "9:00 PM" and U.Clock(before) == "9:00 PM")
+    check("dates and seconds agree", U.TimeOf(U.Date(now)) == now and U.TimeOf({ year = 2027, month = 2, day = 29 })
+        == U.TimeOf({ year = 2027, month = 3, day = 1 }))
+    e.C_DateAndTime, e.GetServerTime, e.GetCurrentRegion, e.date, e.time = oldD, oldS, oldR, oldDate, oldTime
+end
 
 ----------------------------------------------------------------------
 section("events: sign up any of my characters")

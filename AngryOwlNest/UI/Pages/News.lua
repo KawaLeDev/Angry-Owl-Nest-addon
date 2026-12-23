@@ -14,11 +14,11 @@ ns.NewsView = NewsView
 -- Post body as one text: title line, date and author, the lines, today's events.
 local function bodyText(n)
     local info = ns.Players.CharInfo(n.by) or {}
-    local parts = { Theme.Hex("muted", ns.Util.Day(n.u, true) .. "  " .. ns.Util.Clock(n.u)
+    local parts = { Theme.Hex("muted", ns.Util.Day(n.u, true) .. "  " .. ns.Util.Clock(n.u) .. " " .. L["server time"]
         .. "  -  " .. (info.name or n.by)), "", table.concat(n.lines, "\n") }
     local today = News.TodayEvents()
     if #today > 0 then
-        parts[#parts + 1] = "\n" .. Theme.Hex("gold", L["Today in the guild"])
+        parts[#parts + 1] = "\n" .. Theme.Hex("gold", L["Today in the guild"] .. " (" .. L["server time"] .. ")")
         for _, e in ipairs(today) do
             parts[#parts + 1] = ns.Util.Clock(e.at) .. "   " .. e.title
         end
@@ -302,7 +302,7 @@ local function buildHub(page)
     ev:SetHeight(80)
     local head = W.Text(ev, "heading", "gold")
     head:SetPoint("TOPLEFT", 12, -12)
-    head:SetText(string.upper(L["My events"]))
+    head:SetText(string.upper(L["My events"]) .. Theme.Hex("muted", "  " .. L["server time"]))
     local all = W.Button(ev, L["Calendar"], "ghost", function() ns.Window.Show("guild", "calendar") end)
     all:SetSize(110, 22)
     all:SetPoint("TOPRIGHT", -12, -8)

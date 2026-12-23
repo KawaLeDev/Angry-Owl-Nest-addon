@@ -21,7 +21,7 @@
 --           Only events open to friends (field g) count.
 --
 -- An event key is "<author>#<id>", id = when it was posted. Times are
--- server time (UTC seconds); the interface shows local time. Events more
+-- server time (UTC seconds); the interface shows server time (Util.Date). Events more
 -- than a day old are dropped when their author next publishes.
 ----------------------------------------------------------------------
 local _, ns = ...
@@ -1086,7 +1086,7 @@ local function checkNew(initial)
             -- A raid over 2 days is told once, by its Part 1.
             if not initial and not (ev.part == 2 and Events.Get(ev.pair)) and not ev.mine and not ev.cancelled and ev.at + 3600 > now and Events.ForMe(ev) then
                 notify(string.format(ns.L["%s posts: %s, %s. /nest to join."],
-                    ev.authorName or (ns.Players.CharInfo(ev.author) or {}).name or ev.author, ev.title, Events.When(ev.at)))
+                    ev.authorName or (ns.Players.CharInfo(ev.author) or {}).name or ev.author, ev.title, Events.WhenServer(ev.at)))
             end
         end
     end
@@ -1100,7 +1100,7 @@ local function checkSoon()
         if ev.myAnswer == "yes" and not ev.cancelled and not reminded[rk]
             and ev.at > now and ev.at - now <= Events.SOON then
             reminded[rk] = true
-            notify(string.format(ns.L["Starting soon: %s, %s."], ev.title, Events.When(ev.at)))
+            notify(string.format(ns.L["Starting soon: %s, %s."], ev.title, Events.WhenServer(ev.at)))
         end
     end
 end
@@ -1110,21 +1110,26 @@ function Events.When(at, now)
     now = now or Util.Now()
     if at <= now and at > now - 3600 then return ns.L["now"] end
     if not date then return tostring(at) end
-    local d, n = date("*t", at), date("*t", now)
+    local d, n = Util.Date(at), Util.Date(now)
     local hm = Util.Clock(at)
     if d.year == n.year and d.yday == n.yday then return ns.L["today"] .. " " .. hm end
-    local t = date("*t", now + 86400)
+    local t = Util.Date(now + 86400)
     if d.year == t.year and d.yday == t.yday then return ns.L["tomorrow"] .. " " .. hm end
     return Util.Day(at, true) .. " " .. hm
 end
 
--- A local time today/later as server seconds: dayOffset 0 = today, "9:00 PM" (or "21:00").
+-- The same, saying which clock it is: "today 9:00 PM server time".
+function Events.WhenServer(at, now)
+    local text = Events.When(at, now)
+    return text == ns.L["now"] and text or (text .. " " .. ns.L["server time"])
+end
+
+-- A server time today/later as seconds: dayOffset 0 = today, "9:00 PM" (or "21:00").
 function Events.TimeAt(dayOffset, hhmm)
     local h, m = Util.ParseClock(hhmm)
-    if not h or not (date and time) then return nil end
-    local t = date("*t", Util.Now() + (dayOffset or 0) * 86400)
-    t.hour, t.min, t.sec = h, m, 0
-    return time(t)
+    if not h or not date then return nil end
+    local d = Util.Date(Util.Now())
+    return Util.TimeOf({ year = d.year, month = d.month, day = d.day + (dayOffset or 0), hour = h, min = m })
 end
 
 ----------------------------------------------------------------------

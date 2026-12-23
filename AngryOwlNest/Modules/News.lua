@@ -103,9 +103,9 @@ end
 function News.TodayEvents()
     local out, now = {}, Util.Now()
     if not (date and ns.Events) then return out end
-    local today = date("*t", now)
+    local today = Util.Date(now)
     for _, ev in ipairs(ns.Events.List()) do
-        local d = date("*t", ev.at)
+        local d = Util.Date(ev.at)
         if not ev.cancelled and d.year == today.year and d.yday == today.yday
             and ev.at > now - 3 * 3600 and ns.Events.ForMe(ev) then
             out[#out + 1] = { title = ev.title, at = ev.at }

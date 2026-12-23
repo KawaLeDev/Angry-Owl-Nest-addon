@@ -129,7 +129,7 @@ function Picks.Tell()
             new[id] = ev.myPick
             if old[id] ~= ev.myPick and ev.picks.by ~= me then
                 Events._notify(string.format(ev.myPick == "in" and ns.L["You are picked for %s, %s."]
-                    or ns.L["You are in reserve for %s, %s: the raid is full for now."], ev.title, Events.When(ev.at)))
+                    or ns.L["You are in reserve for %s, %s: the raid is full for now."], ev.title, Events.WhenServer(ev.at)))
             end
         end
     end

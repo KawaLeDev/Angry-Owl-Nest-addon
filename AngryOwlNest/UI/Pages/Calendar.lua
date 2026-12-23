@@ -233,7 +233,7 @@ local function fillDetail()
     -- A later week of a weekly event, picked in the list: its own date.
     local at = shownAt(ev)
     st.detailAt = at
-    d.when:SetText(E.When(at) .. (ev.duration and string.format(L[", about %d min"], ev.duration) or "")
+    d.when:SetText(E.WhenServer(at) .. (ev.duration and string.format(L[", about %d min"], ev.duration) or "")
         .. (ev.weekly and ("  " .. Theme.Hex("muted", L["(every week)"])) or ""))
     -- That week's own sign-ups (Kawa 2026-12-15: one answer per week).
     local wev = E.Week(ev.key, at) or ev
@@ -252,7 +252,7 @@ local function fillDetail()
             b.part = p
             b.label:SetText(string.format(L["Part %d"], n) .. Theme.Hex("muted", "  " .. ns.Util.Day(p.at, true)))
             b:SetBorderColor(ev.part == n and "gold" or "line")
-            b.tooltip = string.format(L["Part %d of this 2-day raid: %s. Click to see who comes."], n, E.When(p.at))
+            b.tooltip = string.format(L["Part %d of this 2-day raid: %s. Click to see who comes."], n, E.WhenServer(p.at))
         end
     end
     d.as:ClearAllPoints()
@@ -426,7 +426,7 @@ local function fillPick()
     end
     st.pick.n = n
     p.title:SetText(wev.title)
-    p.when:SetText(E.When(wev.at))
+    p.when:SetText(E.WhenServer(wev.at))
     p.count:SetText(ns.SignupCount(#wev.going, wev.max, n) .. "   "
         .. Theme.Hex("muted", string.format(L["T %d  H %d  D %d"], roles.tank, roles.heal, roles.dps)))
     p.hint:SetText(st.pick.err and Theme.Hex("danger", st.pick.err)
@@ -534,19 +534,17 @@ local function syncForm()
     fitForm()
 end
 
--- The availability strip of the form's day: each hour of my clock, the guild's
--- usual week at that server hour (Availability.Heat is in server time).
+-- The availability strip of the form's day: each server hour, the guild's
+-- usual week at that hour (Availability.Heat is in server time too).
 function ui.fillAvail()
     local f, s = ui.form, st.form
     if not (f and f.avail) then return end
     local A = ns.Availability
     local heat, players = A.Heat()
-    local off = A.ServerOffset() * 60
-    local d0 = ns.Util.DayStart(ns.Util.Now()) + (s.day or 0) * 86400
+    local t = ns.Util.Date(ns.Util.Now() + (s.day or 0) * 86400)
     local best, counts = 0, {}
     for h = 0, 23 do
-        local t = date and date("!*t", d0 + h * 3600 + 1800 + off)
-        local c = t and heat[A.Cell((t.wday + 5) % 7 + 1, t.hour)]
+        local c = t and heat[A.Cell((t.wday + 5) % 7 + 1, h)]
         counts[h + 1] = c or { yes = {}, maybe = {} }
         best = math.max(best, #counts[h + 1].yes + #counts[h + 1].maybe * 0.5)
     end
@@ -615,7 +613,7 @@ function ui.setTeam(id)
     s.team = team and team.id or nil
     if ui.form.teamPop then ui.form.teamPop:Hide() end
     local at = not s.editing and T.Next(team)
-    local t = at and date and date("*t", at)
+    local t = at and ns.Util.Date(at)
     if t then
         s.exact, s.min = nil, t.hour * 60 + t.min
         if not s.dayPicked then
@@ -630,7 +628,7 @@ function ui.editEvent(ev)
     setMode("add")
     local s = st.form
     local now = ns.Util.Now()
-    local t = date and date("*t", ev.at)
+    local t = ns.Util.Date(ev.at)
     s.kind, s.editing = ev.kind, ev.key
     s.day = math.max(0, math.floor((ns.Util.DayStart(ev.at) - ns.Util.DayStart(now)) / 86400 + 0.5))
     s.min = t and (t.hour * 60 + t.min) or s.min
@@ -651,7 +649,7 @@ local function submit()
     -- Over 2 days: Part 2 at the same hour, some days later.
     local at2
     if s.two and s.kind == "raid" then
-        local t = date and date("*t", at)
+        local t = ns.Util.Date(at)
         at2 = t and E.TimeAt(s.day + (s.gap or 1), string.format("%d:%02d", t.hour, t.min)) or at + (s.gap or 1) * 86400
     end
     if s.editing then
@@ -735,7 +733,7 @@ local function fillList()
     end
     ui.list:SetItems(items)
     ui.none:SetShown(#items == 0)
-    ui.listHead:SetText(string.format(L["EVENTS FROM %s"], ns.Util.Day(from + 3600, true):upper()))
+    ui.listHead:SetText(string.format(L["EVENTS FROM %s (SERVER TIME)"], ns.Util.Day(from + 3600, true):upper()))
     ui.month:Fill()
     for k, b in pairs(ui.filters) do b:SetBorderColor((st.filter or "all") == k and "gold" or "line") end
     if st.mode == "view" then fillDetail() elseif st.mode == "pick" then
@@ -811,14 +809,14 @@ local ICONS, HEAD_H = 3, 16
 
 -- Midnight of the 1st of a month (y, m), and the Monday on or before it.
 local function monthStart(y, m)
-    if not (date and time) then
+    if not date then
         local d = ns.Util.DayStart(ns.Util.Now())
         return d, d
     end
-    local first = time({ year = y, month = m, day = 1, hour = 0 })
-    local wday = date("*t", first).wday            -- 1 = Sunday
+    local first = ns.Util.TimeOf({ year = y, month = m, day = 1 })
+    local wday = ns.Util.Date(first).wday            -- 1 = Sunday
     local back = (wday + 5) % 7                     -- days since Monday
-    return first, first - back * 86400
+    return first, ns.Util.TimeOf({ year = y, month = m, day = 1 - back })
 end
 ui.monthStart = monthStart
 
@@ -982,11 +980,11 @@ function ns.CalendarMonth(parent, onDay, src)
         if not month then return end
         local y, mo = month[1], month[2]
         local _, start = monthStart(y, mo)
-        local s0 = date and date("*t", start)
+        local s0 = ns.Util.Date(start)
         for i, c in ipairs(self.cells) do
-            -- Midnight of each day (the game's time() also handles daylight saving).
-            local d0 = s0 and time({ year = s0.year, month = s0.month, day = s0.day + i - 1, hour = 0 }) or (start + (i - 1) * 86400)
-            local t = date and date("*t", d0 + 3600)
+            -- Midnight of each day (server time; TimeOf also handles the hour change).
+            local d0 = s0 and ns.Util.TimeOf({ year = s0.year, month = s0.month, day = s0.day + i - 1 }) or (start + (i - 1) * 86400)
+            local t = ns.Util.Date(d0 + 3600)
             local inMonth = t and t.month == mo
             c.dayStart = d0
             c.num:SetText(t and tostring(t.day) or "")
@@ -1033,7 +1031,7 @@ local function build(page)
     nextM:SetPoint("LEFT", mTitle, "RIGHT", 4, 0)
     nextM.tooltip = L["Next month"]
     local todayB = W.Button(left, L["Today"], "ghost", function()
-        local t = date and date("*t", ns.Util.Now())
+        local t = ns.Util.Date(ns.Util.Now())
         if t then st.month = { t.year, t.month } end
         ui.pickDay(ns.Util.DayStart(ns.Util.Now()))
     end)
@@ -1335,7 +1333,7 @@ local function build(page)
     d.announce = W.Button(c, L["Announce in guild chat"], "primary", function()
         local ev = E.Get(st.selected)
         if not ev then return end
-        local text = string.format(L["[Angry Owl] %s: %s, %s. Join with /nest (Calendar)."], L[ev.kind], ev.title, E.When(ev.at))
+        local text = string.format(L["[Angry Owl] %s: %s, %s. Join with /nest (Calendar)."], L[ev.kind], ev.title, E.WhenServer(ev.at))
         local ok, why = ns.Chat(text, "GUILD")
         if not ok then ns.Print(L[why]) end
     end)
@@ -1655,7 +1653,7 @@ local function build(page)
     end)
     f.teamList:SetPoint("TOPLEFT", 4, -4)
     f.teamList:SetPoint("BOTTOMRIGHT", -4, 4)
-    local lw = label(L["WHEN (or click a day in the month)"], f.title)
+    local lw = label(L["WHEN, SERVER TIME (or click a day in the month)"], f.title)
     f.whenLabel = lw
     local function shiftDay(n)
         st.form.dayPicked = true
@@ -1684,7 +1682,7 @@ local function build(page)
     f.later = W.Button(f, ">", "ghost", function() stepTime(1) end)
     f.later.tooltip = L["15 minutes later"]
     f.now = W.Button(f, L["Now"], "ghost", function()
-        local tn = date and date("*t", ns.Util.Now())
+        local tn = ns.Util.Date(ns.Util.Now())
         st.form.day, st.form.exact = 0, ns.Util.Now()
         if tn then st.form.min = tn.hour * 60 + tn.min - tn.min % 15 end
         syncForm()
@@ -1695,7 +1693,7 @@ local function build(page)
     f.clock:SetWidth(INNER - 30 - 30 - 64 - 12)
     -- Who can play that day (Kawa 2026-12-14): the guild's usual week (User >
     -- My availability, Whole guild) for the picked day, one bar per hour of
-    -- your clock. Brighter = more players; a click sets the time.
+    -- the server. Brighter = more players; a click sets the time.
     f.avail = CreateFrame("Frame", nil, f)
     f.avail:SetSize(INNER, 30)
     f.avail:SetPoint("TOPLEFT", f.earlier, "BOTTOMLEFT", 0, -6)
@@ -1836,13 +1834,13 @@ end
 
 local function show(_, args)
     if not st.month then
-        local t = date and date("*t", ns.Util.Now())
+        local t = ns.Util.Date(ns.Util.Now())
         st.month = t and { t.year, t.month } or { 2026, 12 }
     end
     if args and args.event and E.Get(args.event) then
         -- The month and the day of that event.
         local ev = E.Get(args.event)
-        local t = date and date("*t", ev.at)
+        local t = ns.Util.Date(ev.at)
         if t then st.month = { t.year, t.month } end
         st.day = ns.Util.DayStart(ev.at)
         st.selected, st.selAt = args.event, args.at

@@ -25,6 +25,11 @@ who takes part and what they paid.
 - **Limits of the game:** a whisper needs the other player online, and whispers received in a dungeon, raid or battleground
   can't be added to the conversation.
 
+## Every hour is now server time
+Events, reserves, news and messages show the **same hour to everyone: server time**, and say so ("9:00 PM server time").
+Before, each player saw the event in their own local time. The organiser also types the hour in server time.
+Events already posted stay at the same moment.
+
 ## Game changes
 **Encyclopedia › Game Changes** is up to date to December 23: Fire and Arcane mage damage is up (Arcane Wrath +19%,
 Fireball +13%...), and Blizzard expects more class changes in January.

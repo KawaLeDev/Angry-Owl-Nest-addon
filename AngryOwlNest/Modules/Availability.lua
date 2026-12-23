@@ -43,39 +43,8 @@ end
 ----------------------------------------------------------------------
 -- Time
 ----------------------------------------------------------------------
--- My UTC offset in minutes, from the computer's clock.
-function Availability.LocalOffset(t)
-    if not (date and time) then return 0 end
-    t = t or time()
-    local here, utc = date("*t", t), date("!*t", t)
-    utc.isdst = here.isdst
-    local off = math.floor((time(here) - time(utc)) / 60 + 0.5)
-    return math.max(-14 * 60, math.min(14 * 60, off))
-end
-
--- The server's UTC offset in minutes (to the quarter hour): the clock the
--- grid uses. C_DateAndTime.GetServerTimeLocal (Forever 1.60.1 has it) minus
--- GetServerTime; else GetGameTime against UTC; else my own offset.
-function Availability.ServerOffset()
-    local off
-    local D = C_DateAndTime
-    if D and D.GetServerTimeLocal and GetServerTime then
-        local ok, sl = pcall(D.GetServerTimeLocal)
-        local utc = GetServerTime()
-        if ok and type(sl) == "number" and type(utc) == "number" then off = (sl - utc) / 60 end
-    end
-    if not off and GetGameTime and date then
-        local h, m = GetGameTime()
-        local u = date("!*t")
-        if type(h) == "number" and type(m) == "number" then
-            off = (h * 60 + m) - (u.hour * 60 + u.min)
-            if off > 14 * 60 then off = off - 1440 elseif off < -12 * 60 then off = off + 1440 end
-        end
-    end
-    if not off then return Availability.LocalOffset() end
-    off = math.floor(off / 15 + 0.5) * 15
-    return math.max(-14 * 60, math.min(14 * 60, off))
-end
+-- My clock's and the server's UTC offset, in minutes (Core/Util.lua).
+Availability.LocalOffset, Availability.ServerOffset = Util.LocalOffset, Util.ServerOffset
 
 -- Cell index (1..168) of day d (1 = Monday) and hour h (0..23).
 function Availability.Cell(d, h) return (d - 1) * 24 + h + 1 end

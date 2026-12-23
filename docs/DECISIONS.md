@@ -1406,3 +1406,15 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - A conversation is pages of 30 lines, as a page is sent whole at each message.
 - Read marks are per person (`Settings().inboxRead`); `inboxSeen` of older versions still counts.
 - Unverified in game: the look, the OFFICER add-on channel, and the exact name format of the two whisper events.
+
+## D133. Every date and hour is server time (Kawa 2026-12-23, 0.46.0)
+- Kawa: "server time must be the reference for anything". Before, events were shown in each player's local time: a 9 PM raid
+  read 10 PM for a member one time zone east.
+- Shown and typed hours, the calendar's days, "today" and "tomorrow", tax days: all server time (`Util.Date`, `Util.TimeOf`).
+  Never `date("*t")` or `time({...})` for a shown date. The only local clock left is "Your time" on My usual week.
+- `Events.WhenServer` adds "server time" to the hour; lists say it once in their title.
+- Stored and sent times do not change (UTC seconds): events already posted and older versions keep working, but an older
+  version still shows and types local time until the player updates.
+- Hour change: Europe's rule in the EU region; elsewhere the computer's clock when it is on the server's time zone.
+- Known limit, not new: a weekly event repeats every 7 x 24 h, so it moves one hour when the clocks change.
+- Unverified in game: the server clock functions exist on Forever 1.60.1 (warcraft.wiki.gg), used since D68.

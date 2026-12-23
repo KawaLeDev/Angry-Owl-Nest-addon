@@ -438,7 +438,7 @@ local function fill()
         local rules = (ev.reserves or 0) > 0 and string.format(L["%d soft reserve(s) each"], ev.reserves) or L["no soft reserve"]
         ui.evIcon:SetTexture(ns.CalendarIcon and ns.CalendarIcon(ev) or (I .. "INV_Misc_Note_01"))
         ui.evTitle:SetText(ev.title)
-        ui.evWhen:SetText(ns.Events.When(st.at or ev.at) .. (ev.weekly and Theme.Hex("muted", "  " .. L["every week: each week has its own reserves"]) or ""))
+        ui.evWhen:SetText(ns.Events.WhenServer(st.at or ev.at) .. (ev.weekly and Theme.Hex("muted", "  " .. L["every week: each week has its own reserves"]) or ""))
         ui.rules:SetText(rules .. (#ev.hr > 0 and ("  -  " .. string.format(L["%d hard reserved"], #ev.hr)) or "")
             .. ((ev.reserves or 0) > 0 and ("  -  " .. Theme.Hex("success", string.format(L["you: %d / %d"], mine, ev.reserves))) or "")
             .. (ev.instance and ev.instance ~= st.inst and ("  -  " .. Theme.Hex("danger",

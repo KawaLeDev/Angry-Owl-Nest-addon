@@ -198,18 +198,15 @@ end
 local aw = {}
 local FORM_W = 290
 
-local function dayText(t) return (date and date("%d/%m", t)) or tostring(t) end
+local function dayText(t)
+    local d = ns.Util.Date(t)
+    return d and string.format("%02d/%02d", d.day, d.month) or tostring(t)
+end
 
 local function dayStart(offset)
     local t = ns.Util.Now() + offset * 86400
-    if date and time then
-        local d = date("*t", t)
-        if type(d) == "table" then
-            d.hour, d.min, d.sec = 20, 0, 0
-            return time(d)
-        end
-    end
-    return t
+    local d = ns.Util.Date(t)
+    return d and ns.Util.TimeOf({ year = d.year, month = d.month, day = d.day, hour = 20 }) or t
 end
 
 local function fillAway()

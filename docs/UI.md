@@ -35,7 +35,8 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
 ## 1. Language and words
 - **English only**: add-on UI, data texts, docs (Kawa 2026-12-10). No translations, no locale switch.
 - Short, plain sentences. Name buttons and pages exactly as the game shows them.
-- Times in 12 h (`8:30 PM`), dates in English (`Dec 11`) (D40). Availability is in server time (D68).
+- Times in 12 h (`8:30 PM`), dates in English (`Dec 11`) (D40). Every date and hour is server time, said next to
+  it ("9:00 PM server time") (D68, D133).
 
 ## 2. Colours (Brand.lua, Theme.lua)
 | Use | Token | Value |
