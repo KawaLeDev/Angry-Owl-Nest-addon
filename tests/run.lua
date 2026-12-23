@@ -3696,5 +3696,84 @@ section("cooldown started before the computer was restarted (Kawa 2026-12-23)")
     check("an older version's time is put right", math.abs(P.CooldownsOf("tia fil")[18560] - now - 75 * H) <= 2)
 end)()
 
+----------------------------------------------------------------------
+section("more sign-ups than seats: the leader picks who comes (D124, Kawa 2026-12-23)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local org = W:client("Org Anizer", { rank = 0 })
+    local m = {}
+    for i, n in ipairs({ "Ann", "Ben", "Cid", "Dan", "Eve", "Fay", "Gus" }) do m[i] = W:client(n .. " Raider", { rank = 4 }) end
+    for _, c in ipairs({ org, unpack(m) }) do c.env.date, c.env.time = os.date, os.time end
+    W:run(60)
+    local DAY = 86400
+    local t0 = org.ns.Util.Now() + 7200
+    local inst
+    for _, i in ipairs(org.ns.Loot.Instances()) do if i.n:find("Hyjal") then inst = i.k end end
+    local k1 = org.ns.Events.Post({ kind = "raid", title = "Raid : Hyjal Summit", at = t0, at2 = t0 + DAY, max = 5, instance = inst, reserves = 1 })
+    W:run(30)
+    local k2 = org.ns.Events.OtherPart(org.ns.Events.Get(k1)).key
+    local item = org.ns.Loot.Items(inst)[1]
+    for i = 1, 6 do check("sign-up " .. i .. " of 6 for 5 seats", m[i].ns.Events.AnswerBoth(k1, "yes", "dps") == true) end
+    m[7].ns.Events.Answer(k1, "maybe", "tank")
+    m[5].ns.Reserves.SetSpec(k1, item, "ms")
+    m[1].ns.Reserves.SetSpec(k1, item, "ms")
+    W:run(30)
+    local ev = org.ns.Events.Get(k1)
+    check("all are listed, nobody picked yet", #ev.going == 6 and not ev.picks and ev.myPick == false)
+    check("both reserves count before the picks", #org.ns.Reserves.WhoFor(k1, item) == 2)
+    local P = org.ns.Picks
+    check("a member can't pick", m[1].ns.Picks.Set(k1, t0, { "ann raider" }) == false)
+    check("not more than the seats", P.Set(k1, t0, { "a", "b", "c", "d", "e", "f" }) == false)
+    local said = {}
+    m[1].ns.Events._notify = function(t) said[#said + 1] = t end
+    local said5 = {}
+    m[5].ns.Events._notify = function(t) said5[#said5 + 1] = t end
+    check("picks saved", P.Set(k1, t0, { "ann raider", "ben raider", "cid raider", "gus raider" }) == true)
+    W:run(30)
+    local a, e = m[1].ns.Events.Get(k1), m[5].ns.Events.Get(k1)
+    check("Ann is picked", a.myPick == "in" and a.picked == 4, tostring(a.myPick) .. " " .. tostring(a.picked))
+    check("Eve is in reserve", e.myPick == "res")
+    check("picked players first in the list", a.going[1].picked and a.going[3].picked and not a.going[4].picked)
+    check("each is told once", #said == 1 and said[1]:find("picked") and #said5 == 1 and said5[1]:find("reserve") ~= nil, #said .. "/" .. #said5)
+    check("Part 2 has its own picks", m[1].ns.Events.Get(k2).picks == false)
+    m[1].ns.Reserves._Reset()
+    check("a reserve player's loot reserve waits", #m[1].ns.Reserves.WhoFor(k1, item) == 1 and #m[1].ns.Reserves.WhoFor(k2, item) == 2)
+    -- A picked player drops out: a seat is free; the leader takes Eve.
+    m[2].ns.Events.Answer(k1, "no")
+    W:run(30)
+    check("one seat free", org.ns.Events.Get(k1).picked == 3)
+    check("Eve takes it", P.Set(k1, t0, { "ann raider", "cid raider", "gus raider", "eve raider" }) == true)
+    W:run(30)
+    check("Eve is picked now and told", m[5].ns.Events.Get(k1).myPick == "in" and #said5 == 2)
+    check("a new sign-up is in reserve", m[2].ns.Events.Answer(k1, "yes", "dps") and m[2].ns.Events.Get(k1).myPick == "res")
+    -- A forged pick from a member changes nothing; the raid moved by an hour keeps its picks.
+    m[4].ns.Replica.Publish("pick", { u = m[4].ns.Util.Now() + 5, ev = k1, at = t0, t = { { m = { "dan raider" } } } }, "dan raider#1")
+    W:run(30)
+    check("a member's own pick record is ignored", org.ns.Events.Get(k1).picks.by == "org anizer")
+    org.ns.Events.Edit(k1, { at = t0 + 3600 })
+    W:run(30)
+    check("moved raid: picks kept", m[1].ns.Events.Get(k1).picked == 4)
+    -- Someone who logs in later gets them; the friends' answer carries them.
+    local late = W:client("Lou Late", { rank = 4 })
+    W:run(200)
+    check("a late login sees the picks", late.ns.Events.Get(k1) and late.ns.Events.Get(k1).picked == 4)
+    local reply = org.ns.Guests.Reply()
+    check("friends see the count", reply.e[1].pn == 4 and org.ns.Schema.Validate(org.ns.Guests.EVENTS_SCHEMA, reply) ~= nil)
+    -- Clearing.
+    check("nobody ticked: no picks any more", P.Set(k1, t0 + 3600, {}) == true and not org.ns.Events.Get(k1).picks)
+    -- A weekly raid: one week's picks are not the next week's.
+    local w0 = org.ns.Util.Now() + 7200
+    local wk = org.ns.Events.Post({ kind = "raid", title = "Weekly", at = w0, weekly = true, max = 5 })
+    W:run(30)
+    m[1].ns.Events.Answer(wk, "yes", "dps", nil, nil, true)
+    W:run(30)
+    P.Set(wk, w0, { "ann raider" })
+    W:run(30)
+    local WEEK = 7 * DAY
+    check("this week picked, next week not", m[1].ns.Events.Get(wk).myPick == "in" and m[1].ns.Events.Week(wk, w0 + WEEK).myPick == false
+        and not m[1].ns.Events.Week(wk, w0 + WEEK).picks)
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

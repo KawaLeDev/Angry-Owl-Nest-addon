@@ -1282,3 +1282,20 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   negative). We then showed about 49 days too much, or Ready. TOG Profession Master handles the same case.
 - `Professions.lua` leftOf takes the wrap off; `CooldownsOf` also corrects times shared by older versions.
 - Likely cause of Kawa's report, not confirmed: what the screen showed is not known yet.
+
+## D124. More sign-ups than seats, the raid leader picks (Kawa 2026-12-23, 0.44.0)
+- Kawa: 15 players may apply for a raid of 10; the leader chooses at the end. Signing up was never refused when full, but
+  nobody could tell who comes.
+- Raids: button **Pick who comes** (organiser, officers) on the event card opens a list of those who signed up (Maybe
+  too), by role; click = tick, at most the group size; **Save the picks** sends. Nothing is sent before.
+- Everyone sees it: "You are picked" / "In reserve" (event card, list, My agenda, one alert per change), names marked in
+  the sign-up list, "10 / 10 picked". Friends of the guild too (`gev`: `pn`, `me`, `p[].k`).
+- After the picks: a new sign-up is in reserve, a picked player who answers Can't leaves a free seat. No automatic
+  replacement: the leader chooses.
+- Players in reserve: their soft reserves do not count (no roll, no feather for a lost one) until they are picked.
+  Attendance starts with them marked absent.
+- Record `pick` (Modules/Picks.lua), one per raid night, `CONFIRMED_ONLY`; 2-day raids have picks per part (tick **Same
+  players for Part 2**), weekly raids per week.
+- It holds a **list of teams** (one unnamed team written today), so several rosters on one raid can come later without a
+  new format. Rosters themselves: not decided, not built.
+- Not on Discord: the bot does not know the picks; sign-up lines are unchanged. Unverified in game: the look.

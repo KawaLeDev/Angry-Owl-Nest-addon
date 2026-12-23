@@ -1848,5 +1848,36 @@ do
         tostring(hiddenFirst), tostring(p2 ~= nil), tostring(both), tostring(onTwo), tostring(alone)))
     if not (hiddenFirst and p2 and both and onTwo and alone) then errors = errors + 1 end
 end
+-- The raid leader picks among more sign-ups than seats (D124): nothing sent before Save the picks.
+do
+    local key = ns.Events.Post({ kind = "raid", title = "Pick test", at = ns.Util.Now() + 5 * 3600, max = 1 })
+    ns.Events.Answer(key, "yes", "tank")
+    bob.ns.Events._Invalidate()
+    W:run(20)
+    bob.ns.Events.Answer(key, "yes", "heal")
+    W:run(20)
+    ns.Window.Show("guild", "calendar", { event = key })
+    W:run(1)
+    local function press(text)
+        for _, f in ipairs(tia.frames) do
+            if f._kind == "Button" and type(f.label) == "table" and (f.label._text or ""):find(text, 1, true) and f._shown then click(f); return true end
+        end
+    end
+    local function pickRow(who)
+        for _, f in ipairs(tia.frames) do
+            if type(f.item) == "table" and f.item.who and f.item.who.key == who and f.item.status == nil then click(f); return true end
+        end
+    end
+    local opened2 = press("Pick who comes (2 signed up)")
+    local a, b = pickRow("bob doe"), pickRow("tia fil")        -- the second one: no seat left
+    local before = ns.Events.Get(key).picks == false
+    press("Save the picks")
+    W:run(20)
+    local ev = ns.Events.Get(key)
+    local ok = ev.picks and ev.picked == 1 and ev.myPick == "res" and bob.ns.Events.Get(key).myPick == "in"
+    print(string.format("raid picks: opened %s, rows %s, nothing before Save %s, saved %s", tostring(opened2), tostring(a and b),
+        tostring(before), tostring(ok)))
+    if not (opened2 and a and b and before and ok) then errors = errors + 1 end
+end
 print(string.format("frames built: %d, pages opened: %d, tabs clicked: %d, rows clicked: %d, UI errors: %d", frameCount, opened, clicked or 0, rows or 0, errors))
 os.exit(errors == 0 and 0 or 1)

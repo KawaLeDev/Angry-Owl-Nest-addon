@@ -937,16 +937,30 @@ function Events.Build()
                 if not low and b.a.s == "yes" and role then ev.roles[role] = ev.roles[role] + 1 end
             end
         end
-        table.sort(ev.going, function(x, y) return x.name < y.name end)
+        -- Who comes among them, once the leader has picked (Modules/Picks.lua, D124).
+        -- (false, not nil: a later week's copy must not show this week's.)
+        ev.picks = ns.Picks and ns.Picks.For(ev, at) or false
+        ev.picked, ev.myPick = 0, false
+        if ev.picks then
+            for _, bucket in ipairs({ ev.going, ev.maybe }) do
+                for _, x in ipairs(bucket) do
+                    x.picked = ev.picks.set[x.player] == true
+                    if x.picked then ev.picked = ev.picked + 1 end
+                    if x.player == myPlayer then ev.myPick = x.picked and "in" or "res" end
+                end
+            end
+        end
+        -- By name; those picked first.
+        local function byName(x, y)
+            if (x.picked or false) ~= (y.picked or false) then return x.picked == true end
+            return x.name < y.name
+        end
+        table.sort(ev.going, byName)
+        table.sort(ev.maybe, byName)
         ev.full = ev.max and #ev.going >= ev.max or false
     end
     for _, ev in ipairs(list) do fillAnswers(ev, ev.at) end
     Events._fillAnswers = fillAnswers
-    for _, ev in ipairs(list) do
-        -- The organiser is not counted unless they signed up (no auto sign-up, weekly or not).
-        table.sort(ev.going, function(a, b) return a.name < b.name end)
-        ev.full = ev.max and #ev.going >= ev.max or false
-    end
     table.sort(list, function(a, b)
         if a.at ~= b.at then return a.at < b.at end
         return a.key < b.key
@@ -1094,7 +1108,8 @@ ns.Export.Section("events", function()
         local function names(bucket)
             local out = Json.Array()
             for i, x in ipairs(bucket) do
-                out[i] = { character = Util.Slug(x.key), role = x.role or Json.null, guest = x.guest == true }
+                out[i] = { character = Util.Slug(x.key), role = x.role or Json.null, guest = x.guest == true,
+                    picked = x.picked == nil and Json.null or x.picked }
             end
             return out
         end

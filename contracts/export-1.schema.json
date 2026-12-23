@@ -560,6 +560,13 @@
                     "guest": {
                       "type": "boolean",
                       "description": "A friend of the guild (not a member), signed up through a member's add-on."
+                    },
+                    "picked": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "Picked by the raid leader (false = in reserve, null = no picks yet)."
                     }
                   }
                 }
@@ -586,6 +593,13 @@
                     "guest": {
                       "type": "boolean",
                       "description": "A friend of the guild (not a member), signed up through a member's add-on."
+                    },
+                    "picked": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "Picked by the raid leader (false = in reserve, null = no picks yet)."
                     }
                   }
                 }

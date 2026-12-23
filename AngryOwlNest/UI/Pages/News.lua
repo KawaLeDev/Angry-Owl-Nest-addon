@@ -272,6 +272,8 @@ local function fillHub()
         r.ev = ev
         r.icon:SetTexture(ns.CalendarIcon and ns.CalendarIcon(ev) or (I .. "INV_Misc_PocketWatch_01"))
         local answer = ev.myAnswer == "maybe" and Theme.Hex("gold", L["Maybe"]) or Theme.Hex("success", L["Going"])
+        if ev.myPick == "in" then answer = Theme.Hex("success", L["Picked"])
+        elseif ev.myPick == "res" then answer = Theme.Hex("goldPale", L["In reserve"]) end
         r.text:SetText(ev.title .. "   " .. Theme.Hex("goldPale", ns.Events.When(ev.at))
             .. Theme.Hex("muted", string.format("   %d%s   ", #ev.going, ev.max and ("/" .. ev.max) or "")) .. answer)
         r:Show()

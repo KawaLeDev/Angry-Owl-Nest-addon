@@ -355,7 +355,8 @@ function Reserves.Build()
             if b.e.c and b.e.c ~= b.who and playerOf(b.e.c) == pid and Guild.IsMember(b.e.c) then char = b.e.c end
             local info = ns.Players.CharInfo(char)
             local items = Reserves.Clean(ev, b.e.i)
-            if #items > 0 then
+            -- In reserve (D124): not in the raid, so no roll and no point for a lost one.
+            if #items > 0 and not ns.Picks.InReserve(ev, pid) then
                 local os = {}
                 for _, id in ipairs(b.e.os or {}) do os[id] = true end
                 local who = { key = char, name = info.name or char, class = info.class, player = pid, items = items,
@@ -393,7 +394,7 @@ function Reserves.Build()
         local x = slot(key)
         for gk, b in pairs(guests) do
             local items = Reserves.Clean(ev, b.a.sr)
-            if #items > 0 then
+            if #items > 0 and not ns.Picks.InReserve(ev, "guest:" .. gk) then
                 local os = {}
                 for _, id in ipairs(b.a.so or {}) do os[id] = true end
                 local who = { key = gk, name = Util.DisplayName(b.n) or gk, class = b.c, player = "guest:" .. gk,

@@ -254,6 +254,8 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
 - Posting never signs the organiser up (D65): they answer from the event like everyone else.
 - **Audience** (`aud`, a tag): only players with it are alerted; everyone sees the event.
 
+- **Picks** (`Modules/Picks.lua`, D124): `pick`, one record per raid night (`<author>#1` to `#20`): who comes among
+  those who signed up, as a list of teams.
 - **Discord** (`Modules/DiscordLink.lua`, D121): `dsc`, 4 records per member (`<member>#1` to `#4`) with the changes
   their client heard first in the Discord channel linked to the guild: `{ u, e = events made on Discord, a = answers }`.
   Events are named as in the bot, `<author slug>#<id>`, or `discord#<id>` when made on Discord. `Events.Build` merges

@@ -50,6 +50,13 @@ local function eventIcon(ev)
     end
     return I .. (KIND_ICON[ev.kind] or KIND_ICON.other)
 end
+-- How many signed up, against the seats (Kawa 2026-12-23: more may sign up than
+-- there are seats): "8 / 10 going", "15 signed up, 10 seats", "10 / 10 picked".
+function ns.SignupCount(going, max, picked)
+    if picked then return string.format(max and L["%d / %d picked"] or L["%d picked"], picked, max or 0) end
+    if max and going > max then return string.format(L["%d signed up, %d seats"], going, max) end
+    return string.format(max and L["%d / %d going"] or L["%d going"], going, max or 0)
+end
 ns.CalendarIcon = eventIcon -- My agenda > MY EVENTS uses the same icons
 
 -- "Weekly · for Raiders" after the kind, when it applies.
@@ -120,6 +127,23 @@ local function dayLabel(at)
     return (text:gsub(" %d%d:%d%d$", ""))
 end
 
+-- Who may be marked present: those going, and a Maybe the leader picked.
+local function comers(ev)
+    local out = {}
+    for _, x in ipairs(ev.going) do out[#out + 1] = x end
+    for _, x in ipairs(ev.maybe) do if x.picked then out[#out + 1] = x end end
+    return out
+end
+-- Players marked absent on this event; those left in reserve are, until clicked.
+local function absentOf(ev)
+    if not st.absent[ev.key] then
+        local t = {}
+        for _, x in ipairs(ev.going) do if ev.picks and not x.picked then t[x.key] = true end end
+        st.absent[ev.key] = t
+    end
+    return st.absent[ev.key]
+end
+
 ----------------------------------------------------------------------
 -- Detail
 ----------------------------------------------------------------------
@@ -170,7 +194,7 @@ local function fillDetail()
     d.by:SetText(ev.fromDiscord and L["Posted on Discord"] or string.format(L["Posted by %s"], ev.authorName and (ev.authorName .. " " .. L["(friend of the guild)"])
         or (ns.Players.CharInfo(ev.author) or {}).name or ev.author))
     d.note:SetText(ev.note or "")
-    d.count:SetText(string.format(ev.max and "%d / %d" or "%d", #wev.going, ev.max or 0)
+    d.count:SetText(ns.SignupCount(#wev.going, ev.max, wev.picks and wev.picked)
         .. "   " .. Theme.Hex("muted", string.format(L["T %d  H %d  D %d"], wev.roles.tank, wev.roles.heal, wev.roles.dps)))
     local dr = draftFor(ev, wev)
     -- A raid over 2 days: both parts with their day, the one shown in gold.
@@ -228,7 +252,18 @@ local function fillDetail()
     else
         d.saved:SetText(Theme.Hex("muted", L["Pick Yes, Maybe or No and your role, then Save."]))
     end
+    -- What the raid leader decided for me, or that they will choose (D124).
+    if not dirty and not st.saveErr and (wev.myAnswer == "yes" or wev.myAnswer == "maybe") then
+        local line = (wev.myPick == "in" and Theme.Hex("success", L["You are picked for this raid."]))
+            or (wev.myPick == "res" and Theme.Hex("goldPale", L["You are in reserve: you come if a seat gets free."]))
+            or (ev.max and #wev.going > ev.max and Theme.Hex("goldPale", L["More players than seats: the raid leader will pick who comes."]))
+        if line then d.saved:SetText((d.saved:GetText() or "") .. "\n" .. line) end
+    end
     d.saved:SetShown(not ev.cancelled)
+    local signed = #wev.going + #wev.maybe
+    d.pick:SetShown(ev.kind == "raid" and not ev.cancelled and signed > 0 and E.CanEdit(ev))
+    d.pick.label:SetText(wev.picks and string.format(L["Change who comes (%d picked)"], wev.picked)
+        or string.format(L["Pick who comes (%d signed up)"], signed))
     local people = {}
     for _, x in ipairs(wev.going) do people[#people + 1] = { who = x, status = "yes" } end
     for _, x in ipairs(wev.maybe) do people[#people + 1] = { who = x, status = "maybe" } end
@@ -252,8 +287,8 @@ local function fillDetail()
     d.hint:SetText(presence and L["Officer: click a name to mark them absent."] or L["Click a name to invite them."])
     d.confirm:SetShown(presence)
     if presence then
-        local absent, n = st.absent[ev.key] or {}, 0
-        for _, x in ipairs(ev.going) do if not absent[x.key] then n = n + 1 end end
+        local absent, n = absentOf(ev), 0
+        for _, x in ipairs(comers(ev)) do if not absent[x.key] then n = n + 1 end end
         d.confirm.label:SetText(string.format(L["Confirm attendance (%d)"], n))
     end
     d.done:SetShown(done ~= nil)
@@ -263,7 +298,7 @@ local function fillDetail()
     -- The buttons shown, stacked under the answers, full width; the card
     -- ends with them. Who comes is in its own card below (scrolls, 40 fit).
     local last = d.roles[E.ROLES[1]]
-    for _, b in ipairs({ d.both, d.every, d.save, d.saved, d.confirm, d.loot, d.announce, d.edit, d.cancel, d.whisper }) do
+    for _, b in ipairs({ d.both, d.every, d.save, d.saved, d.confirm, d.pick, d.loot, d.announce, d.edit, d.cancel, d.whisper }) do
         if b:IsShown() then
             b:ClearAllPoints()
             if b ~= d.saved then b:SetHeight(b == d.save and 30 or 28) end
@@ -279,6 +314,76 @@ local function fillDetail()
         last = d.done
     end
     fitPanel(last, true)
+end
+
+----------------------------------------------------------------------
+-- Pick who comes (D124): the raid leader ticks players among those who signed
+-- up; nothing is sent before Save the picks.
+----------------------------------------------------------------------
+local ROLE_RANK = { tank = 1, heal = 2, dps = 3 }
+local function pickEvent()
+    local ev = st.pick and E.Get(st.pick.key)
+    return ev and (E.Week(ev.key, st.pick.at) or ev)
+end
+local function fillPick()
+    local p, wev = ui.pick, pickEvent()
+    if not wev then return end
+    local people = {}
+    for _, x in ipairs(wev.going) do people[#people + 1] = { who = x } end
+    for _, x in ipairs(wev.maybe) do people[#people + 1] = { who = x, maybe = true } end
+    table.sort(people, function(a, b)
+        local ra, rb = ROLE_RANK[a.who.role] or 4, ROLE_RANK[b.who.role] or 4
+        if ra ~= rb then return ra < rb end
+        return a.who.name < b.who.name
+    end)
+    local n, roles = 0, { tank = 0, heal = 0, dps = 0 }
+    for _, x in ipairs(people) do
+        if st.pick.on[x.who.player] then
+            n = n + 1
+            if x.who.role then roles[x.who.role] = roles[x.who.role] + 1 end
+        end
+    end
+    st.pick.n = n
+    p.title:SetText(wev.title)
+    p.when:SetText(E.When(wev.at))
+    p.count:SetText(ns.SignupCount(#wev.going, wev.max, n) .. "   "
+        .. Theme.Hex("muted", string.format(L["T %d  H %d  D %d"], roles.tank, roles.heal, roles.dps)))
+    p.hint:SetText(st.pick.err and Theme.Hex("danger", st.pick.err)
+        or L["Click the players who come. The others stay in reserve. Then Save the picks."])
+    local other = otherPart(wev)
+    p.both:SetShown(other ~= nil)
+    p.both.label:SetText(W.Tick(st.pick.both, string.format(L["Same players for Part %d"], other and other.part or 2)))
+    p.listTop(other ~= nil and p.both or p.cancel)
+    p.people:SetItems(people)
+end
+local function openPick()
+    local ev = st.selected and E.Get(st.selected)
+    if not ev then return end
+    local wev = E.Week(ev.key, st.detailAt) or ev
+    local other = otherPart(wev)
+    st.pick = { key = ev.key, at = wev.at, on = {}, both = other ~= nil and not other.picks }
+    for _, bucket in ipairs({ wev.going, wev.maybe }) do
+        for _, x in ipairs(bucket) do if x.picked then st.pick.on[x.player] = true end end
+    end
+    ui.showMode("pick")
+end
+-- Save: the picked players of this part (and the same ones, of those who signed up, on the other).
+local function savePick()
+    local wev = pickEvent()
+    if not wev then return end
+    local function keysOf(ev)
+        local keys = {}
+        for _, bucket in ipairs({ ev.going, ev.maybe }) do
+            for _, x in ipairs(bucket) do if st.pick.on[x.player] then keys[#keys + 1] = x.key end end
+        end
+        return keys
+    end
+    local other = st.pick.both and otherPart(wev)
+    local ok, err = ns.Picks.Set(wev.key, wev.at, keysOf(wev))
+    if ok and other then ok, err = ns.Picks.Set(other.key, other.at, keysOf(other)) end
+    if not ok then st.pick.err = L[err or "Could not save: try again."]; fillPick(); return end
+    ui.showMode("view")
+    ui.fill()
 end
 
 ----------------------------------------------------------------------
@@ -365,6 +470,15 @@ end
 
 local function setMode(mode)
     st.mode = mode
+    if mode ~= "pick" then st.pick = nil end
+    ui.pick:SetShown(mode == "pick")
+    ui.panel:SetShown(mode ~= "pick")
+    if mode == "pick" then
+        ui.fitToken = (ui.fitToken or 0) + 1        -- the event card must not come back
+        ui.peopleCard:Hide()
+        fillPick()
+        return
+    end
     ui.detail:SetShown(mode == "view")
     ui.form:SetShown(mode == "add")
     ui.formScroll:SetShown(mode == "add")
@@ -387,6 +501,8 @@ local function setMode(mode)
         if not (st.selected and E.Get(st.selected)) then fitPanel(nil, false) end
     end
 end
+
+ui.showMode = setMode
 
 -- The form's time: < and > move 15 minutes (it wraps around midnight);
 -- Now = right now (a group that starts at once).
@@ -502,7 +618,9 @@ local function fillList()
     ui.listHead:SetText(string.format(L["EVENTS FROM %s"], ns.Util.Day(from + 3600, true):upper()))
     ui.month:Fill()
     for k, b in pairs(ui.filters) do b:SetBorderColor((st.filter or "all") == k and "gold" or "line") end
-    if st.mode == "view" then fillDetail() end
+    if st.mode == "view" then fillDetail() elseif st.mode == "pick" then
+        if pickEvent() then fillPick() else setMode("view") end      -- the raid was removed meanwhile
+    end
 end
 ui.fill = fillList
 
@@ -531,6 +649,7 @@ ns._CalendarSelect = function(k) st.selected, st.selAt = k, nil end    -- tests
 -- `ev`: an icon of that day was clicked: that event opens (Kawa 2026-12-18).
 function ui.pickDay(dayStart, ev)
     st.day = dayStart
+    if st.mode == "pick" then setMode("view") end
     if ev and ev.key and st.mode ~= "add" then
         st.selected, st.selAt, st.emptyDay = ev.key, ev.at, nil
         setMode("view")
@@ -909,9 +1028,11 @@ local function build(page)
         local by = ev.authorName or (ns.Players.CharInfo(ev.author) or {}).name or ev.author
         row.sub:SetText(ns.Util.Clock(ev.at) .. "  -  " .. L[ev.kind]
             .. (ev.weekly and ("  -  " .. L["every week"]) or "") .. "  -  " .. string.format(L["by %s"], by or "?"))
-        row.n:SetText(string.format(ev.max and L["%d / %d going"] or L["%d going"], #ev.going, ev.max or 0))
+        row.n:SetText(ns.SignupCount(#ev.going, ev.max, ev.picks and ev.picked))
         local a = ev.myAnswer
         row.mine:SetText(ev.cancelled and Theme.Hex("danger", L["Cancelled"])
+            or (ev.myPick == "in" and Theme.Hex("success", L["You are picked"]))
+            or (ev.myPick == "res" and Theme.Hex("goldPale", L["In reserve"]))
             or (a == "yes" and Theme.Hex("success", L["You go"]))
             or (a == "maybe" and Theme.Hex("goldPale", L["You: maybe"]))
             or (a == "no" and Theme.Hex("muted", L["You: no"]))
@@ -1088,8 +1209,8 @@ local function build(page)
     d.confirm = W.Button(c, "", "primary", function()
         local ev = E.Get(st.selected)
         if not ev then return end
-        local absent, present = st.absent[ev.key] or {}, {}
-        for _, x in ipairs(ev.going) do if not absent[x.key] then present[#present + 1] = x.key end end
+        local absent, present = absentOf(ev), {}
+        for _, x in ipairs(comers(ev)) do if not absent[x.key] then present[#present + 1] = x.key end end
         local n, err = ns.Attendance.Confirm(ev.key, present)
         if not n then ns.Print(L[err]) end
     end)
@@ -1103,6 +1224,8 @@ local function build(page)
         if ev then ui.editEvent(ev) end
     end)
     d.edit.tooltip = L["Change the day, time, size, instance or text. The organiser and the officers can."]
+    d.pick = W.Button(c, "", "primary", openPick)
+    d.pick.tooltip = L["More players can sign up than there are seats. Choose who comes: everyone sees if they are picked or in reserve."]
     d.loot = W.Button(c, L["Loot & reserves"], "primary", function()
         local ev = E.Get(st.selected)
         if ev then ns.Window.Show("character", "loot", { event = ev.key, at = st.detailAt }) end
@@ -1120,9 +1243,9 @@ local function build(page)
         row:SetScript("OnClick", function(self)
             local ev = E.Get(st.selected)
             local x = self.item and self.item.who
-            if ev and x and presenceMode(ev) and self.item.status == "yes" then
-                st.absent[ev.key] = st.absent[ev.key] or {}
-                st.absent[ev.key][x.key] = not st.absent[ev.key][x.key] or nil
+            if ev and x and presenceMode(ev) and (self.item.status == "yes" or x.picked) then
+                local t = absentOf(ev)
+                t[x.key] = not t[x.key] or nil
                 fillDetail()
                 return
             end
@@ -1135,18 +1258,89 @@ local function build(page)
     end, function(row, p)
         local x = p.who
         local ev = E.Get(st.selected)
-        local absent = ev and st.absent[ev.key] and st.absent[ev.key][x.key]
+        local absent = ev and presenceMode(ev) and absentOf(ev)[x.key]
         local pl = not x.guest and ns.Players.OfChar(x.key)
         local nick = pl and pl.nick and Theme.Hex("goldPale", "  " .. pl.nick) or ""
         row.name:SetText((absent and Theme.Hex("muted", x.name .. "  " .. L["(absent)"]) or (Theme.ClassText(x.class, x.name) .. nick))
             .. (x.guest and Theme.Hex("goldPale", "  " .. L["(friend)"])
                 or (x.online and "" or Theme.Hex("muted", "  " .. L["(offline)"])))
             .. (x.discord and Theme.Hex("muted", "  " .. L["on Discord"]) or ""))
-        row.role:SetText((x.role and L[x.role] or "") .. (p.status == "maybe" and ("  " .. L["maybe"]) or ""))
+        row.role:SetText((x.role and L[x.role] or "") .. (p.status == "maybe" and ("  " .. L["maybe"]) or "")
+            .. (x.picked and ("  " .. Theme.Hex("success", L["picked"])) or (x.picked == false and ("  " .. L["reserve"]) or "")))
     end)
     d.people:SetPoint("TOPLEFT", d.hint, "BOTTOMLEFT", 0, -6)
     d.people:SetPoint("BOTTOMRIGHT", -12, 10)
     d.c = c
+
+    -- Pick who comes: takes the whole right column, buttons on top, the list scrolls.
+    local p = W.Panel(page, "surfaceRaised")
+    p:SetPoint("TOPRIGHT", create, "BOTTOMRIGHT", 0, -6)
+    p:SetPoint("BOTTOMRIGHT", -8, 8)
+    p:SetWidth(DETAIL_W)
+    p:Hide()
+    ui.pick = p
+    p.kicker = W.Text(p, "label", "goldPale")
+    p.kicker:SetPoint("TOPLEFT", 12, -12)
+    p.kicker:SetText(L["PICK WHO COMES"])
+    p.title = W.Text(p, "title")
+    p.title:SetPoint("TOPLEFT", p.kicker, "BOTTOMLEFT", 0, -4)
+    p.title:SetPoint("RIGHT", -12, 0)
+    p.title:SetWordWrap(false)
+    p.when = W.Text(p, "heading", "gold")
+    p.when:SetPoint("TOPLEFT", p.title, "BOTTOMLEFT", 0, -4)
+    p.count = W.Text(p, "heading", "gold")
+    p.count:SetPoint("TOPLEFT", p.when, "BOTTOMLEFT", 0, -10)
+    p.hint = W.Text(p, "small", "inkMuted")
+    p.hint:SetPoint("TOPLEFT", p.count, "BOTTOMLEFT", 0, -4)
+    p.hint:SetPoint("RIGHT", -12, 0)
+    p.hint:SetWordWrap(true)
+    p.hint:SetJustifyH("LEFT")
+    p.hint:SetJustifyV("TOP")
+    p.hint:SetHeight(28)
+    p.cancel = W.Button(p, L["Back"], "ghost", function() setMode("view") end)
+    p.cancel.tooltip = L["Back to the event, nothing changes."]
+    p.save = W.Button(p, L["Save the picks"], "primary", savePick)
+    p.save.tooltip = L["Everyone sees who is picked and who is in reserve. You can change it until the raid. Nobody ticked: no picks any more."]
+    W.Row({ p.cancel, p.save }, INNER, 30, 8, function(b) b:SetPoint("TOPLEFT", p.hint, "BOTTOMLEFT", 0, -6) end)
+    p.both = W.Button(p, "", "ghost", function()
+        st.pick.both = not st.pick.both
+        fillPick()
+    end)
+    p.both:SetHeight(26)
+    p.both:SetPoint("TOPLEFT", p.cancel, "BOTTOMLEFT", 0, -6)
+    p.both:SetPoint("RIGHT", -12, 0)
+    p.both.label:SetJustifyH("LEFT")
+    p.both.tooltip = L["Ticked: the other day gets the same players, those who signed up for it."]
+    p.people = W.List(p, 26, function(row)
+        row.name = W.Text(row, "body")
+        row.name:SetPoint("LEFT", 2, 0)
+        row.name:SetPoint("RIGHT", -90, 0)
+        row.name:SetJustifyH("LEFT")
+        row.name:SetWordWrap(false)
+        row.role = W.Text(row, "small", "inkMuted", "RIGHT")
+        row.role:SetPoint("RIGHT", -8, 0)
+        row:SetScript("OnClick", function(self)
+            local x, wev = self.item and self.item.who, pickEvent()
+            if not (x and wev and st.pick) then return end
+            st.pick.err = nil
+            if st.pick.on[x.player] then st.pick.on[x.player] = nil
+            elseif wev.max and st.pick.n >= wev.max then
+                st.pick.err = string.format(L["All %d seats are taken: click a picked player first to free one."], wev.max)
+            else st.pick.on[x.player] = true end
+            fillPick()
+        end)
+    end, function(row, it)
+        local x = it.who
+        row.name:SetText(W.Tick(st.pick and st.pick.on[x.player], Theme.ClassText(x.class, x.name))
+            .. (x.guest and Theme.Hex("goldPale", "  " .. L["(friend)"]) or ""))
+        row.role:SetText((x.role and L[x.role] or "") .. (it.maybe and ("  " .. L["maybe"]) or ""))
+    end)
+    p.listTop = function(above)
+        p.people:ClearAllPoints()
+        p.people:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -8)
+        p.people:SetPoint("BOTTOMRIGHT", -12, 10)
+    end
+    p.listTop(p.cancel)
 
     -- Form
     -- In a scroll area: on the smallest window the form is taller than the page (mouse wheel).
@@ -1440,7 +1634,7 @@ local function show(_, args)
         st.selected, st.selAt = args.event, args.at
         setMode("view")
     elseif args and args.post then setMode("add")
-    elseif st.mode ~= "add" then setMode("view") end
+    elseif st.mode ~= "add" and not (st.mode == "pick" and pickEvent()) then setMode("view") end
     fillList()
 end
 

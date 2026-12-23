@@ -98,7 +98,9 @@ Guests.EVENTS_SCHEMA = S.Obj({
         -- Who signed up (0.9.0-dev95 on; older builds drop it and show the counts only).
         -- n name, c class, r role, m = maybe (else going), f = friend of the guild.
         p = S.Opt(S.List(S.Obj({ n = S.Text(48), c = S.Opt(CLASS), r = S.Opt(S.Tag()),
-            m = S.Opt(S.Bool()), f = S.Opt(S.Bool()) }), 80)),
+            m = S.Opt(S.Bool()), f = S.Opt(S.Bool()), k = S.Opt(S.Bool()) }), 80)),     -- k picked (0.44.0 on)
+        pn = S.Opt(S.Int(0, 80)),                     -- players picked by the leader (0.44.0 on; absent = not yet)
+        me = S.Opt(S.Tag()),                          -- "in" / "res": am I picked (0.44.0 on)
         -- Loot reserves (D78, 0.13.0 on): instance, soft reserves per player, hard-reserved items.
         ins = S.Opt(S.Str(40, "^[%w':]+$")), sr = S.Opt(S.Int(0, 3)), hr = S.Opt(S.List(ITEM, 48)),
         lk = S.Opt(S.Bool()),                         -- reserves locked (0.19.0 on)
@@ -135,7 +137,8 @@ local function roster(ev)
             local name = Util.CleanText(x.name or "", 48)
             if name and name ~= "" then
                 out[#out + 1] = { n = name, c = type(x.class) == "string" and x.class:match("^%u+$") and #x.class <= 16 and x.class or nil,
-                    r = isIn(ns.Events.ROLES, x.role or "") and x.role or nil, m = maybe or nil, f = x.guest or nil }
+                    r = isIn(ns.Events.ROLES, x.role or "") and x.role or nil, m = maybe or nil, f = x.guest or nil,
+                    k = x.picked or nil }
             end
         end
     end
@@ -146,14 +149,21 @@ end
 Guests._Roster = roster
 
 -- The events open to friends, as sent to a guest.
-function Guests.OpenEvents()
+function Guests.OpenEvents(guestKey)
     local out = {}
     for _, ev in ipairs(ns.Events.List()) do
         if ev.guests and not ev.cancelled and #out < Guests.EVENTS_MAX then
+            -- What the leader decided for this friend (D124).
+            local pm
+            for _, bucket in ipairs(ev.picks and guestKey and { ev.going, ev.maybe } or {}) do
+                for _, x in ipairs(bucket) do
+                    if x.guest and x.key == guestKey then pm = x.picked and "in" or "res" end
+                end
+            end
             out[#out + 1] = { k = ev.key, kd = ev.kind, t = ev.title, at = ev.at, d = ev.duration, n = ev.note,
                 max = ev.max, w = ev.weekly or nil, x = ev.cancelled or nil,
                 by = ev.authorName or (ns.Players.CharInfo(ev.author) or {}).name, y = math.min(99, #ev.going), m = math.min(99, #ev.maybe),
-                p = roster(ev), ins = ev.instance, sr = ev.reserves > 0 and ev.reserves or nil,
+                p = roster(ev), pn = ev.picks and math.min(80, ev.picked) or nil, me = pm, ins = ev.instance, sr = ev.reserves > 0 and ev.reserves or nil,
                 hr = #ev.hr > 0 and ev.hr or nil, lk = ns.Reserves and ns.Reserves.Locked(ev) or nil,
                 lv = ev.minLevel }
         end
@@ -164,7 +174,7 @@ end
 -- The answer to a guest, kept under the size of one whisper message: the
 -- lists of the latest events go first (the soonest events keep theirs).
 function Guests.Reply(heldVersion, guestKey)
-    local data = { g = Guild.Name(), h = contacts(), e = Guests.OpenEvents() }
+    local data = { g = Guild.Name(), h = contacts(), e = Guests.OpenEvents(guestKey) }
     if guestKey then
         data.tf = ns.Rules.TrustedFriend(guestKey) or nil
         local g = myRecord()

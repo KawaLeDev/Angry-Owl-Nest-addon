@@ -106,6 +106,11 @@ local function fillEvents()
     else
         status = Theme.Hex("muted", L["Pick Yes, Maybe or No and your role, then Save."])
     end
+    -- Picked or in reserve, once the leader chose (D124).
+    if e.me and mine and mine.s ~= "no" and not dirty then
+        status = status .. "\n" .. (e.me == "in" and Theme.Hex("success", L["You are picked for this raid."])
+            or Theme.Hex("goldPale", L["You are in reserve: you come if a seat gets free."]))
+    end
     f.answerErr:SetText(status)
     local res = (e.sr or 0) > 0 or #(e.hr or {}) > 0
     f.loot:SetShown(res and not e.x)
@@ -114,7 +119,7 @@ local function fillEvents()
     -- Who signed up (sent by members from 0.9.0-dev95 on; older ones send counts only).
     local people, roles = e.p or {}, { tank = 0, heal = 0, dps = 0 }
     for _, x in ipairs(people) do if not x.m and x.r and roles[x.r] then roles[x.r] = roles[x.r] + 1 end end
-    f.count:SetText(string.format(e.max and L["%d going / %d"] or L["%d going"], e.y, e.max or 0)
+    f.count:SetText(ns.SignupCount(e.y, e.max, e.pn)
         .. (e.p and ("   " .. Theme.Hex("muted", string.format(L["T %d  H %d  D %d"], roles.tank, roles.heal, roles.dps))) or ""))
     f.people:SetItems(people)
     f.noPeople:SetShown(#people == 0)
@@ -360,7 +365,7 @@ local function buildEvents(pg)
         row.title:SetText((e.x and Theme.Hex("muted", e.t) or e.t)
             .. (mine and Theme.Hex("success", "  " .. L[mine.s]) or ""))
         row.sub:SetText(ns.Events.When(e.at) .. "   "
-            .. string.format(e.max and L["%d going / %d"] or L["%d going"], e.y, e.max or 0))
+            .. ns.SignupCount(e.y, e.max, e.pn))
     end)
     f.list:SetPoint("TOPLEFT", 8, -8)
     f.list:SetPoint("BOTTOMRIGHT", -8, 8)
@@ -441,7 +446,9 @@ local function buildEvents(pg)
         row.role:SetPoint("RIGHT", -8, 0)
     end, function(row, x)
         row.name:SetText(Theme.ClassText(x.c, x.n) .. (x.f and Theme.Hex("goldPale", "  " .. L["(friend)"]) or ""))
-        row.role:SetText((x.r and L[x.r] or "") .. (x.m and ("  " .. L["maybe"]) or ""))
+        local st0 = st.selected and find(st.selected)
+        row.role:SetText((x.r and L[x.r] or "") .. (x.m and ("  " .. L["maybe"]) or "")
+            .. ((st0 and st0.pn) and ("  " .. (x.k and Theme.Hex("success", L["picked"]) or L["reserve"])) or ""))
     end)
     f.people:SetPoint("TOPLEFT", f.count, "BOTTOMLEFT", 0, -6)
     f.people:SetPoint("BOTTOMRIGHT", -10, 8)

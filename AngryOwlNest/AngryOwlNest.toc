@@ -2,7 +2,7 @@
 ## Title: |cffcd9f43Angry Owl Nest|r
 ## Notes: The Angry Owl guild hub: guild recipes, calendar, banlist, guild farm and donations, points, availability.
 ## Author: Angry Owl
-## Version: 0.43.0
+## Version: 0.44.0
 ## SavedVariables: AngryOwlNestDB
 ## IconTexture: Interface\AddOns\AngryOwlNest\Media\Emblem
 ## X-License: GPL-2.0-or-later
@@ -60,6 +60,7 @@ Modules\Farm.lua
 Modules\FarmMarks.lua
 Modules\Events.lua
 Modules\DiscordLink.lua
+Modules\Picks.lua
 Modules\Attendance.lua
 Modules\Points.lua
 Modules\RaidCheck.lua
