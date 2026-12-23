@@ -1,0 +1,226 @@
+-- Every main button on screen without scrolling (Kawa 2026-12-23, docs/UI.md 4b).
+-- Opens every page and every form at the smallest window and at a big one, as an officer, a member and a
+-- friend of the guild, and works out where each gold button (Save, Post, Confirm...) really is.
+-- Fails when one is outside the window, outside its card, cut by a scroll area, or under another control.
+-- Run alone (lua5.1 tests/layout.lua) or by tests/ui.lua. The layout engine is tests/frames.lua.
+ROOT = ROOT or "./"
+dofile(ROOT .. "tests/mock.lua")
+math.randomseed(3)
+
+local problems, checked, screens = {}, 0, 0
+local function problem(...) problems[#problems + 1] = string.format(...) end
+
+-- One guild (officer Tia, members Bob and Ann); `who` looks at the add-on in a window of w x h.
+local function look(who, w, h)
+    local F = dofile(ROOT .. "tests/frames.lua")
+    local world = World.new()
+    local C = {
+        tia = world:client("Tia Fil", { rank = 0 }),
+        bob = world:client("Bob Doe", { rank = 3, class = "MAGE" }),
+        ann = world:client("Ann Smith", { rank = 3, class = "PRIEST" }),
+    }
+    for _, c in pairs(C) do c.env.date, c.env.time = os.date, os.time end
+    world:run(120)
+    local me = C[who == "friend" and "tia" or who]
+    local env, ns = me.env, me.ns
+
+    -- Real rectangles instead of the mock's frames, for the player who looks.
+    local root = F.Root(1920, 1080)
+    env.UIParent = root
+    env.CreateFrame = function(kind, name, parent)
+        local f = F.Create(kind, parent)
+        f.events = {}
+        function f:RegisterEvent(e) self.events[e] = true end
+        if name then env[name] = f end
+        table.insert(me.frames, f)
+        return f
+    end
+    env.Minimap = env.CreateFrame("Frame", nil, root)
+    env.GameTooltip = env.CreateFrame("GameTooltip", nil, root)
+    env.GameTooltip:Hide()
+    env.UISpecialFrames = {}
+    env.GetCursorPosition = function() return 0, 0 end
+    env.SetPortraitTexture = function() end
+    env.CLASS_ICON_TCOORDS = { WARLOCK = { 0, 1, 0, 1 }, MAGE = { 0, 1, 0, 1 }, PRIEST = { 0, 1, 0, 1 } }
+    env.C_Item = { GetItemInfo = function() return "Some Long Item Name", nil, 4, 62, nil, nil, nil, nil, nil, 1234 end,
+        GetItemIconByID = function() return 1234 end, GetItemCount = function() return 1 end }
+    local log = ns.Log
+    ns.Log = function(level, fmt, ...)
+        if level == "error" then problem("%s %dx%d: %s", who, w, h, string.format(fmt, ...)) end
+        return log(level, fmt, ...)
+    end
+    local box = ns.Widgets.Box
+    ns.Widgets.Box = function(f, fill, border, ...)
+        if border == "lineGold" then f._isCard = true end
+        return box(f, fill, border, ...)
+    end
+    ns.Store.Settings().window.size = { w, h }
+
+    local function pump()
+        for _ = 1, 4 do F.Settle(); world:run(0.3) end
+        F.Settle()
+    end
+    local function text(b) return type(b.label) == "table" and F.Plain(b.label._text) or "" end
+    local function press(what)
+        for _, f in ipairs(F.all) do
+            if f._kind == "Button" and F.Visible(f) and text(f):find(what, 1, true) then
+                F.Fire(f, "OnClick", "LeftButton")
+                pump()
+                return true
+            end
+        end
+        problem("%s %dx%d: no button \"%s\"", who, w, h, what)
+    end
+
+    -- What of `b` can be seen: its rectangle cut by the scroll areas it is in. Second value: what cuts it.
+    local function seen(b)
+        local r = F.Rect(b)
+        if not r then return nil, "has no place" end
+        local out = { l = r.l, r = r.r, t = r.t, b = r.b }
+        local cut
+        local win = env.AngryOwlNestWindow
+        local p = b._parent
+        while p and p ~= root do
+            local q = F.Rect(p)
+            local why = p == win and "outside the window" or p._kind == "ScrollFrame" and "cut by the scroll area"
+                or p._isCard and "outside its card"
+            if q and why then
+                if r.l < q.l - 1 or r.r > q.r + 1 or r.t > q.t + 1 or r.b < q.b - 1 then cut = cut or why end
+                if p._kind == "ScrollFrame" then
+                    out.l, out.r = math.max(out.l, q.l), math.min(out.r, q.r)
+                    out.t, out.b = math.min(out.t, q.t), math.max(out.b, q.b)
+                end
+            end
+            p = p._parent
+        end
+        return out, cut
+    end
+    local function popup(f)
+        while f do
+            if f._strata == "DIALOG" or f._strata == "FULLSCREEN_DIALOG" then return true end
+            f = f._parent
+        end
+        return false
+    end
+    -- need: the button this screen is about must be there.
+    local function check(name, need)
+        pump()
+        screens = screens + 1
+        local controls, found = {}, false
+        for _, f in ipairs(F.all) do
+            if (f._kind == "Button" and f.kind or f._kind == "EditBox") and F.Visible(f) then controls[#controls + 1] = f end
+        end
+        for _, b in ipairs(controls) do
+            if need and text(b):find(need, 1, true) then found = true end
+            if b.kind == "primary" then
+                checked = checked + 1
+                local r, cut = seen(b)
+                if cut then problem("%s %dx%d %s: \"%s\" %s", who, w, h, name, text(b), cut) end
+                for _, o in ipairs(controls) do
+                    local q = o ~= b and r and popup(o) == popup(b) and seen(o)
+                    if q and q.r > q.l and q.t > q.b and q.l < r.r - 1 and q.r > r.l + 1 and q.b < r.t - 1 and q.t > r.b + 1 then
+                        problem("%s %dx%d %s: \"%s\" and \"%s\" overlap", who, w, h, name, text(b), text(o))
+                    end
+                end
+            end
+        end
+        if need and not found then problem("%s %dx%d %s: \"%s\" is not on screen", who, w, h, name, need) end
+    end
+    local function show(...) ns.Window.Show(...); pump() end
+
+    ns.Charter.Accept()
+    ns.Window.Show("guild", "charter")
+    pump()
+    press("I have read and accept the guild rules")
+    if who ~= "friend" then C.bob.ns.Charter.Accept() end
+
+    -- The fullest event there is: 2 days, every week, for a team, with reserves and a long note.
+    local now = ns.Util.Now()
+    local officer = C.tia.ns
+    local team = officer.Teams.Save({ name = "Barrow Deeps 1", type = "pve", days = { 1, 3 }, from = 1200, to = 1380,
+        players = { { key = "bob doe", role = "dps" }, { key = "tia fil", role = "tank" } } })
+    local raid = officer.Loot.Instances()[1].k
+    local note = "Bring flasks and potions, and be there 15 minutes early for the summons please."
+    local ev = officer.Events.Post({ kind = "raid", title = "Barrow Deeps, first try with everyone", at = now + 90000, max = 10,
+        weekly = true, team = team, note = note, instance = raid, reserves = 2, at2 = now + 176400 })
+    officer.Rules.SetDiscord("discord.gg/owls", "discord.gg/owlfriends")
+    world:run(30)
+    for _, c in ipairs({ C.bob, C.ann }) do c.ns.Events.Answer(ev, "yes", "dps") end
+    world:run(30)
+
+    if who == "friend" then
+        local gs = ns.Guests.State()
+        gs.guild, gs.at, gs.dc, gs.contacts = "Angry Owl", now, "https://discord.gg/abc", { "Ana-Costa" }
+        gs.events = { { k = "ana costa#1", kd = "raid", t = "Barrow Deeps, first try with everyone", at = now + 3600, max = 10,
+            y = 1, m = 0, sr = 2, ins = raid, n = note, p = { { n = "Ana Costa", c = "WARRIOR", r = "tank" } } } }
+        gs.fc, gs.fsign = { u = 5, t = string.rep("Be nice to each other and be on time. ", 60) }, {}
+        gs.rc = { u = 1, o = { "MAGE2", "DRUID3" } }
+        ns.Window.GuestOnly = function() return true end
+        ns.Guests.Refresh = function() return true end
+        ns.Guild.InGuild = function() return false end
+        ns.GuestView._Page("rules")
+        check("rules to accept", "I have read and accept these rules")
+        press("I have read and accept these rules")
+        ns.GuestView._Page("events")
+        pump()
+        for _, f in ipairs(F.all) do
+            if type(f.item) == "table" and f.item.k == "ana costa#1" and F.Visible(f) then F.Fire(f, "OnClick"); break end
+        end
+        check("events", "Save my answer")
+        ns.LootPicker.Open("ana costa#1")
+        check("reserve loot", "Save my reserves")
+        for page, need in pairs({ availability = "Save", post = "Post", recruit = "Apply", connect = "Save my specs", rules = false }) do
+            ns.GuestView._Page(page)
+            check(page, need or nil)
+        end
+        return
+    end
+
+    for _, section in ipairs({ "character", "guild", "officers", "encyclopedia" }) do
+        for _, def in ipairs(ns.Window.Pages(section)) do
+            if not def.soon and not def.parked and ns.Window.PageVisible(def) then
+                show(section, def.key)
+                check(section .. "/" .. def.key)
+            end
+        end
+    end
+    -- The forms and cards behind a click.
+    show("character", "hub"); check("my agenda", "Save")
+    show("character", "mine"); check("my characters", "Save my character")
+    show("character", "settings"); check("my settings", "Save settings")
+    show("character", "loot", { event = ev }); check("reserves", "Save my reserves")
+    show("guild", "calendar", { event = ev }); check("event card", "Save my answer")
+    show("guild", "calendar")
+    press("Post an event"); check("event form", "Post")
+    press(who == "tia" and "Raid" or "Dungeon"); check("event form, kind picked", "Post")
+    ns.MasterLoot._AddDrop(278212, "|cffa335ee|Hitem:278212|h[Mantle]|h|r", 4, "Boss")
+    ns.MasterLoot.CanRun = function() return true end
+    show("guild", "masterloot", { item = 278212 }); check("master loot", "MS roll")
+    show("guild", "banlist"); press("Report a player"); check("banlist report", "Report")
+    show("guild", "recipes")
+    for _, f in ipairs(F.all) do
+        if type(f.item) == "table" and f.item.id and F.Visible(f) then F.Fire(f, "OnClick"); break end
+    end
+    check("recipe", "Order")
+    if who ~= "tia" then return end
+    show("guild", "calendar", { event = ev })
+    press("Edit Part 1"); check("event form, edit", "Save")
+    show("guild", "calendar", { post = true, team = team }); check("event form for a team", "Post")
+    show("guild", "calendar", { event = ev })
+    press("Pick who comes"); check("pick who comes", "Save the picks")
+    show("guild", "teams"); press("Edit team"); check("team form", "Save the team")
+    show("guild", "donations"); press("Record a donation"); check("donation", "Record")
+    show("guild", "farm"); press("Add a goal"); check("farm goal", "Post")
+    show("guild", "news"); press("Write the news"); check("news form", "Post the news")
+    show("guild", "charter"); press("Edit the charter"); check("charter form", "Save")
+    show("officers", "tools"); check("officer tools", "Save all changes")
+    show("officers", "announce"); press("New message"); check("announcement form", "Save")
+end
+
+for _, who in ipairs({ "tia", "bob", "friend" }) do
+    look(who, 1120, 620)
+    look(who, 1690, 885)
+end
+for _, p in ipairs(problems) do print("  " .. p) end
+print(string.format("main buttons visible without scrolling: %d screens, %d buttons, %d problems", screens, checked, #problems))
+return #problems

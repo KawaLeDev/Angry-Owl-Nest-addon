@@ -207,7 +207,7 @@ local function buildTags()
     for i, tag in ipairs(list) do
         local b = W.Button(c, tag == "main" and L["Main"] or ns.Characters.TagLabel(tag), "ghost", function()
             if not ui.char then return end
-            -- A pick (Kawa 2026-12-17): Save tags applies them.
+            -- A pick (Kawa 2026-12-17): Save my character applies it.
             local d = ui.tagDraft
             if not (d and d.key == ui.char) then
                 d = { key = ui.char, on = {} }
@@ -225,27 +225,6 @@ local function buildTags()
         b:SetPoint("TOPLEFT", PAD + col * 132, -66 - row * 36)
         c.btns[#c.btns + 1] = b
     end
-    c.save = W.Button(c, L["Save tags"], "primary", function(self)
-        local d = ui.tagDraft
-        if not (d and d.dirty and d.key == ui.char) then return end
-        local acct = ns.Store.Account()
-        local wantMain = d.on.main == true
-        if wantMain ~= (acct.main == d.key) then ns.Characters.SetMain(wantMain and d.key or nil) end
-        local have = {}
-        for _, t in ipairs(ns.Characters.Tags(d.key)) do have[t] = true end
-        for _, t in ipairs(ns.Characters.TAGS) do
-            if (have[t] or false) ~= (d.on[t] or false) then ns.Characters.ToggleTag(t, d.key) end
-        end
-        ui.tagDraft = nil
-        self:Confirm()
-        c.state:SetText(Theme.Hex("success", L["Saved."]))
-        CharPage.Fill()
-    end)
-    c.save:SetSize(124, 28)
-    c.save:SetPoint("TOPLEFT", PAD, -66 - math.ceil(#list / 5) * 36)
-    c.state = W.Text(c, "small", "inkMuted")
-    c.state:SetPoint("LEFT", c.save, "RIGHT", 10, 0)
-    c.tagRows = math.ceil(#list / 5) + 1
     return c
 end
 
@@ -259,11 +238,6 @@ local function fillTags(c, key)
         for _, t in ipairs(ns.Characters.Tags(key)) do on[t] = true end
         on.main = ns.Store.Account().main == key
     end
-    if c.save then
-        local dirty = ui.tagDraft ~= nil and ui.tagDraft.dirty
-        c.save:SetDisabled(not dirty)
-        if dirty then c.state:SetText(Theme.Hex("goldBright", L["Not saved yet: click Save tags."])) end
-    end
     for _, b in ipairs(c.btns) do
         local label = b.tag == "main" and L["Main"] or ns.Characters.TagLabel(b.tag)
         b.label:SetText(W.Tick(on[b.tag], label))
@@ -272,8 +246,8 @@ local function fillTags(c, key)
 end
 
 -- My specs (Kawa 2026-12-17): pick 1 or 2 talent trees by hand, main spec first.
--- The roster's level 60 summary counts them. A pick is a draft; Save my specs sends it.
-local SPECS_H = 132
+-- The roster's level 60 summary counts them. A pick is a draft; Save my character sends it.
+local SPECS_H = 122
 local function buildSpecs()
     local c = mkCard(SPECS_H)
     heading(c, L["SPECS (PICK 1 OR 2)"])
@@ -306,19 +280,8 @@ local function buildSpecs()
         b.tree = i
         c.btns[i] = b
     end
-    c.save = W.Button(c, L["Save my specs"], "primary", function(self)
-        local d = ui.specDraft
-        if not (d and d.dirty and d.key == ui.char) then return end
-        ns.Characters.SetSpecs(d.key, d.list)
-        ui.specDraft = nil
-        self:Confirm()
-        c.state:SetText(Theme.Hex("success", L["Saved."]))
-        CharPage.Fill()
-    end)
-    c.save:SetSize(160, 28)
-    c.save:SetPoint("TOPLEFT", PAD, -96)
     c.state = W.Text(c, "small", "inkMuted")
-    c.state:SetPoint("LEFT", c.save, "RIGHT", 10, 0)
+    c.state:SetPoint("TOPLEFT", PAD, -98)
     return c
 end
 
@@ -336,13 +299,7 @@ local function fillSpecs(c, key)
         b:SetBorderColor(pos and "gold" or "line")
         b:SetShown(names[i] ~= nil)
     end
-    local dirty = d ~= nil and d.dirty
-    c.save:SetDisabled(not dirty)
-    if dirty then
-        c.state:SetText(Theme.Hex("goldBright", L["Not saved yet: click Save my specs."]))
-    elseif #list == 0 then
-        c.state:SetText(Theme.Hex("muted", L["Not picked: the add-on reads your talents."]))
-    end
+    c.state:SetText(#list == 0 and Theme.Hex("muted", L["Not picked: the add-on reads your talents."]) or "")
 end
 
 local PROF_ROW = 50
@@ -491,22 +448,70 @@ local function buildNick()
     c.input = W.Input(c, L["What the guild calls you"], 220)
     c.input:SetPoint("TOPLEFT", PAD, -40)
     if c.input.SetMaxLetters then c.input:SetMaxLetters(ns.Characters.NICK_MAX) end
-    local save
-    save = W.Button(c, L["Save"], "primary", function()
-        ns.Characters.SetNick(c.input:GetText())
-        save:Confirm()
-        if c.input.ClearFocus then c.input:ClearFocus() end
-        CharPage.Fill()
+    c.input:SetScript("OnTextChanged", function(_, user)
+        if user then ui.nickDraft = true; CharPage.SyncSave() end
     end)
-    save:SetSize(90, 26)
-    save:SetPoint("LEFT", c.input, "RIGHT", 8, 0)
     local h = W.Text(c, "small", "inkMuted")
-    h:SetPoint("LEFT", save, "RIGHT", 12, 0)
+    h:SetPoint("LEFT", c.input, "RIGHT", 12, 0)
     h:SetPoint("RIGHT", -PAD, 0)
     h:SetJustifyH("LEFT")
     h:SetWordWrap(true)
     h:SetText(L["Shown next to your characters in the roster and sign-ups."])
     return c
+end
+
+-- One Save for the tags, the specs and the nickname (Kawa 2026-12-23): in a bar
+-- under the cards, which scroll; the bar does not.
+local function buildSave(page)
+    local bar = W.ActionBar(page, L["Save my character"], function(self)
+        local t, sp = ui.tagDraft, ui.specDraft
+        if t and t.dirty and t.key == ui.char then
+            local wantMain = t.on.main == true
+            if wantMain ~= (ns.Store.Account().main == t.key) then ns.Characters.SetMain(wantMain and t.key or nil) end
+            local have = {}
+            for _, x in ipairs(ns.Characters.Tags(t.key)) do have[x] = true end
+            for _, x in ipairs(ns.Characters.TAGS) do
+                if (have[x] or false) ~= (t.on[x] or false) then ns.Characters.ToggleTag(x, t.key) end
+            end
+        end
+        if sp and sp.dirty and sp.key == ui.char then ns.Characters.SetSpecs(sp.key, sp.list) end
+        if ui.nickDraft then ns.Characters.SetNick(ui.nick.input:GetText()) end
+        ui.tagDraft, ui.specDraft, ui.nickDraft = nil, nil, nil
+        if ui.nick.input.ClearFocus then ui.nick.input:ClearFocus() end
+        self:Confirm()
+        ui.state:SetText(Theme.Hex("success", L["Saved."]))
+        CharPage.Fill()
+    end)
+    ui.save, ui.state = bar.save, bar.state
+    return bar
+end
+
+function CharPage.SyncSave()
+    local t, sp = ui.tagDraft, ui.specDraft
+    local dirty = (t and t.dirty) or (sp and sp.dirty) or ui.nickDraft
+    ui.save:SetDisabled(not dirty)
+    if dirty then ui.state:SetText(Theme.Hex("goldBright", L["Not saved yet: click Save my character."])) end
+end
+
+-- Tags, specs and the small stat cards on the width there is: fewer per line in a
+-- small window, never out of the card.
+local function fitCards(width)
+    local sw = math.min(150, math.floor((width - 2 * PAD - 24) / 4))
+    for i, s in ipairs(ui.header.stats) do
+        s:SetWidth(sw)
+        s:SetPoint("TOPLEFT", PAD + (i - 1) * (sw + 8), -88)
+    end
+    local t = ui.tags
+    local cols = math.max(2, math.min(5, math.floor((width - 2 * PAD + 8) / 132)))
+    for i, b in ipairs(t.btns) do
+        b:SetPoint("TOPLEFT", PAD + ((i - 1) % cols) * 132, -66 - math.floor((i - 1) / cols) * 36)
+    end
+    t.tagRows = math.ceil(#t.btns / cols)
+    local bw = math.min(160, math.floor((width - 2 * PAD - 16) / 3))
+    for i, b in ipairs(ui.specs.btns) do
+        b:SetWidth(bw)
+        b:SetPoint("TOPLEFT", PAD + (i - 1) * (bw + 8), -60)
+    end
 end
 
 function CharPage.Fill()
@@ -515,22 +520,26 @@ function CharPage.Fill()
     local key = ui.char
     ui.none:SetShown(key == nil)
     ui.stack:SetShown(key ~= nil)
+    ui.bar:SetShown(key ~= nil)
     if not key then ui.thread:Link(nil, nil) return end
-    local width = math.min(DETAIL_MAX, math.max(520, (ui.stack:GetWidth() or 0) - 22))
+    local width = math.min(DETAIL_MAX, math.max(400, (ui.stack:GetWidth() or 0) - 22))
+    fitCards(width)
     ui.stack:Begin()
     fillHeader(ui.header, key)
     ui.stack:Place(ui.header, 150)
     fillTags(ui.tags, key)
-    ui.stack:Place(ui.tags, 66 + (ui.tags.tagRows or 2) * 36 + 10)
+    ui.stack:Place(ui.tags, 66 + (ui.tags.tagRows or 2) * 36 + 4)
     fillSpecs(ui.specs, key)
     ui.stack:Place(ui.specs, SPECS_H)
     fillGear(ui.gear, key, width)
     ui.stack:Place(ui.gear, ui.gear:GetHeight())
     fillProfs(ui.profs, key, width)
     ui.stack:Place(ui.profs, ui.profs:GetHeight())
-    if not ui.nick.input:HasFocus() then ui.nick.input:SetText(ns.Characters.Nick() or "") end
+    if not ui.nickDraft and not ui.nick.input:HasFocus() then ui.nick.input:SetText(ns.Characters.Nick() or "") end
     ui.stack:Place(ui.nick, 92)
-    ui.stack:Finish()
+    ui.stack:Finish(ui.shownChar == key)
+    ui.shownChar = key
+    CharPage.SyncSave()
     CharPage.Link()
 end
 
@@ -553,8 +562,19 @@ local function build(page)
     ui.col:SetPoint("BOTTOMLEFT", 0, 0)
     ui.stack = GR.Stack(page)
     ui.stack:SetPoint("TOPLEFT", ui.col, "TOPRIGHT", W.COL_GAP, 0)
-    ui.stack:SetPoint("BOTTOM", 0, 8)
-    ui.stack:SetWidth(DETAIL_MAX + 22)
+    ui.bar = buildSave(page)
+    ui.bar:SetPoint("BOTTOMLEFT", ui.col, "BOTTOMRIGHT", W.COL_GAP, 8)
+    ui.stack:SetPoint("BOTTOMLEFT", ui.bar, "TOPLEFT", 0, 8)
+    local function fit()
+        local w = math.max(420, math.min(DETAIL_MAX + 22, (page:GetWidth() or 0) - (ui.col:GetWidth() or 0) - W.COL_GAP))
+        ui.stack:SetWidth(w)
+        ui.bar:SetWidth(w - 22)
+    end
+    page:HookScript("OnSizeChanged", function()
+        fit()
+        if ui.nick and page:IsVisible() then ns.Coalesce("chars.fit", 0.1, CharPage.Fill) end
+    end)
+    fit()
     ui.header = buildHeader()
     ui.tags = buildTags()
     ui.specs = buildSpecs()

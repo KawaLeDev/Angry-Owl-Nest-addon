@@ -1332,3 +1332,15 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   through someone else is read once more from its author when they are online (`Replica.FIRST_HAND`), and unconfirmed
   copies of officers' records are confirmed when their author or an officer says hello.
 - Unverified in game: the look of the page and of the greyed events.
+
+## D128. The main button is always visible (Kawa 2026-12-23, 0.45.0)
+- Kawa: "The save button is hidden. We have to scroll inside the card." Members must never look for Save. Rule for every
+  page, at every window size: docs/UI.md §4b rule 8.
+- Calendar: **Post** and **Cancel** sit in a bar at the bottom of the form; the fields scroll above it. The organiser's
+  buttons on the event card go two by two.
+- My characters: one **Save my character** for tags, specs and nickname, in a bar under the cards (was three buttons).
+  Officer tools: one **Save all changes**, same bar; "who may post" now waits for it too (was applied on click).
+- My agenda and the friends' Availability: Save is above the week. Recruitment: the Apply card comes right after the
+  first card. Friends' Events: month and list on the left, the event on the right, full height, like the Calendar.
+- `tests/layout.lua` opens every page and form as an officer, a member and a friend, at 1120 x 620 and 1690 x 885, and
+  fails when a gold button is cut, covered or outside its card. Text widths are estimated: the real game stays the judge.

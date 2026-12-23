@@ -347,7 +347,7 @@ do
                     if type(pt) == "string" and pt:find("^TOP") then top = true end
                     if type(pt) == "string" and pt:find("^BOTTOM") then bottom = true end
                 end
-                if bottom and not top then found[#found + 1] = page .. ": a card docked at the bottom (" .. table.concat(rawget(f, "_pts"), ",") .. " " .. tostring(f._kind) .. ")" end
+                if bottom and not top and not rawget(f, "actionBar") then found[#found + 1] = page .. ": a card docked at the bottom (" .. table.concat(rawget(f, "_pts"), ",") .. " " .. tostring(f._kind) .. ")" end
             end
         end
     end
@@ -432,27 +432,47 @@ local pickOnly = true                             -- a pick alone is not saved (
 for _, t in ipairs(ns.Characters.Tags()) do if t == "raider" then pickOnly = hadRaider end end
 if not pickOnly then errors = errors + 1 end
 for _, f in ipairs(tia.frames) do
-    if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Save tags" and f._shown then click(f) end
+    if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Save my character" and f._shown then click(f) end
 end
 local hasRaider = false
 for _, t in ipairs(ns.Characters.Tags()) do if t == "raider" then hasRaider = true end end
 print(string.format("my characters: Tags sheet %s, Raider toggled %s", tostring(tagsTab ~= nil), tostring(hadRaider ~= hasRaider)))
 if not (tagsTab and hadRaider ~= hasRaider) then errors = errors + 1 end
--- My characters > Specs (Kawa 2026-12-17): a pick, then Save my specs.
+-- My characters > Specs (Kawa 2026-12-17): a pick, then Save my character.
 do
     local me = ns.Characters.Me().key
     local function treeButton(i)
         for _, f in ipairs(tia.frames) do if f._kind == "Button" and f.tree == i and f._shown then return f end end
     end
+    W:run(3)                                      -- "Saved" is over: the button has its name back
     click(treeButton(3))
     local pickOnly = #ns.Characters.Specs(me) == 0
     for _, f in ipairs(tia.frames) do
-        if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Save my specs" and f._shown then click(f) end
+        if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Save my character" and f._shown then click(f) end
     end
     local saved = ns.Characters.Specs(me)
     print(string.format("my specs: pick not saved %s, saved %s", tostring(pickOnly), tostring(saved[1])))
     if not (pickOnly and saved[1] == 3) then errors = errors + 1 end
     ns.Characters.SetSpecs(me, {})
+end
+-- The nickname waits for the same Save button (Kawa 2026-12-23: one Save, always on screen).
+do
+    W:run(3)
+    local old, box = ns.Characters.Nick()
+    for _, f in ipairs(tia.frames) do if rawget(f, "_input") == "What the guild calls you" then box = f end end
+    if box then
+        box:SetText("Owlet")
+        local s = rawget(box, "_scripts")
+        if s and s.OnTextChanged then s.OnTextChanged(box, true) end
+    end
+    local waits = ns.Characters.Nick() == old
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Save my character" then click(f) end
+    end
+    local saved = ns.Characters.Nick()
+    print(string.format("my nickname: typed not saved %s, saved %s", tostring(waits), tostring(saved)))
+    if not (waits and saved == "Owlet") then errors = errors + 1 end
+    ns.Characters.SetNick(old or "")
 end
 -- Gear enchants (Kawa 2026-12-15: some showed, others not): typed line or "Enchanted:" prefix,
 -- and an item not loaded yet is asked again later (never remembered as "none").
@@ -1857,7 +1877,7 @@ do
     if box then click(box) end
     local picked = box and ns.Rules.Get().dl == false
     for _, f in ipairs(tia.frames) do
-        if box and rawget(f, "_parent") == rawget(box, "_parent") and type(f.label) == "table" and f.label._text == "Save" then click(f) end
+        if box and type(f.label) == "table" and f.label._text == "Save all changes" then click(f) end
     end
     W:run(1)
     local on = ns.Rules.Get().dl
@@ -1866,6 +1886,25 @@ do
     print(string.format("Discord lines: none before %s, applied only on Save %s, sent after %s", tostring(quiet),
         tostring(picked and on), tostring(told)))
     if not (quiet and picked and on and told) then errors = errors + 1 end
+end
+-- Officer tools: who may post is a pick too, applied by Save all changes (Kawa 2026-12-23).
+do
+    W:run(3)
+    ns.Window.Show("officers", "tools")
+    W:run(1)
+    local function press(text)
+        for _, f in ipairs(tia.frames) do
+            if f._kind == "Button" and type(f.label) == "table" and f.label._text == text then click(f); return true end
+        end
+    end
+    local before = ns.Rules.Get().perm.farm
+    local found = press("Farm : everyone")
+    local waits = ns.Rules.Get().perm.farm == before
+    press("Save all changes")
+    local after = ns.Rules.Get().perm.farm
+    print(string.format("officer tools: pick waits for Save %s, then %s", tostring(found and waits), tostring(after)))
+    if not (found and waits and after == "officers") then errors = errors + 1 end
+    ns.Rules.Edit(function(c) c.perm.farm = before end)
 end
 -- A raid over 2 days (Kawa 2026-12-23): posted with the buttons, answered once for both, then one part alone.
 do
@@ -2020,5 +2059,7 @@ do
     if not (kept and #ns.Teams.All() == 0) then errors = errors + 1 end
     if ev then ns.Events.Cancel(ev.key) end
 end
+-- Every main button on screen without scrolling, at the smallest window and a big one (Kawa 2026-12-23).
+errors = errors + dofile(ROOT .. "tests/layout.lua")
 print(string.format("frames built: %d, pages opened: %d, tabs clicked: %d, rows clicked: %d, UI errors: %d", frameCount, opened, clicked or 0, rows or 0, errors))
 os.exit(errors == 0 and 0 or 1)

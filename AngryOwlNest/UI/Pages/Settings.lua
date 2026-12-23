@@ -230,6 +230,14 @@ local function build(page)
     diag:SetJustifyH("LEFT")
     diag:SetJustifyV("TOP")
     ui.diags[#ui.diags + 1] = { text = diag, h3 = h3, sync = sync }
+    -- Two columns that fit the page (340 px each at most).
+    local function fit()
+        local w = math.max(240, math.min(CW, math.floor(((page:GetWidth() or 0) - 20 - 10) / 2)))
+        for _, c in ipairs({ share, inter, menus, about }) do c:SetWidth(w) end
+        hmh:SetWidth(w - 2 * PAD)
+    end
+    page:HookScript("OnSizeChanged", fit)
+    fit()
 end
 
 local function show()

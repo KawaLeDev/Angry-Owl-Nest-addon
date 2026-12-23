@@ -563,13 +563,17 @@ function GuideReader.Stack(parent)
         f:Show()
         y = y + h + GAP
     end
-    function scroll:Finish()
+    -- keep: the same content redrawn (a pick, new data) stays where it was scrolled.
+    function scroll:Finish(keep)
         for i = used + 1, #pool do pool[i]:Hide() end
         child:SetWidth(width())
         child:SetHeight(math.max(10, y))
         local bar = scroll.ScrollBar
         if type(bar) == "table" and bar.SetShown then bar:SetShown(y > (scroll:GetHeight() or 0)) end
-        if self.SetVerticalScroll then self:SetVerticalScroll(0) end
+        if self.SetVerticalScroll then
+            local room = math.max(0, y - (scroll:GetHeight() or 0))
+            self:SetVerticalScroll(keep and math.min(room, self:GetVerticalScroll() or 0) or 0)
+        end
     end
     return scroll
 end

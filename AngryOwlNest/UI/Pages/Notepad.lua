@@ -15,7 +15,10 @@ local function build(page)
     local card = W.Card(page)
     card:SetPoint("TOPLEFT", 0, 0)
     card:SetPoint("BOTTOM", 0, 8)
-    card:SetWidth(900)
+    local host = page
+    local function fit() card:SetWidth(math.min(900, math.max(300, host:GetWidth() or 900))) end
+    page:HookScript("OnSizeChanged", fit)
+    fit()
     page = CreateFrame("Frame", nil, card)
     page:SetPoint("TOPLEFT", 14, -12)
     page:SetPoint("BOTTOMRIGHT", -14, 12)

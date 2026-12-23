@@ -75,7 +75,7 @@ local function buildGuild(page)
     g.ok:SetText(L["You accepted the guild rules."])
     g.editBtn = W.Button(r, L["Edit the charter"], "ghost", function() g.openEditor() end)
     g.editBtn:SetSize(140, 26)
-    g.editBtn:SetPoint("BOTTOMRIGHT")
+    g.editBtn:SetPoint("TOPRIGHT")            -- never over the accept button, at any size
 
     -- The rules, on black, framed in gold, centred.
     local box = CreateFrame("Frame", nil, r)
@@ -180,7 +180,7 @@ local function buildRoster(page)
         g.openEditor()
     end)
     rr.edit:SetSize(160, 26)
-    rr.edit:SetPoint("BOTTOMRIGHT")
+    rr.edit:SetPoint("TOPRIGHT")
     local box = CreateFrame("Frame", nil, left)
     W.Box(box, "surface", "goldDeep", "md")
     box:SetPoint("TOP", rule, "BOTTOM", 0, -12)

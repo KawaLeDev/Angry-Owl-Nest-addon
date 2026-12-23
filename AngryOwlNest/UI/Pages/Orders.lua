@@ -258,6 +258,15 @@ function OrdersView.Card(parent, width)
         col.none:SetWidth(half)
         col.none:SetJustifyH("LEFT")
         col.none:SetText(none)
+        function col.fit(x2, w)
+            t:SetPoint("TOPLEFT", x2, -38)
+            col.none:SetPoint("TOPLEFT", x2, -58)
+            col.none:SetWidth(w)
+            for i, r in ipairs(col.rows) do
+                r:SetWidth(w)
+                r:SetPoint("TOPLEFT", x2, -(54 + (i - 1) * CARD_ROW))
+            end
+        end
         for i = 1, CARD_MAX do
             local r = CreateFrame("Button", nil, c)
             r:SetSize(half, CARD_ROW - 2)
@@ -297,6 +306,12 @@ function OrdersView.Card(parent, width)
     end
     local mine = column(12, L["I ORDERED"], L["Nothing. Order an item in Guild recipes."])
     local make = column(24 + half, L["I CAN MAKE"], L["No order for a recipe you know."])
+    function c:Fit(w)
+        self:SetWidth(w)
+        local h = math.floor((w - 36) / 2)
+        mine.fit(12, h)
+        make.fit(24 + h, h)
+    end
     function c:Fill()
         -- What still needs me: waiting for a crafter, or taken by me.
         local todo, me = {}, ns.Transport.MyKey()

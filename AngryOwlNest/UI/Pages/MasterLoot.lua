@@ -159,6 +159,7 @@ local function fillDetail()
     ui.detail.empty:SetShown(d == nil)
     for _, f in ipairs(ui.detail.parts) do f:SetShown(d ~= nil) end
     if not d then
+        for _, b in ipairs(ui.buttons) do b:Hide() end
         ui.cands:SetItems({})
         return
     end
@@ -205,16 +206,8 @@ local function fillDetail()
     ui.give:SetShown(open and winner ~= nil)
     ui.give.target = winner
     if winner then ui.give.label:SetText(string.format(L["Give to %s"], winner)) end
-    -- Only the buttons shown, side by side.
-    local prev
-    for _, b in ipairs(ui.buttons) do
-        b:SetDisabled(not can)
-        if b:IsShown() then
-            b:ClearAllPoints()
-            if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("LEFT", ui.btnAnchor, "LEFT") end
-            prev = b
-        end
-    end
+    for _, b in ipairs(ui.buttons) do b:SetDisabled(not can) end
+    ui.wrapButtons()
     -- Candidates (the game's list, only while the corpse is open): reservers
     -- and the roll winner first (gold border), then A to Z.
     local cands = {}
@@ -459,6 +452,15 @@ local function build(page)
     ui.btnAnchor = CreateFrame("Frame", nil, card)
     ui.btnAnchor:SetSize(1, 28)
     ui.btnAnchor:SetPoint("TOPLEFT", dt.status, "BOTTOMLEFT", 0, -12)
+    -- Only the buttons shown, side by side, on 2 lines when the card is narrow.
+    function ui.wrapButtons()
+        local shown = {}
+        for _, b in ipairs(ui.buttons) do if b:IsShown() then shown[#shown + 1] = b end end
+        local lines = #shown > 0 and W.Wrap(shown, (card:GetWidth() or 0) - 24, 6,
+            function(b) b:SetPoint("TOPLEFT", ui.btnAnchor, "TOPLEFT") end) or 1
+        ui.btnAnchor:SetHeight(lines * 34 - 6)
+    end
+    card:HookScript("OnSizeChanged", ui.wrapButtons)
     ui.candsHint = W.Text(card, "small", "muted")
     ui.candsHint:SetPoint("TOPLEFT", ui.btnAnchor, "BOTTOMLEFT", 0, -12)
     ui.candsHint:SetPoint("RIGHT", -12, 0)
@@ -512,6 +514,11 @@ local function build(page)
     end)
     ui.keep:SetSize(130, 24)
     ui.keep:SetPoint("RIGHT", ui.clear, "LEFT", -6, 0)
+    local function fitSearch()
+        ui.search:SetWidth(math.max(100, math.min(240, (page:GetWidth() or 0) - 330 - (ui.histTitle:GetStringWidth() or 0))))
+    end
+    page:HookScript("OnSizeChanged", fitSearch)
+    fitSearch()
     ui.keep.tooltip = L["Officers: how long the history is kept (2, 4, 8, 13 or 26 weeks). Click to change."]
     local ui_histCard = W.Card(page)          -- the list sits in a card (docs/UI.md 5)
     ui.hist = W.List(ui_histCard, 34, function(row)

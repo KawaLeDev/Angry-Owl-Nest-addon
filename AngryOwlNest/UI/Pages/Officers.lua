@@ -9,6 +9,7 @@
 local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local P, R = ns.Points, ns.Rules
+local GR = ns.GuideReader
 
 local DETAIL_W = 310
 local OFFICER_TIPS = "Guild > Guild farm: post what to farm.\n"
@@ -234,9 +235,57 @@ local function put(box, text)
     if not box.typed then box:SetText(text) end
 end
 
+-- One Save for the whole page (Kawa 2026-12-23): it sits in a bar that never
+-- scrolls, whatever was changed above it. Nothing typed or picked applies before.
+local function unsaved()
+    if oui.gold.typed or oui.item.typed or oui.bonus.typed or oui.discord.typed or oui.discordF.typed
+        or oui.tell.pick ~= nil or next(oui.permPick) then return true end
+    for _, box in pairs(oui.eventPts) do if box.typed then return true end end
+    return false
+end
+
+local function syncSave()
+    if not oui.save then return end
+    local dirty = unsaved()
+    oui.save:SetDisabled(not dirty)
+    if dirty then oui.err:SetText(Theme.Hex("goldBright", L["Not saved yet: click Save all changes."])) end
+end
+
+local function fail(text) oui.err:SetText(Theme.Hex("danger", text)) end
+
+local function saveAll(self)
+    if not unsaved() then return end
+    local g, i, b = hundredths(oui.gold:GetText()), hundredths(oui.item:GetText()), hundredths(oui.bonus:GetText())
+    if not (g and i and b and b >= 100 and b <= 1000) then return fail(L["Feather values: invalid value."]) end
+    local values = {}
+    for k, box in pairs(oui.eventPts) do
+        local v = hundredths(box:GetText())
+        if not v then return fail(L["Events: invalid value."]) end
+        values[k] = v
+    end
+    local dc, err = R.CleanDiscord(oui.discord:GetText())
+    if dc == nil then return fail(L[err] or err) end
+    local df, err2 = R.CleanDiscord(oui.discordF:GetText())
+    if df == nil then return fail(L[err2] or err2) end
+    local tell = oui.tell.pick
+    local ok, err3 = R.Edit(function(c)
+        c.pts.gold, c.pts.item, c.pts.bonus = g, i, b
+        for k, v in pairs(values) do c.pts.event[k] = v end
+        for k, who in pairs(oui.permPick) do c.perm[k] = who end
+        c.dc, c.df = dc or nil, df or nil
+        if tell ~= nil then c.dl = tell or nil end
+    end)
+    if not ok then return fail(L[err3] or err3) end
+    for _, box in ipairs(oui.boxes) do box.typed = nil end
+    oui.tell.pick, oui.permPick = nil, {}
+    self:Confirm()
+    oui.fill()
+    oui.err:SetText(Theme.Hex("success", L["Saved."]))
+end
+
+local ITEM_ROWS, BANKER_ROWS = 6, 5
 local function fillOfficers()
     local r = R.Get()
-    local can = R.CanEdit()
     oui.who:SetText(r.author and string.format(L["Last changed by %s, %s"],
         (ns.Players.CharInfo(r.author) or {}).name or r.author, W.Ago(r.at)) or L["Default rules (no officer has changed them yet)."])
     put(oui.gold, P.Format(r.pts.gold))
@@ -246,94 +295,177 @@ local function fillOfficers()
     for id, v in pairs(r.pts.items) do rows[#rows + 1] = { item = id, value = v } end
     table.sort(rows, function(a, b) return a.item < b.item end)
     oui.items:SetItems(rows)
-    for _, f in ipairs(oui.editOnly) do f:SetShown(can) end
-    oui.readOnly:SetShown(not can)
-    local text = versionsText()
-    if ns.Charter.CanEdit() then text = text .. "\n\n" .. charterText() end
-    oui.versions:SetText(text)
-    oui.versions:SetHeight(math.min(170, math.max(80, (oui.versions:GetStringHeight() or 0) + 4)))
     oui.bankers:SetItems(r.bankers)
     put(oui.discord, r.dc or "")
     put(oui.discordF, r.df or "")
     if oui.tell.pick == nil then oui.tell.label:SetText(W.Tick(r.dl, L["Send events and sign-ups to the linked Discord channel"])) end
     for k, b in pairs(oui.perm) do
-        local who = r.perm[k] == "officers" and L["officers"] or L["everyone"]
+        local who = (oui.permPick[k] or r.perm[k]) == "officers" and L["officers"] or L["everyone"]
         b.label:SetText(L[k] .. " : " .. who)
-        b:SetDisabled(not can)
+        b:SetBorderColor(oui.permPick[k] and "gold" or "line")
         put(oui.eventPts[k], P.Format(r.pts.event[k] or 0))
     end
-    oui.err:SetText("")
+    local text = versionsText()
+    if ns.Charter.CanEdit() then text = text .. "\n\n" .. charterText() end
+    -- The cards, one under the other, each as tall as what it holds.
+    local st = oui.stack
+    st:Begin()
+    st:Place(oui.cEvents, 40 + #ns.Events.KINDS * 28 + 8)
+    st:Place(oui.cValues, 154)
+    st:Place(oui.cDiscord, 130)
+    st:Place(oui.cBankers, 76 + math.min(BANKER_ROWS, #(r.bankers or {})) * 24 + 8)
+    st:Place(oui.cItems, 76 + math.min(ITEM_ROWS, #rows) * 28 + 8)
+    oui.versions:SetWidth(math.max(100, (oui.cEvents:GetWidth() or 0) - 28))
+    oui.versions:SetText(text)
+    st:Place(oui.cVersions, 40 + (oui.versions:GetStringHeight() or 0) + 14)
+    st:Card("Interface\\Icons\\INV_Misc_Note_01", L["Officer tools"], L[OFFICER_TIPS])
+    st:Finish(true)
+    syncSave()
 end
+oui.fill = fillOfficers
 
 local function buildOfficers(page)
-    local left = CreateFrame("Frame", nil, page)
-    left:SetPoint("TOPLEFT", 16, -8)
-    left:SetPoint("BOTTOMLEFT", 16, 8)
-    left:SetWidth(400)
-    oui.editOnly = {}
-    local h = W.Text(left, "heading", "gold")
-    h:SetPoint("TOPLEFT")
-    h:SetText(L["Feather values"])
-    oui.who = W.Text(left, "small", "inkMuted")
-    oui.who:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -4)
-    oui.readOnly = W.Text(left, "small", "goldPale")
-    oui.readOnly:SetPoint("TOPLEFT", oui.who, "BOTTOMLEFT", 0, -2)
-    oui.readOnly:SetText(L["Only officers can change these values. Everyone can read them."])
-
-    local function field(label, y)
-        local t = W.Text(left, "body")
-        t:SetPoint("TOPLEFT", 0, y)
-        t:SetText(label)
-        local box = typed(W.Input(left, "0", 80))
-        box:SetPoint("TOPLEFT", 260, y + 4)
-        return box
-    end
-    oui.gold = field(L["Feathers per gold piece"], -62)
-    oui.item = field(L["Feathers per item not listed"], -92)
-    oui.bonus = field(L["Farm list multiplier (1 = none)"], -122)
-    local save
-    save = W.Button(left, L["Save the values"], "primary", function()
-        local g, i, b = hundredths(oui.gold:GetText()), hundredths(oui.item:GetText()), hundredths(oui.bonus:GetText())
-        if not (g and i and b and b >= 100 and b <= 1000) then oui.err:SetText(L["Invalid value."]); return end
-        local ok, err = R.Edit(function(c) c.pts.gold, c.pts.item, c.pts.bonus = g, i, b end)
-        if not ok then oui.err:SetText(L[err]); return end
-        oui.gold.typed, oui.item.typed, oui.bonus.typed = nil, nil, nil
-        save:Confirm()
+    -- The bar with Save, under the cards: they scroll, it does not.
+    local bar = W.ActionBar(page, L["Save all changes"], saveAll)
+    bar:SetPoint("BOTTOMLEFT", 0, 8)
+    bar:SetPoint("BOTTOMRIGHT", -26, 8)
+    oui.save, oui.err = bar.save, bar.state
+    local st = GR.Stack(page)
+    st:SetPoint("TOPLEFT", 0, 0)
+    st:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", 22, 8)
+    st:HookScript("OnSizeChanged", function()
+        if page:IsVisible() then ns.Coalesce("officers.fit", 0.1, fillOfficers) end
     end)
-    save:SetWidth(170)
-    save:SetPoint("TOPLEFT", 0, -156)
-    oui.editOnly[#oui.editOnly + 1] = save
-    oui.err = W.Text(left, "small", "danger")
-    oui.err:SetPoint("LEFT", save, "RIGHT", 10, 0)
+    oui.stack = st
+    oui.boxes, oui.permPick = {}, {}
+    local function box(b)
+        b:HookScript("OnTextChanged", function(_, user) if user then syncSave() end end)
+        oui.boxes[#oui.boxes + 1] = b
+        return b
+    end
+    local function card(title)
+        local c = W.Card(st)
+        c.title = W.Text(c, "heading", "gold")
+        c.title:SetPoint("TOPLEFT", 14, -12)
+        c.title:SetText(title)
+        return c
+    end
 
-    local h2 = W.Text(left, "label", "inkMuted")
-    h2:SetPoint("TOPLEFT", 0, -196)
-    h2:SetText(L["ITEMS WITH THEIR OWN VALUE"])
-    local addItem = W.Input(left, L["Drop an item, shift-click it, or its ID"])
-    addItem:SetPoint("TOPLEFT", h2, "BOTTOMLEFT", 0, -6)
-    addItem:SetWidth(230)
+    -- Who may post each kind of event, and the feathers for coming.
+    local ce = card(L["Events: who may post, feathers per attendance"])
+    oui.cEvents, oui.perm, oui.eventPts = ce, {}, {}
+    for n, k in ipairs(ns.Events.KINDS) do
+        local y = -38 - (n - 1) * 28
+        local b = W.Button(ce, "", "ghost", function()
+            local saved = R.Get().perm[k] == "officers" and "officers" or "all"
+            local want = (oui.permPick[k] or saved) == "officers" and "all" or "officers"
+            oui.permPick[k] = want ~= saved and want or nil
+            fillOfficers()
+        end)
+        b:SetSize(240, 24)
+        b:SetPoint("TOPLEFT", 14, y)
+        local e = box(typed(W.Input(ce, "0", 62)))
+        e:SetPoint("LEFT", b, "RIGHT", 8, 0)
+        e:SetHeight(24)
+        oui.perm[k], oui.eventPts[k] = b, e
+    end
+
+    local cv = card(L["Feather values"])
+    oui.cValues = cv
+    oui.who = W.Text(cv, "small", "inkMuted", "RIGHT")
+    oui.who:SetPoint("TOPRIGHT", -14, -14)
+    oui.who:SetPoint("LEFT", cv.title, "RIGHT", 10, 0)
+    local function field(label, y)
+        local t = W.Text(cv, "body")
+        t:SetPoint("TOPLEFT", 14, y)
+        t:SetText(label)
+        local b = box(typed(W.Input(cv, "0", 80)))
+        b:SetPoint("TOPLEFT", 274, y + 5)
+        return b
+    end
+    oui.gold = field(L["Feathers per gold piece"], -48)
+    oui.item = field(L["Feathers per item not listed"], -80)
+    oui.bonus = field(L["Farm list multiplier (1 = none)"], -112)
+
+    -- The guild's Discord invite link (Kawa 2026-12-17): members see it on My agenda,
+    -- friends of the guild on their Connection page.
+    local cd = card(L["Discord links (members, friends of the guild)"])
+    oui.cDiscord = cd
+    oui.discord = box(typed(W.Input(cd, L["Members: https://discord.gg/..."])))
+    oui.discord:SetPoint("TOPLEFT", 14, -38)
+    oui.discord:SetPoint("RIGHT", -14, 0)
+    oui.discordF = box(typed(W.Input(cd, L["Friends of the guild: https://discord.gg/..."])))
+    oui.discordF:SetPoint("TOPLEFT", oui.discord, "BOTTOMLEFT", 0, -4)
+    oui.discordF:SetPoint("RIGHT", -14, 0)
+    -- Events for the guild's Discord bot (D121): picked here, applied by Save like the links.
+    oui.tell = W.Button(cd, "", "ghost", function(self)
+        local on = self.pick
+        if on == nil then on = R.Get().dl end
+        self.pick = not on
+        self.label:SetText(W.Tick(self.pick, L["Send events and sign-ups to the linked Discord channel"]))
+        syncSave()
+    end)
+    oui.tell:SetHeight(24)
+    oui.tell:SetPoint("TOPLEFT", oui.discordF, "BOTTOMLEFT", 0, -6)
+    oui.tell:SetPoint("RIGHT", -14, 0)
+    oui.tell.tooltip = L["For the guild's Discord bot. When a member saves an answer or posts an event, one line also goes to the Discord channel linked to the guild. Then click Save all changes."]
+
+    -- Banker characters: their bags and bank count as guild stock (Guild > Guild bank).
+    local cb = card(L["Banker characters"])
+    oui.cBankers = cb
+    local addBanker = W.Input(cb, L["Character name"], 230)
+    addBanker:SetPoint("TOPLEFT", 14, -38)
+    local addB = W.Button(cb, L["Add"], "ghost", function()
+        local name, key = ns.Banlist.CleanName(addBanker:GetText())
+        if not key then return fail(L["Enter a character name."]) end
+        if R.IsBanker(key) then return end
+        local ok, err = R.Edit(function(c) c.bankers[#c.bankers + 1] = name end)
+        if ok then addBanker:SetText("") else fail(L[err]) end
+    end)
+    addB:SetWidth(80)
+    addB:SetPoint("LEFT", addBanker, "RIGHT", 6, 0)
+    oui.bankers = W.List(cb, 24, function(row)
+        row.name = W.Text(row, "body")
+        row.name:SetPoint("LEFT")
+        row.name:SetPoint("RIGHT", -30, 0)
+        row.del = W.Button(row, "x", "ghost", function()
+            local who = row.item
+            R.Edit(function(c)
+                for i, n in ipairs(c.bankers) do if n == who then table.remove(c.bankers, i); break end end
+            end)
+        end)
+        row.del:SetSize(22, 20)
+        row.del:SetPoint("RIGHT")
+    end, function(row, name)
+        row.name:SetText(name)
+        row.del:SetShown(R.CanEdit())
+    end)
+    oui.bankers:SetPoint("TOPLEFT", addBanker, "BOTTOMLEFT", 0, -8)
+    oui.bankers:SetPoint("BOTTOMRIGHT", -14, 8)
+
+    local ci = card(L["Items with their own value"])
+    oui.cItems = ci
+    local addItem = W.Input(ci, L["Drop an item, shift-click it, or its ID"], 230)
+    addItem:SetPoint("TOPLEFT", 14, -38)
     addItem:SetScript("OnReceiveDrag", function(self)
         local kind, id = GetCursorInfo()
         if kind == "item" and id then self:SetText(tostring(id)); ClearCursor() end
     end)
-    local addValue = W.Input(left, L["feathers"], 70)
+    local addValue = W.Input(ci, L["feathers"], 70)
     addValue:SetPoint("LEFT", addItem, "RIGHT", 6, 0)
-    local add = W.Button(left, L["Add"], "ghost", function()
+    local add = W.Button(ci, L["Add"], "ghost", function()
         local text = addItem:GetText() or ""
         local id = tonumber(text:match("item:(%d+)")) or tonumber(text:match("^%s*(%d+)%s*$"))
         local v = hundredths(addValue:GetText())
-        if not (id and v) then oui.err:SetText(L["Pick an item."]); return end
+        if not (id and v) then return fail(L["Pick an item."]) end
         local ok, err = R.Edit(function(c) c.pts.items[id] = v end)
-        if not ok then oui.err:SetText(L[err]); return end
+        if not ok then return fail(L[err]) end
         addItem:SetText("")
         addValue:SetText("")
     end)
     add:SetWidth(80)
     add:SetPoint("LEFT", addValue, "RIGHT", 6, 0)
-    for _, f in ipairs({ addItem, addValue, add }) do oui.editOnly[#oui.editOnly + 1] = f end
-
-    local oui_itemsCard = W.Card(left)          -- the list sits in a card (docs/UI.md 5)
-    oui.items = W.List(oui_itemsCard, 28, function(row)
+    oui.items = W.List(ci, 28, function(row)
         row.icon = row:CreateTexture(nil, "ARTWORK")
         row.icon:SetSize(20, 20)
         row.icon:SetPoint("LEFT")
@@ -355,148 +487,15 @@ local function buildOfficers(page)
         row.v:SetText(P.Format(x.value))
         row.del:SetShown(R.CanEdit())
     end)
-    oui_itemsCard:SetPoint("TOPLEFT", addItem, "BOTTOMLEFT", 0, -10)
-    oui_itemsCard:SetPoint("RIGHT")
-    oui_itemsCard:SetPoint("BOTTOM")
-    oui.items:SetPoint("TOPLEFT", 8, -8)
-    oui.items:SetPoint("BOTTOMRIGHT", -8, 8)
+    oui.items:SetPoint("TOPLEFT", addItem, "BOTTOMLEFT", 0, -8)
+    oui.items:SetPoint("BOTTOMRIGHT", -14, 8)
 
-    -- Right: overview
-    local right = W.Panel(page, "surfaceRaised")
-    right:SetPoint("TOPLEFT", left, "TOPRIGHT", 24, 0)
-    right:SetPoint("BOTTOMRIGHT", -16, 8)
-    local h3 = W.Text(right, "heading", "gold")
-    h3:SetPoint("TOPLEFT", 14, -12)
-    h3:SetText(L["Add-on in the guild"])
-    oui.versions = W.Text(right, "small", "ink")
-    oui.versions:SetPoint("TOPLEFT", h3, "BOTTOMLEFT", 0, -8)
-    oui.versions:SetPoint("RIGHT", -14, 0)
+    local cw = card(L["Add-on in the guild"])
+    oui.cVersions = cw
+    oui.versions = W.Text(cw, "small", "ink")
+    oui.versions:SetPoint("TOPLEFT", 14, -38)
     oui.versions:SetWordWrap(true)
     oui.versions:SetJustifyV("TOP")
-    oui.versions:SetHeight(80)
-    -- Who may post each kind of event.
-    local hp = W.Text(right, "heading", "gold")
-    hp:SetPoint("TOPLEFT", oui.versions, "BOTTOMLEFT", 0, -12)
-    hp:SetText(L["Events: who may post, feathers per attendance"])
-    oui.perm, oui.eventPts = {}, {}
-    local prevP
-    for _, k in ipairs(ns.Events.KINDS) do
-        local b = W.Button(right, "", "ghost", function()
-            R.Edit(function(c) c.perm[k] = (R.Get().perm[k] == "officers") and "all" or "officers" end)
-        end)
-        b:SetHeight(22)
-        if prevP then b:SetPoint("TOPLEFT", prevP, "BOTTOMLEFT", 0, -4) else b:SetPoint("TOPLEFT", hp, "BOTTOMLEFT", 0, -6) end
-        b:SetPoint("RIGHT", -84, 0)
-        local box = typed(W.Input(right, "0", 62))
-        box:SetPoint("LEFT", b, "RIGHT", 6, 0)
-        box:SetHeight(22)
-        oui.perm[k], oui.eventPts[k] = b, box
-        oui.editOnly[#oui.editOnly + 1] = box
-        prevP = b
-    end
-    local saveEv
-    saveEv = W.Button(right, L["Save the attendance feathers"], "ghost", function()
-        local values = {}
-        for k, box in pairs(oui.eventPts) do
-            local v = hundredths(box:GetText())
-            if not v then oui.err:SetText(L["Invalid value."]); return end
-            values[k] = v
-        end
-        local ok, err = R.Edit(function(c) for k, v in pairs(values) do c.pts.event[k] = v end end)
-        if not ok then oui.err:SetText(L[err]); return end
-        for _, box in pairs(oui.eventPts) do box.typed = nil end
-        saveEv:Confirm()
-    end)
-    saveEv:SetHeight(22)
-    saveEv:SetPoint("TOPLEFT", prevP, "BOTTOMLEFT", 0, -6)
-    saveEv:SetPoint("RIGHT", -14, 0)
-    oui.editOnly[#oui.editOnly + 1] = saveEv
-    prevP = saveEv
-    local h4 = W.Text(right, "heading", "gold")
-    h4:SetPoint("TOPLEFT", prevP, "BOTTOMLEFT", 0, -12)
-    h4:SetText(L["Officer tools"])
-    local tips = W.Text(right, "small", "inkMuted")
-    tips:SetPoint("TOPLEFT", h4, "BOTTOMLEFT", 0, -8)
-    tips:SetPoint("RIGHT", -14, 0)
-    tips:SetWordWrap(true)
-    tips:SetJustifyV("TOP")
-    tips:SetHeight(52)
-    tips:SetText(L[OFFICER_TIPS])
-
-    -- The guild's Discord invite link (Kawa 2026-12-17): members see it on My agenda,
-    -- friends of the guild on their Connection page. Saved only on Save.
-    local hd = W.Text(right, "heading", "gold")
-    hd:SetPoint("TOPLEFT", tips, "BOTTOMLEFT", 0, -6)
-    hd:SetText(L["Discord links (members, friends of the guild)"])
-    oui.discord = typed(W.Input(right, L["Members: https://discord.gg/..."]))
-    oui.discord:SetPoint("TOPLEFT", hd, "BOTTOMLEFT", 0, -6)
-    oui.discord:SetPoint("RIGHT", -84, 0)
-    oui.discordF = typed(W.Input(right, L["Friends of the guild: https://discord.gg/..."]))
-    oui.discordF:SetPoint("TOPLEFT", oui.discord, "BOTTOMLEFT", 0, -4)
-    oui.discordF:SetPoint("RIGHT", -84, 0)
-    local saveDc
-    saveDc = W.Button(right, L["Save"], "primary", function()
-        local ok, err = R.SetDiscord(oui.discord:GetText(), oui.discordF:GetText(), oui.tell.pick)
-        if not ok then oui.err:SetText(L[err] or err); return end
-        oui.discord.typed, oui.discordF.typed, oui.tell.pick = nil, nil, nil
-        saveDc:Confirm()
-    end)
-    saveDc:SetPoint("TOPLEFT", oui.discord, "TOPRIGHT", 6, 0)
-    saveDc:SetPoint("BOTTOMLEFT", oui.discordF, "BOTTOMRIGHT", 6, 0)
-    saveDc:SetPoint("RIGHT", -14, 0)
-    oui.editOnly[#oui.editOnly + 1] = oui.discord
-    oui.editOnly[#oui.editOnly + 1] = oui.discordF
-    oui.editOnly[#oui.editOnly + 1] = saveDc
-    oui.saveDc = saveDc
-    -- Events for the guild's Discord bot (D121): picked here, applied by Save like the links.
-    oui.tell = W.Button(right, "", "ghost", function(self)
-        local on = self.pick
-        if on == nil then on = R.Get().dl end
-        self.pick = not on
-        self.label:SetText(W.Tick(self.pick, L["Send events and sign-ups to the linked Discord channel"]))
-    end)
-    oui.tell:SetHeight(22)
-    oui.tell:SetPoint("TOPLEFT", oui.discordF, "BOTTOMLEFT", 0, -4)
-    oui.tell:SetPoint("RIGHT", -14, 0)
-    oui.tell.tooltip = L["For the guild's Discord bot. When a member saves an answer or posts an event, one line also goes to the Discord channel linked to the guild. Then click Save."]
-    oui.editOnly[#oui.editOnly + 1] = oui.tell
-
-    -- Banker characters: their bags and bank count as guild stock (Guild > Guild bank).
-    local hb = W.Text(right, "heading", "gold")
-    hb:SetPoint("TOPLEFT", oui.tell, "BOTTOMLEFT", 0, -10)
-    hb:SetText(L["Banker characters"])
-    local addBanker = W.Input(right, L["Character name"])
-    addBanker:SetPoint("TOPLEFT", hb, "BOTTOMLEFT", 0, -6)
-    addBanker:SetPoint("RIGHT", -84, 0)
-    local addB = W.Button(right, L["Add"], "ghost", function()
-        local name, key = ns.Banlist.CleanName(addBanker:GetText())
-        if not key then oui.err:SetText(L["Enter a character name."]); return end
-        if R.IsBanker(key) then return end
-        local ok, err = R.Edit(function(c) c.bankers[#c.bankers + 1] = name end)
-        if ok then addBanker:SetText("") else oui.err:SetText(L[err]) end
-    end)
-    addB:SetPoint("LEFT", addBanker, "RIGHT", 6, 0)
-    addB:SetPoint("RIGHT", -14, 0)
-    oui.editOnly[#oui.editOnly + 1] = addBanker
-    oui.editOnly[#oui.editOnly + 1] = addB
-    oui.bankers = W.List(right, 24, function(row)
-        row.name = W.Text(row, "body")
-        row.name:SetPoint("LEFT")
-        row.name:SetPoint("RIGHT", -30, 0)
-        row.del = W.Button(row, "x", "ghost", function()
-            local who = row.item
-            R.Edit(function(c)
-                for i, n in ipairs(c.bankers) do if n == who then table.remove(c.bankers, i); break end end
-            end)
-        end)
-        row.del:SetSize(22, 20)
-        row.del:SetPoint("RIGHT")
-    end, function(row, name)
-        row.name:SetText(name)
-        row.del:SetShown(R.CanEdit())
-    end)
-    oui.bankers:SetPoint("TOPLEFT", addBanker, "BOTTOMLEFT", 0, -6)
-    oui.bankers:SetPoint("BOTTOMRIGHT", -14, 10)
 end
 
 -- Guild points (contribution): a guild currency earned by giving and by coming

@@ -312,6 +312,13 @@ local function buildHub(page)
     ui.events = ev
     -- 3. My orders (D126).
     ui.orders = ns.OrdersView.Card(hub, ns.AvailabilityView.WIDTH)
+    -- Every card as wide as the room there is (nothing cut at the smallest window).
+    scroll:HookScript("OnSizeChanged", function(self)
+        local w = ns.AvailabilityView.Fit(self:GetWidth())
+        for _, c in ipairs({ hub, avail, ev, ui.discord }) do c:SetWidth(w) end
+        ui.orders:Fit(w)
+        if page:IsShown() and ui.cards then fillHub() end
+    end)
     -- 4. To do.
     ui.forYouHead = W.Text(hub, "title", "gold")
     ui.forYouHead:SetText(L["To do"])

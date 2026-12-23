@@ -49,17 +49,17 @@ local function fill()
     local s = ui.stack
     s:Begin()
     s:Card(I .. "INV_Crown_01", L["WE ARE LOOKING FOR OFFICERS"],
-        L["Angry Owl grows, and the officers need help. Interested in one of these roles? Apply in the last "
-            .. "card: the officers read it in the add-on."])
+        L["Angry Owl grows, and the officers need help. Interested in one of the roles below? Apply "
+            .. "here: the officers read it in the add-on."])
+    s:Place(ui.card, APPLY_H)          -- first, so Apply shows without scrolling (Kawa 2026-12-23)
     for _, r in ipairs(ROLES) do s:Card(I .. r[1], L[r[2]], L[r[3]]) end
     s:Card(GR.CARD_ICON.tips, L["WHAT WE ASK"], Theme.Hex("goldPale", L["Be there regularly, be fair, and keep "
         .. "the guild's charter. No experience needed: the officers will show you how it works."]))
-    s:Place(ui.card, APPLY_H)          -- the Apply card flows last (never docked over the cards)
     s:Finish()
 end
 
 local function build(page)
-    -- Apply card: placed in the flow, after the cards (fill).
+    -- Apply card: placed in the flow, under the first card (fill).
     local card = CreateFrame("Frame", nil, page)
     W.Box(card, "glass", "lineGold", "md")
     ui.card = card
@@ -76,6 +76,10 @@ local function build(page)
         b:SetSize(130, 24)
         if i == 1 then b:SetPoint("LEFT", h, "RIGHT", 16, 0) else b:SetPoint("LEFT", ui.roleBtns[i - 1], "RIGHT", 6, 0) end
     end
+    card:SetScript("OnSizeChanged", function(self)
+        local w = ((self:GetWidth() or 0) - 24 - (h:GetStringWidth() or 0) - 16 - 18) / 4
+        for _, b in ipairs(ui.roleBtns) do b:SetWidth(math.max(80, math.min(130, w))) end
+    end)
     -- One inviting line, a bigger box, Apply bottom-right (Kawa 2026-12-15).
     local invite = W.Text(card, "body", "goldPale")
     invite:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -14)

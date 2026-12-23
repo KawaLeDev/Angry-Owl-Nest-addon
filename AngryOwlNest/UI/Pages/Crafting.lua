@@ -237,27 +237,32 @@ local function buildRecipes(page)
         R.online = not R.online
         if R.online then R.nobody = false end
     end)
-    onlineB:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -8)
     local nobodyB = filterButton(L["Nobody has it"], function()
         R.nobody = not R.nobody
         if R.nobody then R.online, R.mine, R.crafter = false, false, nil end
     end)
-    nobodyB:SetPoint("LEFT", onlineB, "RIGHT", 6, 0)
     local mineB = filterButton(L["I know it"], function()
         R.mine = not R.mine
         if R.mine then R.nobody = false end
     end)
     mineB.tooltip = L["Recipes one of my characters knows"]
-    mineB:SetPoint("LEFT", nobodyB, "RIGHT", 6, 0)
     -- One button cycles through the skill ranges.
     local skillB = filterButton(L["Skill: any"], function() R.skill = R.skill % #SKILLS + 1 end)
     skillB:SetWidth(120)
     skillB.tooltip = L["The skill a recipe is learnt at. Click to change the range."]
-    skillB:SetPoint("LEFT", mineB, "RIGHT", 6, 0)
     -- The crafter picked on the right, with a click to drop it.
     local crafterB = filterButton("", function() R.crafter = nil end)
     crafterB.tooltip = L["Click to show every crafter's recipes again"]
-    crafterB:SetPoint("TOPLEFT", onlineB, "BOTTOMLEFT", 0, -6)
+    -- The filters go on 2 lines or more in a narrow window: never over the recipe's Order button.
+    local function wrap()
+        local lines = W.Wrap({ onlineB, nobodyB, mineB, skillB }, (fc:GetWidth() or 0) - 20, 6,
+            function(b) b:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -8) end)
+        crafterB:ClearAllPoints()
+        crafterB:SetPoint("TOPLEFT", onlineB, "BOTTOMLEFT", 0, -6 - (lines - 1) * 30)
+        fc:SetHeight(10 + 24 + 8 + lines * 30 + 24 + 10)
+    end
+    fc:HookScript("OnSizeChanged", wrap)
+    wrap()
     r.count = W.Text(fc, "label", "inkMuted", "RIGHT")
     r.count:SetPoint("RIGHT", -10, 0)
     r.count:SetPoint("TOP", crafterB, "TOP", 0, -6)
@@ -329,7 +334,14 @@ local function buildRecipes(page)
     local d = W.Panel(page, "surfaceRaised")
     d:SetPoint("TOPRIGHT", -8, -4)
     d:SetPoint("BOTTOMRIGHT", -8, 8)
-    d:SetWidth(DETAIL_W)
+    -- Narrower in a small window, so the recipe names keep some room.
+    local function fit()
+        local w = math.max(236, math.min(DETAIL_W, math.floor(((page:GetWidth() or 0) - PROF_W - 2 * W.COL_GAP - 8) / 2)))
+        d:SetWidth(w)
+        mid:SetPoint("BOTTOMRIGHT", -(w + 8 + W.COL_GAP), 8)
+    end
+    page:HookScript("OnSizeChanged", fit)
+    fit()
     r.detail = d
     -- No recipe picked: the profession's crafters, ranked by skill (was the
     -- Crafters page). A click shows only that crafter's recipes.

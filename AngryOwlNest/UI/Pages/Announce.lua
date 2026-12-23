@@ -137,13 +137,17 @@ local function build(page)
             if ok then status(string.format(L["Sent to %s."], L[t.label]), true) else status(L[err] or err or "?") end
         end)
         b:SetSize(n == 3 and 150 or 96, 28)
-        if n == 1 then b:SetPoint("TOPLEFT", sendHead, "BOTTOMLEFT", 0, -6)
-        else b:SetPoint("LEFT", ui.send[n - 1], "RIGHT", 6, 0) end
         ui.send[n] = b
     end
     ui.who = W.Text(right, "small", "inkMuted")
-    ui.who:SetPoint("TOPLEFT", ui.send[1], "BOTTOMLEFT", 0, -10)
-    ui.who:SetPoint("RIGHT", -16, 0)
+    local function wrap()
+        local lines = W.Wrap(ui.send, (right:GetWidth() or 0) - 32, 6, function(b) b:SetPoint("TOPLEFT", sendHead, "BOTTOMLEFT", 0, -6) end)
+        ui.who:ClearAllPoints()
+        ui.who:SetPoint("TOPLEFT", ui.send[1], "BOTTOMLEFT", 0, -10 - (lines - 1) * 34)
+        ui.who:SetPoint("RIGHT", right, "RIGHT", -16, 0)
+    end
+    right:HookScript("OnSizeChanged", wrap)
+    wrap()
     ui.who:SetWordWrap(true)
     ui.status = W.Text(right, "small", "inkMuted")
     ui.status:SetPoint("TOPLEFT", ui.who, "BOTTOMLEFT", 0, -8)

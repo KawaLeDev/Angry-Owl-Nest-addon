@@ -100,7 +100,7 @@ local function build(page)
     ui.col:SetPoint("BOTTOMLEFT", 0, 8)
     -- Status buttons on top: All, Live, Announced, Undocumented, Reverted.
     ui.status = {}
-    local prev
+    local list = {}
     for _, key in ipairs({ "all", unpack(GC.STATUSES) }) do
         local S = GC.STATUS[key]
         local b = W.Button(page, S and L[S.label] or L["All"], "ghost", function()
@@ -108,13 +108,18 @@ local function build(page)
             fill()
         end)
         b:SetSize(key == "undocumented" and 120 or 96, 26)
-        if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", ui.col, "TOPRIGHT", W.COL_GAP, 0) end
         if S then b.tooltip = L[S.tip] end
         ui.status[key] = b
-        prev = b
+        list[#list + 1] = b
     end
     ui.stack = GR.Stack(page)
-    ui.stack:SetPoint("TOPLEFT", ui.col, "TOPRIGHT", W.COL_GAP, -36)
+    local function wrap()
+        local w = (page:GetWidth() or 0) - (ui.col:GetWidth() or 0) - W.COL_GAP
+        local lines = W.Wrap(list, w, 6, function(b) b:SetPoint("TOPLEFT", ui.col, "TOPRIGHT", W.COL_GAP, 0) end)
+        ui.stack:SetPoint("TOPLEFT", ui.col, "TOPRIGHT", W.COL_GAP, -4 - lines * 32)
+    end
+    page:HookScript("OnSizeChanged", wrap)
+    wrap()
     ui.stack:SetPoint("BOTTOMRIGHT", -30, 8)
 end
 

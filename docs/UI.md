@@ -115,7 +115,8 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
   lists and scroll areas take the extra height. Never anchor a form card to the bottom of the page.
 - **No card docked at the bottom** (Kawa 2026-12-14, Recruitment): cards and forms flow top-down in one
   scroll area (`GuideReader.Stack`, `:Place(frame, h)` for a form), so a small window scrolls instead of
-  overlapping. Only a thin action bar may sit at the bottom, and only when nothing can slide under it.
+  overlapping. Only a thin action bar may sit at the bottom, and only when nothing can slide under it
+  (`W.ActionBar`, or the bar of the Calendar's event form: §4b rule 8).
 - **Anchor to the left**: cards, columns and tab bars pack from the left (next to the previous column); only
   the last area takes the extra width. Pages stop growing at `Window.PAGE_MAX` (1200 px), packed on the left.
 - **Few menus** (D87): My hub, Guild, Encyclopedia for members, plus Officers for officers. A page for officers or
@@ -140,8 +141,13 @@ at both ends. Rules:
 5. **Too many items for the space**: wrap to the next line, then "+N", or scroll (mouse wheel). Never draw past the
    card's edge.
 6. Text that can be long: one line with `SetWordWrap(false)` and a right anchor, or `W.FitWidth` when it wraps.
-7. Test a change at the smallest window and at full screen before calling it done (the tests cannot measure it:
-   the mock frames do not resolve anchors).
+7. Test a change at the smallest window and at full screen before calling it done. `tests/layout.lua` measures it
+   (real rectangles, `tests/frames.lua`): add every new form to it.
+8. **The main button is always visible, without scrolling** (Kawa 2026-12-23): Save, Post, Confirm, Apply... on every
+   page and card, at every window size from 1120 x 620. Two ways only: the button is above what scrolls, or it sits in
+   a bar that does not scroll while the fields scroll above it. One Save per page when its cards scroll
+   (`W.ActionBar`), with the "Not saved yet" line beside it. Nothing covers it, and it never leaves its card.
+9. A row of buttons that does not fit goes on a second line (`W.Wrap`).
 
 Kawa can add rules here: one line each, with the date.
 

@@ -108,6 +108,22 @@ function W.Card(parent)
     return f
 end
 
+-- The page's one Save, in a thin card that stays under the scroll area (docs/UI.md 4b, Kawa
+-- 2026-12-23): what is above scrolls, the bar never does. bar.save, bar.state (the text beside it).
+-- Anchor the scroll area's bottom to the bar's top, so nothing slides under it.
+function W.ActionBar(parent, text, onClick)
+    local bar = W.Card(parent)
+    bar:SetHeight(46)
+    bar.actionBar = true
+    bar.save = W.Button(bar, text, "primary", onClick)
+    bar.save:SetSize(170, 28)
+    bar.save:SetPoint("LEFT", 10, 0)
+    bar.state = W.Text(bar, "small", "inkMuted")
+    bar.state:SetPoint("LEFT", bar.save, "RIGHT", 12, 0)
+    bar.state:SetPoint("RIGHT", -10, 0)
+    return bar
+end
+
 -- A cover over the whole window until its Close button is clicked (guild news D56, orders
 -- D126): owl, small heading, big title (f.title), gold line (f.rule), f.close.
 function W.Cover(win, kickerText, onClose)
@@ -361,7 +377,7 @@ function W.Button(parent, text, kind, onClick)
     end
     function b:SetDisabled(off)
         self.disabled = off
-        self.label:SetTextColor(Theme.Color(off and "inkMuted" or (self.kind == "primary" and "onGold")
+        self.label:SetTextColor(Theme.Color((self.kind == "primary" and "onGold") or (off and "inkMuted")
             or (self.picked and "goldBright") or "ink"))
         self:SetAlpha(off and 0.6 or 1)
     end
@@ -1050,6 +1066,25 @@ function W.Row(frames, width, height, gap, place)
         if i == 1 then place(f) else f:SetPoint("LEFT", frames[i - 1], "RIGHT", gap, 0) end
     end
     return frames[1]
+end
+
+-- Buttons one after the other, on as many lines as `width` needs: none runs out
+-- of its card at the smallest window. place(first) anchors the first one.
+-- Returns the number of lines.
+function W.Wrap(frames, width, gap, place)
+    gap = gap or 6
+    local x, lines, first = 0, 1, frames[1]
+    for i, f in ipairs(frames) do
+        local w = f:GetWidth() or 0
+        f:ClearAllPoints()
+        if i == 1 then place(f)
+        elseif x + w > width then
+            f:SetPoint("TOPLEFT", first, "BOTTOMLEFT", 0, -gap)
+            first, x, lines = f, 0, lines + 1
+        else f:SetPoint("LEFT", frames[i - 1], "RIGHT", gap, 0) end
+        x = x + w + gap
+    end
+    return lines
 end
 
 -- Seconds as "2 j 16 h" / "3 h 05" / "12 min".

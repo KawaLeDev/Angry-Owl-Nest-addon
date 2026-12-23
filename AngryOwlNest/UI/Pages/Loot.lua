@@ -22,7 +22,7 @@ local I = "Interface\\Icons\\"
 local LOCK_ICON = "|TInterface\\LFGFrame\\UI-LFG-ICON-LOCK:14:14|t "
 local st = { inst = nil, event = nil, only = false }
 local CARD_H = 184
-local ORG_H = 34            -- the organiser's extra row (Save loot rules)
+local ORG_H = 64            -- the organiser's two rows (soft reserves; Save loot rules)
 local ui = {}
 
 ----------------------------------------------------------------------
@@ -576,7 +576,7 @@ local function build(page)
         if ev then st.at = ev.at + ns.Events.WEEK; fill() end
     end)
     ui.wkNext:SetSize(90, 22)
-    ui.wkNext:SetPoint("TOPRIGHT", -12, -46)
+    ui.wkNext:SetPoint("TOPRIGHT", -12, -52)
     ui.wkNext.tooltip = L["Next week: your reserves for that raid (this week's are copied until you change them)."]
     ui.wkThis = W.Button(card, "", "ghost", function() st.at = nil; fill() end)
     ui.wkThis:SetSize(90, 22)
@@ -659,7 +659,7 @@ local function build(page)
     ui.saveDefault.tooltip = L["Officers: this event's hard reserves become the default for this instance. New events for it start with them."]
     -- Organiser: soft reserves 0..3 (SR+ later), on the bottom row, left.
     ui.org = CreateFrame("Frame", nil, card)
-    ui.org:SetPoint("BOTTOMLEFT", 12, 10 + ORG_H)
+    ui.org:SetPoint("BOTTOMLEFT", 12, 10 + 24 + 8)
     ui.org:SetSize(330, 24)
     local lab = W.Text(ui.org, "label", "inkMuted")
     lab:SetPoint("LEFT")
@@ -753,6 +753,10 @@ local function build(page)
     end)
     ui.only:SetSize(130, 24)
     ui.only:SetPoint("TOPRIGHT", card, "BOTTOMRIGHT", 0, -16)
+    -- The item box gives way in a small window: MS, OS and HR stay clear of Reserved only.
+    local function fit() ui.other:SetWidth(math.max(110, math.min(300, (right:GetWidth() or 0) - 296))) end
+    right:HookScript("OnSizeChanged", fit)
+    fit()
     if hooksecurefunc and ChatEdit_InsertLink then
         hooksecurefunc("ChatEdit_InsertLink", function(link)
             if ui.other:HasFocus() and type(link) == "string" and link:find("item:", 1, true) then ui.other:SetText(link) end
@@ -769,8 +773,9 @@ local function build(page)
     ui.sub = W.Text(right, "small", "inkMuted")
     ui.sub:SetPoint("LEFT", ui.title, "RIGHT", 10, 0)
     local credit = W.Text(right, "small", "muted", "RIGHT")
-    credit:SetPoint("BOTTOMRIGHT", ui.title, "BOTTOMRIGHT", 0, 0)
+    credit:SetPoint("LEFT", ui.sub, "RIGHT", 12, 0)
     credit:SetPoint("RIGHT", right, "RIGHT", 0, 0)
+    credit:SetWordWrap(false)
     credit:SetText(string.format(L["Loot data: %s (GPL)"], ns.Loot.Source()))
     local listCard = W.Card(right)          -- the list sits in a card (docs/UI.md 5)
     ui.list = makeList(listCard, memberCtx)

@@ -1,19 +1,17 @@
-# Angry Owl Nest 0.44.0
+# Angry Owl Nest 0.45.0
 
-## New: teams
-For guilds with several raid groups, PvP teams or roleplay groups.
-- **Officers build the teams.** In **Guild › Teams**, click **New team**. Give it a name, choose PvE, PvP or RP, add players
-  and a few reserves, then click **Save the team**. Usual days and hours are optional.
-- **Post an event for a team.** In **Guild › Calendar › Post an event**, choose the **Team**, or leave **Everyone**.
-- **The team gets the first seats.** Others can still sign up: they are in reserve, in case someone is missing.
-- **The raid leader decides.** **Pick who comes** starts with the team's players ticked. Change what you want, then **Save the
-  picks**.
-- **Players:** your team's events come first. Other teams' events are greyed, but you can still open them and sign up.
-- A character can be in one team of each type: one PvE, one PvP and one RP.
-
-## Good to know
-- Players still on 0.43.0 see a team's event as open to everyone, and can sign up as usual.
-- Discord shows a team's event like any other event.
+## The Save button is always on screen
+You never have to scroll to find **Save**, **Post** or **Apply** again, even in the smallest window.
+- **Calendar:** when you create an event, **Post** and **Cancel** stay at the bottom of the card. Only the fields scroll.
+- **Event card:** the organiser's buttons are side by side, so they all fit.
+- **My agenda:** **Save** is now above your week.
+- **My characters:** one button, **Save my character**, saves your tags, specs and nickname.
+- **Recruitment:** the **Apply** card is right under the first card.
+- **Friends of the guild:** in **Events**, the event you pick opens on the right, with all its buttons.
+- **Officer tools:** one button, **Save all changes**. Who may post events is now saved with it, not at the click.
 
 ## Fixed
-- Officers' news, picks and other guild data could stay missing for a player who logged in while no officer was online.
+- Small windows: cards and buttons no longer run past the edge or cover each other in My characters, My settings, My
+  notepad, Loot & reserves, Recipes, Master loot, Announcements, Charter and the Changelog.
+- Buttons you can't use yet are easier to read.
+- Clicking a tag or a spec no longer sends you back to the top of the page.

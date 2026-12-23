@@ -168,6 +168,7 @@ end
 -- The right card sizes to what it shows (Kawa 2026-12-14: it was stretched to
 -- the window bottom, Post and the buttons pinned there). `last` = its lowest
 -- shown element. The sign-up card takes the room left under it.
+-- The form fits by itself (fitForm): its buttons stay out of the scroll.
 local function fitPanel(last, withPeople)
     local panel, people = ui.panel, ui.peopleCard
     panel:ClearAllPoints()
@@ -187,6 +188,33 @@ local function fitPanel(last, withPeople)
         panel:SetPoint("TOPRIGHT", ui.create, "BOTTOMRIGHT", 0, -6)
         panel:SetSize(DETAIL_W, h)
         people:SetShown(withPeople and room - h > 90)
+    end)
+end
+
+-- The form's card: as tall as its fields plus the bar with Cancel and Post, never
+-- taller than the room left; then the fields scroll and the bar stays (Kawa
+-- 2026-12-23: Post was hidden under the scroll). Run after every change: picking
+-- Raid adds lines.
+local BAR_H = 30
+local function fitForm()
+    local f, bar, panel = ui.form, ui.formBar, ui.panel
+    ui.fitToken = (ui.fitToken or 0) + 1
+    local token = ui.fitToken
+    ui.peopleCard:Hide()
+    local errH = (f.err.text:GetText() or "") ~= "" and (f.err.text:GetStringHeight() or 0) + 6 or 0
+    bar:SetHeight(BAR_H + errH)
+    ns.After(0, function()
+        if token ~= ui.fitToken or st.mode ~= "add" then return end
+        local fTop, fBottom = f:GetTop(), f.note:GetBottom()
+        local top, floor = ui.create:GetBottom(), ui.page:GetBottom()
+        if not (fTop and fBottom and top and floor and fTop > fBottom) then return end
+        local fields = fTop - fBottom + 4
+        f:SetHeight(fields)
+        local room = top - 6 - floor - 8
+        panel:ClearAllPoints()
+        panel:SetPoint("TOPRIGHT", ui.create, "BOTTOMRIGHT", 0, -6)
+        panel:SetSize(DETAIL_W, math.min(room, 12 + fields + 10 + bar:GetHeight() + 12))
+        ui.formRoom()
     end)
 end
 
@@ -321,17 +349,41 @@ local function fillDetail()
     if done then
         d.done:SetText(Theme.Hex("success", string.format(L["Attendance confirmed: %d players"], #done.present)))
     end
-    -- The buttons shown, stacked under the answers, full width; the card
-    -- ends with them. Who comes is in its own card below (scrolls, 40 fit).
-    local last = d.roles[E.ROLES[1]]
-    for _, b in ipairs({ d.both, d.every, d.save, d.saved, d.confirm, d.pick, d.loot, d.announce, d.edit, d.cancel, d.whisper }) do
+    -- The buttons shown, stacked under the answers; the card ends with them. Who
+    -- comes is in its own card below (scrolls, 40 fit). The answer's buttons take the
+    -- full width; the others go two by two, lower in a short window, so that all of
+    -- them stay on the card at the smallest size (Kawa 2026-12-23).
+    local short = (ui.page:GetHeight() or 0) < 640
+    local H, GAP = short and 24 or 28, short and 4 or 6
+    d.note:SetHeight(ev.note and 28 or 1)
+    local firstRole = d.roles[E.ROLES[1]]
+    local last = firstRole
+    local function under(b, h)
+        b:ClearAllPoints()
+        if h then b:SetHeight(h) end
+        b:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, (last == firstRole or last == d.saved) and -(GAP + 4) or -GAP)
+    end
+    for _, b in ipairs({ d.both, d.every, d.save, d.saved, d.confirm, d.pick }) do
         if b:IsShown() then
-            b:ClearAllPoints()
-            if b ~= d.saved then b:SetHeight(b == d.save and 30 or 28) end
-            b:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, (last == d.roles[E.ROLES[1]] or last == d.saved) and -12 or -6)
+            under(b, b ~= d.saved and H + (b == d.save and 2 or 0) or nil)
             b:SetPoint("RIGHT", d.c, "RIGHT")
             last = b
         end
+    end
+    local pairs2 = {}
+    for _, b in ipairs({ d.loot, d.announce, d.edit, d.cancel, d.whisper }) do
+        if b:IsShown() then pairs2[#pairs2 + 1] = b end
+    end
+    for i = 1, #pairs2, 2 do
+        local a, b = pairs2[i], pairs2[i + 1]
+        under(a, H)
+        if b then
+            a:SetWidth((INNER - 6) / 2)
+            b:ClearAllPoints()
+            b:SetSize((INNER - 6) / 2, H)
+            b:SetPoint("LEFT", a, "RIGHT", 6, 0)
+        else a:SetPoint("RIGHT", d.c, "RIGHT") end
+        last = a
     end
     d.done:ClearAllPoints()
     if done then
@@ -479,6 +531,7 @@ local function syncForm()
     f.weekly:SetPoint("TOPLEFT", canSplit and f.two or f.avail, "BOTTOMLEFT", 0, canSplit and -6 or -8)
     if ui.month then ui.month:Fill() end        -- the form's day shows in the month
     ui.fillAvail()
+    fitForm()
 end
 
 -- The availability strip of the form's day: each hour of my clock, the guild's
@@ -522,6 +575,7 @@ local function setMode(mode)
     ui.detail:SetShown(mode == "view")
     ui.form:SetShown(mode == "add")
     ui.formScroll:SetShown(mode == "add")
+    ui.formBar:SetShown(mode == "add")
     ui.formScroll:SetVerticalScroll(0)
     if ui.form.instPop then ui.form.instPop:Hide() end
     if ui.form.teamPop then ui.form.teamPop:Hide() end
@@ -537,7 +591,6 @@ local function setMode(mode)
         ui.form.note:SetText("")
         ui.form.err:SetText("")
         syncForm()
-        fitPanel(ui.form.ok, false)
     else
         fillDetail()
         if not (st.selected and E.Get(st.selected)) then fitPanel(nil, false) end
@@ -1424,21 +1477,44 @@ local function build(page)
     p.listTop(p.cancel)
 
     -- Form
-    -- In a scroll area: on the smallest window the form is taller than the page (mouse wheel).
+    -- Cancel and Post sit in a bar at the bottom of the card, always visible; on the
+    -- smallest window the fields above it scroll (mouse wheel, thin bar on the right).
+    local foot = CreateFrame("Frame", nil, panel)
+    foot:SetPoint("BOTTOMLEFT", 12, 12)
+    foot:SetPoint("BOTTOMRIGHT", -12, 12)
+    foot:SetHeight(BAR_H)
+    foot:Hide()
+    ui.formBar = foot
     local fs = CreateFrame("ScrollFrame", nil, panel)
     fs:SetPoint("TOPLEFT", 12, -12)
-    fs:SetPoint("BOTTOMRIGHT", -12, 12)
+    fs:SetPoint("BOTTOMRIGHT", foot, "TOPRIGHT", 0, 10)
     fs:Hide()
     ui.formScroll = fs
     local f = CreateFrame("Frame", nil, fs)
     f:SetSize(INNER, 600)
     fs:SetScrollChild(f)
     fs:EnableMouseWheel(true)
-    fs:SetScript("OnMouseWheel", function(self, delta)
-        local top, bottom = f:GetTop(), f.ok:GetBottom()
-        local room = (top and bottom) and math.max(0, top - bottom + 4 - (self:GetHeight() or 0)) or 0
-        self:SetVerticalScroll(math.max(0, math.min(room, (self:GetVerticalScroll() or 0) - delta * 40)))
-    end)
+    local thumb = panel:CreateTexture(nil, "ARTWORK")
+    thumb:SetTexture(Theme.WHITE)
+    thumb:SetVertexColor(Theme.Color("goldDeep"))
+    thumb:SetWidth(3)
+    -- How far the fields can scroll; keeps the place in range and draws the thin bar.
+    function ui.formRoom(want)
+        local view, all = fs:GetHeight() or 0, f:GetHeight() or 0
+        local room = math.max(0, all - view)
+        local at = math.max(0, math.min(room, want or fs:GetVerticalScroll() or 0))
+        fs:SetVerticalScroll(at)
+        thumb:SetShown(st.mode == "add" and room > 1)
+        if room > 1 then
+            local h = math.max(16, view * view / all)
+            thumb:SetHeight(h)
+            thumb:ClearAllPoints()
+            thumb:SetPoint("TOPLEFT", fs, "TOPRIGHT", 5, -(view - h) * at / room)
+        end
+    end
+    fs:SetScript("OnMouseWheel", function(self, delta) ui.formRoom((self:GetVerticalScroll() or 0) - delta * 40) end)
+    fs:SetScript("OnSizeChanged", function() if st.mode == "add" then ui.formRoom() end end)
+    fs:SetScript("OnHide", function() thumb:Hide() end)
     f:Hide()
     ui.form = f
     local t = W.Text(f, "title", "gold")
@@ -1741,15 +1817,21 @@ local function build(page)
     f.note:SetPoint("TOPLEFT", f.reserves[0], "BOTTOMLEFT", 0, -10)
     f.note:SetPoint("RIGHT")
     if f.note.SetMaxLetters then f.note:SetMaxLetters(E.NOTE_MAX) end
-    f.err = W.Text(f, "small", "danger")
-    f.err:SetPoint("TOPLEFT", f.note, "BOTTOMLEFT", 0, -6)
-    f.err:SetPoint("RIGHT")
-    f.err:SetWordWrap(true)
-    local cancel = W.Button(f, L["Cancel"], "ghost", function() setMode("view") end)
-    local ok = W.Button(f, L["Post"], "primary", submit)
+    -- What is wrong, right above the buttons.
+    local errText = W.Text(foot, "small", "danger")
+    errText:SetPoint("TOPLEFT")
+    errText:SetWidth(INNER)
+    errText:SetWordWrap(true)
+    errText:SetJustifyV("TOP")
+    f.err = { text = errText, SetText = function(self, text)
+        if (self.text:GetText() or "") == (text or "") then return end
+        self.text:SetText(text or "")
+        if st.mode == "add" then fitForm() end
+    end }
+    local cancel = W.Button(foot, L["Cancel"], "ghost", function() setMode("view") end)
+    local ok = W.Button(foot, L["Post"], "primary", submit)
     f.ok = ok
-    -- In the flow under the note, never pinned to the window bottom (Kawa 2026-12-14).
-    W.Row({ cancel, ok }, INNER, 30, 8, function(b) b:SetPoint("TOPLEFT", f.err, "BOTTOMLEFT", 0, -8) end)
+    W.Row({ cancel, ok }, INNER, BAR_H, 8, function(b) b:SetPoint("BOTTOMLEFT") end)
 end
 
 local function show(_, args)

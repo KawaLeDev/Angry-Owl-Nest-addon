@@ -8,7 +8,9 @@ local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
 local A = ns.Availability
 
-local CELL_W, CELL_H, LABEL_W = 26, 28, 64
+local CELL_W, CELL_H, LABEL_W = 26, 28, 64          -- an hour is CELL_W wide, narrower in a small window (View.Fit)
+local BAR_TOP, BAR_H = 88, 114
+local GRID_TOP = BAR_TOP + BAR_H + 14
 local DAY_NAMES = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
 local BRUSHES = {
     { v = 2, key = "Available", color = "success" },
@@ -126,7 +128,7 @@ local function build(page)
             st.mode = m[1]
             redraw()
         end)
-        b:SetWidth(140)
+        b:SetWidth(120)
         if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("LEFT") end
         ui.modes[m[1]] = b
         prev = b
@@ -167,15 +169,15 @@ local function build(page)
 
     -- Grid
     local grid = CreateFrame("Frame", nil, page)
-    grid:SetPoint("TOPLEFT", 16, -88)
-    grid:SetSize(LABEL_W + 24 * CELL_W, 18 + 7 * CELL_H)
+    grid:SetPoint("TOPLEFT", 16, -GRID_TOP)
+    ui.grid, ui.hours = grid, {}
     for h = 0, 23, 2 do
         -- "12 AM", "2 AM" ... "10 PM", in the day labels' style (Kawa 2026-12-12),
         -- centred over the hour's column, two columns wide.
         local t = W.Text(grid, "heading", "ink", "CENTER")
-        t:SetPoint("TOPLEFT", LABEL_W + h * CELL_W - CELL_W / 2, 0)
-        t:SetWidth(2 * CELL_W)
         t:SetText(ns.Util.Hour12(h))
+        t.hour = h
+        ui.hours[#ui.hours + 1] = t
     end
     ui.cells = {}
     for d = 1, 7 do
@@ -184,8 +186,6 @@ local function build(page)
         day:SetText(L[DAY_NAMES[d]])
         for h = 0, 23 do
             local cell = CreateFrame("Button", nil, grid)
-            cell:SetSize(CELL_W - 2, CELL_H - 2)
-            cell:SetPoint("TOPLEFT", LABEL_W + h * CELL_W, -18 - (d - 1) * CELL_H)
             cell.fill = W.Surface(cell, "surfaceSunken", "sm")
             cell.count = W.Text(cell, "small", "onGold", "CENTER")
             cell.count:SetPoint("CENTER")
@@ -198,11 +198,12 @@ local function build(page)
         end
     end
 
-    -- My week: brushes, note, save
+    -- My week: brushes, note, save. Above the grid: Save shows without scrolling, also
+    -- under the Discord card on the smallest window (Kawa 2026-12-23).
     local bar = W.Card(page)                 -- brushes, note and Save in one card (docs/UI.md 5)
-    bar:SetPoint("TOPLEFT", grid, "BOTTOMLEFT", 0, -16)
+    bar:SetPoint("TOPLEFT", 16, -BAR_TOP)
     bar:SetPoint("RIGHT", -16, 0)
-    bar:SetHeight(90 + 24)
+    bar:SetHeight(BAR_H)
     ui.mineBar = bar
     ui.brushes = {}
     prev = nil
@@ -232,7 +233,6 @@ local function build(page)
 
     ui.note = W.Input(bar, L["A note (e.g. not on even weeks)"])
     ui.note:SetPoint("TOPLEFT", ui.brushes[1], "BOTTOMLEFT", 0, -12)
-    ui.note:SetWidth(LABEL_W + 24 * CELL_W - 160)
     if ui.note.SetMaxLetters then ui.note:SetMaxLetters(A.NOTE_MAX) end
     ui.note:SetText(A.Mine().n or "")
     ui.note:HookScript("OnTextChanged", function(self, user) if user then st.dirty = true end end)
@@ -249,18 +249,41 @@ local function build(page)
         end
     end)
     save:SetWidth(150)
-    save:SetPoint("LEFT", ui.note, "RIGHT", 10, 0)
+    save:SetPoint("TOPRIGHT", -12, -48)
+    ui.note:SetPoint("RIGHT", save, "LEFT", -10, 0)
     local undo = W.Button(bar, L["Undo changes"], "ghost", function() resetDraft(); redraw() end)
     undo:SetWidth(150)
     undo:SetPoint("TOPLEFT", save, "BOTTOMLEFT", 0, -6)
 
     -- Whole guild: legend
     local legend = W.Text(page, "small", "inkMuted")
-    legend:SetPoint("TOPLEFT", grid, "BOTTOMLEFT", 0, -16)
+    legend:SetPoint("TOPLEFT", 16, -BAR_TOP - 8)
     legend:SetPoint("RIGHT", -16, 0)
     legend:SetWordWrap(true)
     legend:SetText(L["Number = players available at that hour, server time. Brighter = more players (\"if needed\" counts half). Hover a cell to see who."])
     ui.legend = legend
+    ns.AvailabilityView.Fit(ns.AvailabilityView.WIDTH)
+end
+
+-- The hours take the width there is: 26 px each, down to 20. Returns the card's width.
+local function fit(width)
+    local V = ns.AvailabilityView
+    CELL_W = math.max(20, math.min(26, math.floor(((width or 0) - 32 - LABEL_W) / 24)))
+    V.WIDTH = 16 + LABEL_W + 24 * CELL_W + 16
+    if ui.grid then
+        ui.grid:SetSize(LABEL_W + 24 * CELL_W, 18 + 7 * CELL_H)
+        for _, t in ipairs(ui.hours) do
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", LABEL_W + t.hour * CELL_W - CELL_W / 2, 0)
+            t:SetWidth(2 * CELL_W)
+        end
+        for _, cell in ipairs(ui.cells) do
+            cell:SetSize(CELL_W - 2, CELL_H - 2)
+            cell:ClearAllPoints()
+            cell:SetPoint("TOPLEFT", LABEL_W + cell.hour * CELL_W, -18 - (cell.day - 1) * CELL_H)
+        end
+    end
+    return V.WIDTH
 end
 
 local function clock(h, m)
@@ -285,9 +308,9 @@ local function show()
     redraw()
 end
 
--- My agenda embeds it (UI/Pages/News.lua). 88 (grid top) + 214 (grid) + 16 + 114 (bar) + 16.
-ns.AvailabilityView = { Build = build, Show = show,
-    HEIGHT = 88 + 18 + 7 * CELL_H + 16 + 114 + 16, WIDTH = 16 + LABEL_W + 24 * CELL_W + 16 }
+-- My agenda embeds it (UI/Pages/News.lua). Fit(width): call it when the room changes.
+ns.AvailabilityView = { Build = build, Show = show, Fit = fit,
+    HEIGHT = GRID_TOP + 18 + 7 * CELL_H + 16, WIDTH = 16 + LABEL_W + 24 * CELL_W + 16 }
 ns.Bus.On("Availability.Changed", function()
     local cur = ns.Window.Current and ns.Window.Current()
     if ui.cells and (cur == "character/hub" or cur == "friend/availability") and not st.dirty then show() end
