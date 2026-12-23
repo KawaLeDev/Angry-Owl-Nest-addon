@@ -206,6 +206,21 @@ function Client:makeEnv(opts)
             return 0
         end,
     }
+    -- A whisper, as the game does it: INFORM to the sender once delivered, or
+    -- "No player named..."; the texts are secret for someone in a dungeon or raid.
+    env.C_ChatInfo.SendChatMessage = opts.whispers and function(text, channel, _, target)
+        if channel ~= "WHISPER" then return end
+        assert(#text <= 255, "chat message over 255 bytes")
+        w.whispers = w.whispers or {}
+        table.insert(w.whispers, { from = c.name, to = target, text = text })
+        local o = not target:find(" ", 1, true) and w.byKey[target:gsub("-", " "):lower()]
+        if not (o and o.online) then
+            c:later(0.1, "CHAT_MSG_SYSTEM", "No player named '" .. target .. "' is currently playing.")
+            return
+        end
+        c:later(0.1, "CHAT_MSG_WHISPER_INFORM", text, target)
+        o:later(0.1, "CHAT_MSG_WHISPER", text, senderName(c.name))
+    end or nil
     -- Professions (filled by tests)
     env.GetProfessions = function() return unpack(c.profSlots or {}) end
     env.GetProfessionInfo = function(i)

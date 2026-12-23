@@ -215,6 +215,13 @@ local function look(who, w, h)
     show("guild", "farm"); press("Add a goal"); check("farm goal", "Post")
     show("guild", "news"); press("Write the news"); check("news form", "Post the news")
     show("guild", "charter"); press("Edit the charter"); check("charter form", "Save")
+    C.bob.ns.Feedback.Send("Application (PvE officer): " .. string.rep("I led raids for years. ", 8))
+    for i = 1, 8 do C.ann.ns.Feedback.Send("Idea number " .. i .. ": " .. string.rep("a longer text to wrap ", 6)) end
+    world:run(30)
+    show("officers", "inbox"); check("inbox, nobody picked")
+    for _, key in ipairs({ "bob doe", "ann smith" }) do
+        show("officers", "inbox", { person = key }); check("inbox, " .. key, "Send")
+    end
     show("officers", "tax"); check("guild tax rules", "Save for the guild")
     show("officers", "tools"); check("officer tools", "Save all changes")
     show("officers", "announce"); press("New message"); check("announcement form", "Save")

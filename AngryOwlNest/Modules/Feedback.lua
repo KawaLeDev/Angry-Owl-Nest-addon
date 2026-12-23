@@ -61,7 +61,11 @@ function Feedback.CanRead() return Guild.IsOfficer(ns.Transport.MyKey()) end
 function Feedback.All()
     local out, seen = {}, {}
     local since = Util.Now() - Feedback.DAYS * 86400
-    for who, rec in Replica.Each("idea") do
+    -- In a fixed order, so an idea always comes from the same character.
+    local recs = {}
+    for who, rec in Replica.Each("idea") do recs[who] = rec end
+    for _, who in ipairs(Util.SortedKeys(recs)) do
+        local rec = recs[who]
         if Guild.IsMember(who) then
             local p = ns.Players.OfChar(who)
             local pid = p and p.id or who

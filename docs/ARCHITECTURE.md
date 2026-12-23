@@ -245,6 +245,10 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
   sender). The answers are account-wide, so per event and player the newest record wins (D45).
 - `first` (D47): first steps done `{ u, f = { [step] = when } }`, one point per known step per player.
 - `idea` (D47): a player's last ideas `{ u, e = { {t, at} } }`, read by officers (Settings > Feedback).
+- `talk` (D132): an officer's conversation with someone from the inbox, one record per officer, person and page
+  (`<officer>|<checksum of the person's key>#<page>`): `{ u, p, n, e = { {at, t, o = by the officer} } }`. **Officers only**
+  (`officers = true` in `Replica.Kind`): published on the OFFICER add-on channel, named only in officers' hellos, given to
+  and taken from officers only, wiped when the player is no longer one. `days = 90`: dropped everywhere after that. Not exported.
 - `use` (D48): usage counts `{ u, w = window opens, p = { ["section/page"] = opens } }`, shared every 30 min at most.
 - Alerts (setting `eventAlerts`): new event received during the session (not the backlog at login), then a
   reminder 15 min before for those coming.

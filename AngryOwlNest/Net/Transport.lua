@@ -157,6 +157,8 @@ local function notFoundName(text)
     return text:match(notFoundPattern)
 end
 
+Transport.NotFoundName = notFoundName
+
 -- Chat filter for CHAT_MSG_SYSTEM: true hides the line. Only lines about
 -- a character we whispered in the last moments are hidden.
 function Transport.SystemFilter(_, _, text)

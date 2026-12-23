@@ -43,7 +43,7 @@ Replica.FIRST_HAND = { evt = true }
 Replica.CONFIRMED_ONLY = {
     rules = true, banmod = true, spend = true, lh = true, lhs = true, srl = true, hrd = true, news = true,
     annc = true, rcls = true, att = true, don = true, charter = true, fchart = true, guide = true, guidemod = true,
-    kosmod = true, shop = true, farm = true, pick = true, team = true,
+    kosmod = true, shop = true, farm = true, pick = true, team = true, talk = true,
 }
 
 -- A record's own stamp (field u) must not be in the future.
@@ -102,6 +102,9 @@ Replica.Bucket = bucket
 --            guildmate (D51: a lost SavedVariables file, a new PC): the
 --            module takes it back into its own data if it is newer, so my
 --            next publish continues it instead of overwriting it
+--   officers true: officers only (D132). Sent on the officers' add-on channel,
+--            given to and kept by officers, absent from other players' hellos
+--   days     a record older than this is dropped everywhere
 -- }
 function Replica.Kind(kind, def)
     assert(type(kind) == "string" and #kind <= 16 and not kinds[kind], "bad or duplicate record kind")
@@ -158,12 +161,19 @@ end
 function Replica.EachRaw(kind) return each(kind, false) end
 function Replica.Each(kind) return each(kind, true) end
 
+-- Records for officers only (def.officers): may this player hold them?
+local function mayHold(def, key) return not def.officers or Guild.IsOfficer(key) end
+local function expired(def, rev) return def.days ~= nil and rev < Util.Now() - def.days * 86400 end
+
 -- Count and digest of what we hold of `kind`.
 function Replica.Digest(kind)
     local b = bucket(kind)
     if not b then return 0, 0 end
+    local def = kinds[kind]
     local parts = {}
-    for id, rec in pairs(b) do parts[#parts + 1] = id .. ":" .. rec.r end
+    for id, rec in pairs(b) do
+        if not (def and expired(def, rec.r)) then parts[#parts + 1] = id .. ":" .. rec.r end
+    end
     table.sort(parts)
     return #parts, Util.Adler32(table.concat(parts, ";"))
 end
@@ -180,7 +190,7 @@ function Replica.Put(kind, id, author, rev, data, confirmed, via)
     if ns.Rules and ns.Rules.StopStoring and ns.Rules.StopStoring(kind) then return false end   -- my access is revoked (D85)
     -- My own records come from me, or from an officer who vouches for them (restore after a lost SavedVariables).
     if not confirmed and author == ns.Transport.MyKey() then return false end
-    if not stampOk(data) then return false end
+    if not stampOk(data) or expired(def, rev) then return false end
     local old = b[id]
     if old then
         if old.a ~= author then return false end
@@ -230,7 +240,7 @@ function Replica.Publish(kind, data, id)
     local old = Replica.Get(kind, id)
     local rev = math.max(Util.Now(), old and old.r + 1 or 0)
     if not Replica.Put(kind, id, me, rev, clean, true, nil) then return false end
-    return ns.Protocol.Send("rec", { k = kind, id = id, r = rev, x = clean }, { channel = "GUILD", stamp = rev })
+    return ns.Protocol.Send("rec", { k = kind, id = id, r = rev, x = clean }, { channel = def.officers and "OFFICER" or "GUILD", stamp = rev })
 end
 
 ----------------------------------------------------------------------
@@ -247,12 +257,14 @@ local function sendHello(channel, target)
     -- new kind never gets our hellos dropped by an older version.
     local k, k2 = {}, nil
     for i, kind in ipairs(kindOrder) do
-        local n, h = Replica.Digest(kind)
-        if i <= Replica.HELLO_KINDS then
-            k[kind] = { n = n, h = h }
-        else
-            k2 = k2 or {}
-            k2[kind] = { n = n, h = h }
+        if mayHold(kinds[kind], ns.Transport.MyKey()) then    -- an officers' kind: not a word from the others
+            local n, h = Replica.Digest(kind)
+            if i <= Replica.HELLO_KINDS then
+                k[kind] = { n = n, h = h }
+            else
+                k2 = k2 or {}
+                k2[kind] = { n = n, h = h }
+            end
         end
     end
     ns.Protocol.Send("hello", { k = k, k2 = k2, ver = ns.VERSION:sub(1, 24) }, { channel = channel, target = target })
@@ -302,7 +314,7 @@ local function onHello(msg)
     end)
     for _, kind in ipairs(order) do
         local theirs = all[kind]
-        if kinds[kind] then
+        if kinds[kind] and mayHold(kinds[kind], ns.Transport.MyKey()) and mayHold(kinds[kind], msg.senderKey) then
             local n, h = Replica.Digest(kind)
             local unread = theirs.n > 0 and askSender(kind, msg.senderKey)
             if theirs.n > 0 and (theirs.h ~= h or unread) then
@@ -331,8 +343,10 @@ end
 local function onInvRequest(msg)
     local kind = msg.data.k
     local b = kinds[kind] and bucket(kind)
-    if not b or not allow(msg.senderKey, "inv", 1) then return end
-    local ids = Util.SortedKeys(b)
+    if not b or not mayHold(kinds[kind], msg.senderKey) or not allow(msg.senderKey, "inv", 1) then return end
+    local ids = {}
+    for id, rec in pairs(b) do if not expired(kinds[kind], rec.r) then ids[#ids + 1] = id end end
+    table.sort(ids)
     local pages = math.max(1, math.ceil(#ids / Replica.INV_PAGE))
     for p = 1, pages do
         local items = {}
@@ -364,7 +378,7 @@ end
 local function onGet(msg)
     local kind = msg.data.k
     local b = kinds[kind] and bucket(kind)
-    if not b or not allow(msg.senderKey, "rec", #msg.data.ids) then return end
+    if not b or not mayHold(kinds[kind], msg.senderKey) or not allow(msg.senderKey, "rec", #msg.data.ids) then return end
     local iAmOfficer = Guild.IsOfficer(ns.Transport.MyKey())
     for _, id in ipairs(msg.data.ids) do
         local rec = b[id]
@@ -418,6 +432,7 @@ local function onRecord(msg)
     if not Util.StampOk(rev) then return end
     -- Records are about guild members only: a made-up name fills nothing.
     if not Guild.IsMember(msg.author) then return end
+    if not (mayHold(def, ns.Transport.MyKey()) and mayHold(def, msg.senderKey) and mayHold(def, msg.author)) then return end
     local clean = Schema.Validate(def.schema, msg.data.x)
     if clean == nil then return end
     local stored = Replica.Put(kind, id, msg.author, rev, clean, msg.confirmed,
@@ -446,7 +461,7 @@ function Replica:OnInitialize()
         handler = onInventory })
     P.Register("get", { channels = { WHISPER = true }, authority = "any",
         schema = S.Obj({ k = KIND, ids = S.List(ID, Replica.GET_MAX) }), handler = onGet })
-    P.Register("rec", { channels = { GUILD = true, WHISPER = true }, authority = "self",
+    P.Register("rec", { channels = { GUILD = true, OFFICER = true, WHISPER = true }, authority = "self",
         schema = S.Obj({ k = KIND, id = ID, r = S.Int(0, 2 ^ 40), x = S.Raw() }), handler = onRecord })
 end
 
@@ -456,9 +471,12 @@ function Replica.CheckStored()
     local dropped = 0
     for kind, def in pairs(kinds) do
         local b = bucket(kind)
+        -- No longer an officer (only when the game clearly says so): the officers' records go.
+        local mine = ns.Transport.MyKey()
+        local out = def.officers and Guild.officerChatPrivate and Guild.Member(mine) and not Guild.IsOfficer(mine)
         if b then
             for id, rec in pairs(b) do
-                local ok = type(id) == "string" and type(rec) == "table" and type(rec.a) == "string"
+                local ok = not out and not (type(rec) == "table" and Util.Int(rec.r, 0) and expired(def, rec.r)) and type(id) == "string" and type(rec) == "table" and type(rec.a) == "string"
                     and Util.Int(rec.r, 0) and def.idOk(id, rec.a)
                 local clean = ok and Schema.Validate(def.schema, rec.d)
                 if clean and not stampOk(clean) then clean = nil end

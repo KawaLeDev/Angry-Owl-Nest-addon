@@ -14,3 +14,13 @@ missing recipes, herbs for consumables and, later, big crafts. It is not mandato
 ## For officers: Guild tax
 **Officers › Guild tax**: set the recommended percentage, tick which income counts, write the presentation text, and see
 who takes part and what they paid.
+
+## For officers: a new Inbox
+**Officers › Inbox** has a new look, and you can now answer from there.
+- **Click a person:** you see their application or ideas, and the private conversation the officers have with them.
+- **Answer in the box, then Send:** it leaves as a normal whisper. Every officer sees it, with **Answered by**, so nobody
+  answers twice. Officers need this version to see it.
+- **Private by default:** only conversations started in the Inbox are shared, and only with officers. The person is told
+  first. **Stop sharing** ends it at any time; it also ends 3 days after your last message.
+- **Limits of the game:** a whisper needs the other player online, and whispers received in a dungeon, raid or battleground
+  can't be added to the conversation.

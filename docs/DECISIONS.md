@@ -1387,3 +1387,22 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Gold tracking adapted from Guild Coffers (MIT, notice in LICENSE). Never hook a guild bank function: its author found that
   the game then ignores add-on deposits.
 - Unverified in game: the payment, the sale invoice, the look of both pages.
+
+## D132. Officers > Inbox with conversations (Kawa 2026-12-23, 0.46.0)
+- Kawa: make the inbox up to date graphically, "click and have the private message thread with that person"; all officers
+  see it. Left: one row per person (class, what they sent, "Answered by", gold dot). Right: what they sent and the
+  conversation in bubbles, the answer box and Send always visible.
+- Checked in Blizzard's API documentation of the Forever client (1.60.1.71619, Gethe/wow-ui-source branch `forever`):
+  `CHAT_MSG_WHISPER` and `CHAT_MSG_WHISPER_INFORM` are readable, but secret in dungeons, raids, boss fights and PvP matches
+  (`SecretInChatMessagingLockdown`). `SendChatMessage` "WHISPER" is open to add-ons. No whisper reaches an offline player, and
+  the game keeps no history to read. So: an answer is a real whisper, sent on the Send click only; whispers received inside
+  an instance are missing from the thread; when the person is offline nothing leaves and the text stays in the box.
+- A line is kept only when the game confirms it (INFORM), never when Send is clicked.
+- **Privacy**: only conversations started from the inbox are kept. The first message is preceded by a whisper telling the
+  person that all the officers can read it (`Talks.NOTICE`). Keeping ends 3 days after the officer's last message from the
+  inbox, or with **Stop sharing**; the next message tells the person again. Each officer's other whispers are never touched.
+- Records `talk` go to officers only, 90 days, never exported (ARCHITECTURE §11a). First kind with `officers` and `days` in
+  Replica.Kind: use them for any later officers-only data.
+- A conversation is pages of 30 lines, as a page is sent whole at each message.
+- Read marks are per person (`Settings().inboxRead`); `inboxSeen` of older versions still counts.
+- Unverified in game: the look, the OFFICER add-on channel, and the exact name format of the two whisper events.

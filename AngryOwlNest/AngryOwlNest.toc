@@ -86,6 +86,7 @@ Modules\Announce.lua
 Modules\Briefing.lua
 Modules\Recruitment.lua
 Modules\Guests.lua
+Modules\Talks.lua
 Modules\Reserves.lua
 Modules\MasterLoot.lua
 

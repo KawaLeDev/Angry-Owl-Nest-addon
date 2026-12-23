@@ -4233,5 +4233,127 @@ section("second-hand copies: read again from their author (D127)")
     check("asked once, not at every hello", asked == 0, asked)
 end)()
 
+----------------------------------------------------------------------
+section("officers' inbox: conversations (D132)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local function client(name, rank, o)
+        local c = W:client(name, { rank = rank, whispers = true, inGuild = not (o and o.out), saved = o and o.saved })
+        c.env.date, c.env.time = os.date, os.time
+        return c
+    end
+    local ana, eve = client("Ana Costa", 0), client("Eve Stone", 1)
+    local bob, cat = client("Bob Doe", 4), client("Cat Moon", 4)
+    local gus = client("Gus Pug", 4, { out = true })
+    W:run(120)
+    local T, NOTICE = ana.ns.Talks, ana.ns.Talks.NOTICE
+    check("the notice fits a chat message", #NOTICE <= 255)
+    bob.ns.Feedback.Send("Application (PvE officer): I led raids for years.")
+    cat.ns.Feedback.Send("A darker map would be nice.")
+    gus.ns.Guests.Refresh("Ana Costa")
+    W:run(30)
+    if gus.ns.Guests.MustSign() then gus.ns.Guests.AcceptCharter() end
+    check("friend applies", gus.ns.Guests.Apply("Healer priest, every evening.") == true)
+    W:run(30)
+    local function person(c, key)
+        for _, p in ipairs(c.ns.Inbox.People()) do if p.key == key then return p end end
+    end
+    check("three people wrote", #ana.ns.Inbox.People() == 3, #ana.ns.Inbox.People())
+    local p = person(ana, "bob doe")
+    check("the role is read, the prefix is gone", p and p.app and p.role == "PvE officer" and p.items[1].text == "I led raids for years.")
+    check("unread for both officers", ana.ns.Inbox.Unread() and eve.ns.Inbox.Unread() and not bob.ns.Inbox.Unread())
+
+    -- Whispers that did not start in the inbox stay private.
+    bob.env.C_ChatInfo.SendChatMessage("hello, a private matter", "WHISPER", nil, "Ana-Costa")
+    ana.env.C_ChatInfo.SendChatMessage("private answer", "WHISPER", nil, "Bob-Doe")
+    W:run(5)
+    check("other whispers are never kept", #T.Lines("bob doe") == 0)
+
+    W.whispers = {}
+    check("sent", T.Send("bob doe", "Bob Doe", "Hi Bob, are you free on Tuesdays?") == true)
+    check("one at a time", T.Send("bob doe", "Bob Doe", "again") == nil)
+    W:run(5)
+    check("the person is told first", #W.whispers == 2 and W.whispers[1].text == NOTICE and W.whispers[2].to == "Bob-Doe")
+    bob.env.C_ChatInfo.SendChatMessage("Yes, after 9 PM.", "WHISPER", nil, "Ana-Costa")
+    W:run(20)
+    local l = eve.ns.Talks.Lines("bob doe")
+    check("the other officer reads both lines", #l == 2 and l[1].out and l[1].by == "ana costa" and not l[2].out
+        and l[2].text == "Yes, after 9 PM.", #l)
+    check("answered by", person(eve, "bob doe").by == "ana costa")
+    T.Send("bob doe", "Bob Doe", "Great.")
+    W:run(5)
+    check("told once", #W.whispers == 4 and W.whispers[4].text == "Great.", #W.whispers)
+
+    -- Officers only: on the wire and on disk.
+    for _, c in ipairs({ bob, cat }) do
+        check("nothing kept by " .. c.name, next(c.ns.Replica.Bucket("talk")) == nil and #c.ns.Talks.Lines("bob doe") == 0)
+    end
+    local asked = #W.sent
+    cat.ns.Protocol.Send("invq", { k = "talk" }, { channel = "WHISPER", target = "Ana-Costa" })
+    cat.ns.Protocol.Send("get", { k = "talk", ids = { (next(ana.ns.Replica.Bucket("talk"))) } }, { channel = "WHISPER", target = "Ana-Costa" })
+    W:run(10)
+    local leaked = false
+    for i = asked + 1, #W.sent do if W.sent[i].from == "Ana Costa" and W.sent[i].target == "Cat-Moon" then leaked = true end end
+    check("a member who asks gets nothing", not leaked)
+    local forged = { u = W.now, p = "bob doe", n = "Bob Doe", e = { { at = math.floor(W.now), t = "forged" } } }
+    cat.ns.Protocol.Send("rec", { k = "talk", id = "cat moon|1#1", r = math.floor(W.now), x = forged }, { channel = "WHISPER", target = "Ana-Costa" })
+    W:run(10)
+    check("a member's forged conversation is refused", ana.ns.Replica.Get("talk", "cat moon|1#1") == nil)
+
+    -- Friends outside the guild.
+    check("friend: sent", T.Send("gus pug", "Gus Pug", "Welcome! Join us on Tuesday.") == true)
+    W:run(5)
+    gus.env.C_ChatInfo.SendChatMessage("Thanks!", "WHISPER", nil, "Ana-Costa")
+    W:run(10)
+    check("friend: both lines", #eve.ns.Talks.Lines("gus pug") == 2)
+
+    -- Offline, dungeon, too long.
+    local failed
+    ana.ns.Bus.On("Talks.Failed", function(_, key) failed = key end)
+    gus:logout()
+    check("offline friend: tried", T.Send("gus pug", "Gus Pug", "Still there?") == true)
+    W:run(1)
+    check("offline friend: told, nothing kept", failed == "gus pug" and not T.Pending() and #T.Lines("gus pug") == 2)
+    ana.lockdown = true
+    check("not in a dungeon", T.Send("bob doe", "Bob Doe", "x") == nil)
+    ana.lockdown = false
+    check("too long", T.Send("bob doe", "Bob Doe", string.rep("x", 256)) == nil)
+    local real, SECRET = ana.ns.Util.Readable, "secret"
+    ana.ns.Util.Readable = function(a, ...) if a == SECRET then return false end return real(a, ...) end
+    ana:event("CHAT_MSG_WHISPER", SECRET, "Bob-Doe")
+    ana.ns.Util.Readable = real
+    check("a secret whisper is skipped", #T.Lines("bob doe") == 3)
+
+    -- Stop sharing; a long conversation goes on over several pages.
+    for i = 1, 40 do
+        bob.env.C_ChatInfo.SendChatMessage("line " .. i .. string.rep(" word", 20), "WHISPER", nil, "Ana-Costa")
+        W:run(15)
+    end
+    check("a long conversation is kept whole", #T.Lines("bob doe") == 43 and #eve.ns.Talks.Lines("bob doe") == 43, #eve.ns.Talks.Lines("bob doe"))
+    T.Stop("bob doe")
+    bob.env.C_ChatInfo.SendChatMessage("between us", "WHISPER", nil, "Ana-Costa")
+    W:run(5)
+    check("stopped: private again", #T.Lines("bob doe") == 43 and T.SharedUntil("bob doe") == nil)
+    T.Send("bob doe", "Bob Doe", "One more thing.")
+    W:run(5)
+    check("shared again: told again", W.whispers[#W.whispers - 1].text == NOTICE)
+    W.now = W.now + 3 * 86400 + 60            -- the clock jumps: no need to play 3 days
+    check("sharing ends by itself after 3 days", T.SharedUntil("bob doe") == nil)
+
+    -- An officer who was offline catches up; one who lost their rank forgets.
+    local zoe = client("Zoe Late", 1)
+    W:run(180)
+    check("a new officer gets the conversations", #zoe.ns.Talks.Lines("bob doe") == 44, #zoe.ns.Talks.Lines("bob doe"))
+    local saved = zoe:logout()
+    for i, c in ipairs(W.clients) do if c == zoe then table.remove(W.clients, i) break end end
+    zoe = client("Zoe Late", 4, { saved = saved })
+    W:run(60)
+    check("no longer an officer: wiped", next(zoe.ns.Replica.Bucket("talk")) == nil)
+    check("never exported", not ana.ns.Export.Text():find("Tuesdays", 1, true))
+    W.now = W.now + 91 * 86400
+    check("gone after 90 days", #T.Lines("bob doe") == 0 and select(1, ana.ns.Replica.Digest("talk")) == 0)
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)
