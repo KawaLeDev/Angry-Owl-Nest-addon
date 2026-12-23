@@ -108,6 +108,40 @@ function W.Card(parent)
     return f
 end
 
+-- A cover over the whole window until its Close button is clicked (guild news D56, orders
+-- D126): owl, small heading, big title (f.title), gold line (f.rule), f.close.
+function W.Cover(win, kickerText, onClose)
+    local f = CreateFrame("Frame", nil, win)
+    f:SetPoint("TOPLEFT", 8, -8)
+    f:SetPoint("BOTTOMRIGHT", -8, 8)
+    f:SetFrameLevel((win:GetFrameLevel() or 1) + 60)
+    f:EnableMouse(true)                       -- the panel underneath cannot be clicked
+    if f.EnableMouseWheel then f:EnableMouseWheel(true) end
+    W.Box(f, "surface", "gold", "lg")
+    local owl = f:CreateTexture(nil, "ARTWORK")
+    owl:SetTexture(ns.Brand.emblem)
+    owl:SetSize(64, 64)
+    owl:SetPoint("TOP", 0, -24)
+    local kicker = W.Text(f, "label", "goldPale", "CENTER")
+    kicker:SetPoint("TOP", owl, "BOTTOM", 0, -6)
+    kicker:SetText(kickerText)
+    f.title = W.Text(f, "display", "gold", "CENTER")
+    f.title:SetPoint("TOP", kicker, "BOTTOM", 0, -6)
+    f.title:SetPoint("LEFT", 40, 0)
+    f.title:SetPoint("RIGHT", -40, 0)
+    f.rule = W.Rule(f, "gold")
+    f.rule:SetPoint("TOP", f.title, "BOTTOM", 0, -12)
+    f.rule:SetWidth(420)
+    f.close = W.Button(f, ns.L["Close"], "primary", function()
+        f:Hide()
+        onClose()
+    end)
+    f.close:SetSize(240, 34)
+    f.close:SetPoint("BOTTOM", 0, 24)
+    f:Hide()
+    return f
+end
+
 -- Put a control (a search box, or a row of controls from `first` to `last`)
 -- in a small card hugging it, `pad` px around (docs/UI.md 5, Kawa 2026-12-14).
 -- The controls move into the card; showing or hiding `first` shows or hides

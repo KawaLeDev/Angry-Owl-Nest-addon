@@ -880,6 +880,66 @@ end
 local newsOk = posted and covered and not ns.NewsView.Covering() and ns.News.Unread() == nil
 print("news covers the panel until closed: " .. tostring(newsOk) .. " (posted " .. tostring(posted) .. ", covered " .. tostring(covered) .. ")")
 if not newsOk then errors = errors + 1 end
+-- Craft orders (D126): after the news, a second cover sums up the orders I can make; then
+-- My agenda lists them.
+do
+    local O = ns.Orders
+    bob.ns.Orders.Place(18560, 3, "for my bags")
+    bob.ns.Orders.Place(18401)
+    W:run(30)
+    ns.Crafting.Invalidate()
+    ns.Store.Account().newsSeen, ns.Store.Account().ordersSeen = {}, {}
+    rawget(win, "_scripts").OnShow(win)
+    local newsFirst = ns.NewsView.Covering() and not ns.OrdersView.Covering()
+    local function close()
+        for _, f in ipairs(tia.frames) do
+            if f._kind == "Button" and f.kind == "primary" and type(f.label) == "table" and f.label._text == "Close" and f._parent:IsShown() then
+                click(f)
+                return
+            end
+        end
+    end
+    close()
+    local then2 = not ns.NewsView.Covering() and ns.OrdersView.Covering()
+    local rows, links = 0, 0
+    for _, f in ipairs(tia.frames) do
+        if f.ws and f.take and f.item and f.name and f.name._text:find("Bob Doe", 1, true) then
+            rows = rows + 1
+            if f.name._text:find("|H", 1, true) then links = links + 1 end
+        end
+    end
+    -- Take one: it stays in the panel, marked as mine.
+    local taken
+    for _, f in ipairs(tia.frames) do
+        if not taken and f.ws and f.take and f.item and f.name and f.name._text:find("Bob Doe", 1, true) then taken = f.item.key; click(f.take) end
+    end
+    W:run(1)
+    local stays = ns.OrdersView.Covering() and O.Get(taken).status == "taken"
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Close" and not ns.NewsView.Covering() and ns.OrdersView.Covering() then click(f) end
+    end
+    local closed = not ns.OrdersView.Covering()
+    rawget(win, "_scripts").OnShow(win)
+    local once = not ns.OrdersView.Covering()
+    -- My agenda > MY ORDERS.
+    O.Place(18560, 7)
+    ns.Window.Show("character", "hub")
+    W:run(1)
+    local agenda = { mine = false, make = 0 }
+    for _, f in ipairs(tia.frames) do
+        local t = f._kind == "Button" and f._shown and type(f.text) == "table" and f.text._text
+        if t and t:find("x7", 1, true) and t:find("waiting", 1, true) then agenda.mine = true end
+        if t and t:find("for Bob Doe", 1, true) then agenda.make = agenda.make + 1 end
+    end
+    local ok = newsFirst and then2 and rows == 2 and links == 2 and stays and closed and once and agenda.mine and agenda.make == 2
+    print(string.format("craft orders: news first %s, then the orders %s (%d rows, %d links), taken stays %s, closed %s, once %s, agenda %s/%d",
+        tostring(newsFirst), tostring(then2), rows, links, tostring(stays), tostring(closed), tostring(once), tostring(agenda.mine), agenda.make))
+    if not ok then errors = errors + 1 end
+    O.Close(1)
+    bob.ns.Orders.Close(1)
+    bob.ns.Orders.Close(2)
+    W:run(30)
+end
 -- D86 simplify: the left menu, hidden menus, officer-only pages.
 do
     local shown = {}
@@ -1844,6 +1904,15 @@ do
     clickAll("Save my answer")
     W:run(1)
     local alone = p2 and ns.Events.Get(p1.key).myAnswer == "yes" and ns.Events.Get(p2.key).myAnswer == "no"
+    -- Bench (D125): the 4th answer.
+    W:run(3)                             -- the button says "Saved" for 2 s
+    clickAll("Bench")
+    clickAll("Healer")                   -- the role keeps the bench
+    clickAll("Save my answer")
+    W:run(4)
+    local bench = p2 and ns.Events.Get(p2.key).myAnswer == "bench"
+    print("bench answer saved: " .. tostring(bench))
+    if not bench then errors = errors + 1 end
     print(string.format("2-day raid: tick only for raids %s, posted %s, one answer for both %s, Part 2 opens %s, answered alone %s",
         tostring(hiddenFirst), tostring(p2 ~= nil), tostring(both), tostring(onTwo), tostring(alone)))
     if not (hiddenFirst and p2 and both and onTwo and alone) then errors = errors + 1 end

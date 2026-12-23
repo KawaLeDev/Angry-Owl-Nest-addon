@@ -1871,10 +1871,43 @@ cT.ns.Crafting.Invalidate()
 local fm = cT.ns.Orders.ForMe()
 check("the crafter sees it", #fm == 1 and fm[1].qty == 3 and fm[1].by == "mem ber", #fm)
 check("someone who cannot craft it does not", #cX.ns.Orders.ForMe() == 0)
+-- The big panel at opening (D126): once per order.
+do
+    local O = cT.ns.Orders
+    local news = O.News()
+    check("order panel: the order is news for the crafter only", news and #news == 1 and news[1].byName == "Mem Ber"
+        and cX.ns.Orders.News() == nil and cM.ns.Orders.News() == nil)
+    cT.ns.Store.Settings().orderAlerts = false
+    check("order panel: off with the order alerts", O.News() == nil)
+    cT.ns.Store.Settings().orderAlerts = true
+    O.MarkSeen(news)
+    check("order panel: seen once, not again", O.News() == nil and #O.Waiting() == 1)
+    cM.ns.Orders.SetQty(1, 4)
+    W21:run(30)
+    cT.ns.Crafting.Invalidate()
+    check("order panel: a new quantity is not a new order", O.News() == nil and O.Waiting()[1].qty == 4)
+    cM.ns.Orders.SetQty(1, 3)
+    cM.ns.Orders.Place(18560, 2, "for my alt")
+    W21:run(30)
+    cT.ns.Crafting.Invalidate()
+    check("order panel: a new order brings all the waiting ones", O.News() and #O.News() == 2)
+    -- Closed, then another one under the same number: new again.
+    O.MarkSeen(O.News())
+    cM.ns.Orders.Close(2)
+    W21:run(30)
+    cM.ns.Orders.Place(18560, 5)
+    W21:run(30)
+    cT.ns.Crafting.Invalidate()
+    check("order panel: a reused order number is a new order", O.News() and O.News()[1].key == "mem ber#2")
+    cM.ns.Orders.Close(2)
+    W21:run(30)
+    cT.ns.Crafting.Invalidate()
+    check("order panel: a closed order is gone", O.News() == nil and #O.Waiting() == 1)
+end
 local said21 = false
 for _, l in ipairs(cT.chat or {}) do if l:find("Mem Ber", 1, true) then said21 = true end end
 check("the crafter is told", said21)
-check("crafter takes it", fm[1] and cT.ns.Orders.Answer(fm[1].key, "taken"))
+check("crafter takes it", fm[1] and cT.ns.Orders.Answer(fm[1].key, "taken") and #cT.ns.Orders.Waiting() == 0)
 W21:run(30)
 local mo = cM.ns.Orders.Mine()[1]
 check("member sees who is on it", mo and mo.status == "taken" and mo.crafter == "tia fil")
@@ -3773,6 +3806,59 @@ section("more sign-ups than seats: the leader picks who comes (D124, Kawa 2026-1
     local WEEK = 7 * DAY
     check("this week picked, next week not", m[1].ns.Events.Get(wk).myPick == "in" and m[1].ns.Events.Week(wk, w0 + WEEK).myPick == false
         and not m[1].ns.Events.Week(wk, w0 + WEEK).picks)
+end)()
+
+----------------------------------------------------------------------
+section("sign up as Bench (D125, Kawa 2026-12-23)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local org = W:client("Org Anizer", { rank = 0 })
+    local ann = W:client("Ann Raider", { rank = 4 })
+    local ben = W:client("Ben Raider", { rank = 4 })
+    W:run(60)
+    local t0 = org.ns.Util.Now() + 7200
+    local k = org.ns.Events.Post({ kind = "raid", title = "Onyxia", at = t0, at2 = t0 + 86400, max = 5 })
+    W:run(30)
+    check("bench answer for both parts", ann.ns.Events.AnswerBoth(k, "bench", "dps") == true)
+    ben.ns.Events.Answer(k, "maybe", "heal")
+    W:run(30)
+    local ev, mine = org.ns.Events.Get(k), ann.ns.Events.Get(k)
+    check("I see Bench on both parts", mine.myAnswer == "bench" and ann.ns.Events.OtherPart(mine).myAnswer == "bench")
+    check("the leader sees it, last in the list", #ev.going == 0 and #ev.maybe == 2 and ev.maybe[2].name == "Ann Raider"
+        and ev.maybe[2].bench == true and not ev.maybe[1].bench)
+    check("a bench does not fill the raid", not ev.full and ev.roles.dps == 0)
+    -- What an older version reads: a plain Maybe.
+    local sent = ann.ns.Store.Guild(ann.ns.Guild.Name())
+    local raw
+    for _, rec in ann.ns.Replica.Each("rsvp") do if rec.d.r[k] and rec.d.r[k].b then raw = rec.d.r[k] end end
+    check("sent as a Maybe with a mark (older versions show Maybe)", sent and raw and raw.s == "maybe" and raw.b == true)
+    check("the leader can pick a bench player", org.ns.Picks.Set(k, t0, { "ann raider" }) == true)
+    W:run(30)
+    check("picked from the bench", ann.ns.Events.Get(k).myPick == "in")
+    ann.ns.Events.Answer(k, "maybe", "dps")
+    check("Bench to Maybe", ann.ns.Events.Get(k).myAnswer == "maybe")
+    check("unknown answers still refused", ann.ns.Events.Answer(k, "late") == false)
+    -- Weekly: this week on the bench, every week coming.
+    local wk = org.ns.Events.Post({ kind = "raid", title = "Weekly", at = t0, weekly = true })
+    W:run(30)
+    ann.ns.Events.Answer(wk, "bench", "dps", nil, nil, true)
+    check("bench every week", ann.ns.Events.Week(wk, t0 + 7 * 86400).myAnswer == "bench")
+    -- A friend of the guild on the bench: kept, passed on, and in the list sent to friends.
+    local now = org.ns.Util.Now()
+    local q = org.ns.Schema.Validate(org.ns.Guests.QUERY_SCHEMA, { a = { [k] = { s = "maybe", b = true, r = "tank", t = now } } })
+    check("a friend's bench is accepted", q and q.a[k].b == true)
+    org.ns.Guests.Keep("pug ger", "Pug Ger", q.a, "MAGE")
+    W:run(30)
+    local friend
+    for _, x in ipairs(ann.ns.Events.Get(k).maybe) do if x.guest then friend = x end end
+    check("a friend on the bench", friend and friend.bench == true)
+    local listed
+    for _, e in ipairs(org.ns.Guests.OpenEvents("pug ger")) do
+        for _, x in ipairs(e.k == k and e.p or {}) do if x.n == "Pug Ger" then listed = x end end
+    end
+    check("friends see the bench", listed and listed.b == true and listed.m == true)
+    check("a friend moves from bench to maybe", org.ns.Guests.Keep("pug ger", "Pug Ger", { [k] = { s = "maybe", r = "tank", t = now + 1 } }, "MAGE") == true)
 end)()
 
 print(string.format("%d passed, %d failed", pass, fail))

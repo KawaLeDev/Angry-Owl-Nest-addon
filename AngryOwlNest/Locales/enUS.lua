@@ -4,5 +4,5 @@ local _, ns = ...
 ns:AddLocale("enUS", {
     dungeon = "Dungeon", farm = "Farm", raid = "Raid", pvp = "PvP", other = "Other",
     tank = "Tank", heal = "Healer", dps = "DPS",
-    yes = "I'm in", maybe = "Maybe", no = "Can't",
+    yes = "I'm in", maybe = "Maybe", bench = "Bench", no = "Can't",
 })

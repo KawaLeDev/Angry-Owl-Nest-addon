@@ -646,7 +646,10 @@ local function build()
         fit(f)
         Window.RefreshHeader()
         -- Unread guild news covers the panel (D56), but never the first-open steps (D64).
-        if ns.NewsView and not Window.Gate() and not Window.GuestOnly() then ns.NewsView.Check(f) end
+        -- Then the crafting orders I can make (D126): one cover after the other.
+        if ns.NewsView and not Window.Gate() and not Window.GuestOnly() and not ns.NewsView.Check(f) then
+            ns.OrdersView.Check(f)
+        end
         -- Out of date: the warning each time the add-on opens (Kawa 2026-12-17).
         if ns.Players and ns.Players.NewerVersion() then Window.ShowOutdated() end
     end)

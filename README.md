@@ -38,7 +38,7 @@ The add-on is in English only.
 
 | Menu | Pages |
 |---|---|
-| **My hub** (the window opens on My agenda) | My agenda (your week + your events) · My characters (with Tags) · My loot & reserves · My feathers · *Notes & settings:* My notepad · My settings |
+| **My hub** (the window opens on My agenda) | My agenda (your week, your events, your crafting orders) · My characters (with Tags) · My loot & reserves · My feathers · *Notes & settings:* My notepad · My settings |
 | **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Farm · Recipes · Orders · Market · Donations |
 | **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Camping · Disenchanting · Companions · Class quests · Quest bags · Reputation · Useful items · Changelog |
 | **Officers** *(officers only)* | Inbox (applications and ideas) · Class recruitment · Officer tools · Announcements · Access |
@@ -86,7 +86,9 @@ Type `/nest reset`.
 - **Raiding elsewhere** (Guild › Charter): you're free to raid outside the guild; tell an officer here at least one week
   before. Officers see the list, with **LATE** when it is less than a week.
 - **Orders** (Crafting): on a recipe, click **Order**. Guild crafters who know it are told; one clicks
-  **I'll make it**, then **Done**. You are told, you click **Received**.
+  **I'll make it**, then **Done**. You are told, you click **Received**. The next time a crafter opens the add-on after an
+  order, a big panel sums up the orders they can make (once per order; off with the order alerts in My settings). Your
+  orders and those you can make are also on My hub › My agenda, card **My orders**.
 - **Market** (Guild › Market): offer an item you don't need. Click the box, shift-click the item in your bags, set
   **How many** and a short note if you want, click **Save**. Guildmates see it under **Available in the guild** and
   click **Ask**; you are told in chat and see who asked under **My items**. **Whisper** them, give the item by mail or
@@ -165,7 +167,8 @@ Type `/nest reset`.
     once for both (tick **I come to both parts**) or for one part; their reserves count for both.
   - **Pick who comes** (raids; organiser and officers): more players can sign up than there are seats. Tick who comes,
     then **Save the picks**: everyone sees if they are picked or in reserve.
-  - **Minimum level** (in the form): characters under it can't answer Yes or Maybe.
+  - **Bench**: next to I'm in, Maybe and Can't. "I can fill in if someone is missing." The raid leader sees it when picking.
+  - **Minimum level** (in the form): characters under it can only answer Can't.
   - By default everyone can post; raids are for officers (Officers › Officer tools, type by type). **Weekly**: an
     event comes back every week. **For: Raiders…**: only players with that tag are told.
 - **First steps**: +1 feather the first time you do each key thing (accept the rules, fill in your

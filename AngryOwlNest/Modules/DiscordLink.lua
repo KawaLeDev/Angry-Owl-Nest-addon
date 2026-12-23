@@ -345,8 +345,10 @@ function Link.TellAnswer(key, at, every)
     local slug, main = Util.Slug(ev.myChar), nil
     local p = ns.Players.OfChar(ev.myChar)
     if p and Util.Slug(p.id) ~= slug and Guild.IsMember(p.id) then main = Util.Slug(p.id) end
+    -- Discord knows three answers: a Bench is a Maybe there (D125).
+    local s = ev.myAnswer == "bench" and "maybe" or ev.myAnswer
     return say({ type = "answer", i = ev.slug, at = ev.at, c = slug, p = main, k = info.class, name = info.name,
-        r = ev.myAnswer ~= "no" and ev.myRole or nil, s = ev.myAnswer, u = ev.myAt, every = every })
+        r = ev.myAnswer ~= "no" and ev.myRole or nil, s = s, u = ev.myAt, every = every })
 end
 
 ----------------------------------------------------------------------

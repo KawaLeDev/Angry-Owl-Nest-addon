@@ -29,40 +29,15 @@ NewsView._BodyText = bodyText
 
 local cover
 local function buildCover(win)
-    local f = CreateFrame("Frame", nil, win)
-    f:SetPoint("TOPLEFT", 8, -8)
-    f:SetPoint("BOTTOMRIGHT", -8, 8)
-    f:SetFrameLevel((win:GetFrameLevel() or 1) + 60)
-    f:EnableMouse(true)                       -- the panel underneath cannot be clicked
-    if f.EnableMouseWheel then f:EnableMouseWheel(true) end
-    W.Box(f, "surface", "gold", "lg")
-    local owl = f:CreateTexture(nil, "ARTWORK")
-    owl:SetTexture(ns.Brand.emblem)
-    owl:SetSize(64, 64)
-    owl:SetPoint("TOP", 0, -24)
-    local kicker = W.Text(f, "label", "goldPale", "CENTER")
-    kicker:SetPoint("TOP", owl, "BOTTOM", 0, -6)
-    kicker:SetText(L["GUILD NEWS"])
-    f.title = W.Text(f, "display", "gold", "CENTER")
-    f.title:SetPoint("TOP", kicker, "BOTTOM", 0, -6)
-    f.title:SetPoint("LEFT", 40, 0)
-    f.title:SetPoint("RIGHT", -40, 0)
-    local rule = W.Rule(f, "gold")
-    rule:SetPoint("TOP", f.title, "BOTTOM", 0, -12)
-    rule:SetWidth(420)
-    local close = W.Button(f, L["Close"], "primary", function()
+    local f = W.Cover(win, L["GUILD NEWS"], function()
         News.MarkRead()
-        f:Hide()
+        ns.OrdersView.Check(win)              -- then the orders waiting for me (D126)
     end)
-    close:SetSize(240, 34)
-    close:SetPoint("BOTTOM", 0, 24)
-    f.close = close
     f.text = W.ScrollText(f, "reading", "CENTER")
-    f.text:SetPoint("TOP", rule, "BOTTOM", 0, -16)
+    f.text:SetPoint("TOP", f.rule, "BOTTOM", 0, -16)
     f.text:SetPoint("LEFT", 90, 0)
     f.text:SetPoint("RIGHT", -110, 0)
-    f.text:SetPoint("BOTTOM", close, "TOP", 0, 18)
-    f:Hide()
+    f.text:SetPoint("BOTTOM", f.close, "TOP", 0, 18)
     return f
 end
 
@@ -74,6 +49,7 @@ function NewsView.Check(win)
         return false
     end
     cover = cover or buildCover(win)
+    ns.OrdersView.Hide()                      -- one cover at a time; the orders come back after this one
     cover.title:SetText(n.title or L["Guild news"])
     cover.text:SetText(bodyText(n))
     cover:Show()
@@ -98,7 +74,7 @@ end)
 ----------------------------------------------------------------------
 -- User > My agenda (was Guild > Home, D86; moved 2026-12-14): where the window opens.
 -- Guild > News: the guild news.
--- My agenda: the availability card, MY EVENTS, then TO DO cards that answer "what
+-- My agenda: the availability card, MY EVENTS, MY ORDERS, then TO DO cards that answer "what
 -- do I do now?" (rules changed, events waiting for my answer, reserves left to pick);
 -- each card opens the page that deals with it. Right: the guild news.
 -- Officers: "Write the news" swaps the news for the editor.
@@ -113,7 +89,7 @@ function NewsView.ForYou()
     local nextEv, toAnswer = nil, {}
     for _, ev in ipairs(E.Shown()) do
         if not ev.cancelled and ev.at + 3600 > now then
-            if (ev.myAnswer == "yes" or ev.myAnswer == "maybe") and not nextEv then nextEv = ev end
+            if ns.Events.Signed(ev.myAnswer) and not nextEv then nextEv = ev end
             if not ev.myAnswer and ev.at < now + 14 * 86400 and (not E.ForMe or E.ForMe(ev)) then
                 toAnswer[#toAnswer + 1] = ev
             end
@@ -158,7 +134,7 @@ end
 function NewsView.MyEvents(max)
     local now, out = ns.Util.Now(), {}
     for _, ev in ipairs(ns.Events.Shown()) do
-        if not ev.cancelled and ev.at + 3600 > now and (ev.myAnswer == "yes" or ev.myAnswer == "maybe") then
+        if not ev.cancelled and ev.at + 3600 > now and ns.Events.Signed(ev.myAnswer) then
             out[#out + 1] = ev
         end
     end
@@ -209,7 +185,7 @@ end
 
 -- My agenda (Kawa 2026-12-14, 0.25.0), top to bottom in one scroll: the
 -- availability card (my usual week / whole guild, server time), MY EVENTS
--- (what I signed up for), then the To do cards.
+-- (what I signed up for), MY ORDERS (crafting), then the To do cards.
 local HUB_ROW = 28
 local function hubLayout()
     local y = 0
@@ -222,6 +198,9 @@ local function hubLayout()
     ui.events:ClearAllPoints()
     ui.events:SetPoint("TOPLEFT", ui.hub, "TOPLEFT", 0, -y)
     y = y + ui.events:GetHeight() + 10
+    ui.orders:ClearAllPoints()
+    ui.orders:SetPoint("TOPLEFT", ui.hub, "TOPLEFT", 0, -y)
+    y = y + ui.orders:GetHeight() + 10
     ui.forYouHead:ClearAllPoints()
     ui.forYouHead:SetPoint("TOPLEFT", ui.hub, "TOPLEFT", 4, -y)
     ui.forYouHead:SetShown(ui.todo > 0)
@@ -272,6 +251,7 @@ local function fillHub()
         r.ev = ev
         r.icon:SetTexture(ns.CalendarIcon and ns.CalendarIcon(ev) or (I .. "INV_Misc_PocketWatch_01"))
         local answer = ev.myAnswer == "maybe" and Theme.Hex("gold", L["Maybe"]) or Theme.Hex("success", L["Going"])
+        if ev.myAnswer == "bench" then answer = Theme.Hex("goldPale", L["Bench"]) end
         if ev.myPick == "in" then answer = Theme.Hex("success", L["Picked"])
         elseif ev.myPick == "res" then answer = Theme.Hex("goldPale", L["In reserve"]) end
         r.text:SetText(ev.title .. "   " .. Theme.Hex("goldPale", ns.Events.When(ev.at))
@@ -281,6 +261,7 @@ local function fillHub()
     for i = #evs + 1, #ui.evRows do ui.evRows[i]:Hide() end
     ui.evNone:SetShown(#evs == 0)
     ui.events:SetHeight(12 + 24 + math.max(1, #evs) * HUB_ROW + 10)
+    ui.orders:Fill()
     -- To do
     local list = NewsView.ForYou()
     for i, it in ipairs(list) do
@@ -327,12 +308,15 @@ local function buildHub(page)
     ui.evNone:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -10)
     ui.evNone:SetText(L["You are not signed up to any event yet. Open the calendar to join one."])
     ui.events = ev
-    -- 3. To do.
+    -- 3. My orders (D126).
+    ui.orders = ns.OrdersView.Card(hub, ns.AvailabilityView.WIDTH)
+    -- 4. To do.
     ui.forYouHead = W.Text(hub, "title", "gold")
     ui.forYouHead:SetText(L["To do"])
     ns.Bus.On("News.Changed", function() if page:IsShown() then fillHub() end end)
     ns.Bus.On("Events.Changed", function() if page:IsShown() then fillHub() end end)
     ns.Bus.On("Rules.Changed", function() if page:IsShown() then fillHub() end end)
+    ns.Bus.On("Orders.Changed", function() if page:IsShown() then fillHub() end end)
 end
 
 -- Guild > News: the guild news (or the officers' editor in its place).

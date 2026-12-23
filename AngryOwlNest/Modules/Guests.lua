@@ -51,7 +51,7 @@ local STAMP = S.Int(0, 2 ^ 40)
 local EVENT_KEY = S.Str(80, "^.+#%d+$")
 local CLASS = S.Str(16, "^%u+$")
 local ITEM = S.Int(1, 2 ^ 31 - 1)
-local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), t = STAMP,
+local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), t = STAMP, b = S.Opt(S.Bool()),   -- b: bench (D125)
     sr = S.Opt(S.List(ITEM, 4)),                      -- soft reserves (D78, 0.13.0 on)
     so = S.Opt(S.List(ITEM, 4)) })                    -- the ones that are off spec
 Guests.INVITE_SCHEMA = S.Obj({ g = S.Text(48) })
@@ -98,7 +98,7 @@ Guests.EVENTS_SCHEMA = S.Obj({
         -- Who signed up (0.9.0-dev95 on; older builds drop it and show the counts only).
         -- n name, c class, r role, m = maybe (else going), f = friend of the guild.
         p = S.Opt(S.List(S.Obj({ n = S.Text(48), c = S.Opt(CLASS), r = S.Opt(S.Tag()),
-            m = S.Opt(S.Bool()), f = S.Opt(S.Bool()), k = S.Opt(S.Bool()) }), 80)),     -- k picked (0.44.0 on)
+            m = S.Opt(S.Bool()), f = S.Opt(S.Bool()), k = S.Opt(S.Bool()), b = S.Opt(S.Bool()) }), 80)),     -- k picked, b bench (0.44.0 on)
         pn = S.Opt(S.Int(0, 80)),                     -- players picked by the leader (0.44.0 on; absent = not yet)
         me = S.Opt(S.Tag()),                          -- "in" / "res": am I picked (0.44.0 on)
         -- Loot reserves (D78, 0.13.0 on): instance, soft reserves per player, hard-reserved items.
@@ -138,7 +138,7 @@ local function roster(ev)
             if name and name ~= "" then
                 out[#out + 1] = { n = name, c = type(x.class) == "string" and x.class:match("^%u+$") and #x.class <= 16 and x.class or nil,
                     r = isIn(ns.Events.ROLES, x.role or "") and x.role or nil, m = maybe or nil, f = x.guest or nil,
-                    k = x.picked or nil }
+                    k = x.picked or nil, b = x.bench }
             end
         end
     end
@@ -218,6 +218,7 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
             local so = {}
             for _, id in ipairs(a.so or {}) do if isIn(sr, id) then so[#so + 1] = id end end
             clean[key] = { s = a.s, r = isIn(ns.Events.ROLES, a.r or "") and a.r or nil, o = a.o, t = a.t,
+                b = a.s == "maybe" and a.b or nil,
                 sr = #sr > 0 and sr or nil, so = #so > 0 and so or nil }
             n = n + 1
         end
@@ -275,7 +276,7 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
     if same then
         for key, a in pairs(clean) do
             local b = old.a[key]
-            if not (b and b.s == a.s and b.r == a.r and b.o == a.o
+            if not (b and b.s == a.s and b.r == a.r and b.o == a.o and b.b == a.b
                 and table.concat(b.sr or {}, ",") == table.concat(a.sr or {}, ",")
                 and table.concat(b.so or {}, ",") == table.concat(a.so or {}, ",")) then same = false end
         end
@@ -801,14 +802,14 @@ function Guests.AcceptCharter()
     return true
 end
 
--- My answer to an open event: status yes | maybe | no, role tank | heal | dps.
+-- My answer to an open event: status yes | maybe | bench | no, role tank | heal | dps.
 function Guests.Answer(key, status, role)
     if Guests.MustSign() then return false, "Accept the rules first." end
     if Guests.Revoked() then return false, "Your access was removed." end
     local st = Guests.State()
     local ev
     for _, e in ipairs(st.events) do if e.k == key then ev = e end end
-    if not ev or not isIn(ns.Events.STATUS, status) then return false end
+    if not ev or not isIn(ns.Events.CHOICES, status) then return false end
     if status ~= "no" and ev.lv then
         local lv = UnitLevel and UnitLevel("player")
         if type(lv) == "number" and Util.Readable(lv) and lv < ev.lv then
@@ -817,7 +818,9 @@ function Guests.Answer(key, status, role)
     end
     if role ~= nil and not isIn(ns.Events.ROLES, role) then role = nil end
     local old = st.answers[key]
-    st.answers[key] = { s = status, r = role, o = ev.w and ev.at or nil, t = Util.Now(),
+    local bench = status == "bench" or nil
+    if bench then status = "maybe" end
+    st.answers[key] = { s = status, b = bench, r = role, o = ev.w and ev.at or nil, t = Util.Now(),
         sr = status ~= "no" and old and old.sr or nil, so = status ~= "no" and old and old.so or nil }
     Guests.Refresh()            -- sends the answers, brings the new counts back
     return true

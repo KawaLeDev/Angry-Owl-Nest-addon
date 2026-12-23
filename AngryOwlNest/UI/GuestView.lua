@@ -50,7 +50,7 @@ end
 local function draftFor(e)
     if st.draft and st.draft.k == e.k then return st.draft end
     local mine = ns.Guests.MyAnswer(e.k)
-    st.draft = { k = e.k, s = mine and mine.s, r = mine and mine.r }
+    st.draft = { k = e.k, s = ns.Events.Choice(mine), r = mine and mine.r }
     st.saveErr = nil
     return st.draft
 end
@@ -85,7 +85,7 @@ local function fillEvents()
         b:SetDisabled(e.x == true or dr.s == "no")
     end
     -- Save my answer, and what happened to it: not saved, sent, received.
-    local dirty = dr.s ~= (mine and mine.s) or (dr.s ~= "no" and dr.r ~= (mine and mine.r))
+    local dirty = dr.s ~= ns.Events.Choice(mine) or (dr.s ~= "no" and dr.r ~= (mine and mine.r))
     f.save:SetDisabled(e.x == true or not (dirty and dr.s))
     local gs = ns.Guests.State()
     local status
@@ -94,7 +94,7 @@ local function fillEvents()
     elseif dirty and dr.s then
         status = Theme.Hex("goldBright", L["Not saved yet: click Save my answer."])
     elseif mine then
-        local what = L[mine.s] .. (mine.s ~= "no" and mine.r and (", " .. L[mine.r]) or "")
+        local what = L[ns.Events.Choice(mine)] .. (mine.s ~= "no" and mine.r and (", " .. L[mine.r]) or "")
         if ns.Guests.status == "asking" then
             status = Theme.Hex("goldPale", string.format(L["Sending to the guild: %s"], what))
         elseif gs.at and mine.t and gs.at >= mine.t and ns.Guests.status == "ok" then
@@ -104,7 +104,7 @@ local function fillEvents()
             status = Theme.Hex("danger", string.format(L["Saved here, not sent yet (%s): nobody from the guild answered. It is sent again by itself every 15 minutes."], what))
         end
     else
-        status = Theme.Hex("muted", L["Pick Yes, Maybe or No and your role, then Save."])
+        status = Theme.Hex("muted", L["Pick your answer and your role, then Save."])
     end
     -- Picked or in reserve, once the leader chose (D124).
     if e.me and mine and mine.s ~= "no" and not dirty then
@@ -267,7 +267,7 @@ local friendMonth = {
     on = friendEventsOn,
     tip = function(x)
         local mine = ns.Guests.MyAnswer(x.k)
-        local going = mine and (mine.s == "yes" or mine.s == "maybe")
+        local going = ns.Events.Signed(ns.Events.Choice(mine))
         return ns.Util.Clock(x.at) .. "  " .. x.title
             .. Theme.Hex("muted", "  " .. (x.max and string.format("%d/%d", x.y or 0, x.max) or tostring(x.y or 0)))
             .. (going and ("  " .. Theme.Hex("success", L["(you go)"])) or "")
@@ -363,7 +363,7 @@ local function buildEvents(pg)
         local mine = ns.Guests.MyAnswer(e.k)
         row:SetBorderColor(st.selected == e.k and "gold" or "line")
         row.title:SetText((e.x and Theme.Hex("muted", e.t) or e.t)
-            .. (mine and Theme.Hex("success", "  " .. L[mine.s]) or ""))
+            .. (mine and Theme.Hex("success", "  " .. L[ns.Events.Choice(mine)]) or ""))
         row.sub:SetText(ns.Events.When(e.at) .. "   "
             .. ns.SignupCount(e.y, e.max, e.pn))
     end)
@@ -397,10 +397,11 @@ local function buildEvents(pg)
     f.dNote:SetWordWrap(true)
     f.answers, f.roles = {}, {}
     local list = {}
-    for _, k in ipairs({ "yes", "maybe", "no" }) do
+    for _, k in ipairs(ns.Events.CHOICES) do
         f.answers[k] = W.Button(inner, L[k], "ghost", function() answer(k) end)
         list[#list + 1] = f.answers[k]
     end
+    f.answers.bench.tooltip = L["As a reserve: you can fill in if someone is missing."]
     W.Row(list, 300, 28, 6, function(b) b:SetPoint("TOPLEFT", f.dNote, "BOTTOMLEFT", 0, -14) end)
     list = {}
     for _, k in ipairs(ns.Events.ROLES) do
@@ -447,8 +448,8 @@ local function buildEvents(pg)
     end, function(row, x)
         row.name:SetText(Theme.ClassText(x.c, x.n) .. (x.f and Theme.Hex("goldPale", "  " .. L["(friend)"]) or ""))
         local st0 = st.selected and find(st.selected)
-        row.role:SetText((x.r and L[x.r] or "") .. (x.m and ("  " .. L["maybe"]) or "")
-            .. ((st0 and st0.pn) and ("  " .. (x.k and Theme.Hex("success", L["picked"]) or L["reserve"])) or ""))
+        row.role:SetText((x.r and L[x.r] or "") .. (x.b and ("  " .. L["on the bench"]) or (x.m and ("  " .. L["maybe"]) or ""))
+            .. ((st0 and st0.pn) and ("  " .. (x.k and Theme.Hex("success", L["picked"]) or (x.b and "" or L["reserve"]))) or ""))
     end)
     f.people:SetPoint("TOPLEFT", f.count, "BOTTOMLEFT", 0, -6)
     f.people:SetPoint("BOTTOMRIGHT", -10, 8)

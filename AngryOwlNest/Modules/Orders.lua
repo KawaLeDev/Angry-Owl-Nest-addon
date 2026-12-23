@@ -201,6 +201,37 @@ function Orders.ForMe()
     return out
 end
 
+-- The orders nobody took yet that I can make, newest first.
+function Orders.Waiting()
+    local out = {}
+    local mineToo = Store.Account().chars or {}          -- not what another character of mine ordered
+    for _, o in ipairs(Orders.ForMe()) do
+        if not o.status and not mineToo[o.by] then out[#out + 1] = o end
+    end
+    return out
+end
+
+-- The big panel at opening (D126, Kawa 2026-12-23): each order asks for it once per account.
+-- The order's time is part of its name: a closed order's number is used again.
+local function seenMap()
+    local a = Store.Account()
+    a.ordersSeen = type(a.ordersSeen) == "table" and a.ordersSeen or {}
+    return a.ordersSeen
+end
+local function seenKey(o) return o.key .. "@" .. o.at end
+-- Every waiting order, when at least one is new to me; else nil.
+function Orders.News()
+    if Store.Settings().orderAlerts == false then return nil end
+    local list, seen = Orders.Waiting(), seenMap()
+    for _, o in ipairs(list) do if not seen[seenKey(o)] then return list end end
+    return nil
+end
+function Orders.MarkSeen(list)
+    local seen, now = seenMap(), Util.Now()
+    for k, at in pairs(seen) do if type(at) ~= "number" or now - at > Orders.TTL then seen[k] = nil end end
+    for _, o in ipairs(list) do seen[seenKey(o)] = o.at end
+end
+
 function Orders.Mine()
     local out = {}
     for _, o in ipairs(Orders.All()) do if o.mine then out[#out + 1] = o end end

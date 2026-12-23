@@ -30,7 +30,13 @@ local Events = ns:Module("Events", { deps = { "Replica", "Players", "Rules", "Ex
 ns.Events = Events
 
 Events.KINDS = { "dungeon", "farm", "raid", "pvp", "other" }
-Events.STATUS = { "yes", "maybe", "no" }
+Events.STATUS = { "yes", "maybe", "no" }                -- as sent
+-- As shown (D125, Kawa 2026-12-23): "bench" = I can fill in if someone is missing. Sent as a
+-- Maybe with the mark `b`, so older versions show a Maybe instead of dropping the player.
+Events.CHOICES = { "yes", "maybe", "bench", "no" }
+function Events.Choice(a) return a and ((a.s == "maybe" and a.b) and "bench" or a.s) or nil end
+-- Is this answer a sign-up (anything but Can't or no answer)?
+function Events.Signed(choice) return choice == "yes" or choice == "maybe" or choice == "bench" end
 Events.ROLES = { "tank", "heal", "dps" }
 Events.MAX_OPEN = 20
 Events.PLAN_DAYS = 56               -- the form plans up to 8 weeks ahead (Post accepts 60 days)
@@ -160,14 +166,15 @@ Events.SCHEMA = S.Obj({ u = STAMP, e = S.List(EVENT, 32), ed = S.Opt(S.List(EDIT
 -- until changed; one week can still be answered on its own ("<key>#<start>", below).
 -- t: when this answer was given (0.42.0 on; older builds drop it, the record's time then stands
 -- in for it), to compare it with an answer given on Discord (Modules/DiscordLink.lua).
+-- b: a Maybe that means Bench (0.44.0 on; older builds drop it and show Maybe).
 local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), c = S.Opt(S.Str(64)), a = S.Opt(S.Bool()),
-    t = S.Opt(STAMP) })
+    t = S.Opt(STAMP), b = S.Opt(S.Bool()) })
 Events.RSVP_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(80, "^.+#%d+$"), ANSWER, 64) })
 
 -- Friends of the guild: their answers, kept by the member they signed up through.
 Events.GUESTS_MAX = 60             -- guests per member's record
 Events.GUEST_ANSWERS = 8           -- events answered per guest
-local GUEST_ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), t = STAMP,
+local GUEST_ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), t = STAMP, b = S.Opt(S.Bool()),
     sr = S.Opt(S.List(S.Int(1, 2 ^ 31 - 1), 4)),               -- the guest's soft reserves (D78, 0.13.0 on)
     so = S.Opt(S.List(S.Int(1, 2 ^ 31 - 1), 4)) })              -- the ones that are off spec
 -- Events a friend of the guild posts (0.27.0 on, Kawa 2026-12-15): kept by the
@@ -619,13 +626,13 @@ local function answerFor(r, ev, at, cur)
 end
 Events._AnswerFor = answerFor
 
--- My answer to an event: status yes | maybe | no, role tank | heal | dps,
+-- My answer to an event: status yes | maybe | bench | no, role tank | heal | dps,
 -- char = which of my characters comes (default: the one I am playing).
 -- at = which week of a weekly event (default: this week). every = true:
 -- the same answer for every week from now on; false: stop that.
 function Events.Answer(key, status, role, char, at, every)
     if type(key) ~= "string" or not key:find("^.+#%d+$") then return false end
-    if not isIn(Events.STATUS, status) then return false end
+    if not isIn(Events.CHOICES, status) then return false end
     if role ~= nil and not isIn(Events.ROLES, role) then role = nil end
     local g = guildData()
     if not g then return false end
@@ -636,6 +643,8 @@ function Events.Answer(key, status, role, char, at, every)
     if ev and status ~= "no" and Events.TooLow(ev, Events.CharLevel(char)) then
         return false, string.format("Level %d at least for this event.", ev.minLevel)
     end
+    local bench = status == "bench" or nil
+    if bench then status = "maybe" end
     local r = g.rsvp.r
     for _, a in pairs(r) do a.t = a.t or g.rsvp.u end       -- from an older version
     local before = ev and Events.Week(key, at).myAt
@@ -645,7 +654,7 @@ function Events.Answer(key, status, role, char, at, every)
         local base = r[key]
         if every == true then
             -- Every week: one standing answer; the weeks' own answers go.
-            r[key] = { s = status, r = role, o = cur, c = char, a = true }
+            r[key] = { s = status, b = bench, r = role, o = cur, c = char, a = true }
             for k in pairs(r) do
                 local b2 = splitWeek(k)
                 if b2 == key then r[k] = nil end
@@ -653,15 +662,15 @@ function Events.Answer(key, status, role, char, at, every)
         elseif every == false and base and base.a then
             base.a = nil                                       -- this week's answer stays
             base.o = cur
-            if at ~= cur then r[weekKey(key, at)] = { s = status, r = role, o = at, c = char } end
+            if at ~= cur then r[weekKey(key, at)] = { s = status, b = bench, r = role, o = at, c = char } end
         elseif at == cur and not (base and base.a) then
-            r[key] = { s = status, r = role, o = cur, c = char }
+            r[key] = { s = status, b = bench, r = role, o = cur, c = char }
             r[weekKey(key, cur)] = nil
         else
-            r[weekKey(key, at)] = { s = status, r = role, o = at, c = char }
+            r[weekKey(key, at)] = { s = status, b = bench, r = role, o = at, c = char }
         end
     else
-        r[key] = { s = status, r = role, o = nil, c = char }
+        r[key] = { s = status, b = bench, r = role, o = nil, c = char }
     end
     -- The one just given: newer than what it replaces, even from a Discord clock slightly ahead.
     for _, a in pairs(r) do a.t = a.t or math.max(Util.Now(), (before or 0) + 1) end
@@ -907,9 +916,10 @@ function Events.Build()
             if low then entry.low = true end
             local bucket = (not low and a.s == "yes" and ev.going) or (not low and a.s == "maybe" and ev.maybe) or ev.no
             if low then a = { s = "no", r = a.r, a = a.a } end
+            entry.bench = Events.Choice(a) == "bench" or nil
             bucket[#bucket + 1] = entry
             if a.s == "yes" and role then ev.roles[role] = ev.roles[role] + 1 end
-            if pid == myPlayer then ev.myAnswer, ev.myRole, ev.myChar, ev.myEvery, ev.myAt = a.s, role, char, a.a == true, entry.t end
+            if pid == myPlayer then ev.myAnswer, ev.myRole, ev.myChar, ev.myEvery, ev.myAt = Events.Choice(a), role, char, a.a == true, entry.t end
         end
         -- Friends: per guest, the newest answer among the members' records.
         if ev.guests then
@@ -932,6 +942,7 @@ function Events.Build()
                     level = b.l, whisper = (b.n:gsub(" ", "-")), player = "guest:" .. gk, t = b.a.t, discord = b.d }
                 local low = Events.TooLow(ev, b.l)
                 if low then entry.low = true end
+                entry.bench = (not low and Events.Choice(b.a) == "bench") or nil
                 local bucket = (not low and b.a.s == "yes" and ev.going) or (not low and b.a.s == "maybe" and ev.maybe) or ev.no
                 bucket[#bucket + 1] = entry
                 if not low and b.a.s == "yes" and role then ev.roles[role] = ev.roles[role] + 1 end
@@ -950,9 +961,10 @@ function Events.Build()
                 end
             end
         end
-        -- By name; those picked first.
+        -- By name; those picked first, the bench last.
         local function byName(x, y)
             if (x.picked or false) ~= (y.picked or false) then return x.picked == true end
+            if (x.bench or false) ~= (y.bench or false) then return y.bench == true end
             return x.name < y.name
         end
         table.sort(ev.going, byName)
@@ -1109,6 +1121,7 @@ ns.Export.Section("events", function()
             local out = Json.Array()
             for i, x in ipairs(bucket) do
                 out[i] = { character = Util.Slug(x.key), role = x.role or Json.null, guest = x.guest == true,
+                    bench = x.bench == true,
                     picked = x.picked == nil and Json.null or x.picked }
             end
             return out

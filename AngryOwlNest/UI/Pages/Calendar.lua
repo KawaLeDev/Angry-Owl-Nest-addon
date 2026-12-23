@@ -222,10 +222,11 @@ local function fillDetail()
     for k, b in pairs(d.answers) do b:SetBorderColor(dr.s == k and "gold" or "line") end
     -- Level requirement (Kawa 2026-12-16): too low = Yes and Maybe greyed, with the reason.
     local low = who and E.TooLow(ev, E.CharLevel(who.key) or who.level)
-    for _, k in ipairs({ "yes", "maybe" }) do
+    for _, k in ipairs({ "yes", "maybe", "bench" }) do
         if d.answers[k] then
             d.answers[k]:SetDisabled(low and true or false)
-            d.answers[k].tooltip = low and string.format(L["Level %d at least for this event."], ev.minLevel) or nil
+            d.answers[k].tooltip = low and string.format(L["Level %d at least for this event."], ev.minLevel)
+                or (k == "bench" and L["As a reserve: you can fill in if someone is missing."]) or nil
         end
     end
     for k, b in pairs(d.roles) do
@@ -250,12 +251,13 @@ local function fillDetail()
             .. (c and (", " .. c.name) or "")
             .. (other and ("  -  " .. (dr.both and L["both parts"] or string.format(L["Part %d"], ev.part))) or ""))))
     else
-        d.saved:SetText(Theme.Hex("muted", L["Pick Yes, Maybe or No and your role, then Save."]))
+        d.saved:SetText(Theme.Hex("muted", L["Pick your answer and your role, then Save."]))
     end
     -- What the raid leader decided for me, or that they will choose (D124).
-    if not dirty and not st.saveErr and (wev.myAnswer == "yes" or wev.myAnswer == "maybe") then
+    if not dirty and not st.saveErr and E.Signed(wev.myAnswer) then
         local line = (wev.myPick == "in" and Theme.Hex("success", L["You are picked for this raid."]))
             or (wev.myPick == "res" and Theme.Hex("goldPale", L["You are in reserve: you come if a seat gets free."]))
+            or (wev.myAnswer == "bench" and Theme.Hex("goldPale", L["You are on the bench: you come if someone is missing."]))
             or (ev.max and #wev.going > ev.max and Theme.Hex("goldPale", L["More players than seats: the raid leader will pick who comes."]))
         if line then d.saved:SetText((d.saved:GetText() or "") .. "\n" .. line) end
     end
@@ -334,6 +336,7 @@ local function fillPick()
     table.sort(people, function(a, b)
         local ra, rb = ROLE_RANK[a.who.role] or 4, ROLE_RANK[b.who.role] or 4
         if ra ~= rb then return ra < rb end
+        if (a.who.bench or false) ~= (b.who.bench or false) then return b.who.bench == true end    -- bench last
         return a.who.name < b.who.name
     end)
     local n, roles = 0, { tank = 0, heal = 0, dps = 0 }
@@ -588,7 +591,7 @@ end
 -- List: the events of the picked day, then the next ones.
 ----------------------------------------------------------------------
 local function passes(ev)
-    if st.filter == "mine" then return ev.myAnswer == "yes" or ev.myAnswer == "maybe" end
+    if st.filter == "mine" then return E.Signed(ev.myAnswer) end
     return not st.filter or ev.kind == st.filter
 end
 
@@ -762,7 +765,7 @@ local guildSource = {
         -- once, sign-ups. A later week of a weekly event has its own sign-ups.
         local named = raid and ns.Util.Lower(ev.title):find(ns.Util.Lower(raid), 1, true)
         local going = #ev.going
-        local mine = ev.myAnswer == "yes" or ev.myAnswer == "maybe"
+        local mine = E.Signed(ev.myAnswer)
         return ns.Util.Clock(ev.at) .. "  " .. ev.title .. ((raid and not named) and (" - " .. raid) or "")
             .. Theme.Hex("muted", "  " .. (ev.max and string.format("%d/%d", going, ev.max) or tostring(going)))
             .. (mine and ("  " .. Theme.Hex("success", L["(you go)"])) or "")
@@ -1035,6 +1038,7 @@ local function build(page)
             or (ev.myPick == "res" and Theme.Hex("goldPale", L["In reserve"]))
             or (a == "yes" and Theme.Hex("success", L["You go"]))
             or (a == "maybe" and Theme.Hex("goldPale", L["You: maybe"]))
+            or (a == "bench" and Theme.Hex("goldPale", L["You: bench"]))
             or (a == "no" and Theme.Hex("muted", L["You: no"]))
             or Theme.Hex("goldBright", L["Not answered"]))
         row.box:SetBorderColor(picked(ev) and "goldBright" or "line")
@@ -1125,7 +1129,7 @@ local function build(page)
     d.as.label:SetJustifyH("LEFT")
     d.answers, d.roles = {}, {}
     local btns = {}
-    for _, k in ipairs(E.STATUS) do
+    for _, k in ipairs(E.CHOICES) do
         local b = W.Button(c, L[k], "ghost", function()
             local dr = draft()
             if not dr then return end
@@ -1148,7 +1152,7 @@ local function build(page)
         d.roles[k] = b
         btns[#btns + 1] = b
     end
-    W.Row(btns, INNER, 24, 6, function(b) b:SetPoint("TOPLEFT", d.answers[E.STATUS[1]], "BOTTOMLEFT", 0, -6) end)
+    W.Row(btns, INNER, 24, 6, function(b) b:SetPoint("TOPLEFT", d.answers[E.CHOICES[1]], "BOTTOMLEFT", 0, -6) end)
     d.both = W.Button(c, "", "ghost", function()
         local dr = draft()
         if not dr then return end
@@ -1265,8 +1269,8 @@ local function build(page)
             .. (x.guest and Theme.Hex("goldPale", "  " .. L["(friend)"])
                 or (x.online and "" or Theme.Hex("muted", "  " .. L["(offline)"])))
             .. (x.discord and Theme.Hex("muted", "  " .. L["on Discord"]) or ""))
-        row.role:SetText((x.role and L[x.role] or "") .. (p.status == "maybe" and ("  " .. L["maybe"]) or "")
-            .. (x.picked and ("  " .. Theme.Hex("success", L["picked"])) or (x.picked == false and ("  " .. L["reserve"]) or "")))
+        row.role:SetText((x.role and L[x.role] or "") .. (x.bench and ("  " .. L["on the bench"]) or (p.status == "maybe" and ("  " .. L["maybe"]) or ""))
+            .. (x.picked and ("  " .. Theme.Hex("success", L["picked"])) or ((x.picked == false and not x.bench) and ("  " .. L["reserve"]) or "")))
     end)
     d.people:SetPoint("TOPLEFT", d.hint, "BOTTOMLEFT", 0, -6)
     d.people:SetPoint("BOTTOMRIGHT", -12, 10)
@@ -1333,7 +1337,7 @@ local function build(page)
         local x = it.who
         row.name:SetText(W.Tick(st.pick and st.pick.on[x.player], Theme.ClassText(x.class, x.name))
             .. (x.guest and Theme.Hex("goldPale", "  " .. L["(friend)"]) or ""))
-        row.role:SetText((x.role and L[x.role] or "") .. (it.maybe and ("  " .. L["maybe"]) or ""))
+        row.role:SetText((x.role and L[x.role] or "") .. (x.bench and ("  " .. L["on the bench"]) or (it.maybe and ("  " .. L["maybe"]) or "")))
     end)
     p.listTop = function(above)
         p.people:ClearAllPoints()

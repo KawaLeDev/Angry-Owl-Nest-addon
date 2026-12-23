@@ -22,7 +22,7 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
 4. **Most used first.** Order by importance and how often it changes. My hub: My agenda, My characters, then
    the rest. The window opens on My hub > My agenda (0.25.0, Kawa), top to bottom in one scroll: one big
    availability card (My usual week / Whole guild, server time, brushes, Save), **MY EVENTS** (the events I said
-   Going or Maybe to, soonest first, click = Calendar), then a short **To do** list (rules changed, events to
+   Going, Maybe or Bench to, soonest first, click = Calendar), **MY ORDERS** (crafting: I ordered / I can make, 4 lines each), then a short **To do** list (rules changed, events to
    answer, reserves left to pick). It never copies a page of the same column (no feathers card).
 5. **Show information where it is used.** Details go in a tooltip on hover; numbers only for those who act on
    them (e.g. message counts only for officers). A parked feature leaves no button, toggle or text behind.
