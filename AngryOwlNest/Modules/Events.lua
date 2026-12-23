@@ -97,6 +97,20 @@ function Events.TooLow(ev, level)
     return need ~= nil and level ~= nil and level < need
 end
 
+-- A raid over 2 days (Kawa 2026-12-23): one post makes two linked events,
+-- Part 1 and Part 2, 1 to 6 days apart.
+Events.PART_DAYS = 6
+function Events.PartTitle(title, n)
+    title = Util.CleanText(title or "", Events.TITLE_MAX):gsub("%s*%-%s*Part %d$", "")
+    local tail = " - Part " .. n
+    return Util.CleanText(title, Events.TITLE_MAX - #tail) .. tail
+end
+-- Is Part 2's start right for a Part 1 at `at`? (6 days + a few hours of clock change)
+local function partOk(at, at2)
+    at2 = tonumber(at2)
+    return at2 ~= nil and at2 > at and at2 <= at + Events.PART_DAYS * 86400 + 7200
+end
+
 local S = Schema
 local STAMP = S.Int(0, 2 ^ 40)
 local EVENT = S.Obj({
@@ -121,6 +135,10 @@ local EVENT = S.Obj({
                                                  -- older builds drop it and keep reserves open)
     eu = S.Opt(STAMP),                           -- last edited by the author (0.19.0 on)
     lv = S.Opt(S.Int(1, Events.MAX_LEVEL)),      -- lowest level that may sign up (0.29.0 on; older builds drop it)
+    -- A raid over 2 days (D122, 0.43.0 on; older builds drop both and show two events,
+    -- told apart by "Part 1" / "Part 2" in their titles):
+    pr = S.Opt(S.Int(1, 2)),                     -- which part this is
+    pk = S.Opt(STAMP),                           -- the id of the other part (same author)
 })
 -- An officer's edit of someone else's event (0.19.0 on; older builds drop it
 -- and show the author's version). The newest edit wins, the author's or an officer's.
@@ -267,6 +285,7 @@ end
 -- Posting
 ----------------------------------------------------------------------
 -- Post an event. o = { kind, title, at, duration, note, max }.
+-- at2: a raid over 2 days, Part 2 starts then (the key returned is Part 1's).
 -- The organiser is NOT signed up (Kawa, 2026-12-12: officers post events
 -- they don't go to); they answer from the event like everyone else.
 -- Returns the event key, or nil and an error key.
@@ -280,11 +299,12 @@ function Events.Post(o)
     local now = Util.Now()
     local at = tonumber(o.at)
     if not at or at < now - 3600 or at > now + 60 * 24 * 3600 then return nil, "Pick a time." end
+    if o.at2 and not partOk(at, o.at2) then return nil, "Pick a time." end
     local g = guildData()
     if not g then return nil, "Not in a guild" end
     local open = 0
     for _, e in ipairs(g.events.e) do if not e.x and e.at + Events.KEEP >= now then open = open + 1 end end
-    if open >= Events.MAX_OPEN then return nil, "Too many open events: cancel one first." end
+    if open + (o.at2 and 1 or 0) >= Events.MAX_OPEN then return nil, "Too many open events: cancel one first." end
     local id = now
     for _, e in ipairs(g.events.e) do if e.id >= id then id = e.id + 1 end end
     local note = Util.CleanText(o.note or "", Events.NOTE_MAX)
@@ -293,11 +313,57 @@ function Events.Post(o)
         d = tonumber(o.duration) and math.floor(tonumber(o.duration)) or nil,
         n = note ~= "" and note or nil, max = tonumber(o.max) and math.floor(tonumber(o.max)) or nil,
         w = o.weekly and true or nil, aud = aud, g = o.guests ~= false, lv = Events.CleanLevel(o.minLevel) }
-    Events._SetLoot(g.events.e[#g.events.e], o)
+    local posted = g.events.e[#g.events.e]
+    Events._SetLoot(posted, o)
+    if o.at2 then Events._Split(g, posted, o.at2) end
     publishMine(g)
     local key = me .. "#" .. id
     if ns.Firsts then ns.Firsts.Done("event") end
     return key
+end
+
+-- Make `e`, one of my events, the Part 1 of a raid over 2 days; adds Part 2 at `at2`.
+function Events._Split(g, e, at2)
+    local id = Util.Now()
+    for _, x in ipairs(g.events.e) do if x.id >= id then id = x.id + 1 end end
+    local e2 = Util.Copy(e)
+    e2.id, e2.at, e2.eu, e2.lk, e2.x = id, math.floor(tonumber(at2)), nil, nil, nil
+    e2.t, e.t = Events.PartTitle(e.t, 2), Events.PartTitle(e.t, 1)
+    e2.pr, e2.pk, e.pr, e.pk = 2, e.id, 1, id
+    g.events.e[#g.events.e + 1] = e2
+    return e2
+end
+
+-- An event already posted becomes a raid over 2 days (its organiser only:
+-- the new part goes in their own list). Answers already given stay on Part 1.
+-- Returns Part 2's key, or nil and an error key.
+function Events.AddPart(key, at2)
+    local me, g, ev = ns.Transport.MyKey(), guildData(), Events.Get(key)
+    if not (me and g and ev and ev.mine) then return nil, "Only the organiser can make it a 2-day raid." end
+    if ev.part then return nil, "This raid already has 2 parts." end
+    if not partOk(ev.at, at2) then return nil, "Pick a time." end
+    local open, mine, now = 0, nil, Util.Now()
+    for _, e in ipairs(g.events.e) do
+        if not e.x and e.at + Events.KEEP >= now then open = open + 1 end
+        if me .. "#" .. e.id == ev.key then mine = e end
+    end
+    if not mine then return nil, "This event is no longer listed." end
+    if open >= Events.MAX_OPEN then return nil, "Too many open events: cancel one first." end
+    local e2 = Events._Split(g, mine, at2 - (ev.at - mine.at))     -- weekly: from its first week
+    mine.eu = math.max(now, (mine.eu or 0) + 1)
+    publishMine(g)
+    return me .. "#" .. e2.id
+end
+
+-- The other part of a raid over 2 days, for the same raid week: the event (or
+-- that week of it), nil when there is none, or when it is over.
+function Events.OtherPart(ev, at)
+    local o = ev and ev.pair and Events.Get(ev.pair)
+    if not o then return nil end
+    if not (ev.weekly and o.weekly) then return o end
+    local t = (at or ev.at) + (o.firstAt - ev.firstAt)
+    if t < o.at then return nil end
+    return Events.Week(o.key, t)
 end
 
 -- Loot settings of an event: o.instance (Data/Loot.lua key or nil),
@@ -364,8 +430,20 @@ end
 
 -- o: any of title, at, duration, note, max, weekly, cancelled, instance,
 -- reserves, hr, lock (true/false). Fields left out stay as they are.
+-- The loot settings and the lock of a raid over 2 days are the same for both parts.
 -- Returns true, or false and an error key.
 function Events.Edit(key, o)
+    local ev = Events.Get(key)
+    local other = Events.OtherPart(ev)
+    local ok, err = Events._Edit(key, o)
+    -- (A weekly raid: only when the other part's current week is the same one.)
+    if ok and other and other.at == Events.Get(other.key).at then
+        local same = { instance = o.instance, reserves = o.reserves, hr = o.hr, lock = o.lock }
+        if next(same) ~= nil then Events._Edit(other.key, same) end
+    end
+    return ok, err
+end
+function Events._Edit(key, o)
     local me = ns.Transport.MyKey()
     local mine = me ~= nil and type(key) == "string" and key:sub(1, #me + 1) == me .. "#"
     local ev = Events.Get(key) or (mine and {} or nil)
@@ -608,6 +686,18 @@ function Events.Answer(key, status, role, char, at, every)
     return true
 end
 
+-- The same answer for both parts of a raid over 2 days (one part when the
+-- other is over or cancelled). Arguments as Answer.
+function Events.AnswerBoth(key, status, role, char, at, every)
+    local ev = Events.Get(key)
+    local other = Events.OtherPart(ev, at)
+    local ok, err = Events.Answer(key, status, role, char, at, every)
+    if ok and other and not other.cancelled then
+        return Events.Answer(other.key, status, role, char, other.at, every)
+    end
+    return ok, err
+end
+
 -- Do I answer every week of this weekly event?
 function Events.EveryWeek(key)
     local g = guildData()
@@ -675,6 +765,7 @@ function Events.Build()
                         duration = e.d, note = e.n, max = e.max, cancelled = e.x == true,
                         instance = e.ins, reserves = e.sr or 0, hr = e.hr or {}, srPlus = e.srp == true,
                         locked = e.lk ~= nil and e.lk == at, minLevel = e.lv,
+                        part = e.pk and e.pr or nil, pair = e.pr and e.pk and (author .. "#" .. e.pk) or nil,
                         updated = e.eu or e.id, mine = author == me, going = {}, maybe = {}, no = {}, roles = { tank = 0, heal = 0, dps = 0 } }
                     list[#list + 1] = ev
                     byKey[ev.key] = ev
@@ -950,7 +1041,8 @@ local function checkNew(initial)
         if not told[ev.key] then
             told[ev.key] = true
             -- Only events posted while I am online, not the backlog at login.
-            if not initial and not ev.mine and not ev.cancelled and ev.at + 3600 > now and Events.ForMe(ev) then
+            -- A raid over 2 days is told once, by its Part 1.
+            if not initial and not (ev.part == 2 and Events.Get(ev.pair)) and not ev.mine and not ev.cancelled and ev.at + 3600 > now and Events.ForMe(ev) then
                 notify(string.format(ns.L["%s posts: %s, %s. /nest to join."],
                     ev.authorName or (ns.Players.CharInfo(ev.author) or {}).name or ev.author, ev.title, Events.When(ev.at)))
             end

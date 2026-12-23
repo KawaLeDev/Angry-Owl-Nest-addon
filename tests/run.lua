@@ -3584,5 +3584,117 @@ section("events between the game and Discord (D121)")
     check("the largest page fits a message", got and #got.d.a == back.ns.DiscordLink.MAX_ANSWERS and #got.d.e == back.ns.DiscordLink.MAX_EVENTS)
 end)()
 
+----------------------------------------------------------------------
+section("a raid over 2 days: Part 1 and Part 2 (D122, Kawa 2026-12-23)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local org = W:client("Org Anizer", { rank = 0 })
+    local a = W:client("Ann Both", { rank = 4 })
+    local b = W:client("Ben Second", { rank = 4 })
+    local all = { org, a, b }
+    for _, c in ipairs(all) do c.env.date, c.env.time = os.date, os.time end
+    W:run(60)
+    local DAY = 86400
+    local t0 = org.ns.Util.Now() + 3600
+    local base = { kind = "raid", title = "Raid : Hyjal Summit", at = t0, max = 20, instance = "HyjalSummit", reserves = 1 }
+    local inst
+    for _, i in ipairs(org.ns.Loot.Instances()) do if i.n:find("Hyjal") then inst = i.k end end
+    base.instance = inst
+    base.at2 = t0 - DAY
+    check("Part 2 before Part 1: refused", org.ns.Events.Post(base) == nil)
+    base.at2 = t0 + 8 * DAY
+    check("Part 2 more than 6 days later: refused", org.ns.Events.Post(base) == nil)
+    base.at2 = t0 + DAY
+    local k1 = org.ns.Events.Post(base)
+    W:run(30)
+    local e1 = a.ns.Events.Get(k1)
+    local e2 = a.ns.Events.OtherPart(e1)
+    check("both parts reach the guild", e1 and e2 and e1.part == 1 and e2.part == 2 and e2.at == t0 + DAY)
+    check("titles say the part", e1.title == "Raid : Hyjal Summit - Part 1" and e2.title == "Raid : Hyjal Summit - Part 2", e2.title)
+    check("the link works both ways", a.ns.Events.OtherPart(e2).key == k1)
+    check("a long title keeps its part", #org.ns.Events.PartTitle(("x"):rep(48), 2) <= 48 and org.ns.Events.PartTitle(("x"):rep(48), 2):find("Part 2$") ~= nil)
+    local k2 = e2.key
+    -- Sign-ups: Ann for both, Ben for Part 2 only.
+    check("Ann: both parts", a.ns.Events.AnswerBoth(k1, "yes", "heal") == true)
+    check("Ben: Part 2 only", b.ns.Events.Answer(k2, "yes", "dps") == true)
+    W:run(30)
+    check("Part 1: Ann", #org.ns.Events.Get(k1).going == 1)
+    check("Part 2: Ann and Ben", #org.ns.Events.Get(k2).going == 2)
+    -- Reserves count for both parts, but not for a part I don't come to.
+    local i1, i2 = org.ns.Loot.Items(inst)[1], org.ns.Loot.Items(inst)[2]
+    check("Ann reserves on Part 1", a.ns.Reserves.SetSpec(k1, i1, "ms") == true)
+    check("Ben reserves on Part 2", b.ns.Reserves.SetSpec(k2, i2, "os") == true)
+    W:run(30)
+    org.ns.Reserves._Reset()
+    check("Ann's reserve is on both parts", #org.ns.Reserves.WhoFor(k1, i1) == 1 and #org.ns.Reserves.WhoFor(k2, i1) == 1)
+    check("Ben's reserve is on Part 2 only", #org.ns.Reserves.WhoFor(k1, i2) == 0 and #org.ns.Reserves.WhoFor(k2, i2) == 1)
+    -- Loot rules and the lock are shared; the day is not.
+    check("hard reserve set on Part 2", org.ns.Events.Edit(k2, { hr = { i2 } }) == true)
+    check("the same on Part 1", org.ns.Events.Get(k1).hr[1] == i2)
+    check("Part 2 moved alone", org.ns.Events.Edit(k2, { at = t0 + 2 * DAY }) == true and org.ns.Events.Get(k1).at == t0)
+    W:run(5)
+    org.ns.Reserves.SetLock(k1, true)
+    W:run(30)
+    check("locked on Part 1: Part 2 too", a.ns.Reserves.Locked(a.ns.Events.Get(k2)) == true)
+    -- Part 1 is over: Part 2 stays, with its sign-ups and reserves.
+    W:run(DAY + 3600)
+    for _, c in ipairs(all) do c.ns.Events._Invalidate(); c.ns.Reserves._Reset() end
+    check("Part 1 is over", org.ns.Events.Get(k1) == nil)
+    local late = org.ns.Events.Get(k2)
+    check("Part 2 is still there", late and #late.going == 2 and org.ns.Events.OtherPart(late) == nil)
+    check("reserves kept and locked for Part 2", #org.ns.Reserves.WhoFor(k2, i1) == 1 and org.ns.Reserves.Locked(late) == true)
+    check("answering both when one is over", b.ns.Events.AnswerBoth(k2, "maybe", "dps") == true)
+
+    -- A raid already posted becomes a 2-day raid; its sign-ups stay on Part 1.
+    local now = org.ns.Util.Now()
+    local s1 = org.ns.Events.Post({ kind = "raid", title = "Raid : Hyjal Summit", at = now + 7200, weekly = true })
+    W:run(30)
+    a.ns.Events.Answer(s1, "yes", "tank")
+    W:run(30)
+    check("a member can't add a part", a.ns.Events.AddPart(s1, now + 7200 + DAY) == nil)
+    local s2 = org.ns.Events.AddPart(s1, now + 7200 + DAY)
+    check("organiser adds Part 2", s2 ~= nil and org.ns.Events.Get(s1).title:find("Part 1$") ~= nil)
+    check("not twice", org.ns.Events.AddPart(s1, now + 7200 + DAY) == nil)
+    W:run(30)
+    check("the sign-up stays on Part 1", #org.ns.Events.Get(s1).going == 1 and #org.ns.Events.Get(s2).going == 0)
+    -- Weekly: the parts of the same week go together.
+    local WEEK = 7 * DAY
+    local later = org.ns.Events.OtherPart(org.ns.Events.Get(s1), now + 7200 + WEEK)
+    check("next week's Part 1 goes with next week's Part 2", later and later.at == now + 7200 + DAY + WEEK)
+    W:run(13 * 3600)
+    org.ns.Events._Invalidate()
+    local p1, p2 = org.ns.Events.Get(s1), org.ns.Events.Get(s2)
+    check("after Part 1: it shows next week, Part 2 this week", p1.at == now + 7200 + WEEK and p2.at == now + 7200 + DAY)
+    check("Part 2 has no partner left this week", org.ns.Events.OtherPart(p2) == nil)
+    org.ns.Reserves.SetLock(s2, true)
+    check("locking Part 2 does not lock next week's Part 1", not org.ns.Events.Get(s1).locked)
+end)()
+
+----------------------------------------------------------------------
+section("cooldown started before the computer was restarted (Kawa 2026-12-23)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local t = W:client("Tia Fil", { rank = 4 })
+    t.profSlots = { 1 }
+    t.profs = { { name = "Tailoring", rank = 300, max = 300, line = 197 } }
+    t.spells = { [18560] = true }
+    W:run(90)
+    local P, WRAP, H = t.ns.Professions, t.ns.Professions.WRAP, 3600
+    local function left(start)
+        t.cooldowns = { [18560] = { start = start, duration = 95 * H } }
+        return P.ScanCooldowns().c[18560] - t.ns.Util.Now()
+    end
+    check("cast one hour ago", math.abs(left(W.gt - H) - 94 * H) <= 1)
+    check("cast 20 h ago, clock wrapped by a restart", math.abs(left(W.gt - 20 * H + WRAP) - 75 * H) <= 1, left(W.gt - 20 * H + WRAP))
+    check("cast 20 h ago, negative start", math.abs(left(W.gt - 20 * H) - 75 * H) <= 1)
+    check("cast 100 h ago: ready", P.ScanCooldowns() ~= nil and left(W.gt - 100 * H + WRAP) == -t.ns.Util.Now())
+    -- A guildmate on an older version still shares the wrapped time.
+    local now = t.ns.Util.Now()
+    t.ns.Replica.Publish("cd", { c = { [18560] = math.floor(now + 75 * H + WRAP) } })
+    check("an older version's time is put right", math.abs(P.CooldownsOf("tia fil")[18560] - now - 75 * H) <= 2)
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

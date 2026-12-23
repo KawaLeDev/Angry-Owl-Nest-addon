@@ -161,6 +161,8 @@ Type `/nest reset`.
      event card says "not sent yet".
      Not in a guild: `/nest` opens it. In another guild: `/nest friend`.
   5. The guild sees them in the event list with "(friend)". The organiser clicks their name to invite them.
+  - **Over 2 days** (in the form, raids): one post makes **Part 1** and **Part 2** on the day you pick. Players answer
+    once for both (tick **I come to both parts**) or for one part; their reserves count for both.
   - **Minimum level** (in the form): characters under it can't answer Yes or Maybe.
   - By default everyone can post; raids are for officers (Officers › Officer tools, type by type). **Weekly**: an
     event comes back every week. **For: Raiders…**: only players with that tag are told.

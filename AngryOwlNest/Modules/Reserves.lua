@@ -158,7 +158,11 @@ function Reserves.SetLock(key, on)
     local ev = ns.Events.Get(key)
     if not ns.Events.CanEdit(ev) then return false, "Only the organiser or an officer can lock the reserves." end
     local g = guildStore()
-    if not on and g and type(g.srPulled) == "table" then g.srPulled[key] = nil end
+    if not on and g and type(g.srPulled) == "table" then
+        g.srPulled[key] = nil
+        local other = ns.Events.OtherPart(ev)
+        if other then g.srPulled[other.key] = nil end
+    end
     local ok = ns.Events.SetLock(key, on)
     invalidate()
     return ok
@@ -173,6 +177,9 @@ function Reserves._OnPull()
     if type(g.srPulled) ~= "table" then g.srPulled = {} end
     for k in pairs(g.srPulled) do if not ns.Events.Get(k) then g.srPulled[k] = nil end end
     g.srPulled[ev.key] = ev.at
+    -- A raid over 2 days: picks close for both parts at the first pull of Part 1.
+    local other = ns.Events.OtherPart(ev)
+    if other and other.at == ns.Events.Get(other.key).at then g.srPulled[other.key] = other.at end
     if ns.Events.CanEdit(ev) then ns.Events.SetLock(ev.key, true) end
     if (ev.reserves or 0) > 0 then ns.Print(string.format(ns.L["Reserves locked for %s: first boss pull."], ev.title)) end
     invalidate()
@@ -202,7 +209,20 @@ end
 ----------------------------------------------------------------------
 -- Set my reserves for an event (a full list; empty = none). char: which of
 -- my characters comes (default: the one signed up, else the one I play).
+-- A raid over 2 days: the same list goes to both parts, except to a part I
+-- don't come to (I would "lose" rolls there).
 function Reserves.Set(key, items, char, offspec, at)
+    local ev = ns.Events.Get(key)
+    local other = ns.Events.OtherPart(ev, at)
+    local ok, err = Reserves._Set(key, items, char, offspec, at)
+    if ok and other and not other.cancelled then
+        local mine = (ns.Events.Week(ev.key, at) or ev).myAnswer
+        local comes = other.myAnswer ~= "no" and (other.myAnswer or not mine or mine == "no")
+        if comes then Reserves._Set(other.key, items, char, offspec, other.at) end
+    end
+    return ok, err
+end
+function Reserves._Set(key, items, char, offspec, at)
     local ev = ns.Events.Get(key)
     if not Reserves.On(ev) or (ev.reserves or 0) == 0 then return false, "This event has no soft reserves." end
     key = ev.key

@@ -1,11 +1,13 @@
-# Angry Owl Nest 0.42.0
+# Angry Owl Nest 0.43.0
 
-## New: sign up in game or on Discord, one list
-Needs the guild's Discord bot and the guild linked to a Discord channel (Guild & Communities).
-- **Signed up on Discord?** The bot gives you one line. Paste it in the Discord channel linked to the guild: your
-  sign-up shows in **Guild › Calendar** for everyone. Nobody in game at that moment? The next member who logs in brings it.
-- **Events posted on Discord** show in the Calendar too, marked **Posted on Discord**. Officers can edit or cancel them.
-- **on Discord** next to a name: that player signed up from Discord. The newest answer always counts, from either side.
-- **From the game to Discord** (officers): **Officers › Officer tools**, tick **Send events and sign-ups to the linked
-  Discord channel**, then click **Save**. After that, each saved answer or posted event also goes to the bot. Off by default.
-- **Is it working?** Type `/nest discord`.
+## New: raids over 2 days
+For a long raid like Hyjal Summit.
+- **Post it once.** In **Guild › Calendar › Post an event**, pick **Raid**, tick **Over 2 days** and choose the day of
+  Part 2. The calendar shows **Part 1** and **Part 2**.
+- **Answer once.** **I come to both parts** is ticked: one answer counts for both days. Can only come one day? Untick it
+  and answer for each part.
+- **Reserve once.** Your soft reserves count for both parts, and they lock at the first boss pull of Part 1.
+- **Raid already posted?** The organiser clicks **Edit event** and ticks **Over 2 days**. Sign-ups stay on Part 1.
+
+## Fixed
+- **Craft cooldowns** (Mooncloth, transmutes, Salt Shaker) could show a wrong time after you restarted your computer.

@@ -146,10 +146,18 @@ function Professions.Scan()
 end
 
 -- Seconds left from a (start, duration) pair, 0 when ready, nil when unreadable.
+-- `start` is on the computer's own clock (GetTime: seconds since it was turned
+-- on). A cooldown started before the last restart is older than that clock: the
+-- game's 32-bit milliseconds wrap, so `start` comes back about 49.7 days in the
+-- future (or negative). Bug Kawa 2026-12-23: a 4-day Mooncloth was wrong after a restart.
+local WRAP = 2 ^ 32 / 1000
+Professions.WRAP = WRAP
 local function leftOf(start, duration)
     if not Util.Readable(start, duration) or not (Util.Finite(start) and Util.Finite(duration)) then return nil end
-    if duration <= 1.5 or start <= 0 then return 0 end     -- ready (or only the global cooldown)
-    local left = start + duration - GetTime()
+    if duration <= 1.5 or start == 0 then return 0 end     -- ready (or only the global cooldown)
+    local now = GetTime()
+    if start > now + 60 then start = start - WRAP end
+    local left = start + duration - now
     return left > 0 and left or 0
 end
 
@@ -220,6 +228,9 @@ local function remember(field, value)
 end
 
 function Professions.Update()
+    -- Not ready to publish yet: read again later, or this change would be
+    -- remembered as sent and never reach the guild.
+    if not ns.Transport.MyKey() then return end
     local prof = Professions.Scan()
     if prof then
         remember("prof", prof)
@@ -268,7 +279,15 @@ function Professions.CooldownsOf(charKey)
         local mine = Store.Account().chars[charKey]
         data = mine and mine.cd
     end
-    return data and data.c or nil
+    if not (data and data.c) then return nil end
+    -- Versions before 0.43.0 share the wrapped time (see leftOf): put it right.
+    local out, now = {}, Util.Now()
+    for spellID, at in pairs(data.c) do
+        local d = ns.CooldownData and ns.CooldownData[spellID]
+        if d and at - now > d.hours * 3600 * 2 then at = math.max(0, math.floor(at - WRAP + 0.5)) end
+        out[spellID] = at
+    end
+    return out
 end
 
 -- Who in the guild knows a recipe: { charKey, ... }.

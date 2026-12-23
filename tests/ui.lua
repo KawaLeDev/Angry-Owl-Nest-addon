@@ -1807,5 +1807,46 @@ do
         tostring(picked and on), tostring(told)))
     if not (quiet and picked and on and told) then errors = errors + 1 end
 end
+-- A raid over 2 days (Kawa 2026-12-23): posted with the buttons, answered once for both, then one part alone.
+do
+    ns.Window.Show("guild", "calendar", { post = true })
+    W:run(1)
+    local function two(text)
+        for _, f in ipairs(tia.frames) do
+            if f._kind == "Button" and type(f.label) == "table" and (f.label._text or ""):find(text, 1, true) and f._shown then click(f); return true end
+        end
+    end
+    local hiddenFirst = true
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and type(f.label) == "table" and (f.label._text or ""):find("Over 2 days", 1, true) and f._shown then hiddenFirst = false end
+    end
+    clickAll("Raid")
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and f.tooltip == "One day later" and f._shown then click(f) end
+    end
+    two("Over 2 days")
+    clickAll("Post")
+    W:run(1)
+    local p1
+    for _, ev in ipairs(ns.Events.List()) do if ev.part == 1 then p1 = ev end end
+    local p2 = p1 and ns.Events.OtherPart(p1)
+    if p2 then ns.Window.Show("guild", "calendar", { event = p1.key }) end
+    clickAll("Healer")
+    clickAll("Save my answer")
+    W:run(1)
+    local both = p2 and ns.Events.Get(p1.key).myRole == "heal" and ns.Events.Get(p2.key).myRole == "heal"
+    W:run(3)                             -- the button says "Saved" for 2 s
+    -- Part 2 alone: no.
+    two("Part 2")
+    local onTwo = p2 and ns._CalendarPicked() == p2.key
+    two("I come to both parts")
+    clickAll("Can't")
+    clickAll("Save my answer")
+    W:run(1)
+    local alone = p2 and ns.Events.Get(p1.key).myAnswer == "yes" and ns.Events.Get(p2.key).myAnswer == "no"
+    print(string.format("2-day raid: tick only for raids %s, posted %s, one answer for both %s, Part 2 opens %s, answered alone %s",
+        tostring(hiddenFirst), tostring(p2 ~= nil), tostring(both), tostring(onTwo), tostring(alone)))
+    if not (hiddenFirst and p2 and both and onTwo and alone) then errors = errors + 1 end
+end
 print(string.format("frames built: %d, pages opened: %d, tabs clicked: %d, rows clicked: %d, UI errors: %d", frameCount, opened, clicked or 0, rows or 0, errors))
 os.exit(errors == 0 and 0 or 1)

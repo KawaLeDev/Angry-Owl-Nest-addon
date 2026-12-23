@@ -79,18 +79,30 @@ local function savedChar(wev)
     local who = signupChar(wev)
     return who and who.key
 end
+-- The other part of a raid over 2 days, when it can still be answered.
+local function otherPart(wev)
+    local o = E.OtherPart(wev, wev.at)
+    return o and not o.cancelled and o or nil
+end
 local function draftFor(ev, wev)
     local id = ev.key .. "@" .. tostring(st.detailAt)
     if st.draft and st.draft.id == id then return st.draft end
     st.saveErr = nil
     st.draft = { id = id, s = wev.myAnswer or nil, r = wev.myRole or nil, c = savedChar(wev),
         every = ev.weekly and E.EveryWeek(ev.key) or false }
+    -- A raid over 2 days: one answer for both parts, unless I already answered them differently.
+    local other = otherPart(wev)
+    st.draft.both = other ~= nil and (other.myAnswer or nil) == (wev.myAnswer or nil)
+        and (other.myRole or nil) == (wev.myRole or nil) and (other.myChar or nil) == (wev.myChar or nil)
     return st.draft
 end
 local function draftDirty(ev, wev, dr)
     if dr.s ~= (wev.myAnswer or nil) then return true end
     if dr.s and dr.s ~= "no" and dr.r ~= (wev.myRole or nil) then return true end
     if dr.s and dr.c ~= savedChar(wev) then return true end
+    local other = dr.both and dr.s and otherPart(wev)
+    if other and (dr.s ~= (other.myAnswer or nil)
+        or (dr.s ~= "no" and (dr.r ~= (other.myRole or nil) or dr.c ~= (other.myChar or nil)))) then return true end
     return ev.weekly and dr.every ~= E.EveryWeek(ev.key) or false
 end
 local function draftChar(dr)
@@ -161,6 +173,23 @@ local function fillDetail()
     d.count:SetText(string.format(ev.max and "%d / %d" or "%d", #wev.going, ev.max or 0)
         .. "   " .. Theme.Hex("muted", string.format(L["T %d  H %d  D %d"], wev.roles.tank, wev.roles.heal, wev.roles.dps)))
     local dr = draftFor(ev, wev)
+    -- A raid over 2 days: both parts with their day, the one shown in gold.
+    local other = otherPart(wev)
+    for n, b in ipairs(d.parts) do
+        b:SetShown(other ~= nil)
+        if other then
+            local p = ev.part == n and wev or other
+            b.part = p
+            b.label:SetText(string.format(L["Part %d"], n) .. Theme.Hex("muted", "  " .. ns.Util.Day(p.at, true)))
+            b:SetBorderColor(ev.part == n and "gold" or "line")
+            b.tooltip = string.format(L["Part %d of this 2-day raid: %s. Click to see who comes."], n, E.When(p.at))
+        end
+    end
+    d.as:ClearAllPoints()
+    d.as:SetPoint("TOPLEFT", other and d.parts[1] or d.note, "BOTTOMLEFT", 0, other and -6 or -8)
+    d.as:SetPoint("RIGHT")
+    d.both:SetShown(other ~= nil and not ev.cancelled)
+    d.both.label:SetText(W.Tick(dr.both, L["I come to both parts: same answer"]))
     local who, mine = draftChar(dr), E.MyChars()
     d.as.label:SetText(who and (L["Sign up as: "] .. Theme.ClassText(who.class, who.name)
         .. Theme.Hex("muted", string.format(L["  (level %d)"], who.level or 0))
@@ -194,7 +223,8 @@ local function fillDetail()
         local c = draftChar(dr)
         d.saved:SetText(Theme.Hex("success", "|TInterface\\RaidFrame\\ReadyCheck-Ready:14|t " .. string.format(L["Saved: %s"],
             L[wev.myAnswer] .. (wev.myAnswer ~= "no" and wev.myRole and (", " .. L[wev.myRole]) or "")
-            .. (c and (", " .. c.name) or ""))))
+            .. (c and (", " .. c.name) or "")
+            .. (other and ("  -  " .. (dr.both and L["both parts"] or string.format(L["Part %d"], ev.part))) or ""))))
     else
         d.saved:SetText(Theme.Hex("muted", L["Pick Yes, Maybe or No and your role, then Save."]))
     end
@@ -206,7 +236,8 @@ local function fillDetail()
     d.announce:SetShown(ev.mine and not ev.cancelled)
     d.cancel:SetShown(E.CanEdit(ev))
     d.edit:SetShown(E.CanEdit(ev) and not ev.cancelled)
-    d.cancel.label:SetText(ev.cancelled and L["Restore"] or L["Cancel event"])
+    d.cancel.label:SetText(ev.cancelled and L["Restore"] or (ev.part and string.format(L["Cancel Part %d"], ev.part)) or L["Cancel event"])
+    d.edit.label:SetText(ev.part and string.format(L["Edit Part %d"], ev.part) or L["Edit event"])
     d.whisper:SetShown(not ev.mine and not ev.fromDiscord)
     local res = ns.Reserves.On(ev)
     d.loot:SetShown(res or (E.CanEdit(ev) and not ev.cancelled and (ev.kind == "raid" or ev.kind == "dungeon" or ev.kind == "farm")))
@@ -232,7 +263,7 @@ local function fillDetail()
     -- The buttons shown, stacked under the answers, full width; the card
     -- ends with them. Who comes is in its own card below (scrolls, 40 fit).
     local last = d.roles[E.ROLES[1]]
-    for _, b in ipairs({ d.every, d.save, d.saved, d.confirm, d.loot, d.announce, d.edit, d.cancel, d.whisper }) do
+    for _, b in ipairs({ d.both, d.every, d.save, d.saved, d.confirm, d.loot, d.announce, d.edit, d.cancel, d.whisper }) do
         if b:IsShown() then
             b:ClearAllPoints()
             if b ~= d.saved then b:SetHeight(b == d.save and 30 or 28) end
@@ -289,6 +320,18 @@ local function syncForm()
     f.next:SetDisabled(s.day >= E.PLAN_DAYS)
     f.clock.label:SetText(s.exact and L["Now"] or ns.Util.HourText(math.floor(s.min / 60), s.min % 60))
     f.now:SetBorderColor(s.exact and "gold" or "line")
+    -- Over 2 days (Kawa 2026-12-23): raids only; Part 2's day, 1 to 6 days later, same hour.
+    -- An event already in 2 parts is edited part by part; only its organiser can add one.
+    local canSplit = s.kind == "raid" and not s.hasPart
+    f.two:SetShown(canSplit)
+    f.two:SetBorderColor(s.two and "gold" or "line")
+    f.two.label:SetText(W.Tick(s.two, L["Over 2 days"]))
+    for _, b in ipairs({ f.gapLess, f.day2, f.gapMore }) do b:SetShown(canSplit and s.two == true) end
+    f.gapLess:SetDisabled((s.gap or 1) <= 1)
+    f.gapMore:SetDisabled((s.gap or 1) >= E.PART_DAYS)
+    f.day2.label:SetText(L["Part 2: "] .. ns.Util.Day(ns.Util.Now() + (s.day + (s.gap or 1)) * 86400, true))
+    f.weekly:ClearAllPoints()
+    f.weekly:SetPoint("TOPLEFT", canSplit and f.two or f.avail, "BOTTOMLEFT", 0, canSplit and -6 or -8)
     if ui.month then ui.month:Fill() end        -- the form's day shows in the month
     ui.fillAvail()
 end
@@ -324,6 +367,8 @@ local function setMode(mode)
     st.mode = mode
     ui.detail:SetShown(mode == "view")
     ui.form:SetShown(mode == "add")
+    ui.formScroll:SetShown(mode == "add")
+    ui.formScroll:SetVerticalScroll(0)
     if ui.form.instPop then ui.form.instPop:Hide() end
     if mode == "add" then
         -- The day picked in the month (when it can be planned), 9 PM.
@@ -364,6 +409,7 @@ function ui.editEvent(ev)
     s.max, s.weekly, s.audience, s.guests = ev.max, ev.weekly, ev.audience, ev.guests
     s.instance, s.reserves = ev.instance, ev.reserves or 0
     s.minLevel = ev.minLevel
+    s.hasPart = ev.part ~= nil or not ev.mine
     ui.form.title:SetText(ev.title)
     ui.form.note:SetText(ev.note or "")
     ui.form.ok.label:SetText(L["Save"])
@@ -373,6 +419,12 @@ end
 local function submit()
     local f, s = ui.form, st.form
     local at = s.exact or E.TimeAt(s.day, string.format("%d:%02d", math.floor(s.min / 60), s.min % 60))
+    -- Over 2 days: Part 2 at the same hour, some days later.
+    local at2
+    if s.two and s.kind == "raid" then
+        local t = date and date("*t", at)
+        at2 = t and E.TimeAt(s.day + (s.gap or 1), string.format("%d:%02d", t.hour, t.min)) or at + (s.gap or 1) * 86400
+    end
     if s.editing then
         local ev = E.Get(s.editing)
         if not ev then setMode("view"); return end
@@ -383,6 +435,11 @@ local function submit()
             weekly = s.weekly, audience = s.audience or false, guests = s.guests, minLevel = s.minLevel or 0,
             instance = inst or false, reserves = s.reserves or 0, hr = hr })
         if not ok then f.err:SetText(L[err or "Pick a time."]); return end
+        if at2 and not s.hasPart then
+            local key2, err2 = E.AddPart(ev.key, at2)
+            if not key2 then f.err:SetText(L[err2 or "Pick a time."]); return end
+            ns.DiscordLink.TellEvent(key2)
+        end
         ns.DiscordLink.TellEvent(ev.key)
         st.selected, st.day, st.published, st.selAt = ev.key, ns.Util.DayStart(at), ev.key, nil
         setMode("view")
@@ -392,11 +449,13 @@ local function submit()
     -- Loot reserves (D78): the instance the title names, with the officers' default hard reserves.
     -- The instance picked in the form, else the one the title names.
     local inst = s.instance or ns.Loot.Guess(f.title:GetText())
-    local key, err = E.Post({ kind = s.kind, title = f.title:GetText(), at = at, max = s.max,
+    local key, err = E.Post({ kind = s.kind, title = f.title:GetText(), at = at, at2 = at2, max = s.max,
         note = f.note:GetText(), weekly = s.weekly, audience = s.audience, guests = s.guests, minLevel = s.minLevel,
         instance = inst, reserves = s.reserves, hr = inst and ns.Reserves.DefaultHr(inst) or nil })
     if not key then f.err:SetText(L[err or "Pick a time."]); return end
     ns.DiscordLink.TellEvent(key)
+    local second = E.OtherPart(E.Get(key))
+    if second then ns.DiscordLink.TellEvent(second.key) end
     st.selected, st.selAt = key, nil
     st.published = key           -- the detail shows "Online" in green (Kawa: was it posted?)
     setMode("view")
@@ -524,7 +583,7 @@ ui.monthStart = monthStart
 -- "Raid : Onyxia's Lair" -> "Onyxia's Lair": the instance's name, else the title without its kind.
 local function shortName(ev)
     local inst = ev.instance and ns.Loot.Get(ev.instance)
-    if inst and inst.n then return inst.n end
+    if inst and inst.n then return inst.n .. (ev.part and (" - " .. string.format(L["Part %d"], ev.part)) or "") end
     return ((ev.title or ""):gsub("^[^:]-%s*:%s*", ""))
 end
 
@@ -594,7 +653,9 @@ local guildSource = {
         local formDay = st.mode == "add" and st.form.day and not st.form.exact and (today + st.form.day * 86400) or nil
         local sel = st.mode == "view" and st.selected and E.Get(st.selected)
         local shownDay = sel and ns.Util.DayStart(shownAt(sel))
-        return (formDay and d0 == formDay) or (not formDay and (st.day == d0 or shownDay == d0))
+        local day2 = formDay and st.form.two and st.form.kind == "raid"
+            and ns.Util.DayStart(formDay + (st.form.gap or 1) * 86400 + 43200)
+        return (formDay and d0 == formDay) or (day2 and d0 == day2) or (not formDay and (st.day == d0 or shownDay == d0))
     end,
 }
 
@@ -906,6 +967,18 @@ local function build(page)
     d.note:SetWordWrap(true)
     d.note:SetJustifyV("TOP")
     d.note:SetHeight(28)
+    -- A raid over 2 days: one button per part (shown by fillDetail).
+    d.parts = {}
+    for n = 1, 2 do
+        d.parts[n] = W.Button(c, "", "ghost", function(self)
+            local p = self.part
+            if not p then return end
+            st.selected, st.selAt, st.emptyDay = p.key, p.at, nil
+            st.day = ns.Util.DayStart(p.at)
+            fillList()
+        end)
+    end
+    W.Row(d.parts, INNER, 26, 6, function(b) b:SetPoint("TOPLEFT", d.note, "BOTTOMLEFT", 0, -8) end)
     -- Which of my characters comes: one click goes to the next one (saved
     -- with Save my answer, like the rest).
     local function draft()
@@ -955,6 +1028,14 @@ local function build(page)
         btns[#btns + 1] = b
     end
     W.Row(btns, INNER, 24, 6, function(b) b:SetPoint("TOPLEFT", d.answers[E.STATUS[1]], "BOTTOMLEFT", 0, -6) end)
+    d.both = W.Button(c, "", "ghost", function()
+        local dr = draft()
+        if not dr then return end
+        dr.both = not dr.both
+        fillDetail()
+    end)
+    d.both.label:SetJustifyH("LEFT")
+    d.both.tooltip = L["Ticked: one answer for both days. Untick to answer only for the part shown here, then pick the other part above."]
     -- Weekly events: the same answer every week, until untick (each week can still differ).
     d.every = W.Button(c, "", "ghost", function()
         local dr, ev = draft()
@@ -975,12 +1056,15 @@ local function build(page)
         end
         local every
         if ev.weekly and dr.every ~= E.EveryWeek(ev.key) then every = dr.every end
-        local ok, err = E.Answer(ev.key, dr.s, dr.s ~= "no" and dr.r or nil, dr.c, st.detailAt, every)
+        local wev = E.Week(ev.key, st.detailAt) or ev
+        local other = dr.both and otherPart(wev)
+        local ok, err = (other and E.AnswerBoth or E.Answer)(ev.key, dr.s, dr.s ~= "no" and dr.r or nil, dr.c, st.detailAt, every)
         if not ok then
             st.saveErr = L[err or "Could not save: try again."]
         else
             st.as, st.draft, st.saveErr = dr.c, nil, nil
             ns.DiscordLink.TellAnswer(ev.key, st.detailAt, every)
+            if other then ns.DiscordLink.TellAnswer(other.key, other.at, every) end
             self:Confirm()
         end
         fillDetail()
@@ -1065,9 +1149,21 @@ local function build(page)
     d.c = c
 
     -- Form
-    local f = CreateFrame("Frame", nil, panel)
-    f:SetPoint("TOPLEFT", 12, -12)
-    f:SetPoint("BOTTOMRIGHT", -12, 12)
+    -- In a scroll area: on the smallest window the form is taller than the page (mouse wheel).
+    local fs = CreateFrame("ScrollFrame", nil, panel)
+    fs:SetPoint("TOPLEFT", 12, -12)
+    fs:SetPoint("BOTTOMRIGHT", -12, 12)
+    fs:Hide()
+    ui.formScroll = fs
+    local f = CreateFrame("Frame", nil, fs)
+    f:SetSize(INNER, 600)
+    fs:SetScrollChild(f)
+    fs:EnableMouseWheel(true)
+    fs:SetScript("OnMouseWheel", function(self, delta)
+        local top, bottom = f:GetTop(), f.ok:GetBottom()
+        local room = (top and bottom) and math.max(0, top - bottom + 4 - (self:GetHeight() or 0)) or 0
+        self:SetVerticalScroll(math.max(0, math.min(room, (self:GetVerticalScroll() or 0) - delta * 40)))
+    end)
     f:Hide()
     ui.form = f
     local t = W.Text(f, "title", "gold")
@@ -1125,7 +1221,7 @@ local function build(page)
     W.Box(f.instPop, "surfaceRaised", "lineGold", "md")
     -- The list covers the form below the button, never past the card.
     f.instPop:SetPoint("TOPLEFT", f.inst, "BOTTOMLEFT", 0, -2)
-    f.instPop:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+    f.instPop:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", 0, 0)
     f.instPop:EnableMouse(true)
     f.instList = W.List(f.instPop, 26, function(row)
         row.bg = W.Surface(row, "surface", "sm")
@@ -1236,6 +1332,22 @@ local function build(page)
     end
     f.avail.label = W.Text(f.avail, "small", "goldPale", "RIGHT")
     f.avail.label:SetPoint("TOPRIGHT", 0, -19)
+    -- A raid over 2 days (Kawa 2026-12-23): Hyjal Summit takes 6 to 8 hours at first.
+    f.two = W.Button(f, "", "ghost", function()
+        st.form.two = not st.form.two
+        st.form.gap = st.form.gap or 1
+        syncForm()
+    end)
+    f.two.tooltip = L["The raid is played on 2 days: the calendar shows Part 1 and Part 2, players answer once for both or for one part, and their reserves count for both."]
+    f.gapLess = W.Button(f, "<", "ghost", function() st.form.gap = math.max(1, (st.form.gap or 1) - 1); syncForm() end)
+    f.gapLess.tooltip = L["Part 2 one day earlier"]
+    f.day2 = W.Button(f, "", "ghost", function() end)
+    f.day2.tooltip = L["The day of Part 2, at the same hour. Another hour: open Part 2 once posted, then Edit Part 2."]
+    f.gapMore = W.Button(f, ">", "ghost", function() st.form.gap = math.min(E.PART_DAYS, (st.form.gap or 1) + 1); syncForm() end)
+    f.gapMore.tooltip = L["Part 2 one day later"]
+    W.Row({ f.two, f.gapLess, f.day2, f.gapMore }, INNER, 26, 4, function(b) b:SetPoint("TOPLEFT", f.avail, "BOTTOMLEFT", 0, -8) end)
+    f.two:SetWidth(108); f.gapLess:SetWidth(24); f.gapMore:SetWidth(24)
+    f.day2:SetWidth(INNER - 108 - 48 - 12)
     f.weekly = W.Button(f, "", "ghost", function()
         st.form.weekly = not st.form.weekly
         syncForm()

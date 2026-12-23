@@ -1260,3 +1260,25 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Verified by Kawa on Forever (2026-12-22, /run lines): an add-on reads Discord messages live and in the channel's
   history, and writes in the channel on a click (shown on Discord under the player's Discord name).
 - Unverified: messages sent while no guild member was in game, players without a linked Battle.net account.
+
+## D122. A raid over 2 days: Part 1 and Part 2 (Kawa 2026-12-23, 0.43.0)
+- Kawa: Hyjal Summit takes 6 to 8 hours at first, so 2 days; posting the raid twice confused members.
+- Calendar form, raids only: tick **Over 2 days**, pick Part 2's day (1 to 6 days later, same hour). One Post makes two
+  linked events of the same author: fields `pr` (part 1 / 2) and `pk` (the other part's id), titles ending in
+  " - Part 1" / " - Part 2". The organiser can also tick it in Edit event; sign-ups already given stay on Part 1.
+- Two events, not one with two dates: each part has its own sign-up list and attendance, older versions and the Discord
+  bot show both without any change (their titles say the part; there, each part is answered on its own).
+- Event card: a Part 1 / Part 2 row and the tick **I come to both parts: same answer** (on by default, sent by Save my
+  answer). Edit and Cancel act on the part shown. When Part 1 is over, Part 2 stands alone.
+- Shared by both parts: instance, soft and hard reserves, the lock (first pull of Part 1), and a player's reserves
+  (`Reserves.Set` writes both, except to a part they don't come to). Friends of the guild answer and reserve per part.
+- Weekly: `Events.OtherPart(ev, at)` pairs the parts of the same week.
+- The form is now in a scroll area (mouse wheel) for the smallest window.
+- Unverified in game: the look of the new rows, the scroll.
+
+## D123. Craft cooldowns wrong after a computer restart (Kawa 2026-12-23, 0.43.0)
+- The game gives a cooldown's start on the computer's uptime clock (`GetTime`). A 2 to 4 day craft cooldown started
+  before a restart is older than that clock; its 32-bit milliseconds wrap, so the start reads about 49.7 days ahead (or
+  negative). We then showed about 49 days too much, or Ready. TOG Profession Master handles the same case.
+- `Professions.lua` leftOf takes the wrap off; `CooldownsOf` also corrects times shared by older versions.
+- Likely cause of Kawa's report, not confirmed: what the screen showed is not known yet.
