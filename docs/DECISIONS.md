@@ -1418,3 +1418,21 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Hour change: Europe's rule in the EU region; elsewhere the computer's clock when it is on the server's time zone.
 - Known limit, not new: a weekly event repeats every 7 x 24 h, so it moves one hour when the clocks change.
 - Unverified in game: the server clock functions exist on Forever 1.60.1 (warcraft.wiki.gg), used since D68.
+
+## D134. One line per friend of the guild (Kawa 2026-12-23, 0.47.0)
+- Kawa: "when they have the add-on, we see all the alts"; a player can have 10 bank characters, and several level 60s, so alts are
+  never blocked: one compact line per person.
+- **Guild > Friends of the guild**: one line per friend: the main, the other level 60s by name, "N other characters"; a click
+  unfolds them. **Level 60 only** (off by default, remembered) keeps a friend with any level 60, main or not.
+- Also once per person: event sign-ups, soft reserves, picks, the friend's own events, Whole guild's week. Teams offer the main and
+  the level 60s; a search finds the other characters. Before, an alt that only logged in was signed up beside the main, because a
+  friend's answers are account-wide and every character sent them.
+- A sign-up shows the character who gave it (answer field `c`); a friend can switch to another character by saving again with it.
+- **Who is the same person**: `gq` carries `ac` (first 8 letters of the account id) and `mn` (main character), kept in `gst` as
+  `i` and `m`. Older versions send neither: linked only when they saved the same week at the same second. No other guess, so a
+  stranger is never folded into someone else.
+- **Main**: the friend ticks **This is my main character** (Friend of the guild > Connection), else the highest level.
+- **Trusted friend** is one tick per person: it covers the main and the other level 60s.
+- Applications (Officers > Inbox) stay per character. Nothing is deleted. A leveling event planner was set aside by Kawa.
+- An alt links to its friend the first time it logs in with 0.47.0. Members on older versions still see every character.
+- Unverified in game: the look of the page.

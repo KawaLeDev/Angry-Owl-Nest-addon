@@ -257,7 +257,8 @@ function Teams.Candidates(kind, query, id)
             end
         end
     end
-    for _, f in ipairs(ns.Guests and ns.Guests.Friends() or {}) do
+    -- A friend's low-level alts only come up in a search (D134).
+    for _, f in ipairs(ns.Guests and ns.Guests.Friends(not q) or {}) do
         local name = Util.DisplayName(f.name) or f.name
         if not q or f.key:find(q, 1, true) or Util.Lower(name):find(q, 1, true) then
             out[#out + 1] = { key = f.key, name = name, class = f.class, level = f.level, online = false,

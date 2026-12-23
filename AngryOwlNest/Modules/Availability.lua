@@ -120,7 +120,17 @@ function Availability.All()
             end
         end
     end
+    -- A friend's alts carry the same week: one person counts once (D134).
+    local of = next(friends) and ns.Guests.Groups() or {}
+    local one = {}
     for gk, f in pairs(friends) do
+        local g = of[gk]
+        local key = g and g.main.key or gk
+        if not one[key] or f.v.u > one[key].v.u then
+            one[key] = { v = f.v, gr = g and { n = g.main.name, c = g.main.class } or f.gr }
+        end
+    end
+    for gk, f in pairs(one) do
         out[#out + 1] = { name = (Util.DisplayName(f.gr.n) or gk), class = f.gr.c, chars = {}, friend = true,
             grid = f.v.g, tz = f.v.tz, updated = f.v.u, mine = false }
     end

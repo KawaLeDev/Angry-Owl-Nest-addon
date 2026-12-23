@@ -299,6 +299,8 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
 - `hrd`: officers' default HR lists `{ u, m = { [instance] = items } }`; the newest by `Rules.Trusted` counts.
 - `srl`: officers' ledger pages of lost rolls `{ ev, t, at, it, w, l }`; copies of the same loot (same event, item,
   winner, within 3 min) count once. Points: +1 per player in `l` (members only).
+- Friends of the guild: `gq` carries `ac` (account mark) and `mn` (main), kept in `gst` as `i` / `m`; read friends through
+  `Guests.FriendLines()` / `Guests.Groups()` (one per person), never `gst` character by character (D134).
 - Friends of the guild: `gq` answers carry `sr` / `so`, kept in the member's `gst`; `gev` events carry `ins`, `sr`, `hr`.
 
 ## 11f. Master loot and loot history (D80)

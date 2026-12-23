@@ -379,7 +379,7 @@ function Reserves.Build()
                         local ev = ns.Events.Get(key0)
                         local key = ev and ev.key
                         if ev and ev.weekly and not Reserves.CARRY_WEEKLY and a.o and a.o ~= ev.at then ev = nil end
-                        if ev and ev.guests and a.sr and a.s ~= "no" then
+                        if ev and ev.guests then
                             guestBest[key] = guestBest[key] or {}
                             local b = guestBest[key][gk]
                             if not b or a.t > b.a.t then guestBest[key][gk] = { n = gr.n, c = gr.c, a = a } end
@@ -389,16 +389,18 @@ function Reserves.Build()
             end
         end
     end
+    local friendOf = next(guestBest) and ns.Guests.Groups() or {}
     for key, guests in pairs(guestBest) do
         local ev = ns.Events.Get(key)
-        local x = slot(key)
+        guests = ns.Guests.OnePerFriend(guests, friendOf)      -- a friend's alts: one set of reserves (D134)
         for gk, b in pairs(guests) do
-            local items = Reserves.Clean(ev, b.a.sr)
-            if #items > 0 and not ns.Picks.InReserve(ev, "guest:" .. gk) then
+            local items = b.a.s ~= "no" and Reserves.Clean(ev, b.a.sr or {}) or {}
+            if #items > 0 and not ns.Picks.InReserve(ev, "guest:" .. gk, b.chars) then
                 local os = {}
                 for _, id in ipairs(b.a.so or {}) do os[id] = true end
                 local who = { key = gk, name = Util.DisplayName(b.n) or gk, class = b.c, player = "guest:" .. gk,
                     items = items, guest = true, os = os }
+                local x = slot(key)
                 x.list[#x.list + 1] = who
                 for _, id in ipairs(items) do
                     x.byItem[id] = x.byItem[id] or {}

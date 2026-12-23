@@ -4386,5 +4386,98 @@ section("officers' inbox: conversations (D132)")
     check("gone after 90 days", #T.Lines("bob doe") == 0 and select(1, ana.ns.Replica.Digest("talk")) == 0)
 end)()
 
+----------------------------------------------------------------------
+section("friends of the guild: one line per person (D134)")
+;(function()
+    local Wf = World.new()
+    local gO = Wf:client("Ana Costa", { rank = 0 })
+    local gM = Wf:client("Bob Doe", { rank = 4 })
+    for _, c in ipairs({ gO, gM }) do c.env.date, c.env.time = os.date, os.time end
+    Wf:run(120)
+    local now = gO.ns.Util.Now()
+    local raid = gO.ns.Events.Post({ kind = "raid", title = "Onyxia", at = now + 7200, max = 40, guests = true })
+    Wf:run(30)
+    -- One account, five characters played one after the other (same SavedVariables).
+    local saved
+    local function play(name, level, class, fn)
+        local c = Wf:client(name, { inGuild = false, level = level, class = class, saved = saved })
+        c.env.date, c.env.time = os.date, os.time
+        c.ns.Characters.Update(true)
+        local G = c.ns.Guests
+        G.Refresh("Ana Costa")
+        Wf:run(30)
+        if G.MustSign() then G.AcceptCharter() end
+        if fn then fn(G, c) end
+        Wf:run(40)
+        saved = c.env.AngryOwlNestDB
+        c.online = false
+        Wf:run(5)
+        return c
+    end
+    local function lineOf(ns_, key)
+        for _, g in ipairs(ns_.Guests.FriendLines()) do if g.by[key] then return g end end
+    end
+    local function signed(ns_)
+        local out = {}
+        local ev = ns_.Events.Get(raid)
+        for _, b in ipairs({ "going", "maybe", "no" }) do
+            for _, x in ipairs(ev[b]) do if x.guest then out[#out + 1] = b .. ":" .. x.name end end
+        end
+        table.sort(out)
+        return table.concat(out, ","), ev
+    end
+    play("Rina Vale", 60, "PRIEST", function(G)
+        check("friend signs up with the main", G.Answer(raid, "yes", "heal") == true)
+        check("friend posts a farm event", G.PostEvent({ kind = "farm", title = "Herbs", at = now + 9000 }) ~= nil)
+    end)
+    for i, n in ipairs({ "Banka Vale", "Bankb Vale", "Bankc Vale" }) do play(n, 4 + i, "WARRIOR") end
+    for who, ns_ in pairs({ officer = gO.ns, member = gM.ns }) do
+        local g = lineOf(ns_, "banka vale")
+        check(who .. ": one line for four characters", #ns_.Guests.FriendLines() == 1 and g and #g.chars == 4, g and #g.chars)
+        check(who .. ": no main chosen, the highest level", g and g.main.key == "rina vale" and g.top == true, g and g.main.key)
+        check(who .. ": signed up once, as the character who said yes", signed(ns_) == "going:Rina Vale", (signed(ns_)))
+        local herbs = 0
+        for _, ev in ipairs(ns_.Events.List()) do if ev.title == "Herbs" then herbs = herbs + 1 end end
+        check(who .. ": the friend's event shows once", herbs == 1, herbs)
+        check(who .. ": teams offer the main, not the banks", #ns_.Guests.Friends(true) == 1 and #ns_.Guests.Friends() == 4)
+    end
+    -- The leader picks the main; a second level 60 then takes the sign-up over.
+    check("leader picks the friend", gO.ns.Picks.Set(raid, gO.ns.Events.Get(raid).at, { "rina vale" }) == true)
+    play("Tom Vale", 60, "MAGE", function(G)
+        check("the alt sees who is signed up", G.MyAnswer(raid).c == "rina vale", tostring(G.MyAnswer(raid).c))
+        check("the alt signs up instead", G.Answer(raid, "yes", "dps") == true)
+    end)
+    local text, ev = signed(gM.ns)
+    check("still one sign-up, the alt now", text == "going:Tom Vale", text)
+    check("still picked", ev.going[1].picked == true and ev.picked == 1, tostring(ev.picked))
+    check("roles counted once", ev.roles.heal == 0 and ev.roles.dps == 1)
+    check("two level 60s offered for teams", #gM.ns.Guests.Friends(true) == 2, #gM.ns.Guests.Friends(true))
+    -- The friend chooses the main; it wins over the level.
+    play("Banka Vale", 5, "WARRIOR", function(G) check("main chosen", G.SetMain(true) == true) end)
+    local g = lineOf(gM.ns, "tom vale")
+    check("the chosen main is on the line", g and g.main.key == "banka vale" and #g.chars == 5, g and g.main.key)
+    check("a low main keeps a friend with level 60s", g and g.top == true)
+    play("Banka Vale", 5, "WARRIOR", function(G) G.SetMain(false) end)
+    g = lineOf(gM.ns, "tom vale")
+    check("main taken back: highest level again", g and g.main.level == 60, g and g.main.key)
+    -- The week, saved once for the account: one person, not five.
+    local grid = string.rep("0", 20) .. "22" .. string.rep("0", 146)
+    play("Rina Vale", 60, "PRIEST", function(_, c) c.ns.Availability.Save(grid) end)
+    play("Bankb Vale", 6, "WARRIOR")
+    check("one person in the whole guild's week", #gM.ns.Availability.Heat()[21].yes == 1, #gM.ns.Availability.Heat()[21].yes)
+    -- Another person is never folded in.
+    saved = nil
+    play("Zed Solo", 12, "ROGUE", function(G) G.Answer(raid, "maybe", "dps") end)
+    check("someone else keeps a line", #gM.ns.Guests.FriendLines() == 2 and lineOf(gM.ns, "zed solo").top == false)
+    check("and a sign-up", signed(gM.ns) == "going:Tom Vale,maybe:Zed Solo", (signed(gM.ns)))
+    -- Older versions send no mark: the same week saved at the same second is the proof.
+    local v = { u = now, tz = 60, g = grid }
+    gO.ns.Guests.Keep("old one", "Old One", {}, "MAGE", { lv = 60, av = v })
+    gO.ns.Guests.Keep("old two", "Old Two", {}, "MAGE", { lv = 8, av = v })
+    gO.ns.Guests.Keep("old three", "Old Three", {}, "MAGE", { lv = 8, av = { u = now + 1, tz = 60, g = grid } })
+    g = lineOf(gO.ns, "old two")
+    check("older versions: linked by the same week", g and #g.chars == 2 and g.main.key == "old one" and lineOf(gO.ns, "old three") ~= g)
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

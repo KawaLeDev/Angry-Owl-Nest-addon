@@ -84,9 +84,19 @@ function Picks.For(ev, at)
     return { set = set, by = best.a, u = best.d.u }
 end
 
+-- Is this player picked? chars: a friend's characters (D134): picked with one, the friend is
+-- picked, even if they now come with another.
+function Picks.Has(picks, player, chars)
+    if picks.set[player] then return true end
+    for _, key in ipairs(chars or {}) do
+        if picks.set["guest:" .. key] then return true end
+    end
+    return false
+end
+
 -- Is this player left out of the raid for now? (nobody is before the leader picks)
-function Picks.InReserve(ev, player)
-    return ev ~= nil and ev.picks and not ev.picks.set[player] or false
+function Picks.InReserve(ev, player, chars)
+    return ev ~= nil and ev.picks and not Picks.Has(ev.picks, player, chars) or false
 end
 
 -- Save who comes: keys = the characters picked (the sign-up list's `key`);

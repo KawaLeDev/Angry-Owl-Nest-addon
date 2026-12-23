@@ -53,7 +53,8 @@ local CLASS = S.Str(16, "^%u+$")
 local ITEM = S.Int(1, 2 ^ 31 - 1)
 local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), t = STAMP, b = S.Opt(S.Bool()),   -- b: bench (D125)
     sr = S.Opt(S.List(ITEM, 4)),                      -- soft reserves (D78, 0.13.0 on)
-    so = S.Opt(S.List(ITEM, 4)) })                    -- the ones that are off spec
+    so = S.Opt(S.List(ITEM, 4)),                      -- the ones that are off spec
+    c = S.Opt(S.Str(64)) })                           -- my character who comes, when it is not the one asking (0.47.0 on)
 Guests.INVITE_SCHEMA = S.Obj({ g = S.Text(48) })
 Guests.QUERY_SCHEMA = S.Obj({
     a = S.Opt(S.Map(EVENT_KEY, ANSWER, 8)),
@@ -65,6 +66,8 @@ Guests.QUERY_SCHEMA = S.Obj({
     e = S.Opt(S.List(ns.Events.GUEST_EVENT, ns.Events.GUEST_EVENTS)),
     ap = S.Opt(ns.Events.GUEST_APPLY),
     av = S.Opt(ns.Events.GUEST_AVAIL),                -- 0.32.0 on: my usual week
+    -- 0.47.0 on (D134): the same short mark on all my characters, my main one.
+    ac = S.Opt(S.Str(8, "^%w+$")), mn = S.Opt(S.Str(64)),
 })
 
 -- The three specs of each class (talent trees); a friend picks the 2 they play.
@@ -158,7 +161,7 @@ function Guests.OpenEvents(guestKey)
             local pm
             for _, bucket in ipairs(ev.picks and guestKey and { ev.going, ev.maybe } or {}) do
                 for _, x in ipairs(bucket) do
-                    if x.guest and x.key == guestKey then pm = x.picked and "in" or "res" end
+                    if x.guest and (x.key == guestKey or isIn(x.chars or {}, guestKey)) then pm = x.picked and "in" or "res" end
                 end
             end
             out[#out + 1] = { k = ev.key, kd = ev.kind, t = ev.title, at = ev.at, d = ev.duration, n = ev.note,
@@ -220,7 +223,7 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
             local so = {}
             for _, id in ipairs(a.so or {}) do if isIn(sr, id) then so[#so + 1] = id end end
             clean[key] = { s = a.s, r = isIn(ns.Events.ROLES, a.r or "") and a.r or nil, o = a.o, t = a.t,
-                b = a.s == "maybe" and a.b or nil,
+                b = a.s == "maybe" and a.b or nil, c = a.c ~= guestKey and a.c or nil,
                 sr = #sr > 0 and sr or nil, so = #so > 0 and so or nil }
             n = n + 1
         end
@@ -245,12 +248,19 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
     local hasProfile = pg ~= nil or pl ~= nil or psp ~= nil
     -- The friend's own events (0.27.0): kinds they may post, at most GUEST_EVENTS.
     local evs = {}
+    local function mayPost(e)
+        if ns.Rules.FriendMayPost(e.k, guestKey) then return true end
+        -- Posted with another of their characters, the trusted one (D134).
+        local o = e.c and r[e.c]
+        return o ~= nil and o.i ~= nil and o.i == pf.ac and ns.Rules.FriendMayPost(e.k, e.c)
+    end
     for _, e in ipairs(type(pf.e) == "table" and pf.e or {}) do
-        if #evs < ns.Events.GUEST_EVENTS and ns.Rules.FriendMayPost(e.k, guestKey) and Util.StampOk(e.u) then
+        if #evs < ns.Events.GUEST_EVENTS and mayPost(e) and Util.StampOk(e.u) then
             local inst = e.ins
             if inst and not ns.Loot.Get(inst) then inst = nil end
             evs[#evs + 1] = { id = e.id, k = e.k, t = e.t, at = e.at, d = e.d, n = e.n, max = e.max,
-                w = e.w or nil, x = e.x or nil, ins = inst, sr = inst and e.sr or nil, lv = e.lv, u = e.u }
+                w = e.w or nil, x = e.x or nil, ins = inst, sr = inst and e.sr or nil, lv = e.lv, u = e.u,
+                c = e.c ~= guestKey and e.c or nil }
         end
     end
     if #evs == 0 then evs = nil end
@@ -262,7 +272,11 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
     if n == 0 and not old and not hasProfile and not evs and not ap and not av then return false end
     class = type(class) == "string" and class:match("^%u+$") and #class <= 16 and class or (old and old.c) or nil
     local seen = (old and old.t) or 0
-    if hasProfile and Util.Now() - seen > 86400 then seen = Util.Now() end
+    -- The friend's mark and main character (D134).
+    local pi, pm = pf.ac or (old and old.i) or nil, pf.mn
+    if not pf.ac and not pm then pm = old and old.m end          -- an older version does not send them
+    local newMark = old ~= nil and (old.i ~= pi or old.m ~= pm)
+    if hasProfile and (newMark or Util.Now() - seen > 86400) then seen = Util.Now() end
     local function sig(list)
         local out = {}
         for _, e in ipairs(list or {}) do out[#out + 1] = e.id .. ":" .. e.u .. ":" .. tostring(e.x) end
@@ -271,14 +285,14 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
     local same = old ~= nil and old.c == class and old.g == pg and old.l == pl and old.t == (seen > 0 and seen or nil)
         and table.concat(old.sp or {}, ",") == table.concat(psp or {}, ",")
         and sig(old.e) == sig(evs) and (old.ap and old.ap.u) == (ap and ap.u)
-        and (old.v and old.v.u) == (av and av.u)
+        and (old.v and old.v.u) == (av and av.u) and old.i == pi and old.m == pm
     if same and n == 0 then
         for _ in pairs(old.a) do same = false end
     end
     if same then
         for key, a in pairs(clean) do
             local b = old.a[key]
-            if not (b and b.s == a.s and b.r == a.r and b.o == a.o and b.b == a.b
+            if not (b and b.s == a.s and b.r == a.r and b.o == a.o and b.b == a.b and b.c == a.c and b.t == a.t
                 and table.concat(b.sr or {}, ",") == table.concat(a.sr or {}, ",")
                 and table.concat(b.so or {}, ",") == table.concat(a.so or {}, ",")) then same = false end
         end
@@ -288,7 +302,18 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
     r[guestKey] = (n > 0 or hasProfile or evs or ap or av) and {
         v = av and { u = av.u, tz = av.tz, g = av.g } or nil, n = Util.CleanText(guestName, 48) or guestKey, c = class, a = clean,
         g = pg, l = pl, sp = psp, t = seen > 0 and seen or nil, e = evs,
-        ap = ap and { t = Util.CleanText(ap.t, ns.Events.APPLY_MAX), u = ap.u } or nil } or nil
+        ap = ap and { t = Util.CleanText(ap.t, ns.Events.APPLY_MAX), u = ap.u } or nil, i = pi, m = pm } or nil
+    -- What the friend's other characters brought and this one brings again is
+    -- kept once: a friend with ten characters stays small (D134).
+    for gk, gr in pairs(pi and r[guestKey] and r or {}) do
+        if gk ~= guestKey and gr.i == pi then
+            if gr.v and av and gr.v.u <= av.u then gr.v = nil end
+            for key, a in pairs(clean) do
+                local b = gr.a[key]
+                if b and (a.t > b.t or (a.t == b.t and a.c)) then gr.a[key] = nil end
+            end
+        end
+    end
     -- Forget answers to events that are gone, then guests with none, then the oldest past the limit.
     local count = 0
     for gk, gr in pairs(r) do
@@ -296,12 +321,16 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
         local recent = gr.t and Util.Now() - gr.t < Guests.FRIEND_DAYS * 86400
         if next(gr.a) == nil and not recent and not gr.e and not gr.v then r[gk] = nil else count = count + 1 end
     end
+    -- Low-level alts of a friend go before anyone else (D134).
+    local top = {}
+    for _, gr in pairs(r) do if gr.i then top[gr.i] = math.max(top[gr.i] or 0, gr.l or 0) end end
     while count > ns.Events.GUESTS_MAX do
         local oldest, ot
         for gk, gr in pairs(r) do
             local t = 0
             for _, a in pairs(gr.a) do t = math.max(t, a.t) end
             t = math.max(t, gr.t or 0)
+            if gk ~= guestKey and gr.i and gr.m ~= gk and (gr.l or 0) < math.min(top[gr.i], Guests.TOP_LEVEL) then t = t - 2 ^ 40 end
             if not ot or t < ot then oldest, ot = gk, t end
         end
         r[oldest] = nil
@@ -411,8 +440,17 @@ local function ask(name)
     pinged[Util.Lower(name)] = clock()
     local answers = {}
     local n = 0
+    local me = ns.Transport.MyKey()
+    -- c only travels when it is another character than the one asking.
+    local function mark(x)
+        if x.c == nil or x.c ~= me then return x end
+        local out = {}
+        for k, v in pairs(x) do out[k] = v end
+        out.c = nil
+        return out
+    end
     for key, a in pairs(Guests.State().answers) do
-        if n < 8 then answers[key] = a; n = n + 1 end
+        if n < 8 then answers[key] = mark(a); n = n + 1 end
     end
     local class
     if UnitClass then class = select(2, UnitClass("player")) end
@@ -423,15 +461,16 @@ local function ask(name)
     local lv = UnitLevel and UnitLevel("player")
     if not (type(lv) == "number" and Util.Readable(lv) and lv >= 1 and lv <= 100) then lv = nil end
     local sp = Guests.MySpecs(class)
-    local mine = Guests.MyEvents()
-    local me = ns.Transport.MyKey()
+    local mine = {}
+    for i, e in ipairs(Guests.MyEvents()) do mine[i] = mark(e) end
     local mineAp = me and Guests.State().aps[me]
     local apl = type(mineAp) == "table" and { t = mineAp.t, u = mineAp.u } or nil
     local av = ns.Availability and ns.Availability.Mine()
     av = av and av.u > 0 and { u = av.u, tz = av.tz, g = av.g } or nil
     ns.Protocol.Send("gq", { a = next(answers) and answers or nil, c = class, fv = fc and fc.u or nil,
         gg = gg and Util.CleanText(gg, 48) or nil, lv = lv, sp = #sp > 0 and sp or nil,
-        e = #mine > 0 and mine or nil, ap = apl, av = av },
+        e = #mine > 0 and mine or nil, ap = apl, av = av,
+        ac = Store.Account().id:sub(1, 8), mn = Guests.MyMain() },
         { channel = "WHISPER", target = name })
 end
 
@@ -490,39 +529,161 @@ function Guests.SetSpecs(class, list)
     return out
 end
 
+-- My main character (D134): the one the guild sees on my line of its friends list.
+function Guests.MyMain()
+    local acct = Store.Account()
+    return type(acct.main) == "string" and acct.chars[acct.main] and acct.main or nil
+end
+-- The character I play becomes my main (on = true), or no longer is.
+function Guests.SetMain(on)
+    local me = ns.Transport.MyKey()
+    if not me then return false end
+    if on and not Store.Account().chars[me] then ns.Characters.Update(true) end
+    if not ns.Characters.SetMain(on and me or nil) then return false end
+    Bus.Emit("Guests.Changed")
+    if #Guests.State().contacts > 0 then Guests.Refresh() end
+    return true
+end
+
+-- Members' side (D134, Kawa 2026-12-23): which characters are the same friend.
+-- Proof: the same account mark (0.47.0 on), or, for older versions, the same
+-- usual week saved at the same second (it is account-wide). Without proof, a
+-- character is a friend of its own.
+-- Returns { [character key] = group }; group = { main = info, by = { [key] = info },
+-- chars = { infos: the main, then by level } }, info = { key, name, class, guild, level, specs, seen, events }.
+Guests.TOP_LEVEL = ns.Events.MAX_LEVEL
+function Guests.Groups()
+    local by, parent, first = {}, {}, {}
+    local function find(x)
+        while parent[x] ~= x do x = parent[x] end
+        return x
+    end
+    local function link(proof, key)
+        if first[proof] then parent[find(key)] = find(first[proof]) else first[proof] = key end
+    end
+    for who, rec in Replica.Each("gst") do
+        for gk, gr in pairs(Guild.IsMember(who) and rec.d.r or {}) do
+            if not Guild.IsMember(gk) and not ns.Rules.Revoked(gk) then
+                local t, n = gr.t or 0, 0
+                for _, a in pairs(gr.a or {}) do t, n = math.max(t, a.t or 0), n + 1 end
+                local f = by[gk]
+                if not f then
+                    f = { key = gk, seen = -1, marked = -1 }
+                    by[gk], parent[gk] = f, gk
+                end
+                if t > f.seen then
+                    f.name, f.class, f.guild, f.level, f.specs, f.seen, f.events = gr.n, gr.c, gr.g, gr.l, gr.sp or {}, t, n
+                end
+                if gr.i and (gr.t or 0) > f.marked then f.mark, f.wants, f.marked = gr.i, gr.m, gr.t or 0 end
+                if gr.v and gr.v.u > 0 then link("week:" .. gr.v.u .. ":" .. gr.v.tz .. ":" .. gr.v.g, gk) end
+            end
+        end
+    end
+    for gk, f in pairs(by) do if f.mark then link("mark:" .. f.mark, gk) end end
+    local groups, of = {}, {}
+    for gk, f in pairs(by) do
+        local root = find(gk)
+        local g = groups[root]
+        if not g then g = { by = {}, chars = {} }; groups[root] = g end
+        g.by[gk] = f
+        g.chars[#g.chars + 1] = f
+        of[gk] = g
+    end
+    for _, g in pairs(groups) do
+        -- The main: the friend's choice (the newest one), else the highest level.
+        local chosen
+        for _, f in ipairs(g.chars) do
+            if f.mark and (not chosen or f.marked > chosen.marked) then chosen = f end
+        end
+        local main = chosen and chosen.wants and g.by[chosen.wants] or nil
+        table.sort(g.chars, function(a, b)
+            if (a == main) ~= (b == main) then return a == main end
+            if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) > (b.level or 0) end
+            return a.key < b.key
+        end)
+        g.main = g.chars[1]
+    end
+    return of
+end
+
+-- Answers to one event, { [character key] = { n, c, l, a = answer } }: one per
+-- friend, the newest, under the character who comes.
+function Guests.OnePerFriend(answers, of)
+    local out, best = {}, {}
+    for gk, b in pairs(answers) do
+        local g = of[gk]
+        if not g then out[gk] = b
+        else
+            local x = best[g]
+            if not x or b.a.t > x.b.a.t then x = { b = b, has = {} }; best[g] = x end
+            if b.a.t == x.b.a.t then
+                x.has[gk] = b
+                if b.a.c and g.by[b.a.c] then x.char = b.a.c end
+            end
+        end
+    end
+    for g, x in pairs(best) do
+        local char = x.char
+        -- No character named (an older version): the main if it sent the answer, else the highest level.
+        for _, f in ipairs(g.chars) do if not char and x.has[f.key] then char = f.key end end
+        local f, b = g.by[char], x.has[char] or x.b
+        local chars = {}
+        for i, c in ipairs(g.chars) do chars[i] = c.key end
+        out[char] = { n = f.name, c = f.class, l = f.level, a = b.a, d = b.d, chars = chars }
+    end
+    return out
+end
+
 -- Members' side (D83): every friend of the guild who came by in the last
 -- FRIEND_DAYS days, from all members' records, newest data wins.
 -- { key, name, class, guild, level, specs, seen, events (signed up), loot = { history entries } }
-function Guests.Friends()
-    local by = {}
-    for _, rec in Replica.Each("gst") do
-        for gk, gr in pairs(rec.d.r or {}) do
-            local f = by[gk]
-            local t = gr.t or 0
-            for _, a in pairs(gr.a or {}) do t = math.max(t, a.t or 0) end
-            if not f or t > f.seen then
-                local n = 0
-                for _ in pairs(gr.a or {}) do n = n + 1 end
-                by[gk] = { key = gk, name = gr.n, class = gr.c, guild = gr.g, level = gr.l, specs = gr.sp or {},
-                    seen = t, events = n }
-            end
-        end
-    end
+-- topOnly: of each friend, the main character and the other level 60s.
+function Guests.Friends(topOnly)
     local out = {}
-    local cut = Util.Now() - Guests.FRIEND_DAYS * 86400
-    local hist = ns.MasterLoot and ns.MasterLoot.History() or {}
-    for _, f in pairs(by) do
-        if f.seen >= cut and not Guild.IsMember(f.key) and not ns.Rules.Revoked(f.key) then
-            f.loot = {}
-            local short = Util.Lower((f.name or ""):match("^([^%-]+)") or "")
-            for _, e in ipairs(hist) do
-                local w = Util.Lower(((e.winner or ""):match("^([^%-]+)")) or "")
-                if w ~= "" and (w == short or Util.CharKey(e.winner) == f.key) then f.loot[#f.loot + 1] = e end
-            end
-            out[#out + 1] = f
+    for _, g in ipairs(Guests.FriendLines()) do
+        for i, f in ipairs(g.chars) do
+            if not topOnly or i == 1 or (f.level or 0) >= Guests.TOP_LEVEL then out[#out + 1] = f end
         end
     end
     table.sort(out, function(a, b) return (a.name or a.key) < (b.name or b.key) end)
+    return out
+end
+
+-- One line per friend (D134): the groups with a visit in the last FRIEND_DAYS
+-- days, by the main's name, plus: seen (any character), loot (all of them,
+-- newest first), top = has a level 60, trusted = one of them may post raids.
+function Guests.FriendLines()
+    local out, done = {}, {}
+    local cut = Util.Now() - Guests.FRIEND_DAYS * 86400
+    local hist = ns.MasterLoot and ns.MasterLoot.History() or {}
+    for _, g in pairs(Guests.Groups()) do
+        if not done[g] then
+            done[g] = true
+            g.seen, g.loot, g.top, g.trusted = 0, {}, false, false
+            local names = {}
+            for _, f in ipairs(g.chars) do
+                g.seen = math.max(g.seen, f.seen)
+                g.top = g.top or (f.level or 0) >= Guests.TOP_LEVEL
+                g.trusted = g.trusted or ns.Rules.TrustedFriend(f.key) == true
+                f.loot = {}
+                names[f.key] = f
+                local short = Util.Lower((f.name or ""):match("^([^%-]+)") or "")
+                if short ~= "" then names[short] = f end
+            end
+            if g.seen >= cut then
+                for _, e in ipairs(hist) do
+                    local w = Util.Lower(((e.winner or ""):match("^([^%-]+)")) or "")
+                    local f = (w ~= "" and names[w]) or (e.winner and names[Util.CharKey(e.winner) or ""])
+                    if f then
+                        f.loot[#f.loot + 1] = e
+                        g.loot[#g.loot + 1] = e
+                    end
+                end
+                out[#out + 1] = g
+            end
+        end
+    end
+    table.sort(out, function(a, b) return (a.main.name or a.main.key) < (b.main.name or b.main.key) end)
     return out
 end
 
@@ -657,7 +818,7 @@ function Guests.PostEvent(o)
         d = tonumber(o.duration) and math.floor(tonumber(o.duration)) or nil,
         n = note ~= "" and note or nil, max = tonumber(o.max) and math.max(1, math.min(40, math.floor(tonumber(o.max)))) or nil,
         w = o.weekly and true or nil, ins = inst, sr = sr and sr > 0 and sr or nil,
-        lv = ns.Events.CleanLevel(o.minLevel), u = now }
+        lv = ns.Events.CleanLevel(o.minLevel), c = ns.Transport.MyKey(), u = now }
     if not Schema.Validate(ns.Events.GUEST_EVENT, e) then return nil, "Invalid value." end
     mine[#mine + 1] = e
     Guests.Refresh()
@@ -682,6 +843,7 @@ end
 -- My event's key as the guild knows it (to open its reserves).
 function Guests.MyEventKey(id)
     local me = ns.Transport.MyKey()
+    for _, e in ipairs(Guests.MyEvents()) do if e.id == id and e.c then me = e.c end end
     return me and (me .. "#" .. id) or nil
 end
 
@@ -822,7 +984,7 @@ function Guests.Answer(key, status, role)
     local old = st.answers[key]
     local bench = status == "bench" or nil
     if bench then status = "maybe" end
-    st.answers[key] = { s = status, b = bench, r = role, o = ev.w and ev.at or nil, t = Util.Now(),
+    st.answers[key] = { s = status, b = bench, r = role, o = ev.w and ev.at or nil, t = Util.Now(), c = ns.Transport.MyKey(),
         sr = status ~= "no" and old and old.sr or nil, so = status ~= "no" and old and old.so or nil }
     Guests.Refresh()            -- sends the answers, brings the new counts back
     return true

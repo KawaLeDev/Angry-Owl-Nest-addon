@@ -86,7 +86,9 @@ local function fillEvents()
     end
     -- Save my answer, and what happened to it: not saved, sent, received.
     local dirty = dr.s ~= ns.Events.Choice(mine) or (dr.s ~= "no" and dr.r ~= (mine and mine.r))
-    f.save:SetDisabled(e.x == true or not (dirty and dr.s))
+    -- Signed up with another of my characters: Save again to come with this one (D134).
+    local other = mine and mine.s ~= "no" and mine.c and mine.c ~= ns.Transport.MyKey() and mine.c or nil
+    f.save:SetDisabled(e.x == true or not ((dirty or other) and dr.s))
     local gs = ns.Guests.State()
     local status
     if st.saveErr then
@@ -105,6 +107,10 @@ local function fillEvents()
         end
     else
         status = Theme.Hex("muted", L["Pick your answer and your role, then Save."])
+    end
+    if other and not dirty and not st.saveErr then
+        status = status .. "\n" .. Theme.Hex("goldPale", string.format(
+            L["You come with %s. Click Save my answer to come with this character instead."], ns.Events._NameOf(other)))
     end
     -- Picked or in reserve, once the leader chose (D124).
     if e.me and mine and mine.s ~= "no" and not dirty then
@@ -723,8 +729,13 @@ local function fillConnect()
     for _, sp in ipairs(pick) do picked[sp] = true end
     for _, b in ipairs(f.specs or {}) do b:SetBorderColor(picked[b.spec] and "gold" or "line") end
     if f.specSave then
-        f.specSave:SetDisabled(st.specDraft == nil)
-        if st.specDraft then f.specState:SetText(Theme.Hex("goldBright", L["Not saved yet: click Save my specs."])) end
+        local main = ns.Guests.MyMain() ~= nil and ns.Guests.MyMain() == ns.Transport.MyKey()
+        if st.mainDraft == main then st.mainDraft = nil end
+        if st.mainDraft ~= nil then main = st.mainDraft end
+        f.mainTick.label:SetText(W.Tick(main, L["This is my main character"]))
+        local dirty = st.specDraft ~= nil or st.mainDraft ~= nil
+        f.specSave:SetDisabled(not dirty)
+        if dirty then f.specState:SetText(Theme.Hex("goldBright", L["Not saved yet: click Save my specs."])) end
     end
 end
 
@@ -802,17 +813,27 @@ local function buildConnect(pg)
     end
     if #list > 0 then
         W.Row(list, 492, 28, 6, function(b) b:SetPoint("TOPLEFT", sh, "BOTTOMLEFT", 0, -10) end)
-        sc:SetHeight(136)
+        sc:SetHeight(170)
+        -- My main (D134): the name on my line of the guild's friends list.
+        f.mainTick = W.Button(sc, "", "ghost", function()
+            local main = st.mainDraft
+            if main == nil then main = ns.Guests.MyMain() ~= nil and ns.Guests.MyMain() == ns.Transport.MyKey() end
+            st.mainDraft = not main
+            fillConnect()
+        end)
+        f.mainTick:SetSize(220, 26)
+        f.mainTick:SetPoint("TOPLEFT", list[1], "BOTTOMLEFT", 0, -8)
+        f.mainTick.tooltip = L["The guild sees one line for all your characters, under your main. Without a choice: your highest level."]
         f.specSave = W.Button(sc, L["Save my specs"], "primary", function(self)
-            if not st.specDraft then return end
-            ns.Guests.SetSpecs(cls, st.specDraft)
-            st.specDraft = nil
+            if st.specDraft then ns.Guests.SetSpecs(cls, st.specDraft) end
+            if st.mainDraft ~= nil then ns.Guests.SetMain(st.mainDraft) end
+            st.specDraft, st.mainDraft = nil, nil
             self:Confirm()
             f.specState:SetText(Theme.Hex("success", L["Saved."]))
             fillConnect()
         end)
         f.specSave:SetSize(150, 28)
-        f.specSave:SetPoint("TOPLEFT", list[1], "BOTTOMLEFT", 0, -10)
+        f.specSave:SetPoint("TOPLEFT", f.mainTick, "BOTTOMLEFT", 0, -8)
         f.specState = W.Text(sc, "small", "inkMuted")
         f.specState:SetPoint("LEFT", f.specSave, "RIGHT", 10, 0)
     end

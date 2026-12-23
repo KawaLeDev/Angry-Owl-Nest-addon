@@ -178,6 +178,7 @@ Events.RSVP_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(80, "^.+#%d+$"), ANSWER,
 Events.GUESTS_MAX = 60             -- guests per member's record
 Events.GUEST_ANSWERS = 8           -- events answered per guest
 local GUEST_ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), t = STAMP, b = S.Opt(S.Bool()),
+    c = S.Opt(S.Str(64)),                                      -- the friend's character who comes, when it is another one (0.47.0 on)
     sr = S.Opt(S.List(S.Int(1, 2 ^ 31 - 1), 4)),               -- the guest's soft reserves (D78, 0.13.0 on)
     so = S.Opt(S.List(S.Int(1, 2 ^ 31 - 1), 4)) })              -- the ones that are off spec
 -- Events a friend of the guild posts (0.27.0 on, Kawa 2026-12-15): kept by the
@@ -190,6 +191,7 @@ Events.GUEST_EVENT = S.Obj({
     w = S.Opt(S.Bool()), x = S.Opt(S.Bool()),
     ins = S.Opt(S.Str(40, "^[%w':]+$")), sr = S.Opt(S.Int(0, 3)),
     lv = S.Opt(S.Int(1, Events.MAX_LEVEL)),      -- lowest level that may sign up (0.29.0 on)
+    c = S.Opt(S.Str(64)),                        -- the friend's character who posted it, when it is another one (0.47.0 on)
     u = STAMP,                                   -- last change (the newest copy wins)
 })
 -- A friend's application to join the guild (Recruitment page of the friend panel).
@@ -209,6 +211,9 @@ Events.GUEST_SCHEMA = S.Obj({ u = STAMP, r = S.Map(S.Str(64), S.Obj({
     -- (Modules/Availability.lua grid, server hours), counted in "Whole guild".
     v = S.Opt(Events.GUEST_AVAIL),
     ap = S.Opt(Events.GUEST_APPLY),
+    -- 0.47.0 on (D134; older builds drop these): which characters are the same
+    -- friend (a short account mark), and the main character they chose.
+    i = S.Opt(S.Str(8, "^%w+$")), m = S.Opt(S.Str(64)),
 }), Events.GUESTS_MAX) })
 
 Replica.Kind("evt", { schema = Events.SCHEMA, max = 300 })
@@ -795,13 +800,20 @@ function Events.Build()
     end
     -- Events posted by friends of the guild (0.27.0): per friend and id, the
     -- newest copy among the members' records. Raids only from trusted friends.
+    -- A friend's alts all send the friend's events: each counts once, under
+    -- the character who posted it (D134).
     local gevents = {}
+    local friendOf = ns.Guests and ns.Guests.Groups() or {}
     for who, rec in Replica.Each("gst") do
         if Guild.IsMember(who) then
             for gk, gr in pairs(rec.d.r) do
                 for _, e0 in ipairs(gr.e or {}) do
-                    local k = gk .. "#" .. e0.id
-                    if not gevents[k] or e0.u > gevents[k].e.u then gevents[k] = { gk = gk, n = gr.n, e = e0 } end
+                    local poster, name = gk, gr.n
+                    if e0.c and friendOf[gk] and friendOf[e0.c] == friendOf[gk] then
+                        poster, name = e0.c, friendOf[gk].by[e0.c].name
+                    end
+                    local k = poster .. "#" .. e0.id
+                    if not gevents[k] or e0.u > gevents[k].e.u then gevents[k] = { gk = poster, n = name, e = e0 } end
                 end
             end
         end
@@ -946,10 +958,12 @@ function Events.Build()
             for char, x in pairs(guests) do
                 if not gb[char] then gb[char] = { n = Events._NameOf(char), c = x.d.k, a = x.a, d = true } end
             end
+            -- One line per friend, whatever the number of their characters (D134).
+            if ns.Guests then gb = ns.Guests.OnePerFriend(gb, friendOf) end
             for gk, b in pairs(gb) do
                 local role = isIn(Events.ROLES, b.a.r or "") and b.a.r or nil
                 local entry = { key = gk, name = Util.DisplayName(b.n) or gk, class = b.c, role = role, guest = true,
-                    level = b.l, whisper = (b.n:gsub(" ", "-")), player = "guest:" .. gk, t = b.a.t, discord = b.d }
+                    level = b.l, whisper = (b.n:gsub(" ", "-")), player = "guest:" .. gk, t = b.a.t, discord = b.d, chars = b.chars }
                 local low = Events.TooLow(ev, b.l)
                 if low then entry.low = true end
                 entry.bench = (not low and Events.Choice(b.a) == "bench") or nil
@@ -965,7 +979,7 @@ function Events.Build()
         if ev.picks then
             for _, bucket in ipairs({ ev.going, ev.maybe }) do
                 for _, x in ipairs(bucket) do
-                    x.picked = ev.picks.set[x.player] == true
+                    x.picked = ns.Picks.Has(ev.picks, x.player, x.chars)
                     if x.picked then ev.picked = ev.picked + 1 end
                     if x.player == myPlayer then ev.myPick = x.picked and "in" or "res" end
                 end

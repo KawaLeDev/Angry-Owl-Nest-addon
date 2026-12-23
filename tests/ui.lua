@@ -613,6 +613,12 @@ local function clickAll(text)
         if f._kind == "Button" and type(f.label) == "table" and f.label._text == text then click(f) end
     end
 end
+-- A button whose text holds a tick box in front of the words.
+local function clickTick(text)
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and type(f.label) == "table" and tostring(f.label._text):find(text, 1, true) then click(f) end
+    end
+end
 env.date, env.time = os.date, os.time
 local said = {}
 env.SendChatMessage = function(text, channel) said[#said + 1] = channel .. ":" .. text end
@@ -1337,6 +1343,40 @@ do
     print(string.format("master loot: roll refused when chat fails %s (state %s)", tostring(not ok), tostring(d.state)))
     if ok or d.state == "rolling" then errors = errors + 1 end
 end
+-- Guild > Friends of the guild (D134): one line per friend, a click unfolds the alts.
+do
+    local G, set = ns.Guests, ns.Store.Settings()
+    G.Keep("rina vale", "Rina Vale", {}, "PRIEST", { lv = 60, ac = "abcdefgh", gg = "Night Watch" })
+    G.Keep("tom vale", "Tom Vale", {}, "MAGE", { lv = 60, ac = "abcdefgh" })
+    for i = 1, 10 do G.Keep("bank" .. i .. " vale", "Bank" .. i .. " Vale", {}, "WARRIOR", { lv = i, ac = "abcdefgh" }) end
+    G.Keep("zed solo", "Zed Solo", {}, "ROGUE", { lv = 12, ac = "zzzzzzzz" })
+    ns.Window.Show("guild", "friends")
+    W:run(1)
+    local function rows()
+        local n, main = 0, nil
+        for _, f in ipairs(tia.frames) do
+            if f._kind == "Button" and f._shown ~= false and type(f.item) == "table" and f.item.g and f.item.f then
+                n = n + 1
+                if f.item.main and f.item.f.key == "rina vale" then main = f end
+            end
+        end
+        return n, main
+    end
+    local folded, main = rows()
+    local others = main and main.others._text or ""
+    if main then click(main) end
+    local items = main and main:GetParent().items or {}
+    local unfolded = #items
+    clickTick("Level 60 only")
+    local only = #(main and main:GetParent().items or {})
+    clickTick("Level 60 only")
+    if main then click(main) end
+    local ok = folded == 2 and others:find("Tom Vale", 1, true) and others:find("10 other characters", 1, true)
+        and not others:find("Bank", 1, true) and unfolded == 13 and only == 12 and set.friendsTop == false
+    print(string.format("friends list: %d lines folded, %d unfolded, %d with Level 60 only: %s", folded, unfolded, only, tostring(ok ~= nil and ok)))
+    if not ok then errors = errors + 1 end
+end
+
 -- Friend of the guild panel (/nest friend): built, an event picked and answered.
 local gs = ns.Guests.State()
 gs.guild, gs.at = "Other Guild", ns.Util.Now()
@@ -1386,6 +1426,19 @@ end
 local guestOk = onRules and env.AngryOwlNestWindow ~= nil and ga ~= nil and ga.s == "yes" and ga.r == "heal" and listed == 3
 print("friend panel: built and answered: " .. tostring(guestOk))
 if not guestOk then errors = errors + 1 end
+-- Connection: "This is my main character" waits for the Save button (D134).
+do
+    ns.GuestView._Page("connect")
+    W:run(1)
+    local before = ns.Guests.MyMain()
+    clickTick("This is my main character")
+    local waits = ns.Guests.MyMain() == before
+    clickAll("Save my specs")
+    local ok = waits and ns.Guests.MyMain() == ns.Transport.MyKey()
+    print("friend panel: my main character, on Save only: " .. tostring(ok))
+    if not ok then errors = errors + 1 end
+    ns.Characters.SetMain(nil)
+end
 -- Friend panel, new pages (0.27.0): post an event, apply.
 do
     gs.contacts = { "Ana-Costa" }
