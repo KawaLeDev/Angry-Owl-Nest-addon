@@ -41,7 +41,7 @@ The add-on is in English only.
 |---|---|
 | **My hub** (the window opens on My agenda) | My agenda (your week, your events, your crafting orders) · My characters (with Tags) · My loot & reserves · My feathers · My guild tax · *Notes & settings:* My notepad · My settings |
 | **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Teams · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Farm · Recipes · Orders · Market · Donations |
-| **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Camping · Disenchanting · Companions · Class quests · Quest bags · Reputation · Elemental invasions · Useful items · Changelog |
+| **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Camping · Disenchanting · Companions · Class quests · Tier 0.5 sets · Quest bags · Reputation · Elemental invasions · Useful items · Changelog |
 | **Officers** *(officers only)* | Inbox (applications, ideas, and the officers' conversation with each person) · Trials (new members: opinions and decision) · Class recruitment · Early sign-up · Guild tax · Officer tools · Announcements · Access · Most viewed (guild totals per page, no names) |
 
 Simple rule: **My hub** is about you, **Guild** is what you do with the guild.
@@ -111,6 +111,8 @@ Type `/nest reset`.
 - **Camping** (Encyclopedia): how camping works, the three campfires (3, 5 or 10 objects) and every profession's camp objects,
   tier 1 to 3: the buff, the materials, the blueprint and which boss drops it, with the drop chance.
 - **Class quests** (Encyclopedia): Felsteed, Dreadsteed, Warhorse and Charger (Undead paladin lines too), step by step with materials.
+- **Tier 0.5 sets** (Encyclopedia): pick a class: the set and its bonuses, materials and gold to prepare, where each Tier 0 piece
+  drops, then the whole quest line step by step in four parts, with the relics and bosses of that class.
 - **Reputation** (Encyclopedia): the general rule (normal mobs stop giving reputation at a standing that depends on the faction; bosses,
   quests and turn-ins never stop), how to save time with it, then each faction that differs.
 - **Quest bags** (Encyclopedia): every quest reward bag of 12 slots or more on Forever (quivers and soul bags too): slots, level, faction, and the quests step by step.

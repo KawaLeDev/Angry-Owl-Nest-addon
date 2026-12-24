@@ -207,7 +207,7 @@ do
     -- Four labelled parts (Kawa 2026-12-17): changes & classes, dungeons & raids, craft, quests & items.
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
-    if table.concat(enc, ",") ~= "changes,mechanics,spells,macros,pets,dungeons,raids,professions,disenchant,camping,classquests,bags,reputation,invasions,useful" then errors = errors + 1 end
+    if table.concat(enc, ",") ~= "changes,mechanics,spells,macros,pets,dungeons,raids,professions,disenchant,camping,classquests,tier05,bags,reputation,invasions,useful" then errors = errors + 1 end
     -- PvP, Crafting, Feathers menus gone (D87): their pages moved or parked.
     for _, gone in ipairs({ "pvp", "raid", "crafting", "shop" }) do
         if #ns.Window.Pages(gone) > 0 then print("menu still has pages: " .. gone); errors = errors + 1 end
@@ -1833,6 +1833,67 @@ do
     end
     ok = ok and wip
     print("quest bags: thawpelt card with both factions' quests, extras; useful items work in progress: " .. tostring(ok))
+    if not ok or os.getenv("SHOW") then print(body) end
+    if not ok then errors = errors + 1 end
+end
+-- Encyclopedia > Tier 0.5 sets (Kawa 2026-12-24): opens on the player's class; every class and faction
+-- gives full texts (no <word> left, no broken link), and the class steps differ.
+do
+    ns.Tier05Page.class = nil        -- an earlier test clicked class buttons on every page
+    ns.Window.Show("encyclopedia", "tier05")
+    W:run(1)
+    local function cards()
+        local all = {}
+        for _, f in ipairs(tia.frames) do
+            for _, fs in ipairs(rawget(f, "_strings") or {}) do
+                local t = rawget(fs, "_text")
+                if type(t) == "string" and f:IsShown() then all[#all + 1] = t end
+            end
+        end
+        return table.concat(all, "\n")
+    end
+    local T, D = ns.Tier05Page, ns.Tier05Data
+    local _, mine = env.UnitClass("player")
+    local ok = T.class == mine
+    for _, f in ipairs(tia.frames) do if f._kind == "Button" and f.key == "PALADIN" and f:IsShown() then click(f) end end
+    W:run(1)
+    local body = cards()
+    ok = ok and T.class == "PALADIN" and body:find("SOULFORGE ARMOR", 1, true) ~= nil and body:find("Hquest:97411", 1, true) ~= nil
+        and body:find("Hitem:279415", 1, true) ~= nil and body:find("Hquest:8989", 1, true) ~= nil and body:find("from Mokvar", 1, true) ~= nil
+        and body:find("PART 4: HELM AND CHEST", 1, true) ~= nil and body:find("Hitem:226985", 1, true) ~= nil
+    local n = 0
+    for class, c in pairs(D.classes) do
+        n = n + 1
+        if #c.pieces ~= 8 or #c.bonus ~= 5 or c.first.boss == c.second.boss then ok = false; print("tier 0.5 data: " .. class) end
+        for _, v in ipairs(c.versions) do if #v[3] ~= 8 then ok = false end end
+        for _, faction in ipairs({ "Horde", "Alliance" }) do
+            local words = T.Words(class, faction)
+            local texts = { T.GetText(class), T.PrepareText(words), T.PiecesText(class) }
+            for _, st in ipairs(D.stages) do texts[#texts + 1] = T.StageText(st, words) end
+            local out = ns.Widgets.LinkText(table.concat(texts, "\n"))
+            if out:find("<[%w_]+>") or out:find("[{}]") then ok = false; print("tier 0.5 text: " .. class .. " " .. faction) end
+        end
+    end
+    -- Where the Tier 0 pieces drop agrees with the loot tables (Data/Loot.lua).
+    local drops = {}
+    for _, inst in ipairs(ns.LootData.instances) do
+        for _, b in ipairs(inst.b) do
+            for _, id in ipairs(b.i) do drops[id] = drops[id] or {}; table.insert(drops[id], { b.n, inst.n, b.t }) end
+        end
+    end
+    for class, c in pairs(D.classes) do
+        for _, p in ipairs(c.pieces) do
+            for _, d in ipairs(drops[p[1]] or { { "nowhere", "?" } }) do
+                local place = d[2]:gsub("^%a+ (Blackrock Spire)$", "%1")
+                if not p[3]:find(place, 1, true) or not p[3]:find(d[3] and "trash" or d[1], 1, true) then
+                    ok = false
+                    print("tier 0 drop differs from the loot tables: " .. class .. " " .. p[2] .. ": " .. d[1] .. ", " .. d[2])
+                end
+            end
+        end
+    end
+    ok = ok and n == 9 and not ns.Widgets.LinkText(table.concat(D.tips)):find("[{}]")
+    print("tier 0.5 sets: 9 classes, both factions, class steps filled in: " .. tostring(ok))
     if not ok or os.getenv("SHOW") then print(body) end
     if not ok then errors = errors + 1 end
 end

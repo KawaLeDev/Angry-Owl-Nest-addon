@@ -1,5 +1,10 @@
 # Angry Owl Nest 0.50.0
 
+## New
+- **Encyclopedia > Tier 0.5 sets**: the whole quest line for each of the nine classes. Open it on your class: the set and its bonuses,
+  the materials and gold to prepare, where your Tier 0 pieces drop, then every step in four parts, with your class's relics and
+  bosses. Hover any quest or item for its tooltip.
+
 ## For officers
 - **Ready for the Windows app** (optional): with the guild's Discord bot, it brings Discord sign-ups into the game without copy
   and paste. One officer is enough for the whole guild. Members have nothing to install.

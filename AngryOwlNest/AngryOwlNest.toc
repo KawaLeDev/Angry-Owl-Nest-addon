@@ -40,6 +40,7 @@ Data\PetSkills.lua
 Data\DemonSkills.lua
 Data\Demons.lua
 Data\ClassQuests.lua
+Data\Tier05.lua
 Data\QuestBags.lua
 Data\Camping.lua
 Data\Reputation.lua
@@ -146,6 +147,7 @@ UI\Pages\Guides.lua
 UI\Pages\Encyclopedia.lua
 UI\Pages\Mechanics.lua
 UI\Pages\Camping.lua
+UI\Pages\Tier05.lua
 UI\Pages\Disenchant.lua
 UI\Pages\QuestBags.lua
 UI\Pages\Reputation.lua

@@ -1602,3 +1602,15 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   verified: docs/LOOT-SOURCES.md.
 - `RAID_FIXES` (tools/gen_loot.lua) now also covers dungeons: `add` (an item on several bosses) and `bosses` (missing bosses, chests).
 - A quest reward is not a drop: Quel'Shalla and Bough of the World Tree stay out of the tables.
+
+## D145. Encyclopedia > Tier 0.5 sets (Kawa 2026-12-24, 0.50.0)
+- Kawa: "add data for each class tier 0.5. quest steps, mats, etc". Page `encyclopedia/tier05`, group Quests & items, after Class quests.
+- **One column of classes** (opens on the player's), then cards: what you get, what to prepare, Tier 0 pieces and where they drop, the
+  four hand-ins, good to know. The steps are written once in Data/Tier05.lua; `<words>` are filled in per class and faction, and the
+  lines that depend on the class start with a gold "Your class:". Only the player's own faction is shown.
+- **The quest line is live on Forever.** Every quest and item id comes from AllTheThings' Forever database; which relics and bosses a
+  class gets comes from the class tags of its quests (three guides agree; one French guide reports a random draw, not kept).
+- **Different from Classic**: Executor Asharell instead of the Duke of Cynders, a version per role for five classes, Horde paladins and
+  Alliance shamans have their own quests, bonuses at 2, 3, 4, 5 and 6 pieces.
+- Hallowed Brazier: sites give 120 to 150 gold depending on the seller and discounts; the page says 120 to 135.
+- Tests: tests/ui.lua "tier 0.5 sets" (all classes, both factions). The look is unverified in game.
