@@ -849,6 +849,15 @@ do
     print(string.format("boss faces: %d (without: %s), list %s, page %s, redrawn only after a loading screen %s: %s", faces,
         table.concat(without, ", "), tostring(inList), tostring(onPage), tostring(count == 2), tostring(faceOk)))
     if not faceOk then errors = errors + 1 end
+    -- Loot & reserves: a boss keeps its face when it moves to another row while scrolling.
+    local row1, row2, kept = env.CreateFrame("Frame"), env.CreateFrame("Frame"), {}
+    row1.icon, row2.icon, row1.bossFace, row2.bossFace = row1:CreateTexture(), row2:CreateTexture(), false, false
+    local put = ns.LootFace(kept, row2, "Onyxia")
+    local moved = ns.LootFace(kept, row1, "Onyxia") and ns.LootFace(kept, row2, nil) == false
+    local lootOk = put and moved and kept.Onyxia._shown and kept.Onyxia:GetParent() == row1
+        and ns.LootFace(kept, row1, "Nobody Knows") == false and not kept.Onyxia._shown
+    print("loot page: boss faces follow their row, crown when unknown: " .. tostring(lootOk))
+    if not lootOk then errors = errors + 1 end
     ns.GuideReader.ShowWindow("hyjal-summit/anara-chillwind")
     local gw = env.AngryOwlNestGuides ~= nil
     print("guides window (friends): " .. tostring(gw))

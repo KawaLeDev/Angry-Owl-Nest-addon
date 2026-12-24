@@ -101,15 +101,35 @@ local function rowsFor(instKey, ctx, only, extra)
     end
     for _, b in ipairs(inst and inst.b or {}) do
         local n0 = #items
-        items[#items + 1] = { header = true, text = b.n, icon = I .. (b.t and "INV_Misc_Bone_HumanSkull_01" or "INV_Crown_01") }
+        items[#items + 1] = { header = true, text = b.n, boss = not b.t, icon = I .. (b.t and "INV_Misc_Bone_HumanSkull_01" or "INV_Crown_01") }
         for _, id in ipairs(b.i) do add(id) end
         if #items == n0 + 1 then items[#items] = nil end            -- nothing shown under this boss
     end
     return items
 end
 
+-- The face of a boss on its header row, false when none is known (the crown
+-- stays). Rows change item while scrolling, so each boss keeps one texture
+-- that moves from row to row: drawing a face again would make it blink.
+local function showFace(faces, row, name)
+    if row.bossFace and row.bossFace.row == row then row.bossFace:Hide() end
+    row.bossFace = nil
+    if not name then return false end
+    local tex = faces[name] or row:CreateTexture(nil, "ARTWORK")
+    faces[name] = tex
+    if not ns.GuideReader.PaintBoss(tex, name) then tex:Hide() return false end
+    tex:SetParent(row)
+    tex:ClearAllPoints()
+    tex:SetAllPoints(row.icon)
+    tex:Show()
+    tex.row, row.bossFace = row, tex
+    return true
+end
+ns.LootFace = showFace          -- tests
+
 local function makeList(parent, ctxFn)
     local list
+    local faces = {}
     list = W.List(parent, 34, function(row)
         row.bg = W.Surface(row, "surfaceRaised", "md")
         row.bg:SetAlpha(0)
@@ -178,6 +198,7 @@ local function makeList(parent, ctxFn)
         row.head:SetShown(h)
         row.name:SetShown(not h)
         row.sub:SetShown(not h)
+        row.icon:SetShown(not showFace(faces, row, h and it.boss and it.text or nil))
         if h then
             row.icon:SetTexture(it.icon)
             row.head:SetText((it.text or ""):upper())

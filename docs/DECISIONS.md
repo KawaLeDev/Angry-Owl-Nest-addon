@@ -1458,6 +1458,7 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - All 23 raid bosses have one; creature ids agree between BigWigs and Dungeon Journal, except Sonya Darkhallow and The Wild King:
   their picture is the one of the fight's other creature (PICTURE_OF in the tool). Fights with several bosses show one of them.
 - Display ids of the Forever creatures come from one source (Dungeon Journal): check each face in game.
-- Left as it was: the crown on the boss headers of Loot & reserves. New dungeons have no boss list in the guides yet; a boss an
+- Loot & reserves: boss headers show the face too, one texture per boss that moves with the rows while scrolling (no blink);
+  crown when no face is known, skull for trash. New dungeons have no boss list in the guides yet; a boss an
   officer adds under its exact game name gets its face.
 - WHAT THE GAME SHOWS is hidden when nothing is noted. Unverified in game: the look of the faces.

@@ -12,7 +12,7 @@
 
 ## Boss pictures in the raid guides
 - **Encyclopedia › Raids**: every raid boss now shows its own face, in the boss list, on the boss tiles and on its page. No need to
-  meet the boss first.
+  meet the boss first. The boss titles of **Loot & reserves** show the same faces.
 - Before, a picture waited for a guildmate to note the boss's health. The game hides that number from add-ons, so no picture ever
   came. The empty "What the game shows" box is gone for the same reason.
 
