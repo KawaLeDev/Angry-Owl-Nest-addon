@@ -279,7 +279,9 @@ Officers: **Keep: change** (2 to 26 weeks), **Clear history** (click twice).
 GNU GPL v2 or later (`LICENSE`); versions up to 0.12.0 were MIT. Loot tables come from
 [AtlasLoot Classic Forever](https://www.curseforge.com/wow/addons/atlasloot-forever) by Sliccer (GPL v2), a fork of
 [AtlasLootClassic](https://github.com/Hoizame/AtlasLootClassic) by Hoizame; `tools/gen_loot.lua` rebuilds
-`Data/Loot.lua` from its `AtlasLootClassic_DungeonsAndRaids/data.lua`. The recipe catalogue comes from [GuildOS](https://github.com/danielcosta42/guildos) (MIT).
+`Data/Loot.lua` from its `AtlasLootClassic_DungeonsAndRaids/data.lua`. The numbers
+of the boss faces (`Data/BossPics.lua`, rebuilt by `tools/gen_bosspics.py`) were read from AtlasLoot Classic Forever, BigWigs and
+[Dungeon Journal](https://www.curseforge.com/wow/addons/dungeonjournal) by Exehn; the game draws the faces. The recipe catalogue comes from [GuildOS](https://github.com/danielcosta42/guildos) (MIT).
 Where items come from (dungeon, boss, zone, mob, vendor, quest) comes from the WoW Forever database of
 [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT, Copyright (c) 2026 AllTheThings WoW Addon),
 and so does which mob drops what (`Data/Drops.lua`, rebuilt by `tools/gen_drops.py`).

@@ -1,6 +1,6 @@
 std = "lua51"
 max_line_length = 200
-exclude_files = { "AngryOwlNest/Data/Recipes.lua", "AngryOwlNest/Data/Sources.lua", "AngryOwlNest/Data/PetSkills.lua", "AngryOwlNest/Data/Loot.lua", "AngryOwlNest/Data/GameChanges.lua", "tests/**" }
+exclude_files = { "AngryOwlNest/Data/Recipes.lua", "AngryOwlNest/Data/Sources.lua", "AngryOwlNest/Data/PetSkills.lua", "AngryOwlNest/Data/Loot.lua", "AngryOwlNest/Data/BossPics.lua", "AngryOwlNest/Data/GameChanges.lua", "tests/**" }
 globals = { "AngryOwlNestDB", "AngryOwlNest", "SlashCmdList", "UISpecialFrames", "StaticPopupDialogs" }
 read_globals = {
     "GetNumTalentTabs", "GetTalentTabInfo", "GetSpecialization", "GetSpecializationInfo", "C_SpecializationInfo",

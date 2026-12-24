@@ -619,7 +619,7 @@ Kawa (2026-12-13):
   their words, locked door, Back to the instance), then the fight in cards and WHAT THE GAME SHOWS.
 - Officers still edit the text, gear and consumables; tips, hotfixes, entrances and damage types ship with the
   add-on (Data/Guides.lua) and are not replaced by edits.
-- Boss pictures come from the game: a 3D head (PlayerModel:SetCreature) once a guildmate targeted the boss
+- (Replaced by D136) Boss pictures come from the game: a 3D head (PlayerModel:SetCreature) once a guildmate targeted the boss
   (BossHealth keeps the npc id), else the Dungeon Journal if the client has it, else a raid skull. No map:
   no map we may legally ship; the Entrances card describes the layout in words instead.
 - Damage types are read from the ability names and marked "check in game".
@@ -1447,3 +1447,17 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Left out because sources disagree: Pattern: Truefaith Gloves on Princess Tempestria.
 - Boss abilities are plain words, not spell links: which spell each boss uses is only known from Classic.
 - Unverified in game: the look of the page.
+
+## D136. Boss faces in the raid guides (Kawa 2026-12-24, 0.47.0)
+- Replaces the picture rule of D72. It waited for Modules/BossHealth.lua to note the boss, and that needs its health: Kawa's saved
+  data (v0.46.0) has an empty boss bank; the 10 tries it logged (city leaders) all say "health hidden", and no raid boss was ever logged.
+  The boss list also had a crown written in the code, whatever was known.
+- Now Data/BossPics.lua (tools/gen_bosspics.py) gives each boss its creature id and display id, and the game draws the face:
+  `GuideReader.PaintBoss(texture, name)` (SetPortraitTextureFromCreatureDisplayID, in the 1.60.1 function list of warcraft.wiki.gg;
+  the Dungeon Journal add-on uses it on Forever). Boss list (IconColumn item `paint`), tiles, boss page.
+- All 23 raid bosses have one; creature ids agree between BigWigs and Dungeon Journal, except Sonya Darkhallow and The Wild King:
+  their picture is the one of the fight's other creature (PICTURE_OF in the tool). Fights with several bosses show one of them.
+- Display ids of the Forever creatures come from one source (Dungeon Journal): check each face in game.
+- Left as it was: the crown on the boss headers of Loot & reserves. New dungeons have no boss list in the guides yet; a boss an
+  officer adds under its exact game name gets its face.
+- WHAT THE GAME SHOWS is hidden when nothing is noted. Unverified in game: the look of the faces.

@@ -33,6 +33,7 @@ Data\Guides.lua
 Data\Sources.lua
 Data\Drops.lua
 Data\Loot.lua
+Data\BossPics.lua
 Data\Macros.lua
 Data\PetSkills.lua
 Data\DemonSkills.lua

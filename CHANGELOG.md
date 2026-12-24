@@ -10,6 +10,12 @@
   highest level is used. To come to a raid with another character, log in on it and save your answer again.
 - Friends' characters are grouped as they log in with this version.
 
+## Boss pictures in the raid guides
+- **Encyclopedia › Raids**: every raid boss now shows its own face, in the boss list, on the boss tiles and on its page. No need to
+  meet the boss first.
+- Before, a picture waited for a guildmate to note the boss's health. The game hides that number from add-ons, so no picture ever
+  came. The empty "What the game shows" box is gone for the same reason.
+
 ## Elemental invasions guide
 - **Encyclopedia › Elemental invasions**: Winterspring, Silithus, Un'Goro Crater and Azshara, with where to look, the boss's
   abilities, his loot and the essences.

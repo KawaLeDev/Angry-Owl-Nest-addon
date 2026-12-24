@@ -35,6 +35,7 @@ local function stubObject(kind)
             if k == "GetStringWidth" then return #self._text * 6 end
             if k == "SetText" then self._text = tostring((...) or "") return end
             if k == "SetTexture" then rawset(self, "_tex", (...)) return end
+            if k == "GetTexture" then return rawget(self, "_tex") end
             if k == "GetText" then return self._text end
             if k == "IsShown" then return self._shown end
             if k == "Show" then self._shown = true return end
@@ -820,6 +821,34 @@ do
     local mapOk = map ~= nil and map._shown ~= false
     print("guide positions drawing on a Hyjal boss page: " .. tostring(mapOk))
     if not mapOk then errors = errors + 1 end
+    -- D136: every raid boss of the guides has its face, in the list, on the tiles and on its page.
+    local drawn, faces, without = {}, 0, {}
+    env.SetPortraitTextureFromCreatureDisplayID = function(tex, id) drawn[tex] = id; tex:SetTexture("face" .. id) end
+    for _, inst in ipairs(ns.GuideData) do
+        for _, b in ipairs(inst.bosses) do
+            local _, display = ns.GuideReader.BossIds(b.name)
+            if display then faces = faces + 1 else without[#without + 1] = b.name end
+        end
+    end
+    ns.Window.Show("encyclopedia", "raids", { page = "barrow-deeps" })
+    ns.Window.Show("encyclopedia", "raids", { page = "barrow-deeps/chillhowl" })
+    local inList, onPage, stale = false, false, 0
+    for _, f in ipairs(tia.frames) do
+        local icon, pic = rawget(f, "icon"), rawget(f, "pic")
+        if rawget(f, "key") == "barrow-deeps/chillhowl" and icon then inList = drawn[icon] == 141938 end
+        if type(pic) == "table" and rawget(pic, "tex") and drawn[pic.tex] == 141938 then onPage = true end
+        if rawget(f, "key") == "barrow-deeps" and icon and drawn[icon] then stale = stale + 1 end
+    end
+    local tex = env.CreateFrame("Frame"):CreateTexture()
+    local unknown = ns.GuideReader.PaintBoss(tex, "Nobody Knows") == false
+    local count = 0
+    env.SetPortraitTextureFromCreatureDisplayID = function(x) count = count + 1; x:SetTexture("face") end
+    ns.GuideReader.PaintBoss(tex, "Onyxia"); ns.GuideReader.PaintBoss(tex, "Onyxia")
+    ns.Bus.Emit("PLAYER_ENTERING_WORLD"); ns.GuideReader.PaintBoss(tex, "Onyxia")
+    local faceOk = faces >= 23 and #without == 0 and inList and onPage and stale == 0 and unknown and count == 2
+    print(string.format("boss faces: %d (without: %s), list %s, page %s, redrawn only after a loading screen %s: %s", faces,
+        table.concat(without, ", "), tostring(inList), tostring(onPage), tostring(count == 2), tostring(faceOk)))
+    if not faceOk then errors = errors + 1 end
     ns.GuideReader.ShowWindow("hyjal-summit/anara-chillwind")
     local gw = env.AngryOwlNestGuides ~= nil
     print("guides window (friends): " .. tostring(gw))
