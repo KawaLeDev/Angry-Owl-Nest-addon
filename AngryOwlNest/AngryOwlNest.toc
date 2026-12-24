@@ -86,6 +86,7 @@ Modules\News.lua
 Modules\Announce.lua
 Modules\Briefing.lua
 Modules\Recruitment.lua
+Modules\EarlyBonus.lua
 Modules\Guests.lua
 Modules\Talks.lua
 Modules\Reserves.lua
@@ -127,6 +128,7 @@ UI\Pages\Access.lua
 UI\Pages\Inbox.lua
 UI\Pages\Usage.lua
 UI\Pages\Tax.lua
+UI\Pages\EarlyBonus.lua
 UI\Pages\Calendar.lua
 UI\Pages\Loot.lua
 UI\Pages\MasterLoot.lua

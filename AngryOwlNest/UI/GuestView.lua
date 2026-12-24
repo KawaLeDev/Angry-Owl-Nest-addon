@@ -122,6 +122,9 @@ local function fillEvents()
         status = status .. "\n" .. Theme.Hex("goldPale", string.format(e.ti and L["This event is for your team, %s."]
             or L["This event is for the team %s: its players come first, the others are reserves."], e.tn))
     end
+    -- The early sign-up bonus, when the officers turned it on for friends (D138).
+    local eb, ebColor = ns.EarlyBonus.Line(gs.eb, e.kd, e.at, mine and mine.s == "yes" and (mine.f or mine.t) or nil)
+    if eb and not e.x then status = status .. "\n" .. Theme.Hex(ebColor, eb) end
     f.answerErr:SetText(status)
     local res = (e.sr or 0) > 0 or #(e.hr or {}) > 0
     f.loot:SetShown(res and not e.x)

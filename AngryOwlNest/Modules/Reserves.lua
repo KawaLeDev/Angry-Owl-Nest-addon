@@ -505,12 +505,13 @@ end
 -- The event running now (for loot help): reserves on, now within its
 -- window, and I take part (organiser or signed up), the instance I am in first.
 ----------------------------------------------------------------------
-function Reserves.Running(now)
+-- any: an event with loot counts even without reserves (the early sign-up bonus, D138).
+function Reserves.Running(now, any)
     now = now or Util.Now()
     local here = ns.Loot.Current()
     local best, bestScore
     for _, ev in ipairs(ns.Events.List()) do
-        if Reserves.On(ev) then
+        if Reserves.On(ev) or (any and not ev.cancelled and isIn(ns.EarlyBonus.KINDS, ev.kind)) then
             local stop = ev.at + (ev.duration and ev.duration * 60 or 2 * 3600) + Reserves.WINDOW_AFTER
             if now >= ev.at - Reserves.WINDOW_BEFORE and now <= stop and (ev.mine or ev.myAnswer == "yes") then
                 local score = math.abs(now - ev.at) - ((here and ev.instance == here) and 10 ^ 7 or 0)

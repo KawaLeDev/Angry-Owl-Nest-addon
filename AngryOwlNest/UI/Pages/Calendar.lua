@@ -313,6 +313,17 @@ local function fillDetail()
         d.saved:SetText((d.saved:GetText() or "") .. "\n" .. Theme.Hex("goldPale",
             string.format(L["This event is for %s. You can sign up as a reserve."], wev.team.name)))
     end
+    -- The early sign-up bonus (D138): what I have, what I lose, or the day to sign up by. Nothing while it is off.
+    if not st.saveErr then
+        local EB, from = ns.EarlyBonus, wev.myAnswer == "yes" and wev.myFrom or nil
+        local cfg = EB.Get()
+        local b = from and EB.Points(cfg.t, from, wev.at) or 0
+        local line, color = EB.Line(cfg, ev.kind, wev.at, from)
+        if line and b > 0 and dirty and dr.s ~= "yes" then
+            line, color = string.format(L["You lose your early sign-up bonus (+%d)."], b), "goldBright"
+        end
+        if line then d.saved:SetText((d.saved:GetText() or "") .. "\n" .. Theme.Hex(color, line)) end
+    end
     d.saved:SetShown(not ev.cancelled)
     local signed = #wev.going + #wev.maybe
     d.pick:SetShown((ev.kind == "raid" or ev.team) and not ev.cancelled and signed > 0 and E.CanEdit(ev))

@@ -43,6 +43,7 @@ local ENTRY = S.Obj({
     it = ITEM,
     w = S.Text(48),                -- who got it
     r = S.Opt(S.Int(0, 1000)),     -- the winning roll
+    x = S.Opt(S.Int(0, 100)),      -- the early sign-up bonus added to it (0.47.0 on, D138; older builds drop it)
     k = S.Opt(S.Tag()),            -- sr | hr | ms | os | free (newer words shown as "other")
 })
 ML.PAGE_SCHEMA = S.Obj({ u = STAMP, e = S.List(ENTRY, 160) })
@@ -135,7 +136,7 @@ function ML.Record(e)
     end
     local now = Util.Now()
     local entry = { at = now, it = e.item, w = Util.CleanText(Util.DisplayName(e.winner) or e.winner, 48),
-        r = tonumber(e.roll) and math.floor(e.roll) or nil, k = isIn(ML.KINDS, e.kind) and e.kind or nil,
+        r = tonumber(e.roll) and math.floor(e.roll) or nil, x = (e.bonus or 0) > 0 and e.bonus or nil, k = isIn(ML.KINDS, e.kind) and e.kind or nil,
         i = e.instance and Util.CleanText(e.instance, 48) or nil, b = e.boss and Util.CleanText(e.boss, 48) or nil }
     -- Drop my entries past the time kept (pages get rewritten anyway).
     local cut = now - ML.Settings().keep * 86400
@@ -185,7 +186,7 @@ function ML.History()
         if ns.Rules.Trusted(rec.a) then
             for _, e in ipairs(rec.d.e) do
                 if e.at >= cut then
-                    all[#all + 1] = { at = e.at, instance = e.i, boss = e.b, item = e.it, winner = e.w, roll = e.r,
+                    all[#all + 1] = { at = e.at, instance = e.i, boss = e.b, item = e.it, winner = e.w, roll = e.r, bonus = e.x,
                         kind = e.k, by = rec.a }
                 end
             end
@@ -389,6 +390,11 @@ function ML.Contenders(d, ev)
     return out
 end
 
+-- The early sign-up bonus (D138) of a player on this roll: 0 without one.
+function ML.BonusOf(d, name)
+    return ns.EarlyBonus.For(ns.Reserves.Running() or ns.Reserves.Running(nil, true), name, d.kind)
+end
+
 -- Start a roll on a drop: mode "sr" (reservers), "ms" (/roll 100) or "os" (/roll 99).
 function ML.StartRoll(d, mode)
     if not ML.CanRun() then return false, "Only the master looter can start a roll." end
@@ -407,10 +413,13 @@ function ML.StartRoll(d, mode)
         mode = "ms"
         text = string.format(ns.L["[Angry Owl] %s: main spec roll, /roll 100 (%d seconds). Off spec after."], d.link, ML.ROLL_TIME)
     end
+    -- Said to the whole group, so nobody is surprised by the winner (255 letters at most in chat).
+    local extra = " " .. ns.L["Early sign-up bonus is added."]
+    if #text + #extra <= 255 and ns.EarlyBonus.Any(ev or ns.Reserves.Running(nil, true), mode) then text = text .. extra end
     -- The roll only starts when its message went out (review 2026-12-14).
     local sent, why = ns.Chat(text, channel)
     if not sent then return false, why end
-    d.state, d.kind, d.rolls, d.winner, d.roll = "rolling", mode, {}, nil, nil
+    d.state, d.kind, d.rolls, d.winner, d.roll, d.bonus = "rolling", mode, {}, nil, nil, nil
     d.who = mode == "sr" and ML.Contenders(d, ev) or nil
     d.max = mode == "os" and 99 or 100       -- "free": /roll 100, anyone
     d.ends = Util.Now() + ML.ROLL_TIME
@@ -463,19 +472,20 @@ function ML.OtherTools()
     return out
 end
 
--- The best roll so far: name, roll (ties: the first to roll).
+-- The best roll so far, bonus included: name, roll as rolled, bonus (ties: the first to roll).
 function ML.Best(d)
-    local bestName, bestN, bestAt
+    local best, bestName
     for name, r in pairs(d.rolls or {}) do
-        if not bestN or r.n > bestN or (r.n == bestN and r.at < bestAt) then bestName, bestN, bestAt = name, r.n, r.at end
+        local n, top = r.n + r.b, best and best.n + best.b
+        if not best or n > top or (n == top and r.i < best.i) then best, bestName = r, name end
     end
-    return bestName, bestN
+    if best then return bestName, best.n, best.b end
 end
 
 function ML.EndRoll(d)
     if not d then return end
     d.state = "rolled"
-    d.winner, d.roll = ML.Best(d)
+    d.winner, d.roll, d.bonus = ML.Best(d)
     if rolling == d then rolling = nil end
     Bus.Emit("MasterLoot.Drops")
 end
@@ -490,7 +500,7 @@ function ML._OnSystem(text)
     if not (name and n and lo == 1 and hi == d.max) then return end
     if d.who and not d.who[Util.Lower((name:match("^([^%s%-]+)")) or name)] then return end
     if d.rolls[name] then return end                       -- the first roll counts
-    d.rolls[name] = { n = n, at = Util.Now() }
+    d.rolls[name] = { n = n, b = ML.BonusOf(d, name), i = Util.Count(d.rolls) + 1 }      -- i: rolled first, second...
     Bus.Emit("MasterLoot.Drops")
 end
 
@@ -502,14 +512,15 @@ function ML._OnLoot(text)
     for _, d in ipairs(drops) do
         if d.id == id and d.state ~= "given" then
             d.state, d.winner = "given", who
-            d.roll = d.rolls and d.rolls[who] and d.rolls[who].n or nil
+            local r = d.rolls and d.rolls[who]
+            d.roll, d.bonus = r and r.n or nil, r and r.b or nil
             local ev = ns.Reserves.Running()
             local kind = ML.KindOf(id, ev)
             if kind == "free" and (d.kind == "ms" or d.kind == "os") then kind = d.kind end
             if kind == "free" and d.kind == "free" then kind = "os" end      -- the one-click OS roll
             local inst = d.instance and ns.Loot.Get(d.instance)
             if ML.CanRun() then
-                ML.Record({ item = id, winner = who, roll = d.roll, kind = kind,
+                ML.Record({ item = id, winner = who, roll = d.roll, bonus = d.bonus, kind = kind,
                     instance = inst and inst.n or nil, boss = d.boss })
             end
             Bus.Emit("MasterLoot.Drops")
@@ -525,7 +536,7 @@ ns.Export.Section("loot_history", function()
     local Json, list = ns.Json, ns.Json.Array()
     for _, e in ipairs(ML.History()) do
         list[#list + 1] = { given_at = Json.Time(e.at), instance = e.instance or Json.null, boss = e.boss or Json.null,
-            item = e.item, winner = e.winner, roll = e.roll or Json.null, kind = e.kind or Json.null,
+            item = e.item, winner = e.winner, roll = e.roll or Json.null, early_bonus = e.bonus or 0, kind = e.kind or Json.null,
             recorded_by = Util.Slug(e.by) }
     end
     return list

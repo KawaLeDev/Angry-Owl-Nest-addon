@@ -4479,5 +4479,143 @@ section("friends of the guild: one line per person (D134)")
     check("older versions: linked by the same week", g and #g.chars == 2 and g.main.key == "old one" and lineOf(gO.ns, "old three") ~= g)
 end)()
 
+----------------------------------------------------------------------
+section("early sign-up bonus (D138, Kawa 2026-12-24)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local ana = W:client("Ana Costa", { rank = 0 })
+    local bob = W:client("Bob Doe", { rank = 4 })
+    local cid = W:client("Cid Roux", { rank = 4 })
+    local gus = W:client("Gus Pug", { inGuild = false })
+    local all = { ana, bob, cid, gus }
+    for _, c in ipairs(all) do c.env.date, c.env.time = os.date, function(t) return t and os.time(t) or math.floor(W.now) end end
+    W:run(150)
+    local A, B, C, G = ana.ns, bob.ns, cid.ns, gus.ns
+    local DAY = 86400
+    local function skip(t) W.now = W.now + t; W:run(5); for _, c in ipairs(all) do c.ns.Events._Invalidate() end end
+    local function who(NS, key, name)
+        for _, list in ipairs({ "going", "maybe", "no" }) do
+            for _, x in ipairs(NS.Events.Get(key)[list]) do if x.name == name then return x, list end end
+        end
+    end
+    -- The steps, on the server's calendar.
+    local EB = A.EarlyBonus
+    local at = A.Util.DayStart(W.now) + 9 * DAY + 21 * 3600
+    local function pts(t) return EB.Points(EB.Get().t, t, at) end
+    check("7 days before, late in the evening: +5", pts(at - 7 * DAY + 2 * 3600) == 5)
+    check("6 days before: +1", pts(at - 6 * DAY) == 1)
+    check("3 days before: +1", pts(at - 3 * DAY + 2 * 3600) == 1)
+    check("2 days before: nothing", pts(at - 2 * DAY) == 0 and pts(at + 60) == 0)
+    check("off by default", EB.Get().on == false and EB.ForFriends() == nil)
+    check("steps are cleaned", #EB.CleanTiers({ { d = 3, b = 1 }, { d = 7, b = 5 }, { d = 3, b = 2 }, { d = 0, b = 9 } }) == 2)
+
+    local key = A.Events.Post({ kind = "raid", title = "Hyjal", at = at, instance = "MountHyjal", reserves = 1 })
+    A.Events.Answer(key, "yes", "tank")
+    B.Events.Answer(key, "yes", "dps")
+    W:run(20)
+    G.Guests.Refresh("Ana Costa"); W:run(20)
+    if G.Guests.MustSign() then G.Guests.AcceptCharter() end
+    G.Guests.Answer(key, "yes", "heal"); W:run(30)
+    local day0 = who(A, key, "Bob Doe").from
+    check("first day kept", day0 ~= nil and who(A, key, "Gus Pug").from ~= nil)
+    check("nothing shown while off", B.EarlyBonus.Line(B.EarlyBonus.Get(), "raid", at, day0) == nil)
+    check("no bonus while off", EB.For(A.Events.Get(key), "Bob Doe", "sr") == 0)
+    check("member cannot change it", B.EarlyBonus.Save({ on = true, t = EB.DEFAULT_TIERS }) == nil)
+    check("on without a step refused", EB.Save({ on = true, t = {} }) == nil)
+    check("officer turns it on", EB.Save({ on = true, t = EB.DEFAULT_TIERS }) == true)
+    W:run(20)
+    check("everyone gets it", B.EarlyBonus.Get().on == true and #C.EarlyBonus.Get().t == 2)
+    check("+5 on the member's line", (B.EarlyBonus.Line(B.EarlyBonus.Get(), "raid", at, day0) or ""):find("+5", 1, true) ~= nil)
+    local line = C.EarlyBonus.Line(C.EarlyBonus.Get(), "raid", at, nil) or ""
+    check("the day to sign up by", line:find(C.Util.Day(at - 7 * DAY, true), 1, true) ~= nil and line:find("+5", 1, true) ~= nil, line)
+    G.Guests.Refresh(); W:run(30)
+    check("friends are told", G.Guests.State().eb ~= nil and (G.EarlyBonus.Line(G.Guests.State().eb, "raid", at, nil) or ""):find("+5", 1, true) ~= nil)
+
+    skip(4 * DAY)                                       -- 5 days before
+    B.Events.Answer(key, "yes", "heal")
+    G.Guests.Reserve(key, { 278212 })
+    C.Events.Answer(key, "yes", "dps"); W:run(30)
+    check("another role keeps the first day", who(A, key, "Bob Doe").from == day0 and who(A, key, "Bob Doe").role == "heal")
+    local ev = A.Events.Get(key)
+    check("friend: a reserve keeps the first day", EB.For(ev, "Gus Pug", "sr") == 5, EB.For(ev, "Gus Pug", "sr"))
+    check("bonus of each", EB.For(ev, "Bob Doe", "ms") == 5 and EB.For(ev, "Cid", "free") == 1 and EB.For(ev, "Zed Nobody", "ms") == 0)
+    -- The rolls: Bob 80 + 5 beats Cid 83 + 1; on a tie the first to roll wins.
+    local ML, e = A.MasterLoot, ana.env
+    local said = {}
+    e.IsInRaid, e.IsInGroup = function() return true end, function() return true end
+    e.GetLootMethod = function() return "master", nil, 1 end
+    e.UnitIsUnit = function(a, b) return (a == "raid1" and b == "player") or a == b end
+    e.SendChatMessage = function(msg) said[#said + 1] = msg end
+    A.Reserves.Running = function() return A.Events.Get(key) end
+    local d = ML._AddDrop(278204, "|cffa335ee|Hitem:278204|h[X]|h|r", 4, "Boss")
+    ML.StartRoll(d, "ms")
+    check("the group is told", said[#said]:find("Early sign-up bonus", 1, true) ~= nil and #said[#said] <= 255, said[#said])
+    ML._OnSystem("Cid Roux rolls 83 (1-100)")
+    ML._OnSystem("Bob Doe rolls 80 (1-100)")
+    ML.EndRoll(d)
+    check("80 + 5 beats 83 + 1", d.winner == "Bob Doe" and d.roll == 80 and d.bonus == 5, d.winner)
+    ML.StartRoll(d, "ms")
+    ML._OnSystem("Cid Roux rolls 84 (1-100)")
+    ML._OnSystem("Bob Doe rolls 80 (1-100)")
+    ML.EndRoll(d)
+    check("tie: first to roll", d.winner == "Cid Roux", d.winner)
+    ML.Record({ item = 278204, winner = "Bob Doe", roll = 80, bonus = 5, kind = "ms" }); W:run(10)
+    check("history keeps the roll and the bonus", B.MasterLoot.History()[1].roll == 80 and B.MasterLoot.History()[1].bonus == 5)
+    -- What does not count.
+    EB.Save({ on = true, t = EB.DEFAULT_TIERS, nr = { "ms" }, nf = true }); W:run(10)
+    ev = A.Events.Get(key)
+    check("rolls and friends switched off", EB.For(ev, "Bob Doe", "ms") == 0 and EB.For(ev, "Bob Doe", "sr") == 5 and EB.For(ev, "Gus Pug", "sr") == 0
+        and EB.ForFriends() == nil)
+    EB.Save({ on = true, t = EB.DEFAULT_TIERS, nk = { "raid" } }); W:run(10)
+    check("raids switched off", EB.For(A.Events.Get(key), "Bob Doe", "sr") == 0 and B.EarlyBonus.Line(B.EarlyBonus.Get(), "raid", at, nil) == nil)
+    EB.Save({ on = false, t = { { d = 10, b = 8 } } }); W:run(10)
+    check("off keeps the numbers", EB.Get().on == false and EB.Get().t[1].b == 8)
+    EB.Save({ on = true, t = EB.DEFAULT_TIERS }); W:run(10)
+    -- Withdrawing, and coming back late.
+    B.Events.Answer(key, "no"); W:run(10)
+    local x, list = who(A, key, "Bob Doe")
+    check("withdrawal kept", list == "no" and x.out ~= nil and x.from == day0)
+    C.Events.Answer(key, "maybe"); C.Events.Answer(key, "yes", "dps"); W:run(10)
+    check("back again: from that day", who(A, key, "Cid Roux").from > day0 and who(A, key, "Cid Roux").out == nil)
+
+    -- The record: Ana's raid holds Cid and Gus only later; Bob withdrew.
+    skip(5 * DAY - (A.Util.Now() - (at - 5 * DAY)) + 60)
+    local raid = { "Ana Costa", "Cid Roux" }
+    e.GetNumGroupMembers = function() return #raid end
+    e.UnitName = function(u)
+        local n = u == "player" and "Ana Costa" or raid[tonumber((u:match("%d+"))) or 0]
+        if not n then return nil end
+        return n:match("^(%S+) (.+)$")
+    end
+    EB._Track()
+    check("nothing written at the start", #EB.Record() == 0)
+    raid[3] = "Zed Nobody"
+    skip(31 * 60); EB._Track()
+    check("one player of the event is not its group", #EB.Record() == 0)
+    raid[3] = "Gus Pug"
+    EB._Track(); W:run(10)
+    local by = {}
+    for _, r in ipairs(EB.Record()) do by[r.name] = r end
+    check("record: who came, who withdrew", by["Cid Roux"] and by["Cid Roux"].list[1].state == "came" and by["Bob Doe"].left == 1
+        and by["Bob Doe"].early == 0 and by["Gus Pug"].early == 1 and by["Gus Pug"].absent == 0)
+    check("officers only", #B.EarlyBonus.Record() == 0 and next(B.Replica.Bucket("esl") or {}) == nil)
+    A.Attendance.Confirm(key, { "ana costa" }); W:run(10)
+    by = {}
+    for _, r in ipairs(EB.Record()) do by[r.name] = r end
+    check("the officers' attendance wins", by["Cid Roux"].absent == 1 and by["Ana Costa"].absent == 0)
+
+    -- Weekly: each week has its own first day; unticking Every week keeps the new answer.
+    local wk = A.Events.Post({ kind = "raid", title = "Weekly", at = A.Util.Now() + 2 * DAY, weekly = true })
+    W:run(10)
+    B.Events.Answer(wk, "yes", "dps", nil, nil, true)
+    local we = B.Events.Get(wk)
+    B.Events.Answer(wk, "no", nil, nil, we.at, false); W:run(10)
+    check("every week unticked with Can't: this week is Can't", B.Events.Get(wk).myAnswer == "no", tostring(B.Events.Get(wk).myAnswer))
+    B.Events.Answer(wk, "yes", "dps", nil, we.at + 7 * DAY); W:run(10)
+    local nw = A.Events.Week(wk, we.at + 7 * DAY)
+    check("next week: 9 days early", nw.going[1] and EB.Points(EB.Get().t, nw.going[1].from, nw.at) == 5)
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

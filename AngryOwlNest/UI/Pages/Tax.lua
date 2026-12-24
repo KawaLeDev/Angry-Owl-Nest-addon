@@ -24,32 +24,7 @@ local SPENT = {
 
 local function money(copper) return ns.Economy.Money(math.floor(copper or 0)) end
 
--- A card of the page's own, with its icon and title (same look as Stack:Card).
-local function card(parent, icon, title)
-    local c = W.Card(parent)
-    c.icon = c:CreateTexture(nil, "ARTWORK")
-    c.icon:SetSize(20, 20)
-    c.icon:SetPoint("TOPLEFT", PAD, -PAD + 2)
-    c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    c.icon:SetTexture(ICON .. icon)
-    c.title = W.Text(c, "heading", "gold")
-    c.title:SetPoint("LEFT", c.icon, "RIGHT", 8, 0)
-    c.title:SetText(title)
-    return c
-end
-
--- [-]  5 %  [+] : a picker, never a text box (docs/UI.md 4). step(dir) is called on a click.
-local function picker(parent, step)
-    local p = { minus = W.Button(parent, "-", "ghost", function() step(-1) end),
-        value = W.Text(parent, "title", "goldBright", "CENTER"),
-        plus = W.Button(parent, "+", "ghost", function() step(1) end) }
-    p.minus:SetSize(24, 24)
-    p.plus:SetSize(24, 24)
-    p.value:SetWidth(70)
-    p.value:SetPoint("LEFT", p.minus, "RIGHT", 2, 0)
-    p.plus:SetPoint("LEFT", p.value, "RIGHT", 2, 0)
-    return p
-end
+local card, picker = W.IconCard, W.Stepper
 
 -- Rows of texts in columns; places = { { x as a share of the width, justify } }.
 local function tableRows(parent, n, places)

@@ -198,7 +198,8 @@ Kawa can add rules here: one line each, with the date.
   "WORK IN PROGRESS" + one line on what is coming. Inside a text: `W.WipIcon(size)`.
 
 ## 9. Reusable pieces
-- `W.Card(parent)`: a card frame (glass + thin gold line). `W.Tick(on, text)`: a tick box in a button text.
+- `W.Card(parent)`: a card frame (glass + thin gold line). `W.IconCard(parent, icon, title)`: the same with its icon and title.
+  `W.Stepper(parent, step)`: [-] value [+]. `W.Tick(on, text)`: a tick box in a button text.
 - `W.WorkInProgress(parent, text)`, `W.WipIcon(size)`, `W.WIP_ICON`: the work in progress card and icon (8).
 - `W.Box`, `W.Panel`, `W.Border`: boxes and outlines. `W.Button` (`ghost`, `primary`, `nav`).
 - `ns.GuideReader.Stack(parent)`: a scrolling column of cards. `ns.GuideReader.Cards`: raid and dungeon guides.

@@ -43,7 +43,7 @@ Replica.FIRST_HAND = { evt = true }
 Replica.CONFIRMED_ONLY = {
     rules = true, banmod = true, spend = true, lh = true, lhs = true, srl = true, hrd = true, news = true,
     annc = true, rcls = true, att = true, don = true, charter = true, fchart = true, guide = true, guidemod = true,
-    kosmod = true, shop = true, farm = true, pick = true, team = true, talk = true,
+    kosmod = true, shop = true, farm = true, pick = true, team = true, talk = true, esb = true, esl = true,
 }
 
 -- A record's own stamp (field u) must not be in the future.

@@ -316,6 +316,17 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
 - `lhs`: officers' settings `{ u, keep (days, default 56), since (cleared at) }`; newest by `Rules.Trusted`.
 - Copies of the same loot (item, winner, within 3 min) count once. Export section `loot_history`.
 
+## 11g. Early sign-up bonus (D138)
+
+- `Modules/EarlyBonus.lua` + `UI/Pages/EarlyBonus.lua` (Officers > Early sign-up).
+- Answers (`rsvp`, `gst`, `gq`) carry `f` (Going since) and `w` (taken back at), set only by `Events.Follow`. Read them as
+  `from` / `out` on an event's people and `myFrom` / `myOut` on the event.
+- `esb`: officers' settings `{ u, on, t = { { d, b } }, nr, nk, nf }`: `nr` rolls, `nk` kinds of event, `nf` friends that do NOT
+  count. Newest by `Rules.Trusted`. Friends get the steps in `gev.eb`, only while it is on for them.
+- `EarlyBonus.For(event, name, roll)` is the one place that gives the bonus; `MasterLoot.Best` adds it. History entry field `x`.
+- `esl`: officers only, 90 days, one record per event `{ ev, at, k, t, g (from inside the group), e = { k, n, c, f, w, s, r, fr } }`,
+  id `author|number of the event key@start`. Several officers' records of one event are merged when read.
+
 ## 11d. Bank
 
 - `gbank`: one view of a guild bank tab `{ u, n, m, i }` (tab name, gold in copper, item → count), id

@@ -176,12 +176,18 @@ local function fillDetail()
         status = Theme.Hex("success", string.format(L["Given to %s"], d.winner or "?"))
     elseif d.state == "rolling" or d.state == "rolled" then
         local list = {}
-        for name, r in pairs(d.rolls or {}) do list[#list + 1] = { name = name, n = r.n } end
-        table.sort(list, function(a, b) return a.n > b.n end)
+        for name, r in pairs(d.rolls or {}) do list[#list + 1] = { name = name, r = r } end
+        table.sort(list, function(a, b)
+            local x, y = a.r.n + a.r.b, b.r.n + b.r.b
+            if x ~= y then return x > y end
+            return a.r.i < b.r.i
+        end)
         local parts = {}
         for i, r in ipairs(list) do
             if i > 8 then break end
-            parts[#parts + 1] = (i == 1 and Theme.Hex("goldBright", r.name .. " " .. r.n) or (r.name .. " " .. r.n))
+            -- "Ana 88 + 5 = 93": the early sign-up bonus shows (D138).
+            local text = r.name .. " " .. (r.r.b > 0 and string.format("%d + %d = %d", r.r.n, r.r.b, r.r.n + r.r.b) or r.r.n)
+            parts[#parts + 1] = i == 1 and Theme.Hex("goldBright", text) or text
         end
         local head = d.state == "rolling"
             and string.format(L["%s roll: %d s left. "], L[KIND_TEXT[d.kind] or "MS"], math.max(0, (d.ends or 0) - ns.Util.Now()))
@@ -528,7 +534,8 @@ local function build(page)
         local _, icon = info(e.item)
         row.icon:SetTexture(icon)
         row.name:SetText(coloredName(e.item) .. "  " .. Theme.Hex("goldPale", e.winner) ..
-            (e.roll and Theme.Hex("muted", string.format(L["  (rolled %d)"], e.roll)) or ""))
+            (e.roll and Theme.Hex("muted", e.bonus and string.format(L["  (rolled %d + %d early sign-up)"], e.roll, e.bonus)
+                or string.format(L["  (rolled %d)"], e.roll)) or ""))
         local where = e.boss and e.instance and (e.boss .. ", " .. e.instance) or e.boss or e.instance or ""
         row.sub:SetText(kindText(e.kind) .. "  " .. Theme.Hex("muted", W.Ago(e.at) .. (where ~= "" and ("  " .. where) or "")))
         row.bg:SetAlpha(0)

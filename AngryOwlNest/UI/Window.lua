@@ -80,7 +80,7 @@ Window.PAGE_ICON = {
     ["character/hub"] = "INV_Misc_Book_08", ["character/loot"] = "INV_Misc_Bag_09",
     ["character/mine"] = "INV_Misc_Head_Human_01",
     ["character/contribution"] = "INV_Misc_Gem_Pearl_04", ["character/passive"] = "INV_Misc_Coin_02",
-    ["character/tax"] = "INV_Misc_Coin_01", ["officers/tax"] = "INV_Misc_Coin_01",
+    ["character/tax"] = "INV_Misc_Coin_01", ["officers/tax"] = "INV_Misc_Coin_01", ["officers/early"] = "INV_Misc_PocketWatch_02",
     ["character/notepad"] = "INV_Misc_Note_06",
     ["pvp/roster"] = "Ability_DualWield", ["pvp/kos"] = "Ability_Rogue_Ambush", ["guild/kos"] = "Ability_Rogue_Ambush",
     ["crafting/prices"] = "INV_Misc_Coin_04", ["shop/shop"] = "INV_Misc_Coin_01",

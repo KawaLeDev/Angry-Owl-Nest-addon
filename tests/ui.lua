@@ -2213,11 +2213,15 @@ end
 -- Guild tax (D131): nothing applies before Save, on the member's page and on the officers' one.
 do
     local T = ns.Tax
-    local function press(what)
+    local function press(what, nth)        -- nth: the same words on another page, built earlier
+        nth = nth or 1
         for _, f in ipairs(tia.frames) do
             local sc = rawget(f, "_scripts")
             local t = type(f.label) == "table" and f.label._text
-            if type(t) == "string" and t:find(what, 1, true) and sc and sc.OnClick and f._shown ~= false then sc.OnClick(f); return true end
+            if type(t) == "string" and t:find(what, 1, true) and sc and sc.OnClick and f._shown ~= false then
+                nth = nth - 1
+                if nth == 0 then sc.OnClick(f); return true end
+            end
         end
     end
     ns.Window.Show("character", "tax")
@@ -2228,12 +2232,42 @@ do
     ns.Window.Show("officers", "tax")
     press("Player trades")
     local kept = T.Counts("trade")
-    press("Save for the guild")
+    press("Save for the guild", 2)          -- the first one is on Early sign-up
     W:run(20)
     local off = not T.Counts("trade") and T.Recommended() == 5 and select(2, T.Speech()) == false
     print(string.format("guild tax: button %s, nothing before Save %s, 5 %% saved %s, officers' tick waits %s, saved %s", tostring(had),
         tostring(before), tostring(took), tostring(kept), tostring(off)))
     if not (had and before and took and kept and off) then errors = errors + 1 end
+end
+-- Early sign-up bonus (D138): off until Save, then on; a step added and removed; the event says it.
+do
+    local EB = ns.EarlyBonus
+    local function press(what)
+        for _, f in ipairs(tia.frames) do
+            local sc = rawget(f, "_scripts")
+            local t = type(f.label) == "table" and f.label._text
+            if type(t) == "string" and t:find(what, 1, true) and sc and sc.OnClick and f._shown ~= false then sc.OnClick(f); return true end
+        end
+    end
+    ns.Window.Show("officers", "early")
+    local had = press("Give the bonus")
+    press("Add a step")
+    local before = EB.Get().on == false and #EB.Get().t == 2
+    press("Save for the guild")
+    W:run(20)
+    local on = EB.Get().on == true and #EB.Get().t == 3 and EB.Get().t[1].b == 5
+    local key = ns.Events.Post({ kind = "raid", title = "Early raid", at = W.now + 9 * 86400 })
+    ns.Window.Show("guild", "calendar", { event = key })
+    local said = false
+    for _, f in ipairs(tia.frames) do
+        for _, v in pairs(f) do
+            if type(v) == "table" and type(v._text) == "string" and v._text:find("+5 on your item rolls", 1, true) then said = true end
+        end
+    end
+    print(string.format("early sign-up: button %s, nothing before Save %s, saved %s, event says it %s", tostring(had), tostring(before),
+        tostring(on), tostring(said)))
+    if not (had and before and on and said) then errors = errors + 1 end
+    if key then ns.Events.Cancel(key) end
 end
 errors = errors + dofile(ROOT .. "tests/layout.lua")
 print(string.format("frames built: %d, pages opened: %d, tabs clicked: %d, rows clicked: %d, UI errors: %d", frameCount, opened, clicked or 0, rows or 0, errors))

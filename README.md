@@ -41,7 +41,7 @@ The add-on is in English only.
 | **My hub** (the window opens on My agenda) | My agenda (your week, your events, your crafting orders) · My characters (with Tags) · My loot & reserves · My feathers · My guild tax · *Notes & settings:* My notepad · My settings |
 | **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Teams · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Farm · Recipes · Orders · Market · Donations |
 | **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Camping · Disenchanting · Companions · Class quests · Quest bags · Reputation · Elemental invasions · Useful items · Changelog |
-| **Officers** *(officers only)* | Inbox (applications, ideas, and the officers' conversation with each person) · Class recruitment · Guild tax · Officer tools · Announcements · Access · Most viewed (guild totals per page, no names) |
+| **Officers** *(officers only)* | Inbox (applications, ideas, and the officers' conversation with each person) · Class recruitment · Early sign-up · Guild tax · Officer tools · Announcements · Access · Most viewed (guild totals per page, no names) |
 
 Simple rule: **My hub** is about you, **Guild** is what you do with the guild.
 The pages of a menu are in a column next to the left menu, linked to it by a thin gold line.
@@ -97,6 +97,10 @@ Type `/nest reset`.
   **Save my choice**. The add-on follows your income and shows the last 7 days and the **total due**. At the guild bank,
   click **Pay now** (or tick automatic payment). Officers: **Officers › Guild tax** for the recommended percentage, the
   income that counts, the presentation text and who takes part.
+- **Early sign-up bonus** (Officers › Early sign-up): off until an officer ticks **Give the bonus** and clicks **Save for the
+  guild**. Set the steps with - and + (at first: 7 days before = +5, 3 days before = +1), and which events and rolls count. The
+  Calendar then tells each player the day to answer by, and Master loot adds the bonus to the rolls. The same page shows
+  who signed up early, withdrew or did not come.
 - **Spells** (Encyclopedia): pick a class in the left column, see its spells, levels and tooltips. Read from the game: each
   member's add-on reads its own spellbook and shares what the guild lacks. Nothing to do.
 - **Macros** (Encyclopedia): pick a class in the left column, pick a macro. **Make the macro** puts it in your character's macros

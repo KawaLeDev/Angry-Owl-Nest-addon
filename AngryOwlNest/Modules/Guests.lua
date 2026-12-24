@@ -32,7 +32,7 @@
 ----------------------------------------------------------------------
 local _, ns = ...
 local Util, Schema, Bus, Store, Replica, Guild = ns.Util, ns.Schema, ns.Bus, ns.Store, ns.Replica, ns.Guild
-local Guests = ns:Module("Guests", { deps = { "Events", "Protocol" } })
+local Guests = ns:Module("Guests", { deps = { "Events", "Protocol", "EarlyBonus" } })
 ns.Guests = Guests
 
 Guests.CONTACTS_MAX = 6         -- members named in one answer (the message's limit)
@@ -54,6 +54,7 @@ local ITEM = S.Int(1, 2 ^ 31 - 1)
 local ANSWER = S.Obj({ s = S.Tag(), r = S.Opt(S.Tag()), o = S.Opt(STAMP), t = STAMP, b = S.Opt(S.Bool()),   -- b: bench (D125)
     sr = S.Opt(S.List(ITEM, 4)),                      -- soft reserves (D78, 0.13.0 on)
     so = S.Opt(S.List(ITEM, 4)),                      -- the ones that are off spec
+    f = S.Opt(STAMP), w = S.Opt(STAMP),               -- Going since, taken back at (0.47.0 on, D138)
     c = S.Opt(S.Str(64)) })                           -- my character who comes, when it is not the one asking (0.47.0 on)
 Guests.INVITE_SCHEMA = S.Obj({ g = S.Text(48) })
 Guests.QUERY_SCHEMA = S.Obj({
@@ -92,6 +93,7 @@ Guests.EVENTS_SCHEMA = S.Obj({
     -- 0.40.0 on (Kawa 2026-12-21): the specs the guild recruits (Officers > Class
     -- recruitment): saved at, open specs ("WARRIOR1"...). Absent = never set.
     rc = S.Opt(S.Obj({ u = STAMP, o = ns.Recruitment.LIST })),
+    eb = S.Opt(ns.EarlyBonus.FRIEND_SCHEMA),          -- 0.47.0 on (D138): the early sign-up bonus, while it is on for friends
     e = S.List(S.Obj({
         k = EVENT_KEY, kd = S.Tag(), t = S.Text(48), at = STAMP,
         d = S.Opt(S.Int(0, 24 * 60)), n = S.Opt(S.Text(120)), max = S.Opt(S.Int(1, 40)),
@@ -190,6 +192,7 @@ function Guests.Reply(heldVersion, guestKey)
     if ad then data.ra = ad end
     local open, openAt = ns.Recruitment.Open()
     if openAt then data.rc = { u = openAt, o = ns.Recruitment.ToList(open) } end
+    data.eb = ns.EarlyBonus.ForFriends()
     data.av = ns.Availability and ns.Availability.Summary() or nil
     data.dc = ns.Rules.Discord(true)                 -- the friends' link, never the members' one
     if type(ns.VERSION) == "string" and ns.VERSION:find("^[%w%.%-]+$") and #ns.VERSION <= 24 then data.vr = ns.VERSION end
@@ -224,6 +227,7 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
             for _, id in ipairs(a.so or {}) do if isIn(sr, id) then so[#so + 1] = id end end
             clean[key] = { s = a.s, r = isIn(ns.Events.ROLES, a.r or "") and a.r or nil, o = a.o, t = a.t,
                 b = a.s == "maybe" and a.b or nil, c = a.c ~= guestKey and a.c or nil,
+                f = a.f and a.f <= a.t and a.f or nil, w = a.w and a.w <= a.t and a.w or nil,
                 sr = #sr > 0 and sr or nil, so = #so > 0 and so or nil }
             n = n + 1
         end
@@ -292,7 +296,7 @@ function Guests.Keep(guestKey, guestName, answers, class, profile)
     if same then
         for key, a in pairs(clean) do
             local b = old.a[key]
-            if not (b and b.s == a.s and b.r == a.r and b.o == a.o and b.b == a.b and b.c == a.c and b.t == a.t
+            if not (b and b.s == a.s and b.r == a.r and b.o == a.o and b.b == a.b and b.c == a.c and b.t == a.t and b.f == a.f and b.w == a.w
                 and table.concat(b.sr or {}, ",") == table.concat(a.sr or {}, ",")
                 and table.concat(b.so or {}, ",") == table.concat(a.so or {}, ",")) then same = false end
         end
@@ -739,6 +743,7 @@ local function onEvents(msg)
     st.trusted = msg.data.tf == true or nil              -- 0.27.0: may post raids
     st.ad = msg.data.ra                                  -- the guild's recruitment text
     st.rc = msg.data.rc or st.rc                         -- the specs the guild recruits (0.40.0 on)
+    st.eb = msg.data.eb                                  -- the early sign-up bonus (D138), nil = off
     st.av = msg.data.av or st.av                         -- the whole guild's week (0.32.0 on)
     st.gv = msg.data.vr or st.gv                         -- the guild's add-on version (out-of-date window)
     -- The Discord link: a 0.32.0+ member (who sends vr) without one means "removed".
@@ -986,6 +991,8 @@ function Guests.Answer(key, status, role)
     if bench then status = "maybe" end
     st.answers[key] = { s = status, b = bench, r = role, o = ev.w and ev.at or nil, t = Util.Now(), c = ns.Transport.MyKey(),
         sr = status ~= "no" and old and old.sr or nil, so = status ~= "no" and old and old.so or nil }
+    local prev = old and (not ev.w or old.o == ev.at) and old or {}      -- a weekly event: this week's answer only
+    ns.Events.Follow(st.answers[key], prev.s, prev.f or prev.t, prev.w, Util.Now())
     Guests.Refresh()            -- sends the answers, brings the new counts back
     return true
 end
@@ -1007,6 +1014,7 @@ function Guests.Reserve(key, items, offspec)
     local so = {}
     for _, id in ipairs(list) do if offspec and offspec[id] then so[#so + 1] = id end end
     a.so = #so > 0 and so or nil
+    if a.s == "yes" then a.f = a.f or a.t end        -- answered before 0.47.0: that day still counts (D138)
     a.t = Util.Now()
     Guests.Refresh()
     return true

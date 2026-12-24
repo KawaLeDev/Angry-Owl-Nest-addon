@@ -1447,3 +1447,22 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Left out because sources disagree: Pattern: Truefaith Gloves on Princess Tempestria.
 - Boss abilities are plain words, not spell links: which spell each boss uses is only known from Classic.
 - Unverified in game: the look of the page.
+
+## D138. Early sign-up bonus (Kawa 2026-12-23 and 24, 0.47.0)
+- Kawa: people sign up late and planning is a mess. "Give the officer a panel where they can setup parameters for the bonus";
+  "we will activate it when needed": **off by default**. Kawa's numbers are the first steps: 7 days before +5, 3 days before +1.
+- **Officers > Early sign-up**: on / off, up to 5 steps (days, bonus), which events (raids, dungeons, farm runs), which rolls
+  (soft reserve, main spec, off spec and free), friends of the guild or not. One Save. Record `esb`, not a field of the
+  rules: an officer on an older version who saves Officer tools would have erased it.
+- **It is added to the roll** in Master loot, for reserved items too. It is not SR+ (a bonus per lost roll), which stays unbuilt.
+  A main spec roll still comes before an off spec one: they are separate rolls. Tie: the first to roll.
+- Only **I'm in** counts. Changing role or character keeps the first day; Can't, Maybe or Bench loses it; answering I'm in
+  again starts from that day. "Every week" counts from the day it was ticked.
+- Days are the server's calendar days: 7 days before Tuesday the 5th is any hour of Tuesday the 29th.
+- An event posted 3 days ahead can give nobody the 7-day step: the page says so.
+- **Record** (Kawa: withdrawals and no-shows are "registered as well", no sanction decided): written by an officer's add-on 30
+  minutes after the start from inside the group (at least 2 other players who signed up in it), 45 minutes without a group. Officers only,
+  90 days, never exported. "Did not come" needs an officer in the group or a confirmed attendance, which wins; else "not checked".
+- Known limits: the first day is what each player's add-on reports. Players on older versions: the day of their last change
+  stands in. No officer online during the event: nothing recorded. Rolls made outside Master loot get no bonus.
+- Unverified in game: the look of the page, names in the group (`UnitName`) for "did not come".

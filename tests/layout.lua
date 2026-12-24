@@ -223,6 +223,8 @@ local function look(who, w, h)
         show("officers", "inbox", { person = key }); check("inbox, " .. key, "Send")
     end
     show("officers", "tax"); check("guild tax rules", "Save for the guild")
+    show("officers", "early"); check("early sign-up", "Save for the guild")
+    press("Add a step"); press("Give the bonus"); check("early sign-up, picked", "Save for the guild")
     show("officers", "tools"); check("officer tools", "Save all changes")
     show("officers", "announce"); press("New message"); check("announcement form", "Save")
 end
