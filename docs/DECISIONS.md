@@ -1595,3 +1595,10 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Weekly events: only the week shown is sent to Discord. The app itself never updates by itself, it says when a new one is out.
 - Unverified: the real bot, a real game login with the app's folder, and what Blizzard says of such apps (no statement found;
   WeakAuras Companion and the TSM app work the same way).
+
+## D144. Loot tables checked with Wowhead and softres.it (Kawa 2026-12-24, 0.50.0)
+- Kawa: "verify all data from loot tables with wowhead + soft reserve sites if you can, update if necessary". Completes D111.
+- Order when sources disagree: Wowhead drop data > softres.it and Dungeon Journal > AtlasLoot. Details, open points and what could not be
+  verified: docs/LOOT-SOURCES.md.
+- `RAID_FIXES` (tools/gen_loot.lua) now also covers dungeons: `add` (an item on several bosses) and `bosses` (missing bosses, chests).
+- A quest reward is not a drop: Quel'Shalla and Bough of the World Tree stay out of the tables.

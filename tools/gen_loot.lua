@@ -132,7 +132,7 @@ table.sort(list, function(a, b)
     return a.n < b.n
 end)
 
--- Cross-check fixes for the Forever raids (2026-12-19) ----------------
+-- Cross-check fixes (raids 2026-12-19, raids and dungeons 2026-12-24) ---
 -- AtlasLoot is the base. Then each raid boss list is corrected with two more
 -- sources: the "Dungeon Journal" add-on by Exehn (3.0.13, boss and loot lists
 -- checked in game) and Wowhead Forever's drop data (which boss or boss chest
@@ -141,6 +141,11 @@ end)
 -- An item no source places yet goes on the boss it most likely belongs to
 -- (Kawa 2026-12-19: "put them on the boss they should belong to"); those are
 -- marked GUESS below and listed in docs/LOOT-SOURCES.md.
+-- 2026-12-24: checked again with Wowhead Forever (zone drops, raid loot guides)
+-- and softres.it; "SR" below = softres.it, "Method" = method.gg raid loot page.
+-- Fields: rename, move (item -> the one boss it belongs to), add (boss -> items
+-- to add, other bosses keep theirs), bosses (missing bosses and chests, listed
+-- before the trash), trash (items to add to the trash), tbc.
 local RAID_FIXES = {
     BarrowDeepsRaid = {
         rename = { ["Umbrinoth (Bonus Boss)"] = "Umbrinoth" },
@@ -158,37 +163,48 @@ local RAID_FIXES = {
             [278976] = "Sonya Darkhallow", -- Footpads of Final Judgment: DJ
             [278979] = "Sonya Darkhallow", -- Warden's Resolve: DJ
             [278980] = "Sonya Darkhallow", -- Hunter's Trophy: DJ
-            [278978] = "Sonya Darkhallow", -- Bracers of Unending Watch: GUESS (Warden theme)
-            [279503] = "Sonya Darkhallow", -- Talons of the Iron Raven: GUESS (item level 75, last boss)
+            [278978] = "Sonya Darkhallow", -- Bracers of Unending Watch: SR, Method
+            [279503] = "Sonya Darkhallow", -- Talons of the Iron Raven: SR, Method
+            [278987] = "Sonya Darkhallow", -- Doomwarden Spaulders: SR, Method
             [278970] = "Umbrinoth", -- Legwraps of Gathering Flame: Wowhead
             [278608] = "Umbrinoth", -- Demonhide Harness: DJ
             [278923] = "Umbrinoth", -- Grips of Tortured Worlds: DJ
             [278926] = "Umbrinoth", -- Fallen World Girdle: Wowhead, DJ
-            [278678] = "Umbrinoth", -- Drazhuul, Harvester of Empires: GUESS (demon theme)
-            [278925] = "Umbrinoth", -- Skullforged Pauldrons: GUESS (demon theme)
-            -- New epics seen in game Dec 18 (Kami Labs + ForeverChanges list them, no boss named).
+            [278678] = "Umbrinoth", -- Drazhuul, Harvester of Empires: SR, Method
+            [278925] = "Umbrinoth", -- Skullforged Pauldrons: Wowhead
+            [278685] = "Umbrinoth", -- Armplates of Dominion: Wowhead
+            [278989] = "Umbrinoth", -- Worldbreaker Belt: SR, Method
+            -- New epics seen in game Dec 18 (Kami Labs + ForeverChanges).
             [278973] = "Umbrinoth", -- Warhide Vest: Wowhead (dropped by Umbrinoth, 2026-12-21)
             [278986] = "Umbrinoth", -- Defiance Waistcord: Wowhead (dropped by Umbrinoth, 2026-12-21)
-            [278990] = "Umbrinoth", -- Left Tusk of Umbrinoth: TO BE CONFIRMED (name)
-            [280573] = "Umbrinoth", -- Right Tusk of Umbrinoth: TO BE CONFIRMED (name)
-            [278915] = "Umbrinoth", -- Pauldrons of Shattered Summits: TO BE CONFIRMED
-            [278917] = "Umbrinoth", -- Drape of the Black March: TO BE CONFIRMED
-            [278922] = "Umbrinoth", -- Legion Commander Mantle: TO BE CONFIRMED
-            [278974] = "Umbrinoth", -- Dreadbound Sabatons: TO BE CONFIRMED
+            [278990] = "Umbrinoth", -- Left Tusk of Umbrinoth: SR, Method
+            [280573] = "Umbrinoth", -- Right Tusk of Umbrinoth: SR, Method
+            [278915] = "Umbrinoth", -- Pauldrons of Shattered Summits: Wowhead
+            [278917] = "Umbrinoth", -- Drape of the Black March: SR, Method
+            [278922] = "Umbrinoth", -- Legion Commander Mantle: Wowhead
+            [278974] = "Umbrinoth", -- Dreadbound Sabatons: TO BE CONFIRMED (in no loot list, 2026-12-24)
         },
         -- Shown "(To be confirmed)" in the add-on: seen in game, boss not known by any source yet.
-        tbc = { 278915, 278917, 278922, 278974, 278990, 280573 },
-        -- Recipes from the raid's trash (DJ; Wowhead: e.g. Frost Elemental).
+        tbc = { 278974 },
+        -- Recipes from the raid's trash (DJ; Wowhead: e.g. Frost Elemental), then Plans: Lionheart Helm
+        -- and three class books (SR, Method).
         trash = { 279295, 279296, 279297, 279298, 279299, 279300, 279301, 279302, 279303, 279304, 279305,
             279306, 279307, 279308, 279309, 279310, 279311, 279312, 279313, 279314, 279315, 279316, 279317,
-            279318, 279319, 279320, 279321, 279322 },
+            279318, 279319, 279320, 279321, 279322, 12717, 17414, 17683, 22393 },
     },
     MountHyjal = {
         move = {
             [278441] = "Nythus the Dreambound", -- Dreamless Sky Epaulets: Wowhead (Dreambound Cache)
-            [278452] = "The Wild King", -- Warplate of Burden: GUESS (no data anywhere yet)
+            [278452] = "Nythus the Dreambound", -- Warplate of Burden: Wowhead raid guide, SR, Method
+            [278411] = "Council of Thorns", -- Legplates of Predatory Instinct: Wowhead (Mave Whisperwind), SR, Method
             [280212] = "The Wild King", -- Band of Fallen Ambition: Wowhead, DJ
             [280603] = "The Wild King", -- Gray Druid Moose Mount: Wowhead, DJ
+        },
+        -- Undying Leaf (healer legendary): Wowhead names these three; Method lists it on every boss.
+        add = {
+            ["Sylvestris Dusksong"] = { 266436 },
+            ["Elder Minderel"] = { 266436 },
+            ["Anara Chillwind"] = { 266436 },
         },
         trash = { 279295, 279296, 279297, 279298, 279299, 279300, 279301, 279302, 279304, 279305, 279306,
             279307, 279308, 279309, 279312, 279313, 279315, 279316, 279317, 279318, 279319, 279320, 279321,
@@ -201,8 +217,50 @@ local RAID_FIXES = {
             [18705] = "Onyxia", -- Mature Black Dragon Sinew: DJ
             [21106] = "Onyxia", -- Draconic for Dummies: DJ
             [21108] = "Onyxia", -- Draconic for Dummies: DJ
+            [18422] = "Onyxia", -- Head of Onyxia (the other faction's): SR
+            [15410] = "Onyxia", -- Scale of Onyxia: SR
+            [22890] = "Onyxia", -- Tome of Frost Ward V: SR, Method
+            [22891] = "Onyxia", -- Grimoire of Shadow Ward IV: SR, Method
         },
     },
+    -- Dungeons: missing drops that Wowhead Forever names a boss, chest or mob for (2026-12-24).
+    TheBlackmawHold = { bosses = { { n = "Sabella No-Eyes", i = { 280083, 280084 } } } },
+    ShapersTerrace = { add = { Nanaya = { 266141 } }, trash = { 252938, 287042 } },
+    BlackrockDepths = { bosses = { { n = "Theldren", i = { 22305, 22317, 22318, 22330 } } } },
+    DireMaulEast = {
+        add = { Pusillin = { 18303, 18304 } },
+        bosses = { { n = "Isalien", i = { 22304, 22314, 22315, 22345, 22401, 22472 } } },
+    },
+    DireMaulNorth = {
+        -- The chest of a tribute run (Icy Veins' Forever guide lists the same chest).
+        bosses = { { n = "Gordok Tribute", i = { 18475, 18476, 18477, 18478, 18479, 18480, 18481, 18482, 18495,
+            18499, 18500, 18528, 18529, 18530, 18531, 18532, 18533, 18534, 18537, 18538, 18655 } } },
+        trash = { 251452 },
+    },
+    DireMaulWest = {
+        bosses = { { n = "Lord Hel'nurath", i = { 18754, 18755, 18756, 18757 } } },
+        trash = { 252891, 252894 },
+    },
+    Gnomeregan = { add = { ["Mekgineer Thermaplugg"] = { 6672, 7192 } } },
+    LowerBlackrockSpire = {
+        bosses = { { n = "Mor Grayhoof", i = { 22306, 22319, 22322, 22325, 22398, 249519 } } },
+        trash = { 251451, 252895 },
+    },
+    UpperBlackrockSpire = {
+        add = { ["The Beast"] = { 266142 } },
+        bosses = { { n = "Lord Valthalak", i = { 22302, 22335, 22336, 22337, 22339, 22340, 22342, 22343 } } },
+    },
+    RazorfenKraul = { trash = { 3569 } },
+    ScarletMonasteryArmory = { trash = { 255730 } },
+    ScarletMonasteryLibrary = { add = { ["Houndmaster Loksey"] = { 274292 } } },
+    Scholomance = { bosses = { { n = "Kormok", i = { 22303, 22326, 22331, 22332, 22333 } } } },
+    Stratholme = {
+        move = { [22334] = "Jarien and Sothos" }, -- Band of Mending: Wowhead (their chest), not Balnazzar
+        bosses = { { n = "Jarien and Sothos", i = { 22301, 22327, 22328, 22329 } } },
+    },
+    TheDeadmines = { trash = { 1925, 1930, 1943, 1944, 1945 } },
+    ["TheTempleOfAtal'Hakkar"] = { add = { ["Jammal'an the Prophet"] = { 273119 } } },
+    WailingCaverns = { add = { ["Lady Anacondra"] = { 273098 }, ["Lord Serpentis"] = { 273087 } } },
 }
 
 local TBC = {}                  -- item ids shown "(To be confirmed)"
@@ -217,6 +275,15 @@ local function applyFixes(inst)
     for _, b in ipairs(inst.b) do
         b.n = (fx.rename and fx.rename[b.n]) or b.n
         byName[b.n] = b
+    end
+    -- Missing bosses and chests, before the trash.
+    for _, new in ipairs(fx.bosses or {}) do
+        assert(not byName[new.n], new.n .. " is already in " .. inst.k)
+        local at = #inst.b + 1
+        for i, b in ipairs(inst.b) do if b.trash then at = i break end end
+        local b = { n = new.n, i = new.i }
+        table.insert(inst.b, at, b)
+        byName[new.n] = b
     end
     -- Take every moved item out of every list, then put it on its boss.
     for _, b in ipairs(inst.b) do
@@ -233,18 +300,24 @@ local function applyFixes(inst)
         local b = assert(byName[fx.move[id]], "unknown boss " .. fx.move[id] .. " in " .. inst.k)
         b.i[#b.i + 1] = id
     end
+    local function addTo(b, new)
+        local seen = {}
+        for _, id in ipairs(b.i) do seen[id] = true end
+        for _, id in ipairs(new) do
+            if not seen[id] then seen[id] = true; b.i[#b.i + 1] = id end
+        end
+    end
+    for name, new in pairs(fx.add or {}) do
+        addTo(assert(byName[name], "unknown boss " .. name .. " in " .. inst.k), new)
+    end
     if fx.trash then
-        local t = byName.Trash
+        local t = byName.Trash or byName["Trash Mobs"]
         if not t then
             t = { n = "Trash", i = {}, trash = true }
             inst.b[#inst.b + 1] = t
             byName.Trash = t
         end
-        local seen = {}
-        for _, id in ipairs(t.i) do seen[id] = true end
-        for _, id in ipairs(fx.trash) do
-            if not seen[id] then seen[id] = true; t.i[#t.i + 1] = id end
-        end
+        addTo(t, fx.trash)
     end
     -- Drop lists left empty (e.g. "Boss not confirmed yet" once all are placed).
     local kept = {}
@@ -263,10 +336,10 @@ local lines = {
     "-- a fork of AtlasLootClassic by Hoizame. Licensed GNU GPL v2: see LICENSE and README (Credits).",
     "-- Per instance: k key, n name, r raid, s size, id game instance id (GetInstanceInfo), f new in Forever,",
     "-- b bosses { n name, t trash, i item ids }. tbc = items whose boss is not confirmed yet.",
-    "-- Forever raids cross-checked with the Dungeon Journal add-on and Wowhead Forever drop data:",
+    "-- Cross-checked with the Dungeon Journal add-on, Wowhead Forever drop data and softres.it:",
     "-- see RAID_FIXES in tools/gen_loot.lua and docs/LOOT-SOURCES.md.",
     "local _, ns = ...",
-    "ns.LootData = { source = " .. q("AtlasLoot Classic Forever " .. version .. ", raids cross-checked with Dungeon Journal and Wowhead") .. ", instances = {",
+    "ns.LootData = { source = " .. q("AtlasLoot Classic Forever " .. version .. ", cross-checked with Dungeon Journal, Wowhead and softres.it") .. ", instances = {",
 }
 local items, bosses = 0, 0
 for _, inst in ipairs(list) do
