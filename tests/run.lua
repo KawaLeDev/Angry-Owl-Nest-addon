@@ -2838,6 +2838,142 @@ section("profession guides: horde trainers, sidebar layout")
 end)()
 
 ----------------------------------------------------------------------
+section("soft reserves imported from a website (D140)")
+----------------------------------------------------------------------
+;(function()
+    local Wr = World.new()
+    local rO = Wr:client("Ana Costa", { rank = 0 })            -- officer
+    local rB = Wr:client("Bob Doe", { rank = 4 })              -- organiser, reserves in the add-on
+    local rC = Wr:client("Cid Roux", { rank = 4 })
+    for _, c in ipairs({ rO, rB, rC }) do c.env.date, c.env.time = os.date, os.time end
+    Wr:run(120)
+    local RI, U = rB.ns.ReserveImport, rB.ns.Unpack
+    -- A real zlib stream (made with Python's zlib), as in the Gargul export of the sites.
+    local GARGUL = "eJyNkUtPwzAMgP9K5XMPbQeC5gg7MpjGgQPawWvcNigPlAcCVf3vuGzTipjQTokdf18cZwBDESVGBDGAkiAAd01ZLSAHZUNE2xDn+q831CEZoyIf9EpKsiBazlEO1kWusUnrMYfg2ugpkP+gAOJ1AItmMqxTlz2oljSFwIpGI68CNq5LBEcH8O5dp/BkJ7jgFiKZvWZqrbq5rcpqzE9RsRi3U3y45M7tsqWjmX/tFYWp57OmOXuvZLZx6XMGr7CjS9CV8jjDlj5x4TmuuJo3/+9TXrzLHruf4GR+7tGg/aMu66Ksmd7y16CXv8Z/0F8XdQ6t8/sZH6fNzDfwfJ7A"
+    local list = RI.Read(GARGUL)
+    check("Gargul export read", list and #list.players == 5 and #list.hr == 1 and list.hr[1] == 278509, list and #list.players)
+    check("name, class and items", list and list.players[1].name == "Pug Lifeless" and list.players[1].class == "ROGUE"
+        and #list.players[4].items == 3)
+    check("line breaks in the pasted text", RI.Read(" " .. GARGUL:sub(1, 76) .. "\n" .. GARGUL:sub(77) .. "\n") ~= nil)
+    check("cut or damaged text refused", RI.Read(GARGUL:sub(1, 200)) == nil and RI.Read(GARGUL:sub(1, 80) .. "AAAA" .. GARGUL:sub(85)) == nil)
+    -- softres.it's CSV: its column names, quotes, Windows line ends, one line per reserve.
+    local csv = RI.Read('Item Name,Item ID,From,Raider Name,Raider Class,Raider Spec,Raider Note,Extra Reserves,Date\r\n'
+        .. '"Mantle, Old ""One""",278212,Nythus,Pug Lifeless,Rogue,Combat,"late,\nsorry",0,2026-12-24\r\n'
+        .. 'Ring,278203,Nythus,pug lifeless,Rogue,Combat,,0,2026-12-24\r\nRing,278203,Nythus,Mira,Druid,Balance,,0,2026-12-24')
+    check("CSV read", csv and #csv.players == 2 and #csv.players[1].items == 2 and csv.players[2].name == "Mira"
+        and csv.players[1].class == "ROGUE")
+    check("older CSV columns", #RI.Read("ItemId,Name,Class,Note,Plus\n278212,Mira,Druid,,0").players == 1)
+    check("a link says what to do", select(2, RI.Read("https://softres.it/raid/abc123")):find("link of the page", 1, true) ~= nil
+        and select(2, RI.Read("softres.it/raid/abc123")):find("link of the page", 1, true) ~= nil)
+    check("any other text refused", RI.Read("hello") == nil and RI.Read("a,b\n1,2") == nil and RI.Read("") == nil and RI.Read("{}") == nil)
+    check("escape codes cleaned from names", RI.Read("ItemId,Name\n278212,|cffff0000Evil|r|TInterface:1|t Man").players[1].name == "Evil Man")
+    check("deep JSON refused", U.Json(("["):rep(40) .. ("]"):rep(40)) == nil)
+    -- Bob's raid, soft reserves off; he imports.
+    local now = rB.ns.Util.Now()
+    local key = rB.ns.Events.Post({ kind = "raid", title = "Hyjal pug", at = now + 3600, instance = "MountHyjal", reserves = 2 })
+    Wr:run(20)
+    rB.ns.Events.Answer(key, "yes", "dps")
+    rB.ns.Reserves.SetSpec(key, 278203, "ms")
+    Wr:run(20)
+    check("a member cannot import", rC.ns.ReserveImport.Save(key, list) == false)
+    check("nothing before Save", #rB.ns.Reserves.WhoFor(key, 278212) == 0)
+    local ok, err = RI.Save(key, list)
+    check("the organiser saves the list", ok == true, err)
+    Wr:run(30)
+    local function names(c, id)
+        local out = {}
+        for i, w in ipairs(c.ns.Reserves.WhoFor(key, id)) do out[i] = w.name .. (w.guest and "*" or "") end
+        return table.concat(out, ", ")
+    end
+    -- Bob reserved another item in the add-on: his line in the list does not count.
+    check("everyone sees the imported reserves", names(rC, 278212) == "Cid Roux, Mira*, Pug Lifeless*", names(rC, 278212))
+    check("the add-on's own reserve wins", names(rO, 278203) == "Bob Doe, Pug Lifeless*", names(rO, 278203))
+    check("two each: the third item does not count", names(rO, 278204) == "Mira*" and #rO.ns.Reserves.Of(key).list == 5, names(rO, 278204))
+    check("the website's hard reserve joins the event", rO.ns.Reserves.IsHard(rO.ns.Events.Get(key), 278509))
+    local rows = RI.Check(rB.ns.Events.Get(key), list.players, list.hr)
+    local by = {}
+    for _, r in ipairs(rows) do by[r.name] = r end
+    check("what to check comes first", rows[1].bad and rows[2].bad and not rows[3].bad)
+    check("item of another raid flagged", by["Wro Ngname"].items[1].unknown == true)
+    check("one item too many flagged", by.Mira.items[3].off == "limit" and not by.Mira.items[2].off)
+    check("reserved in the add-on: said", by["Bob Doe"].word:find("add-on", 1, true) ~= nil)
+    check("before the raid: guild or not", by["Cid Roux"].word == "Guild member" and by["Pug Lifeless"].word == "Not in the guild")
+    -- In the raid: a first name alone finds its player, an unknown name is told.
+    local raid = { "Bob Doe", "Mira Sun", "Pug Lifeless", "Cid Roux" }
+    local function form(c)
+        c.env.IsInGroup, c.env.IsInRaid = function() return true end, function() return true end
+        c.env.GetNumGroupMembers = function() return #raid end
+        local was = c.env.UnitName
+        c.env.UnitName = function(u)
+            local n = tonumber(tostring(u):match("^raid(%d+)$"))
+            if n and raid[n] then return raid[n]:match("^(%S+) (%S+)$") end
+            return was(u)
+        end
+        c.ns.ReserveImport._ReadGroup()
+        c.ns.Reserves._Invalidate()
+    end
+    form(rB)
+    by = {}
+    for _, r in ipairs(RI.Check(rB.ns.Events.Get(key), list.players, list.hr)) do by[r.name] = r end
+    check("first name alone matched in the group", by["Mira Sun"] ~= nil and by["Mira Sun"].ok == true)
+    check("name not in the group flagged", by["Wro Ngname"].badName == true)
+    check("full name shown on the item", names(rB, 278204) == "Mira Sun*", names(rB, 278204))
+    raid[5] = "Mira Moon"
+    form(rB)
+    check("two players with that first name: not guessed", RI.Match({ key = "mira", name = "Mira" }).twins == true)
+    -- Master loot: an imported player's /roll counts, someone else's does not.
+    rB.ns.Util.Now = function() return now + 3700 end
+    local ML = rB.ns.MasterLoot
+    local who = ML.Contenders({ id = 278212 }, rB.ns.Events.Get(key))
+    check("imported players may roll", who and who.pug ~= nil and who.cid ~= nil and who.bob == nil)
+    rB.ns.Util.Now = nil
+end)()
+
+----------------------------------------------------------------------
+section("imported list: replace, remove, weekly raids (D140)")
+----------------------------------------------------------------------
+;(function()
+    local Wr = World.new()
+    local rO = Wr:client("Ana Costa", { rank = 0 })
+    local rB = Wr:client("Bob Doe", { rank = 4 })
+    for _, c in ipairs({ rO, rB }) do c.env.date, c.env.time = os.date, os.time end
+    Wr:run(120)
+    local now = rO.ns.Util.Now()
+    local key = rB.ns.Events.Post({ kind = "raid", title = "Hyjal weekly", at = now + 3600, instance = "MountHyjal", weekly = true })
+    Wr:run(20)
+    local R, RI = rB.ns.Reserves, rO.ns.ReserveImport
+    local function csv(name) return RI.Read("ItemId,Name\n278212," .. name .. "\n278203," .. name) end
+    check("event without soft reserves", (rB.ns.Events.Get(key).reserves or 0) == 0)
+    check("an officer imports into a member's event", RI.Save(key, csv("Pug One")) == true)
+    Wr:run(30)
+    check("soft reserves turned on, as many as the list", rB.ns.Events.Get(key).reserves == 2, rB.ns.Events.Get(key).reserves)
+    check("the organiser sees them", #R.WhoFor(key, 278212) == 1 and R.WhoFor(key, 278212)[1].name == "Pug One")
+    -- The organiser's newer list replaces the officer's.
+    check("a newer list replaces it", rB.ns.ReserveImport.Save(key, csv("Pug Two")) == true)
+    Wr:run(30)
+    local w = rO.ns.Reserves.WhoFor(key, 278212)
+    check("only the newest list counts", #w == 1 and w[1].name == "Pug Two", #w)
+    -- Next week's list waits for next week.
+    local ev = rO.ns.Events.Get(key)
+    RI.Save(key, csv("Next Week"), ev.at + rO.ns.Events.WEEK)
+    Wr:run(30)
+    check("another week's list does not count now", R.WhoFor(key, 278212)[1].name == "Pug Two"
+        and rB.ns.ReserveImport.For(rB.ns.Events.Get(key), ev.at + rO.ns.Events.WEEK).players[1].name == "Next Week")
+    check("an officer removes the list", RI.Remove(key) == true)
+    Wr:run(30)
+    check("removed for everyone", #R.WhoFor(key, 278212) == 0 and #rO.ns.Reserves.WhoFor(key, 278212) == 0)
+    -- 40 players with 3 items each fit in one message.
+    local text = { "ItemId,Name,Class" }
+    for i = 1, 40 do
+        local name = "Longname" .. string.char(97 + i % 26, 97 + math.floor(i / 26)) .. " Longsurname"
+        for _, id in ipairs({ 278212, 278203, 278204 }) do text[#text + 1] = id .. "," .. name .. ",Warlock" end
+    end
+    check("a full raid of 40 with 3 items each", RI.Save(key, RI.Read(table.concat(text, "\n"))) == true)
+    Wr:run(30)
+    check("a full raid reaches the others", #R.Of(key).list == 40, #R.Of(key).list)
+end)()
+
+----------------------------------------------------------------------
 section("loot tables and reserves (D78)")
 ----------------------------------------------------------------------
 ;(function()

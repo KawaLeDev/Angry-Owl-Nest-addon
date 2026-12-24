@@ -1,14 +1,14 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - Loot reserves: soft reserve (SR) and hard reserve (HR) (D78)
 --
--- Kawa, 2026-12-13: in game only, no website. Optional per event (dungeon,
--- raid, farm...): the organiser picks the instance and 0 (off), 1, 2 or 3
+-- Kawa, 2026-12-13: optional per event (dungeon, raid, farm...): the organiser picks the instance and 0 (off), 1, 2 or 3
 -- soft reserves per player. Hard-reserved items (gear, mats, recipes) are off
 -- roll for everyone; officers keep a default HR list per instance that fills
 -- in by itself when an event for it is posted. Members AND friends of the
 -- guild reserve from the instance's loot list (Modules/Loot.lua) or any item
--- link (mats a mob drops). Pugs are welcome only with the add-on: no add-on,
--- no reserve. Each reserve is main spec (MS, the default) or off spec (OS),
+-- link (mats a mob drops). Pugs without the add-on reserve on a website, the
+-- organiser imports the list (Modules/ReserveImport.lua, D140).
+-- Each reserve is main spec (MS, the default) or off spec (OS),
 -- as in LootReserve / Gargul style runs: when both want an item, MS reservers
 -- roll first; OS reservers get it only if no MS reserver does.
 -- SR+ (a bonus per lost roll) is NOT built: the data keeps room
@@ -403,6 +403,22 @@ function Reserves.Build()
                 local x = slot(key)
                 x.list[#x.list + 1] = who
                 for _, id in ipairs(items) do
+                    x.byItem[id] = x.byItem[id] or {}
+                    table.insert(x.byItem[id], who)
+                end
+            end
+        end
+    end
+    -- Reserves made on a website and imported (D140): people who did not reserve in the add-on.
+    for _, ev in ipairs(ns.ReserveImport and ns.Events.List() or {}) do
+        if (ev.reserves or 0) > 0 and not ev.cancelled then
+            local x = byEvent[ev.key]
+            local known = {}
+            for _, w in ipairs(x and x.list or {}) do known[w.key], known[w.player] = true, true end
+            for _, who in ipairs(ns.ReserveImport.Reservers(ev, function(key, player) return known[key] or known[player] end)) do
+                x = slot(ev.key)
+                x.list[#x.list + 1] = who
+                for _, id in ipairs(who.items) do
                     x.byItem[id] = x.byItem[id] or {}
                     table.insert(x.byItem[id], who)
                 end

@@ -197,6 +197,7 @@ local function look(who, w, h)
     show("character", "tax"); check("my guild tax", "Save my choice"); check("my guild tax, pay", "Pay now")
     press("I take part"); check("my guild tax, answer picked", "Save my choice")
     show("character", "loot", { event = ev }); check("reserves", "Save my reserves")
+    if who == "tia" then press("Import a list"); check("import reserves", "Save the list"); press("Back") end
     show("guild", "calendar", { event = ev }); check("event card", "Save my answer")
     show("guild", "calendar")
     press("Post an event"); check("event form", "Post")

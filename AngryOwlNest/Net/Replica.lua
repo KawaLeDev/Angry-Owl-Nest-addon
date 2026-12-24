@@ -44,7 +44,7 @@ Replica.CONFIRMED_ONLY = {
     rules = true, banmod = true, spend = true, lh = true, lhs = true, srl = true, hrd = true, news = true,
     annc = true, rcls = true, att = true, don = true, charter = true, fchart = true, guide = true, guidemod = true,
     kosmod = true, shop = true, farm = true, pick = true, team = true, talk = true,
-    trial = true, trop = true, esb = true, esl = true,
+    trial = true, trop = true, esb = true, esl = true, sri = true,
 }
 
 -- A record's own stamp (field u) must not be in the future.

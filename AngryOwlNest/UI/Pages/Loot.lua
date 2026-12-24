@@ -11,7 +11,8 @@
 --   + officers any other item (mats, recipes) by link, then "Save loot rules"
 --              (Kawa 2026-12-19: every officer may hard reserve items for a
 --              raid, also while it runs); officers save the HR list as the
---              instance's default (filled in when an event is posted)
+--              instance's default (filled in when an event is posted);
+--              "Import a list" = reserves made on a website (LootImport.lua)
 -- Friends of the guild reserve from their panel (ns.LootPicker below).
 ----------------------------------------------------------------------
 local _, ns = ...
@@ -22,7 +23,7 @@ local I = "Interface\\Icons\\"
 local LOCK_ICON = "|TInterface\\LFGFrame\\UI-LFG-ICON-LOCK:14:14|t "
 local st = { inst = nil, event = nil, only = false }
 local CARD_H = 184
-local ORG_H = 64            -- the organiser's two rows (soft reserves; Save loot rules)
+local ORG_H = 96            -- the organiser's rows (import a list; soft reserves; Save loot rules)
 local ui = {}
 
 ----------------------------------------------------------------------
@@ -479,6 +480,13 @@ local function fill()
     -- Organiser / officer rows: soft reserves, then Save loot rules (Kawa 2026-12-19).
     local org = ev ~= nil and ns.Events.CanEdit(ev)
     ui.org:SetShown(org)
+    ui.import:SetShown(org)
+    ui.importHint:SetShown(org)
+    if org then
+        local list = ns.ReserveImport.For(ev, st.at)
+        ui.importHint:SetText(list and Theme.Hex("success", string.format(L["%d players imported from a website."], #list.players))
+            or L["For players without the add-on: they reserve on softres.it."])
+    end
     ui.saveLoot:SetShown(org)
     ui.lootState:SetShown(org)
     ui.card:SetHeight(org and CARD_H + ORG_H or CARD_H)
@@ -682,6 +690,16 @@ local function build(page)
     ui.org = CreateFrame("Frame", nil, card)
     ui.org:SetPoint("BOTTOMLEFT", 12, 10 + 24 + 8)
     ui.org:SetSize(330, 24)
+    -- Reserves made on a website, for players without the add-on (D140).
+    ui.import = W.Button(card, L["Import a list"], "ghost", function() ui.openImport() end)
+    ui.import:SetSize(120, 24)
+    ui.import:SetPoint("BOTTOMLEFT", ui.org, "TOPLEFT", 0, 8)
+    ui.import.tooltip = L["Pick-up players reserve on a website (softres.it). Paste its list here: their reserves count like the others."]
+    ui.importHint = W.Text(card, "small", "inkMuted")
+    ui.importHint:SetPoint("LEFT", ui.import, "RIGHT", 10, 0)
+    ui.importHint:SetPoint("RIGHT", card, "RIGHT", -12, 0)
+    ui.importHint:SetJustifyH("LEFT")
+    ui.importHint:SetWordWrap(false)
     local lab = W.Text(ui.org, "label", "inkMuted")
     lab:SetPoint("LEFT")
     lab:SetText(L["SOFT RESERVES"])
@@ -804,11 +822,35 @@ local function build(page)
     listCard:SetPoint("BOTTOMRIGHT")
     ui.list:SetPoint("TOPLEFT", 8, -8)
     ui.list:SetPoint("BOTTOMRIGHT", -8, 8)
+
+    -- "Import a list" takes the place of the page until Back.
+    function ui.closeImport()
+        ui.importView:Hide()
+        col:Show()
+        right:Show()
+    end
+    ui.importView = ns.LootImport.Build(page, function() ui.closeImport(); fill() end)
+    function ui.openImport()
+        local ev = curEvent()
+        if not ev then return end
+        col:Hide()
+        right:Hide()
+        if ns.Window.LinkPage then ns.Window.LinkPage(col, nil) end
+        ui.importView:Open(ev.key, st.at)
+    end
 end
 
 -- Leaving the page with reserves left (Kawa 2026-12-14): a gentle card, never a block.
 local function leave()
     local ev = curEvent()
+    local importing = ui.importView and ui.importView:IsShown()
+    if importing then ui.closeImport() end
+    if importing and ui.importView:Dirty() and ns.Toast then
+        local key, at = ui.importView:Dirty(), st.at
+        ns.Toast.Show(L["List not saved"], L["You pasted a list of reserves but did not click Save the list. Click to go back."],
+            function() ns.Window.Show("character", "loot", { event = key, at = at, import = true }) end)
+        return
+    end
     if lootDirty(ev) and ns.Toast then
         ns.Toast.Show(L["Loot rules not saved"], L["You changed hard reserves or soft reserves but did not click Save loot rules. Click to go back."],
             function() ns.Window.Show("character", "loot", { event = ev.key }) end)
@@ -830,6 +872,10 @@ local function leave()
 end
 
 local function show(_, args)
+    if ui.importView and ui.importView:IsShown() then
+        if not args then ui.importView:Fill() return end        -- a redraw while importing
+        ui.closeImport()
+    end
     if args and args.event then
         st.event, st.pickedByHand, st.at = args.event, false, args.at
     elseif not curEvent() then
@@ -843,6 +889,7 @@ local function show(_, args)
         end
     end
     fill()
+    if args and args.import then ui.openImport() end
 end
 
 ns.Window.AddPage({ section = "character", key = "loot", title = "My loot & reserves", order = 4, build = build, show = show, leave = leave })

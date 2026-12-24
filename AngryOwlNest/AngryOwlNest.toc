@@ -13,6 +13,7 @@
 Core\Namespace.lua
 Core\Util.lua
 Core\Json.lua
+Core\Unpack.lua
 Core\Schema.lua
 Core\Bus.lua
 Core\Store.lua
@@ -92,6 +93,7 @@ Modules\Trial.lua
 Modules\Guests.lua
 Modules\Talks.lua
 Modules\Reserves.lua
+Modules\ReserveImport.lua
 Modules\MasterLoot.lua
 
 UI\Theme.lua
@@ -134,6 +136,7 @@ UI\Pages\Tax.lua
 UI\Pages\EarlyBonus.lua
 UI\Pages\Calendar.lua
 UI\Pages\Loot.lua
+UI\Pages\LootImport.lua
 UI\Pages\MasterLoot.lua
 UI\Pages\Raid.lua
 UI\Pages\Guides.lua
