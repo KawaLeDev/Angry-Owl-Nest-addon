@@ -88,7 +88,7 @@ Window.PAGE_ICON = {
     ["encyclopedia/macros"] = "INV_Misc_Note_05", ["encyclopedia/spells"] = "INV_Misc_Book_11",
     ["encyclopedia/professions"] = "Trade_Engineering", ["encyclopedia/pets"] = "Ability_Hunter_BeastCall", ["encyclopedia/classquests"] = "Ability_Mount_Dreadsteed",
     ["encyclopedia/disenchant"] = "Spell_Holy_RemoveCurse", ["encyclopedia/camping"] = "Spell_Fire_Fire",
-    ["encyclopedia/bags"] = "INV_Misc_Bag_08", ["encyclopedia/useful"] = "INV_Misc_PocketWatch_02",
+    ["encyclopedia/bags"] = "INV_Misc_Bag_08", ["encyclopedia/invasions"] = "Spell_Nature_Cyclone", ["encyclopedia/useful"] = "INV_Misc_PocketWatch_02",
     ["encyclopedia/changes"] = "INV_Scroll_05", ["encyclopedia/mechanics"] = "INV_Misc_Gear_01",
     ["officers/tools"] = "INV_Crown_01", ["officers/announce"] = "Spell_Holy_Resurrection", ["officers/access"] = "INV_Misc_Key_03",
     ["officers/inbox"] = "INV_Letter_15", ["officers/usage"] = "INV_Misc_Spyglass_03",

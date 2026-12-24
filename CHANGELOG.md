@@ -9,3 +9,9 @@
 - **Friends:** tick **This is my main character** in **Friend of the guild › Connection**, then Save. Without a choice, the
   highest level is used. To come to a raid with another character, log in on it and save your answer again.
 - Friends' characters are grouped as they log in with this version.
+
+## Elemental invasions guide
+- **Encyclopedia › Elemental invasions**: Winterspring, Silithus, Un'Goro Crater and Azshara, with where to look, the boss's
+  abilities, his loot and the essences.
+- Not confirmed on Forever yet: the bosses and items are in the game data, the rest is Classic data and says so. If you see an
+  invasion, tell the officers with **Feedback**.

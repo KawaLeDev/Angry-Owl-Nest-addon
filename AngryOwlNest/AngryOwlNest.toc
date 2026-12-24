@@ -41,6 +41,7 @@ Data\ClassQuests.lua
 Data\QuestBags.lua
 Data\Camping.lua
 Data\Reputation.lua
+Data\Invasions.lua
 Data\Disenchant.lua
 Data\GameChanges.lua
 Data\Mechanics.lua
@@ -137,6 +138,7 @@ UI\Pages\Camping.lua
 UI\Pages\Disenchant.lua
 UI\Pages\QuestBags.lua
 UI\Pages\Reputation.lua
+UI\Pages\Invasions.lua
 UI\Pages\GameChanges.lua
 UI\Pages\Shop.lua
 UI\Pages\Settings.lua

@@ -206,7 +206,7 @@ do
     -- Four labelled parts (Kawa 2026-12-17): changes & classes, dungeons & raids, craft, quests & items.
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
     print("encyclopedia tabs: " .. table.concat(enc, ","))
-    if table.concat(enc, ",") ~= "changes,mechanics,spells,macros,pets,dungeons,raids,professions,disenchant,camping,classquests,bags,reputation,useful" then errors = errors + 1 end
+    if table.concat(enc, ",") ~= "changes,mechanics,spells,macros,pets,dungeons,raids,professions,disenchant,camping,classquests,bags,reputation,invasions,useful" then errors = errors + 1 end
     -- PvP, Crafting, Feathers menus gone (D87): their pages moved or parked.
     for _, gone in ipairs({ "pvp", "raid", "crafting", "shop" }) do
         if #ns.Window.Pages(gone) > 0 then print("menu still has pages: " .. gone); errors = errors + 1 end
@@ -1587,6 +1587,40 @@ do
     end
     print("camping: rules, alchemy tiers with blueprints and drops, cooking campfires: " .. tostring(ok))
     if not ok or os.getenv("SHOW") then print(alch); print(cook) end
+    if not ok then errors = errors + 1 end
+end
+-- Encyclopedia > Elemental invasions (Kawa 2026-12-24): the rules say it is not confirmed on Forever; each
+-- zone shows its boss, his loot and the materials as item links, and the same warning.
+do
+    ns.Window.Show("encyclopedia", "invasions")
+    W:run(1)
+    local function cardTexts()
+        local all = {}
+        for _, f in ipairs(tia.frames) do
+            for _, fs in ipairs(rawget(f, "_strings") or {}) do
+                local t = rawget(fs, "_text")
+                if type(t) == "string" and f:IsShown() then all[#all + 1] = t end
+            end
+        end
+        return table.concat(all, "\n")
+    end
+    local body = cardTexts()
+    local ok = body:find("NOT CONFIRMED ON FOREVER", 1, true) ~= nil and body:find("Hitem:19268", 1, true) ~= nil
+    for _, z in ipairs(ns.InvasionData.zones) do
+        for _, f in ipairs(tia.frames) do
+            if f._kind == "Button" and f.key == z.key and f:IsShown() then click(f) end
+        end
+        W:run(1)
+        body = cardTexts()
+        if not body:find(z.boss:upper(), 1, true) or not body:find("NOT CONFIRMED ON FOREVER", 1, true) then ok = false end
+        for _, list in ipairs({ z.loot, z.mats }) do
+            for _, it in ipairs(list) do
+                if not body:find("Hitem:" .. it[1], 1, true) then ok = false end
+            end
+        end
+    end
+    print("elemental invasions: rules, 4 zones with boss, loot and materials: " .. tostring(ok))
+    if not ok or os.getenv("SHOW") then print(body) end
     if not ok then errors = errors + 1 end
 end
 -- Encyclopedia > Game mechanics (Kawa 2026-12-23): every subject and every class draws its cards; the

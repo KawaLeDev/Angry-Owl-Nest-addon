@@ -1436,3 +1436,13 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Applications (Officers > Inbox) stay per character. Nothing is deleted. A leveling event planner was set aside by Kawa.
 - An alt links to its friend the first time it logs in with 0.47.0. Members on older versions still see every character.
 - Unverified in game: the look of the page.
+
+## D135. Encyclopedia > Elemental invasions (Kawa 2026-12-24, 0.47.0)
+- Page key `invasions`, group Quests & items, after Reputation. Reputation pattern: IconColumn (How invasions work, 4 zones) +
+  gold thread + GuideReader.Stack cards. Data/Invasions.lua. Kawa named three zones; Azshara is the fourth of the same event.
+- **Not confirmed on Forever** (2026-12-24): no Blizzard note, no player report. Bosses, items and coordinates are in
+  AllTheThings' Forever database; item stats come from Wowhead's Forever pages; event rules, abilities and chances are Classic's.
+  Every zone says so. When someone sees an invasion: remove the warnings in Data/Invasions.lua and UI/Pages/Invasions.lua.
+- Left out because sources disagree: Pattern: Truefaith Gloves on Princess Tempestria.
+- Boss abilities are plain words, not spell links: which spell each boss uses is only known from Classic.
+- Unverified in game: the look of the page.
