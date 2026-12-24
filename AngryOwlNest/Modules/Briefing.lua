@@ -34,6 +34,7 @@ local selected            -- boss page id picked in the panel (this session)
 ----------------------------------------------------------------------
 -- Text to briefing lines: { line, ... }, at most LINES of LINE_MAX letters.
 -- Lines are split on new lines, then on sentences when there is only one.
+-- The "DO THIS" heading of the raid cards is not a line.
 function Briefing.Lines(text)
     if type(text) ~= "string" then return {} end
     local raw = {}
@@ -45,7 +46,7 @@ function Briefing.Lines(text)
     local out = {}
     for _, line in ipairs(raw) do
         line = Util.CleanText(line, Briefing.LINE_MAX)
-        if line and line ~= "" and #out < Briefing.LINES then out[#out + 1] = line end
+        if line and line ~= "" and line ~= "DO THIS" and #out < Briefing.LINES then out[#out + 1] = line end
     end
     return out
 end

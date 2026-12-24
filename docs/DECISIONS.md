@@ -1614,3 +1614,11 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   Alliance shamans have their own quests, bonuses at 2, 3, 4, 5 and 6 pieces.
 - Hallowed Brazier: sites give 120 to 150 gold depending on the seller and discounts; the page says 120 to 135.
 - Tests: tests/ui.lua "tier 0.5 sets" (all classes, both factions). The look is unverified in game.
+
+## D146. Raid guides checked boss by boss (Kawa 2026-12-24, 0.50.0)
+- Kawa: "same for guides of raids". All 23 cards, entrances, hotfix lists and 11 Hyjal drawings (docs/raids/*.md, "Update 24 Dec 2026").
+- One format for every card: DO THIS (4 lines of at most 120 letters, what the ready-check briefing sends), LAST CHANGES, FIGHT DATA,
+  TACTICS. tests/run.lua checks it.
+- Order when sources disagree: Blizzard > kill logs (Umbral Market) > spell data (Wowhead, ConquestCapped). A tactic that stays open is
+  written "Not sure:" with both versions, never hidden.
+- Not checked in game by the guild: the warning card stays.

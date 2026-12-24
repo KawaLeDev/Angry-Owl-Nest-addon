@@ -1,6 +1,13 @@
 # Onyxia's Lair (40 players) — UNVERIFIED notes (2026-12-10)
 
-Dustwallow Marsh (entrance around 52, 77). 40 players, one boss, three phases. You need the **Drakefire
+## Update 24 Dec 2026 (this wins over the notes below)
+Sources: Umbral Market (kill logs, 22 Dec), ConquestCapped, Wowhead, Blizzard (last change: 16 Dec, -33% health).
+- Entrance: /way 56 71 (we said 52, 77). ~4M health. Wing Buffet only before 65%, Knock Away only after the landing.
+- Roar every ~21 s (we said ~15). Two Lair Guards 34 s after take-off, ~330k each. Big whelp pack ~25 s after the landing.
+- "Stop damage at 41-44%" removed: kill both guards, then a short air phase is better.
+- Berserk at 10 min is in the game files, but a kill at 12:09 had none.
+
+Dustwallow Marsh (entrance: /way 56 71). 40 players, one boss, three phases. You need the **Drakefire
 Amulet** in your bags (your faction's attunement quest; not shared between characters).
 Forever keeps the Classic fight with a few changes; the 65 % / 40 % thresholds come from Classic.
 

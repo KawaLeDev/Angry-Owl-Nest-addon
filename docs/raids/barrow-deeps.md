@@ -1,5 +1,22 @@
 # Barrow Deeps (10 players) — UNVERIFIED notes (2026-12-10)
 
+## Update 24 Dec 2026: all 9 bosses checked (this wins over the notes below)
+Sources: Blizzard thread 2403040, Umbral Market (kill logs, 22 Dec), ConquestCapped (18-23 Dec), Wowhead spell data.
+- **Door**: one brooch opens it for the whole raid; only the maker needs Honored. It also takes 2 Arcanite Bars and 1 Greater
+  Eternal Essence. The first five bosses give 700 reputation each (Wowhead).
+- **Entrances**: Winterspring /way 49.7 47.2, Mount Hyjal 70 62 (Well of Sorrow first: ConquestCapped only), Blackmaw Hold
+  38.7 33.4. Every boss can be reached from any entrance.
+- **Chillhowl**: ~533k health. Bitter Cold only raises Rime Slam damage (Wowhead 1302609).
+- **Elder Tangleclaw**: Chain Lightning jumps ~12 yd in the logs (ConquestCapped: 5). Totem order after Fire: sources differ.
+- **Khalith**: the logs show two health bars (Arrax ~463k, Khalith ~309k); the spell Life Mate (1308289) still says shared.
+- **Well of Sorrow**: stacks stay clearable to ~20, 30+ kills. Immunity after a pool: 30 s (ConquestCapped), none (Umbral).
+- **Amethrax**: two crystals per 61 s loop (0:30 and 1:00), not one. Jagged Wounds +50% (Wowhead 1303673).
+- **Del'lynar**: orbs in pairs 22 s apart, 3 soakers + tank last, ends at 10%.
+- **Ravus and Darlissa**: 40-50 yd apart (rage within 15 yd in the logs). Baits 40+ yd away. Heartbreak: 15 yd in the spell
+  text, ~10 yd in the logs.
+- **Sonya**: dark phases at 75/50/25% (not every 60-80 s). Tank swap on every Shadow Strike. Avatar 30 s after the third.
+- **Umbrinoth**: adds at 80/60/40/20%, Berserk 8:34, 1 tank / 3 healers / 6 DPS. 106 guild kills by 24 Dec.
+
 Illidan's old prison under Mount Hyjal. 10 players, level 60, 8 bosses, no attunement.
 Three entrances: Mount Hyjal, Winterspring, and the bottom of Blackmaw Hold (Azshara).
 

@@ -1438,6 +1438,25 @@ rA.env.InCombatLockdown = nil
 local boss = rA.ns.Briefing.Bosses()[1]
 check("guides give bosses for the briefing", boss ~= nil)
 check("briefing lines from the Encyclopedia", boss and #(rA.ns.Briefing.Text(boss.id) or {}) > 0)
+-- Every raid card opens with 4 short lines: they are what the raid reads at the ready check.
+check("raid cards: 4 briefing lines, fight data, tactics", (function()
+    local bad = {}
+    for _, inst in ipairs(rA.ns.GuideData) do
+        for _, b in ipairs(inst.kind == "raid" and inst.bosses or {}) do
+            local text = b.o.o.en
+            local todo = text:match("^DO THIS\n(.-)\n\nLAST CHANGES\n")
+            local n = 0
+            for line in ((todo or "") .. "\n"):gmatch("(.-)\n") do
+                if line:sub(1, 2) == "- " and #line <= rA.ns.Briefing.LINE_MAX then n = n + 1 end
+            end
+            local sent = rA.ns.Briefing.Text(inst.id .. "/" .. b.id) or {}
+            if n ~= 4 or #sent ~= 4 or sent[1] == "DO THIS" or not text:find("\nFIGHT DATA", 1, true)
+                or not text:find("\nTACTICS\n", 1, true) then bad[#bad + 1] = b.id end
+        end
+    end
+    if #bad > 0 then print("raid cards to fix: " .. table.concat(bad, ", ")) end
+    return #bad == 0
+end)())
 rA.ns.Briefing.Select(boss.id)
 local shown
 rB.ns.Bus.On("Briefing.Show", function(_, name, lines) shown = { name = name, lines = lines } end)

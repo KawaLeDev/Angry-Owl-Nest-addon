@@ -1,13 +1,16 @@
 # WoW: Forever raids — our notes
 
-What the guild knows about the raids, gathered on **10 December 2026** (the day after they opened). These
+What the guild knows about the raids, first gathered on 10 December 2026, **checked again boss by boss
+on 24 December 2026** (after the last raid hotfix, 18 December). These
 notes feed the **Raid › Guides** page of the add-on (`AngryOwlNest/Data/Guides.lua`).
 
-**Warning: UNVERIFIED data.** It comes from the first kills (logs, videos) and the game files, relayed by
+**Warning: not checked by us in game.** It comes from kill logs and the game files, relayed by
 guide sites. Names, order and numbers may change. What we see in the raid wins: fix it in the add-on
 (Propose a change), an officer approves.
 
-- [Barrow Deeps](barrow-deeps.md) — 10 players, 8 bosses
+The current text of each boss is in `AngryOwlNest/Data/Guides.lua`; the files below keep the sources and the history.
+
+- [Barrow Deeps](barrow-deeps.md) — 10 players, 8 bosses + 1 hidden
 - [Hyjal Summit](hyjal-summit.md) — 20 players, 13 bosses
 - [Onyxia's Lair](onyxias-lair.md) — 40 players, 1 boss
 
@@ -22,7 +25,17 @@ guide sites. Names, order and numbers may change. What we see in the raid wins: 
 - Fixed size (no "flex"), one difficulty, weekly reset (Europe: Wednesday 5 AM).
 - Forever bosses have **no damage immunity** (Onyxia is no longer immune to fire).
 
-## Sources (checked on 2026-12-10)
+## Sources (checked on 2026-12-24), best first
+
+- Blizzard hotfix thread — https://us.forums.blizzard.com/en/wow/t/2403040 (last raid hotfix: 18 December)
+- Umbral Market boss pages — https://umbralmarket.com/forever/guides (measured in ~26 kill logs per boss, checked 22 December)
+- Wowhead Forever spell data and raid overviews — https://www.wowhead.com/forever
+- ConquestCapped boss guides — https://conquestcapped.com/guides/wow-forever/ (spell numbers, 18-23 December)
+
+Rule: measured numbers win over spell numbers (logs include raid debuffs and stacks, so they are higher). When tactics
+disagree, the card says "Not sure" and gives both.
+
+## Older sources (2026-12-10)
 
 - Method — https://www.method.gg/wow-forever/raids (Chillhowl guide)
 - ForG — https://forg.gg/en/forever/raids (per-boss guides from kill videos)

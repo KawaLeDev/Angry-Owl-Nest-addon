@@ -5,6 +5,15 @@
   the materials and gold to prepare, where your Tier 0 pieces drop, then every step in four parts, with your class's relics and
   bosses. Hover any quest or item for its tooltip.
 
+## Raid guides checked again, all 23 bosses
+- **Encyclopedia > Raids**: health, timers and damage after the last hotfixes, taken
+  from kill logs. Each page now opens with the 4 things to do. Where sources disagree, the page says "Not sure".
+- **Tactics corrected** on many bosses, for example: Mave casts Tranquility (Council of Thorns), one pile plus a bait (Nythus),
+  marked players run to the back wall (Kathris), two crystals per minute (Amethrax), dark phases at 75, 50 and 25% (Sonya).
+- **11 Hyjal position maps** redrawn to match.
+- **Raid entrances** corrected, and the 14, 17 and 18 December hotfixes added.
+- The ready-check briefing now shows 4 useful lines (one was only a title).
+
 ## For officers
 - **Ready for the Windows app** (optional): with the guild's Discord bot, it brings Discord sign-ups into the game without copy
   and paste. One officer is enough for the whole guild. Members have nothing to install.

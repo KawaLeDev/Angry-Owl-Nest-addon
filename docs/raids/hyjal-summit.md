@@ -1,5 +1,23 @@
 # Hyjal Summit (20 players)
 
+## Update 24 Dec 2026: all 13 bosses checked (this wins over the notes below)
+Sources: Blizzard thread 2403040 (last Hyjal hotfix: 17 Dec), Umbral Market (kill logs, 22 Dec), ConquestCapped (18-23 Dec),
+Wowhead spell data. Entrance: /way 89.0 32.0. 11 position drawings redrawn.
+- **Bandalar**: 7 treants. Roots 3 s before Heaven's Wrath: dispel all five at once.
+- **Ancient of Decay**: no Marked for Detonation. Sick players left, raid right. One breath in the logs, two per ConquestCapped.
+- **Time-Lost Battalion**: health 486k / 529k / 429k; next commander at 50%; they come back one by one, not together.
+- **Sylvestris**: bird lands at 80%, she mounts at 60% (ConquestCapped: ~75%). Shared ~2.0M.
+- **Old Gloomlurker**: Horror ~39k health (we said ~52k). It never moves: move the boss. Mournful Blow clears threat per the
+  spell text (Wowhead 1306438), not per Umbral.
+- **Gharalis**: the water boils after each Boiling Scream (3,093 every 0.5 s, Wowhead 1328846): wait 2 s before washing.
+- **Kathris**: marks at 30/20/10% (5, 8, 10 players), back wall 50 yd away, 6 yd apart. Slows do nothing on the ghosts.
+- **Anara**: a fixed clock; dispel the tank's Fire within 4 s; Singularity at 2:20.
+- **Minderel**: ~914k. Stop short of full on Ala'ro until both Huntresses are dead. Never tank the Druid of the Claw.
+- **Tracker Stillwind**: ~1.6M. Fire and frost weapons swap every 46 s. Ice in the middle against the wind (Umbral only).
+- **Council**: Mave casts Tranquility, not Baelin. ~2.1M shared (we said ~2.5M). Pile of three, Starsong aside.
+- **Nythus**: one pile + 1-2 baits; ends at 10%; double damage once, at 1:26. No Marked for Detonation.
+- **The Wild King**: Dreamfall 85%, spirits 65%, Wild Form 45%. Forms in random order.
+
 ## Update 2026-12-21 (verified, after the 10-17 Dec hotfixes)
 - **Layout** (Warcraft Tavern, ConquestCapped, Talents Forever, MMOnster agree): Bandalar first; three wings in any
   order: **Verdant Labyrinth** (east: Ancient of Decay, Time-Lost Battalion, Sylvestris Dusksong), **Undergrove**
