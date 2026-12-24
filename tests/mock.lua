@@ -75,6 +75,13 @@ function World:deliver(from, prefix, text, channel, target)
                 if channel == "GUILD" or c.rank < self.officerChatRanks then recipients[#recipients + 1] = c end
             end
         end
+    elseif channel == "RAID" or channel == "PARTY" then
+        -- w.group: the names in the one group of the test, guild or not.
+        for _, c in ipairs(self.clients) do
+            for _, n in ipairs(self.group or {}) do
+                if c ~= from and c.online and n == c.name then recipients[#recipients + 1] = c end
+            end
+        end
     elseif channel == "WHISPER" then
         -- Like the game (GuildOS WhisperTarget): a target with a space reaches
         -- nobody; "First-Surname" or "First-Surname-12" does.

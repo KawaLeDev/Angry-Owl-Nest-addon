@@ -95,6 +95,7 @@ Modules\Talks.lua
 Modules\Reserves.lua
 Modules\ReserveImport.lua
 Modules\MasterLoot.lua
+Modules\LootRolls.lua
 
 UI\Theme.lua
 UI\Widgets.lua
@@ -137,6 +138,8 @@ UI\Pages\EarlyBonus.lua
 UI\Pages\Calendar.lua
 UI\Pages\Loot.lua
 UI\Pages\LootImport.lua
+UI\RollCard.lua
+UI\LootWindow.lua
 UI\Pages\MasterLoot.lua
 UI\Pages\Raid.lua
 UI\Pages\Guides.lua
