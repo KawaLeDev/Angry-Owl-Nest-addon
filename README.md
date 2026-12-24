@@ -110,7 +110,7 @@ Type `/nest reset`.
   quests and turn-ins never stop), how to save time with it, then each faction that differs.
 - **Quest bags** (Encyclopedia): every quest reward bag of 12 slots or more on Forever (quivers and soul bags too): slots, level, faction, and the quests step by step.
 - **Elemental invasions** (Encyclopedia): Winterspring, Silithus, Un'Goro Crater and Azshara: where to look, the boss, his loot and
-  materials. Not confirmed on Forever yet: tell the officers with **Feedback** if you see one.
+  materials. Drop chances are Classic data.
 - A wrench icon means **work in progress**: Useful items and Vanity pets (Companions) are coming.
 - **Raids** and **Dungeons** (Encyclopedia): Forever's raid and dungeon guides, readable in game. Click a raid: its overview and
   bosses; click a boss: strategy, gear and consumables.

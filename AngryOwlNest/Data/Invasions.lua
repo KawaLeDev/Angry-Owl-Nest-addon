@@ -1,5 +1,5 @@
 -- Elemental invasions (Encyclopedia > Elemental invasions, Kawa 2026-12-24), WoW Forever 1.60.1.
--- NOT CONFIRMED on Forever: no Blizzard note and no player report found on 2026-12-24. What IS on Forever:
+-- Confirmed in game by Kawa in Winterspring (2026-12-24): invasions happen on Forever and look like Classic's. From Forever:
 -- the bosses and items in the game data (AllTheThings' WoW Forever database, MIT License, Copyright (c) 2026
 -- AllTheThings WoW Addon, https://github.com/ATTWoWAddon/AllTheThings, commit 89aaf9b), item stats read on
 -- Wowhead's Forever item pages. How the event runs, abilities and drop chances come from Classic
@@ -13,9 +13,6 @@ local D = {}
 ns.InvasionData = D
 
 D.rules = {
-    { "NOT CONFIRMED ON FOREVER", "The four bosses and their loot are in Forever's game data, but we found no Blizzard note and no player "
-        .. "who saw an invasion on Forever (checked 24 Dec 2026). Dates, abilities and drop chances here are old Classic data.\n"
-        .. "You saw one? Tell the officers with the Feedback button at the top: zone, day, server time." },
     { "HOW IT WORKS", "1. Every few days, portals open in one of four zones and elementals called INVADERS come out.\n"
         .. "2. The invasion's boss shows up with a few guards. He is announced to the whole zone.\n"
         .. "3. While the boss lives, new invaders keep coming.\n"
@@ -26,14 +23,17 @@ D.rules = {
         .. "- {i:19268:Ace of Elementals}: a card of the Elementals deck (Darkmoon Faire).\n"
         .. "- {i:21548:Pattern: Stormshroud Gloves}: Princess Tempestria and The Windreaver only.\n"
         .. "- Each boss drops one of his two items: the green one about 3 times out of 4, the blue one about 1 time out of 4." },
+    { "ABOUT THE NUMBERS", "A guild member saw the Winterspring invasion on Forever (December 2026) and it worked like in Classic. Item stats are Forever's. "
+        .. "Drop chances, timing and boss abilities are Classic data: nobody has measured them on Forever yet." },
     { "WHAT TO BRING", "- A group of 5 with a tank and a healer: bosses are elite, level 58 to 60, with guards.\n"
         .. "- The protection potion of the zone's element (see each zone on the left).\n"
         .. "- Fire spells do nothing to Baron Charr, frost spells do nothing to Princess Tempestria." },
 }
 
+-- seen: this zone's invasion was seen in game on Forever.
 -- where: the boss's walk, map coordinates (AllTheThings, Forever database).
 D.zones = {
-    { key = "winterspring", zone = "Winterspring", element = "Water", icon = "Spell_Frost_FrostNova",
+    { key = "winterspring", seen = true, zone = "Winterspring", element = "Water", icon = "Spell_Frost_FrostNova",
       boss = "Princess Tempestria", lvl = 60, invader = "Watery Invader", ilvl = "56-58",
       place = "Lake Kel'Theril, the frozen lake west of Everlook", where = "54.6, 42.6",
       sign = "Blue portals float above the ice.",

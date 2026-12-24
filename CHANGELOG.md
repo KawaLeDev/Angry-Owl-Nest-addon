@@ -13,5 +13,4 @@
 ## Elemental invasions guide
 - **Encyclopedia › Elemental invasions**: Winterspring, Silithus, Un'Goro Crater and Azshara, with where to look, the boss's
   abilities, his loot and the essences.
-- Not confirmed on Forever yet: the bosses and items are in the game data, the rest is Classic data and says so. If you see an
-  invasion, tell the officers with **Feedback**.
+- Seen on Forever in Winterspring; the three other zones are not seen yet. Item stats are Forever's; drop chances are Classic data and say so.

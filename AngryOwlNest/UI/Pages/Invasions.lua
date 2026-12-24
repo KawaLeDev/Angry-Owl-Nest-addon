@@ -12,7 +12,7 @@ local I = "Interface\\Icons\\"
 local iv = { key = "rules" }
 
 local RULE_ICON = {
-    ["NOT CONFIRMED ON FOREVER"] = GR.CARD_ICON.warning,
+    ["ABOUT THE NUMBERS"] = GR.CARD_ICON.game,
     ["WHY GO"] = I .. "INV_Misc_Bag_10",
     ["WHAT TO BRING"] = GR.CARD_ICON.consumables,
 }
@@ -35,6 +35,8 @@ function iv.WhereText(z)
         L["Sign:"] .. " " .. L[z.sign],
         L["Invaders:"] .. " " .. invader,
         L["Bring:"] .. " {i:" .. z.potion[1] .. ":" .. z.potion[2] .. "}",
+        z.seen and Theme.Hex("success", L["Seen in game on Forever."])
+            or Theme.Hex("muted", L["Invasions are confirmed on Forever, but not yet seen in this zone."]),
     }, "\n")
 end
 
@@ -71,12 +73,9 @@ local function fill()
         s:Card(GR.CARD_ICON.bosses, string.format(L["%s, LEVEL %d ELITE"], z.boss:upper(), z.lvl), GR.Highlight(L[z.fight]))
         s:Card(I .. "INV_Misc_Bag_10", L["BOSS LOOT (CLASSIC CHANCES)"], iv.LootText(z))
         s:Card(I .. "INV_Misc_Gem_Pearl_04", L["MATERIALS FROM THE BOSS (CLASSIC CHANCES)"], iv.MatsText(z))
-        s:Card(GR.CARD_ICON.warning, L["NOT CONFIRMED ON FOREVER"],
-            L["Nobody reported this invasion on Forever yet. Item stats are Forever's; the rest is old Classic data."], "goldPale")
     else
         for _, c in ipairs(D.rules) do
-            local warn = c[1]:find("NOT CONFIRMED") ~= nil
-            s:Card(RULE_ICON[c[1]] or GR.CARD_ICON.text, L[c[1]], GR.Highlight(L[c[2]]), warn and "goldPale" or nil)
+            s:Card(RULE_ICON[c[1]] or GR.CARD_ICON.text, L[c[1]], GR.Highlight(L[c[2]]))
         end
     end
     s:Finish()

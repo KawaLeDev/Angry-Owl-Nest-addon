@@ -1589,8 +1589,8 @@ do
     if not ok or os.getenv("SHOW") then print(alch); print(cook) end
     if not ok then errors = errors + 1 end
 end
--- Encyclopedia > Elemental invasions (Kawa 2026-12-24): the rules say it is not confirmed on Forever; each
--- zone shows its boss, his loot and the materials as item links, and the same warning.
+-- Encyclopedia > Elemental invasions (Kawa 2026-12-24): the rules say which numbers are Classic data; each
+-- zone shows its boss, his loot and the materials as item links, the chances labelled Classic.
 do
     ns.Window.Show("encyclopedia", "invasions")
     W:run(1)
@@ -1605,14 +1605,15 @@ do
         return table.concat(all, "\n")
     end
     local body = cardTexts()
-    local ok = body:find("NOT CONFIRMED ON FOREVER", 1, true) ~= nil and body:find("Hitem:19268", 1, true) ~= nil
+    local ok = body:find("ABOUT THE NUMBERS", 1, true) ~= nil and body:find("Hitem:19268", 1, true) ~= nil
     for _, z in ipairs(ns.InvasionData.zones) do
         for _, f in ipairs(tia.frames) do
             if f._kind == "Button" and f.key == z.key and f:IsShown() then click(f) end
         end
         W:run(1)
         body = cardTexts()
-        if not body:find(z.boss:upper(), 1, true) or not body:find("NOT CONFIRMED ON FOREVER", 1, true) then ok = false end
+        if not body:find(z.boss:upper(), 1, true) or not body:find("BOSS LOOT (CLASSIC CHANCES)", 1, true)
+            or (body:find("not yet seen in this zone", 1, true) == nil) ~= (z.key == "winterspring") then ok = false end
         for _, list in ipairs({ z.loot, z.mats }) do
             for _, it in ipairs(list) do
                 if not body:find("Hitem:" .. it[1], 1, true) then ok = false end

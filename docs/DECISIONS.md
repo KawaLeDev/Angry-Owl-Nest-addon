@@ -1440,9 +1440,10 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 ## D135. Encyclopedia > Elemental invasions (Kawa 2026-12-24, 0.47.0)
 - Page key `invasions`, group Quests & items, after Reputation. Reputation pattern: IconColumn (How invasions work, 4 zones) +
   gold thread + GuideReader.Stack cards. Data/Invasions.lua. Kawa named three zones; Azshara is the fourth of the same event.
-- **Not confirmed on Forever** (2026-12-24): no Blizzard note, no player report. Bosses, items and coordinates are in
-  AllTheThings' Forever database; item stats come from Wowhead's Forever pages; event rules, abilities and chances are Classic's.
-  Every zone says so. When someone sees an invasion: remove the warnings in Data/Invasions.lua and UI/Pages/Invasions.lua.
+- **Confirmed in game by Kawa** (2026-12-24): invasions happen on Forever, no difference seen from Classic. Seen in
+  Winterspring only; the other zones say "not yet seen in this zone" (field `seen` in Data/Invasions.lua). Bosses,
+  items and coordinates are in AllTheThings' Forever database; item stats come from Wowhead's Forever pages. Drop chances, timing
+  and abilities are Classic's, not measured on Forever: keep them labelled.
 - Left out because sources disagree: Pattern: Truefaith Gloves on Princess Tempestria.
 - Boss abilities are plain words, not spell links: which spell each boss uses is only known from Classic.
 - Unverified in game: the look of the page.
