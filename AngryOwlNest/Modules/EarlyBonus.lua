@@ -174,9 +174,11 @@ function EB.For(ev, name, roll)
     return EB.Points(c.t, found.from, ev.at)
 end
 
--- Does anyone Going get a bonus on this roll?
+-- Does anyone Going get a bonus on this roll? (Not a member on trial in a full guild raid: no roll, D137.)
 function EB.Any(ev, roll)
-    for _, x in ipairs(ev and ev.going or {}) do if EB.For(ev, x.name, roll) > 0 then return true end end
+    for _, x in ipairs(ev and ev.going or {}) do
+        if EB.For(ev, x.name, roll) > 0 and not ns.Trial.Blocks(x.name) then return true end
+    end
     return false
 end
 

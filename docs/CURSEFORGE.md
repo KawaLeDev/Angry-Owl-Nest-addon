@@ -20,7 +20,7 @@ You have nothing to fill in: the add-on reads what the game shows and shares it 
   You get a reminder 15 minutes before.
 - 💎 **Reserve your loot.** Pick the item you want before the raid. When it drops, everyone sees who reserved it.
   Lost the roll? You still earn a feather.
-- 📖 **Find your guide.** Raid and dungeon guides boss by boss, ready-made macros for every class
+- 📖 **Find your guide.** Raid and dungeon guides boss by boss (each raid boss with its face), ready-made macros for every class
   (one click puts it in your macros), spells, how stats and combat work (with graphs), hunter pets and warlock demons (hover a skill to see what it does), class mount quests (Felsteed, Dreadsteed, Warhorse, Charger), profession trainers, camping (every campfire and camp object, its buff and where its blueprint drops), what each item disenchants into, elemental invasions (bosses and loot), and every WoW: Forever patch note in short.
 - 🦉 **Farm for the guild without opening anything.** When your officers ask for an item, the mobs that drop it
   show the owl stamp and "Guild target", and the item glows gold in your bags.
@@ -38,7 +38,7 @@ Never use a menu? Hide it (My hub › My settings). The add-on stays as small as
 
 Any member can post a raid and lead it: one-click buff, flask and food check, loot rolls and **Give to** the winner, a loot history,
 event and reserve settings, teams with their own raids, guild news and rules, ready-made recruitment messages, and the class specs you recruit
-(friends of the guild see them before they apply).
+(friends of the guild see them before they apply). Friends of the guild show as one line per person, with their other characters folded.
 Reward early sign-ups: officers can turn on a roll bonus for players who answer an event days ahead, with their own numbers. Master
 loot adds it to the rolls and shows it.
 Officers answer applications together: click an applicant, write, **Send**. The applicant gets a whisper, and every officer

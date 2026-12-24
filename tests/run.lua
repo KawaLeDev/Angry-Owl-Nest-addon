@@ -4724,6 +4724,32 @@ section("early sign-up bonus (D138, Kawa 2026-12-24)")
     ML._OnSystem("Bob Doe rolls 80 (1-100)")
     ML.EndRoll(d)
     check("tie: first to roll", d.winner == "Cid Roux", d.winner)
+    -- With the trial period (D137): Bob is on trial and has +5.
+    local grp = { "Ana Costa", "Bob Doe", "Cid Roux" }
+    local gn, un = e.GetNumGroupMembers, e.UnitName
+    e.GetNumGroupMembers = function() return #grp end
+    e.UnitName = function(u)
+        local n = u == "player" and "Ana Costa" or grp[tonumber((u:match("%d+"))) or 0]
+        if n then return n:match("^(%S+) (.+)$") end
+    end
+    check("Bob starts a trial", A.Trial.Start("Bob Doe") == true); W:run(10)
+    local function round(mode)
+        ML.StartRoll(d, mode)
+        ML._OnSystem("Cid Roux rolls 50 (1-100)")
+        ML._OnSystem("Bob Doe rolls 80 (1-100)")
+        ML.EndRoll(d)
+        return d.winner, d.bonus
+    end
+    local w1, b1 = round("ms")
+    check("full guild raid: the trial wins over the bonus", w1 == "Cid Roux" and b1 == 1 and d.rolls["Bob Doe"] == nil and d.trial[1] == "Bob Doe", w1)
+    check("both rules said in one chat line", said[#said]:find("Early sign-up bonus", 1, true) ~= nil
+        and said[#said]:find("on trial", 1, true) ~= nil and #said[#said] <= 255, said[#said])
+    B.Reserves.Set(key, { 278204 }); C.Reserves.Set(key, { 278204 }); W:run(10)
+    check("reserved item: only Cid may roll", #A.Reserves.WhoFor(key, 278204) == 2 and #A.Reserves.Rollers(key, 278204) == 1)
+    grp[4] = "Gus Pug"
+    local w2, b2 = round("sr")
+    check("pick-up raid: Bob rolls, with his bonus", w2 == "Bob Doe" and b2 == 5 and d.trial == nil, w2)
+    e.GetNumGroupMembers, e.UnitName = gn, un
     ML.Record({ item = 278204, winner = "Bob Doe", roll = 80, bonus = 5, kind = "ms" }); W:run(10)
     check("history keeps the roll and the bonus", B.MasterLoot.History()[1].roll == 80 and B.MasterLoot.History()[1].bonus == 5)
     -- What does not count.
