@@ -4807,5 +4807,145 @@ section("early sign-up bonus (D138, Kawa 2026-12-24)")
     check("next week: 9 days early", nw.going[1] and EB.Points(EB.Get().t, nw.going[1].from, nw.at) == 5)
 end)()
 
+print("-- loot window, roll cards (D139, Kawa 2026-12-24)")
+;(function()
+    local W = World.new()
+    local names = { "Ana Costa", "Bob Doe", "Ana Smith", "Pug Player" }
+    local C = {
+        ana = W:client("Ana Costa", { rank = 0 }), bob = W:client("Bob Doe", { rank = 3, class = "MAGE" }),
+        smith = W:client("Ana Smith", { rank = 1, class = "PRIEST" }), pug = W:client("Pug Player", { inGuild = false }) }
+    W:run(90)
+    W.group = names
+    local given, said, refuse, corpse, nextRoll = {}, {}, false, { 278204, 278212, 278204 }, 0
+    local function line(text) for _, c in pairs(C) do c:event("CHAT_MSG_SYSTEM", text) end end
+    local function loot(name, id)
+        for _, c in pairs(C) do
+            local l = "|cffa335ee|Hitem:" .. id .. "::::::::60:::::|h[X]|h|r"
+            c:event("CHAT_MSG_LOOT", c.name == name and "You receive loot: " .. l .. "." or name .. " receives loot: " .. l .. ".")
+        end
+    end
+    for _, c in pairs(C) do
+        local e = c.env
+        e.IsInRaid = function() return true end
+        e.IsInGroup = e.IsInRaid
+        e.GetNumGroupMembers = function() return #names end
+        e.UnitName = function(u)
+            local n = u == "player" and c.name or names[tonumber(u:match("^raid(%d+)$")) or 0]
+            if n then return n:match("^(%S+) (.+)$") end
+        end
+        e.GetLootMethod = function() return "master", nil, 1 end
+        e.UnitIsUnit = function(a, b) return a == "raid1" and b == "player" and c == C.ana end
+        e.UnitIsGroupLeader = function() return false end
+        e.RandomRoll = function(lo, hi) line(string.format("%s rolls %d (%d-%d)", c.name, nextRoll, lo, hi)) end
+    end
+    local A, e = C.ana.ns, C.ana.env
+    local ML, B = A.MasterLoot, C.bob.ns
+    e.SendChatMessage = function(t) said[#said + 1] = t end
+    e.C_ChatInfo.SendChatMessage = e.SendChatMessage
+    e.GetNumLootItems = function() return #corpse end
+    e.GetLootSlotLink = function(i) return "|cffa335ee|Hitem:" .. corpse[i] .. "::::::::60:::::|h[X]|h|r" end
+    e.GetLootSlotInfo = function() return 1, "X", 1, nil, 4 end
+    e.GetLootThreshold = function() return 2 end
+    e.GetMasterLootCandidate = function(_, i) return names[i], "Mage", "MAGE" end
+    e.GiveMasterLoot = function(slot, i) if refuse then return end; given[#given + 1] = names[i]; loot(names[i], corpse[slot]) end
+    local opened = 0
+    A.Bus.On("MasterLoot.Corpse", function() opened = opened + 1 end)
+    -- The window itself is drawn in tests/ui.lua and tests/layout.lua.
+    A.LootWindow.Open = function() end
+    C.ana:event("LOOT_OPENED", false, true)
+    check("a box from the bags is not raid loot", #ML.Drops() == 0 and opened == 0)
+    C.ana:event("LOOT_OPENED", false, false)
+    check("a corpse: listed, the window is called", #ML.Drops() == 3 and opened == 1, #ML.Drops())
+    local d = ML.Drops()[1]
+    -- One click: everybody gets the card, the pick-up player too.
+    check("roll started", ML.Announce(d) == true and d.state == "rolling" and #said == 1)
+    W:run(1)
+    local function card(c) return c.ns.LootRolls.Current() end
+    check("card on every screen", card(C.bob) and card(C.pug) and card(C.ana) and card(C.bob).item == 278204 and card(C.bob).buttons[1][2] == 100)
+    check("one roll at a time", ML.StartRoll(ML.Drops()[2], "free") == false)
+    nextRoll = 40; check("one click rolls", B.LootRolls.Roll(100) == true and card(C.bob).rolled == 40, card(C.bob).rolled)
+    check("not twice", B.LootRolls.Roll(100) == false)
+    nextRoll = 77; C.pug.ns.LootRolls.Roll(100)
+    C.smith.ns.LootRolls.Pass()
+    W:run(1)
+    local n, of = ML.Answers(d)
+    check("answers counted", n == 3 and of == 4 and d.state == "rolling", tostring(n) .. "/" .. tostring(of))
+    ML.MoreTime(d); W:run(1)
+    check("+10 s reaches the cards", card(C.bob).endsAt - W.gt > 30, card(C.bob).endsAt - W.gt)
+    A.LootRolls.Pass(); W:run(1)
+    check("everyone answered: over at once", d.state == "rolled" and d.winner == "Pug Player" and d.roll == 77, d.state)
+    check("the result shows", card(C.bob) and card(C.bob).over and card(C.bob).winner == "Pug Player")
+    W:run(8)
+    check("then the card goes away", card(C.bob) == nil)
+    -- Give: said once, marked by the loot line.
+    check("give", ML.Give(d, d.winner) == true and given[1] == "Pug Player" and d.state == "given" and d.winner == "Pug Player")
+    check("the group reads the winner", said[#said]:find("goes to Pug Player (rolled 77)", 1, true) ~= nil, said[#said])
+    check("no second give", ML.Give(d, "Bob Doe") == false)
+    -- Main and off spec in one roll: main spec first.
+    local d3 = ML.Drops()[3]
+    ML.StartRoll(d3, "ms"); W:run(1)
+    check("two buttons", #card(C.bob).buttons == 2 and card(C.bob).buttons[2][2] == 99)
+    nextRoll = 98; B.LootRolls.Roll(99)
+    nextRoll = 12; C.smith.ns.LootRolls.Roll(100)
+    ML.EndRoll(d3)
+    check("main spec 12 beats off spec 98", d3.winner == "Ana Smith" and ML.Ranking(d3)[2].k == "os", d3.winner)
+    -- Two players called Ana: the full name decides who gets it.
+    refuse = true
+    check("asked the game", ML.Give(d3, "Ana Smith") == true and d3.pending == "Ana Smith")
+    W:run(ML.GIVE_WAIT + 1)
+    check("no loot line: not marked given, the looter is told", d3.state == "rolled" and d3.pending == nil and d3.failed == "Ana Smith")
+    refuse = false
+    ML.Give(d3, "Ana Smith")
+    check("the right Ana", given[#given] == "Ana Smith" and d3.state == "given")
+    -- A first name alone, shared by two candidates: refused rather than guessed.
+    local d2 = ML.Drops()[2]
+    check("no guess between two Anas", ML.Give(d2, "Ana") == false)
+    -- Reserved: only the reservers get the card.
+    local contenders = ML.Contenders
+    ML.Contenders = function() return { ana = "Ana Smith", bob = "Bob Doe" } end
+    local key = ML.KindOf
+    ML.KindOf = function(id) return id == 278212 and "sr" or "free" end
+    ML.StartRoll(d2, "ms")
+    ML.EndRoll(d2); W:run(8)
+    d2.state = "open"
+    d2.kind = nil
+    local text = A.Reserves.AnnounceText
+    A.Reserves.AnnounceText = function() return "[Angry Owl] reserved" end
+    ML.StartRoll(d2, "sr"); W:run(1)
+    check("reservers only", card(C.bob) and card(C.smith) and not card(C.pug) and not card(C.ana))
+    line("Ana Costa rolls 100 (1-100)")
+    check("the other Ana's roll does not count", next(d2.rolls) == nil)
+    nextRoll = 30; B.LootRolls.Roll(100)
+    nextRoll = 60; C.smith.ns.LootRolls.Roll(100)
+    check("both reservers rolled: over", d2.state == "rolled" and d2.winner == "Ana Smith", d2.winner)
+    A.Reserves.AnnounceText = text
+    -- The looter takes it in the bags to trade it later.
+    loot("Ana Costa", 278212)
+    check("in the looter's bags: still to give", d2.state == "rolled" and d2.bag == true and d2.winner == "Ana Smith", d2.state)
+    check("other officers wait for the looter's word", C.smith.ns.MasterLoot.Holds(278212, "Ana Costa") == true)
+    check("traded: noted", ML.MarkGiven(d2, "Ana Smith") == true and d2.state == "given")
+    ML.KindOf, ML.Contenders = key, contenders
+    W:run(20)
+    local h = B.MasterLoot.History()
+    check("history: 3 items, the right people", #h == 3 and h[1].winner == "Ana Smith" and h[1].roll == 60 and h[1].kind == "sr", #h)
+    -- Only the player who runs the loot can put a card on my screen.
+    B.Protocol.Send("lroll", { n = "abcdefgh", i = 278204, m = "free", s = 30 }, { channel = "RAID" }); W:run(2)
+    check("a raider cannot start a roll", card(C.pug) == nil and card(C.ana) == nil)
+    -- A late message only shows the time that is left; an old one shows nothing.
+    A.Protocol.Send("lroll", { n = "abcdefgi", i = 278204, m = "free", s = 30 }, { channel = "RAID", stamp = A.Util.Now() - 40 }); W:run(2)
+    check("too late: no card", card(C.bob) == nil)
+    A.Protocol.Send("lroll", { n = "abcdefgj", i = 278204, m = "newmode", s = 30 }, { channel = "RAID" }); W:run(2)
+    check("a mode of a later version: no card, no error", card(C.bob) == nil)
+    -- The example talks to nobody.
+    local before, sent = #said, #W.sent
+    check("example", ML.Demo() == true and ML.IsDemo() and #ML.Drops() == 6)
+    local x = ML.Drops()[1]
+    check("example roll", ML.Announce(x) == true)
+    W:run(12)
+    check("example: rolls come, best wins", x.state == "rolled" and x.winner == "Ana Costa", x.winner)
+    ML.Give(x, x.winner); ML.EndDemo(); W:run(5)
+    check("nothing said, sent or written", #said == before and #W.sent == sent and #ML.Drops() == 3 and #B.MasterLoot.History() == 3, #W.sent - sent)
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

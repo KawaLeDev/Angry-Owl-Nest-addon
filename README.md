@@ -216,7 +216,7 @@ Type `/nest reset`.
 - **My economy**: profession cooldowns (Mooncloth, transmutes, Salt Shaker), countdowns, gain per month.
   It opens on the total of all your characters; click a character card to see only that one, **All characters** to go back.
 - Recipes are read **without opening the profession window**.
-- `/nest` opens the window; also `/nest event`, `/nest check`, `/nest ban`, `/nest kos`, `/nest status`,
+- `/nest` opens the window; also `/nest event`, `/nest check`, `/nest loot`, `/nest ban`, `/nest kos`, `/nest status`,
   `/nest log`, `/nest sync`, `/nest reset` (window back to normal size, in the middle of the screen).
 
 ## Safety
@@ -268,15 +268,19 @@ Pugs can reserve only with the add-on (friend of the guild). SR+ is not built ye
 ## Master loot (for the loot master)
 
 1. Group leader: right-click your portrait > **Loot method** > **Master Looter**, and pick the officer.
-2. Open a boss corpse. The items show in **PvE > Master loot** (or click the gold card of a reserved item).
-3. Click an item on the left, then:
-   - only one reserver: **Give to** *name*;
-   - several reservers: **Start roll (reservers)**, wait 30 seconds, then **Give to** *winner*;
-   - nobody reserved it: **MS roll (/roll 100)**; if nobody wants it, **OS roll (/roll 99)**; then **Give to** *winner*;
-   - hard reserved: click the player's name in the list.
-4. Keep the corpse open while you give (the game needs the loot window).
+2. Open a boss corpse. The **Loot window** opens by itself, with every item and who reserved it.
+3. Click **Roll** next to an item. Everyone who may roll gets a card with a button; the others can type `/roll` as usual.
+4. The rolls come in, best first. The roll ends by itself when everyone answered or the time is up.
+5. Click **Give to** *winner*. Keep the corpse open while you give.
 
-Everything given goes in the **loot history** (bottom of the page), for the whole guild, kept 8 weeks.
+- One reserver only: **Give to** *name* is ready at once, no roll needed.
+- Nobody reserved it: **Roll** = one roll for everyone. **Main / off spec** = two choices, main spec always wins.
+- Another player (disenchanter, hard reserve...): **Someone else**, click the name, then **Give to**.
+- You took the item in your bags: trade it, then click **Traded to** *winner*.
+- Alt-click an item (loot window, bags) puts it in the Loot window. Right-click a line takes it off.
+- To try it alone: `/nest loot test`. To open it: `/nest loot`. Timer (10 to 60 seconds): My hub > My settings > Loot.
+
+Everything given goes in the **loot history** (Guild > Master loot), for the whole guild, kept 8 weeks.
 Officers: **Keep: change** (2 to 26 weeks), **Clear history** (click twice).
 
 ## License

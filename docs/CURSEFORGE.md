@@ -36,9 +36,11 @@ Never use a menu? Hide it (My hub › My settings). The add-on stays as small as
 
 ## For raid leaders and officers
 
-Any member can post a raid and lead it: one-click buff, flask and food check, loot rolls and **Give to** the winner, a loot history,
+Any member can post a raid and lead it: one-click buff, flask and food check, a loot history,
 event and reserve settings, teams with their own raids, guild news and rules, ready-made recruitment messages, and the class specs you recruit
 (friends of the guild see them before they apply). Friends of the guild show as one line per person, with their other characters folded.
+**Master looter?** Open the corpse: the Loot window opens by itself with who reserved what. Click **Roll**, everyone gets a card with
+a button and a timer (no add-on? `/roll` counts too), click **Give to** the winner.
 Reward early sign-ups: officers can turn on a roll bonus for players who answer an event days ahead, with their own numbers. Master
 loot adds it to the rolls and shows it.
 Officers answer applications together: click an applicant, write, **Send**. The applicant gets a whisper, and every officer

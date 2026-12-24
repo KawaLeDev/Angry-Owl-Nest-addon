@@ -6,7 +6,7 @@ read_globals = {
     "QueryGuildEventLog", "GetNumGuildEvents", "GetGuildEventInfo",
     "GetNumTalentTabs", "GetTalentTabInfo", "GetSpecialization", "GetSpecializationInfo", "C_SpecializationInfo",
     "SetPortraitTexture", "SetPortraitTextureFromCreatureDisplayID", "EJ_GetNumTiers", "EJ_SelectTier", "EJ_GetInstanceByIndex", "EJ_GetEncounterInfoByIndex", "EJ_GetCreatureInfo", "EJ_GetCurrentTier", "EJ_SelectInstance", "SettingsPanel", "HideUIPanel", "Settings", "InterfaceOptions_AddCategory", "GetChannelList",
-    "UnitArmor", "UnitResistance", "GetZoneText", "StaticPopup_Show", "IsModifiedClick",
+    "UnitArmor", "UnitResistance", "GetZoneText", "StaticPopup_Show", "IsModifiedClick", "RandomRoll", "IsAltKeyDown",
     "GetSubZoneText", "GetRaidTargetIndex", "SetRaidTarget", "UnitIsPlayer",
     "C_FriendList",
     "DepositGuildBankMoney", "GetRepairAllCost", "GetInboxNumItems", "GetInboxHeaderInfo", "GetInboxInvoiceInfo",

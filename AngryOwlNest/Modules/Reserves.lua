@@ -736,7 +736,7 @@ end
 
 -- A card when a reserved item drops (roll frame or loot window).
 local shown = {}
-local function offer(itemID, link)
+local function offer(itemID, link, corpse)
     local ev = Reserves.Running()
     if not (ev and itemID) then return end
     local line, hard = Reserves.Line(itemID, ev)
@@ -746,19 +746,18 @@ local function offer(itemID, link)
     shown[k] = true
     if ns.Toast then
         -- Everyone sees the card; only the master looter (or the leader when
-        -- there is no master looter) can click it: it opens PvE > Master loot
-        -- on the item (Kawa 2026-12-13, D80).
+        -- there is no master looter) can click it: it opens the loot window
+        -- on the item (Kawa 2026-12-13, D80; D139). No card when that window
+        -- opens by itself: it says the same.
         local ML = ns.MasterLoot
         local can = ML and ML.CanRun()
+        if corpse and can and ns.LootWindow and ns.LootWindow.Auto() then return end
         local tail = can and ("\n" .. ns.L["Click to hand it out (Master loot)."]) or ""
         ns.Toast.Show(hard and ns.L["Hard reserve"] or ns.L["Soft reserve"], (link or "") .. "\n" .. line .. tail,
             can and function()
-                if ML.Drops then
-                    local seen = false
-                    for _, d in ipairs(ML.Drops()) do if d.id == itemID and d.state ~= "given" then seen = true end end
-                    if not seen and ML._AddDrop then ML._AddDrop(itemID, link) end
-                end
-                ns.Window.Show("guild", "masterloot", { item = itemID })
+                local d
+                for _, x in ipairs(ML.Drops()) do if x.id == itemID and x.state ~= "given" then d = d or x end end
+                ns.LootWindow.Open(d or ML._AddDrop(itemID, link))
             end or nil)
     end
 end
@@ -808,6 +807,8 @@ local function onLoot(_, text)
     if lastWin[k] and Util.Now() - lastWin[k] < 10 then return end       -- the same line twice
     lastWin[k] = Util.Now()
     local me = ns.Transport.MyKey()
+    -- The master looter took it to trade it: whoever gets it in the end counts (D139).
+    if ns.MasterLoot and ns.MasterLoot.Holds(id, who) then return end
     if me and Guild.IsOfficer(me) then Reserves.RecordLoot(ev, id, who) end
 end
 
@@ -858,7 +859,7 @@ function Reserves:OnEnable()
         if not okN or not Util.Readable(n) then return end
         for slot = 1, math.min(n or 0, 20) do
             local ok, link = pcall(GetLootSlotLink, slot)
-            if ok then offer(itemIdOf(link), link) end
+            if ok then offer(itemIdOf(link), link, true) end
         end
     end)
     Bus.On("CHAT_MSG_LOOT", function(_, text) pcall(onLoot, nil, text) end)

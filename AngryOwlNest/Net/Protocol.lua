@@ -20,7 +20,8 @@
 --              "any"     a plain request; nothing is stored from it
 --   schema     the data's schema (ns.Schema)
 --   open       true: heard from players outside the guild too (friends of
---              the guild, Modules/Guests.lua). Whisper only, authority "any":
+--              the guild, Modules/Guests.lua; a raid with pick-up players,
+--              Modules/LootRolls.lua). Whisper or group only, authority "any":
 --              the handler gets the sender's name and nothing is believed
 --              beyond what its own checks allow.
 --   handler    fn(msg) with msg = { kind, id, author, sender, senderKey,
@@ -58,7 +59,7 @@ function Protocol.Register(kind, def)
     assert(def.authority == "self" or def.authority == "officer" or def.authority == "any", "bad authority")
     assert(type(def.channels) == "table" and type(def.handler) == "function", "channels and handler required")
     assert(not def.open or (def.authority == "any" and not def.channels.GUILD and not def.channels.OFFICER),
-        "open kinds are whisper-only requests")
+        "open kinds are whisper or group requests")
     kinds[kind] = def
 end
 
@@ -159,7 +160,7 @@ function Protocol.Send(kind, data, opts)
     if not def then return false, "unknown kind" end
     local channel = opts.channel or "GUILD"
     if not def.channels[channel] then return false, "channel" end
-    if channel ~= "WHISPER" and not Guild.InGuild() then return false, "no guild" end
+    if (channel == "GUILD" or channel == "OFFICER") and not Guild.InGuild() then return false, "no guild" end
     local env = {
         v = Protocol.VERSION, k = kind, i = Util.RandomId(8),
         t = opts.stamp or Util.Now(), d = data,

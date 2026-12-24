@@ -227,8 +227,8 @@ local function schedule()
     C_Timer.After(0, tick)
 end
 
--- Queue a text for `channel` ("GUILD", "OFFICER" or "WHISPER" with
--- `target`). priority: "alert" | "normal" (default) | "bulk".
+-- Queue a text for `channel` ("GUILD", "OFFICER", "RAID", "PARTY" or "WHISPER"
+-- with `target`). priority: "alert" | "normal" (default) | "bulk".
 -- Returns true when queued.
 function Transport.Send(text, channel, target, priority)
     if Transport.readOnly then return false end

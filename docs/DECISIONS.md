@@ -1504,3 +1504,25 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Known limits: the first day is what each player's add-on reports. Players on older versions: the day of their last change
   stands in. No officer online during the event: nothing recorded. Rolls made outside Master loot get no bonus.
 - Unverified in game: the look of the page, names in the group (`UnitName`) for "did not come".
+
+## D139. Loot window and roll cards (Kawa 2026-12-24, 0.48.0)
+- Kawa: "a more modern and usable interface. ML shall not have to open addon to start dice roll timers". The way of working follows
+  Gargul and RCLootCouncil (a window by itself on the corpse, a pop-up with buttons for the raiders, ranked rolls). **No code copied**:
+  Gargul is All Rights Reserved.
+- **Loot window** (looter): opens by itself on a corpse for the game's master looter; for a group leader without master loot only
+  during an event with reserves (else every dungeon would open it). Items, picked item, one bar that never scrolls: gold = the next thing to do.
+- **Roll card** (raiders): the item, the time left, Roll (or Main spec / Off spec) and Pass. The button is the game's `/roll`, so
+  players without the add-on count the same. Reserved: only the reservers get it. On trial in a full guild raid: no card.
+- **Pass** lets the roll end early, once everyone answered. **+10 s**, **End the roll**. Timer 10 to 60 s in My settings.
+- **One roll at a time**: the chat line of a roll does not say for which item it is.
+- Kept from D94: nobody reserved = one roll for everyone. **Main / off spec** replaces the two separate MS and OS rolls.
+- No countdown in chat (5, 4, 3...): nothing goes to chat without a click (Blizzard policy). The winner is said on the **Give to** click.
+- "Someone else" picks a name, the gold button gives: a wrong click on a name no longer gives the item away.
+- Given only when the game's loot line says so; no line in 4 s = the looter is told (bags full, too far).
+- Names: the full name decides. Two players with the same first name are never mixed up; in doubt the add-on refuses.
+- Item taken by the looter in their own bags (rare or better, reserved or rolled): stays on the list until **Traded to**.
+- Guild > Master loot is now for looking back (drops, history). **See an example** and `/nest loot test` show both windows alone.
+- Checked in the Forever client's own code (1.60.1.71619, Gethe/wow-ui-source `forever`): Blizzard's window calls
+  `GetMasterLootCandidate(slot, i)` (name, class, class file) and `GiveMasterLoot(slot, i)`; `C_PartyInfo.GetLootMethod`,
+  `RandomRoll` and `HandleModifiedItemClick` exist there.
+- Unverified in game: the look, giving an item, the card in a real raid, Alt-click.

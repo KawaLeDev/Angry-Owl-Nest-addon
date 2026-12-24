@@ -307,14 +307,21 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
   `Guests.FriendLines()` / `Guests.Groups()` (one per person), never `gst` character by character (D134).
 - Friends of the guild: `gq` answers carry `sr` / `so`, kept in the member's `gst`; `gev` events carry `ins`, `sr`, `hr`.
 
-## 11f. Master loot and loot history (D80)
+## 11f. Master loot and loot history (D80, D139)
 
-- `Modules/MasterLoot.lua` + `UI/Pages/MasterLoot.lua` (Raid > Master loot). Runs for the master looter
+- `Modules/MasterLoot.lua` holds the rules; `UI/LootWindow.lua` the looter's window (opens on `MasterLoot.Corpse`),
+  `Modules/LootRolls.lua` + `UI/RollCard.lua` the card on the raiders' screens, `UI/Pages/MasterLoot.lua` (Guild >
+  Master loot) tonight's drops and the history. Runs for the master looter
   (`C_PartyInfo.GetLootMethod`/`GetLootMethod` + `UnitIsUnit`), or the group leader when there is no master loot.
 - Tonight's drops: session only (not saved), filled on LOOT_OPENED from the loot slots (quality >= loot threshold,
-  or reserved); one line per copy. Rolls: chat message on click, `/roll` lines read 30 s (first roll per player,
-  range 1-100 MS / 1-99 OS, SR roll = main spec reservers only). Give = `GiveMasterLoot(slot, candidate)` on
+  or reserved); one line per copy. Rolls: chat message on click, `/roll` lines read until the timer ends (setting
+  `lootTimer`, 30 s) or everyone answered; one roll at a time. First roll per player; modes `sr` (main spec reservers,
+  1-100), `free` (1-100), `ms` (1-100 main and 1-99 off spec together, main first). Give = `GiveMasterLoot(slot, candidate)` on
   click, while the corpse is open (unverified in game).
+- Messages on the RAID / PARTY add-on channel, open kinds (pick-up players hear them), believed only from the player who
+  runs the loot (`ML.RunsLoot`): `lroll { n = roll id, i, l = item string, m = mode, s = seconds, w = who may roll }` (same id
+  again = new time left), `lrend { n, w, r, b }`. `lpass { n }`: whisper to the looter. Nothing stored. An unknown mode shows no card.
+- `d.bag`: the looter took the item to trade it (`ML.Holds`): not given yet, no history and no lost roll until **Traded to**.
 - `lh`: officers' history pages `{ u, e = { at, i, b, it, w, r, k } }` written from the loot message by the
   master looter's add-on (officers only). Own entries past the time kept are dropped when a page is rewritten.
 - `lhs`: officers' settings `{ u, keep (days, default 56), since (cleared at) }`; newest by `Rules.Trusted`.

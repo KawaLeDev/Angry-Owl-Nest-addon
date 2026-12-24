@@ -202,10 +202,34 @@ local function build(page)
     stack(menus, toggles, 4)
     menus:SetHeight(height(#toggles - 1, 30))
 
+    -- LOOT (D139): the windows that open by themselves, and the timer of the rolls I start.
+    local loot = card(page, L["Loot"], CW, height(3, 0))
+    loot:SetPoint("TOPLEFT", menus, "BOTTOMLEFT", 0, -10)
+    local timer
+    timer = W.Button(loot, "", "ghost", function()
+        local list, cur, nxt = ns.MasterLoot.ROLL_TIMES, timer.want or ns.MasterLoot.RollTime(), nil
+        for i, v in ipairs(list) do if v == cur then nxt = list[i % #list + 1] end end
+        timer.want = nxt or ns.MasterLoot.ROLL_TIME
+        local v = timer.want
+        pend[timer] = function() s.lootTimer = v; timer.want = nil end
+        timer.label:SetText(string.format(L["Roll timer: %d seconds"], v))
+        changed()
+    end)
+    timer:SetSize(220, ROW)
+    timer.label:SetText(string.format(L["Roll timer: %d seconds"], ns.MasterLoot.RollTime()))
+    timer.tooltip = L["For the rolls you start as master looter."]
+    stack(loot, {
+        toggle(loot, L["Master looter: loot window on a corpse"],
+            function() return s.lootWindow ~= false end, function(v) s.lootWindow = v end, pend),
+        toggle(loot, L["Card to roll with one click"],
+            function() return s.rollCard ~= false end, function(v) s.rollCard = v end, pend),
+        timer,
+    })
+
     -- ABOUT: version and credits for everyone; message counts and the
     -- export only for officers (members have nothing to sync or export, D86).
     local about = W.Card(page)
-    about:SetPoint("TOPLEFT", menus, "BOTTOMLEFT", 0, -10)
+    about:SetPoint("TOPLEFT", loot, "BOTTOMLEFT", 0, -10)
     about:SetPoint("BOTTOM", page, "BOTTOM", 0, 16)
     about:SetWidth(CW)
     local h3 = W.Text(about, "heading", "gold")
@@ -233,7 +257,7 @@ local function build(page)
     -- Two columns that fit the page (340 px each at most).
     local function fit()
         local w = math.max(240, math.min(CW, math.floor(((page:GetWidth() or 0) - 20 - 10) / 2)))
-        for _, c in ipairs({ share, inter, menus, about }) do c:SetWidth(w) end
+        for _, c in ipairs({ share, inter, menus, loot, about }) do c:SetWidth(w) end
         hmh:SetWidth(w - 2 * PAD)
     end
     page:HookScript("OnSizeChanged", fit)
@@ -256,7 +280,6 @@ local function show()
         string.format(L["Recipe catalog: build %s"], ns.RecipeData and ns.RecipeData.build or "?"),
     }
     if officer then for _, l in ipairs(tech) do lines[#lines + 1] = l end end
-    lines[#lines + 1] = ""
     lines[#lines + 1] = L["Credits: loot tables AtlasLoot Classic Forever by Sliccer, fork of AtlasLootClassic by Hoizame (GPL v2); "]
             .. L["recipe catalog GuildOS (MIT); item sources AllTheThings (MIT). License: GPL v2 or later. Built with Claude Code by Anthropic."]
     if ns.Transport.readOnly then lines[#lines + 1] = L["This account cannot send addon messages (trial account): read only."] end

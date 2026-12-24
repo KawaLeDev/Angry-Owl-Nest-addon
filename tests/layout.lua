@@ -203,7 +203,26 @@ local function look(who, w, h)
     press(who == "tia" and "Raid" or "Dungeon"); check("event form, kind picked", "Post")
     ns.MasterLoot._AddDrop(278212, "|cffa335ee|Hitem:278212|h[Mantle]|h|r", 4, "Boss")
     ns.MasterLoot.CanRun = function() return true end
-    show("guild", "masterloot", { item = 278212 }); check("master loot", "MS roll")
+    show("guild", "masterloot"); check("master loot", "Open the loot window")
+    if who == "tia" then
+        -- The loot window and the roll card stand on their own, without the main window (D139).
+        env.AngryOwlNestWindow:Hide()
+        local ML, LW = ns.MasterLoot, ns.LootWindow
+        for i = 1, 7 do ML._AddDrop(278200 + i, "|Hitem:" .. 278200 + i .. "|h[x]|h", 4, "Boss") end
+        LW.Open(); check("loot window", "Roll")
+        LW.Example(); check("loot window, example", "Roll")
+        press("Roll"); check("loot window, rolling", "End the roll"); check("roll card", "Roll")
+        world:run(12); check("loot window, winner", "Give to Ana Costa")
+        press("Someone else"); check("loot window, names")
+        press("Eli Stone"); check("loot window, somebody else picked", "Give to Eli Stone")
+        press("Give to"); check("loot window, next item", "Give to Eli Stone")
+        press("Give to"); press("Main / off spec"); check("roll card, two choices", "Off spec")
+        press("Off spec"); check("roll card, rolled")
+        env.AngryOwlNestLoot:Hide()
+        pump()
+        for _, d in ipairs(ML.Drops()) do if d.demo then problem("%s: the example is still there", who) end end
+        ns.Window.Show("guild", "masterloot")
+    end
     show("guild", "banlist"); press("Report a player"); check("banlist report", "Report")
     show("guild", "recipes")
     for _, f in ipairs(F.all) do
