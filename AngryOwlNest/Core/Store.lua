@@ -36,6 +36,7 @@ local DEFAULT_SETTINGS = {
     orderAlerts = true,         -- crafting orders: tell crafters and the member who ordered                 -- kill on sight: alert, sound and screen message; guild sightings
     lootWindow = true,          -- the master looter's window opens by itself on a corpse (D139)
     rollCard = true,            -- a card to roll with one click when the master looter starts a roll
+    rollUsable = true,          -- no roll card (an automatic pass) for items my class cannot use (D150)
     lootTimer = 30,             -- seconds of a roll I start
     lang = "auto",
     welcomeSeen = false,        -- the tips (the "?" button) open once by themselves, after the rules

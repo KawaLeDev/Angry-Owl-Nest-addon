@@ -9,6 +9,9 @@
   needs to repair. Type `/nest raid` to open or close it.
 - The ready check no longer sends the briefing by itself: use **Publish to the raid**.
 
+- **No roll card for items your class can't use** (plate for a mage, a wand for a warrior...): the add-on passes for you.
+  Tokens, recipes and materials still show. Turn it off in My settings > Loot.
+
 ## Fixed
 - **Loot history**: green items from dungeons no longer show up. Only blue and better items are kept, and reserved items always.
 

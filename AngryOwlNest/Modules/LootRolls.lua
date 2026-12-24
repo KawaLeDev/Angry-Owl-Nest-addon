@@ -47,6 +47,76 @@ local function groupChannel()
 end
 
 ----------------------------------------------------------------------
+-- Items my class cannot use (D150): no card, an automatic pass
+----------------------------------------------------------------------
+-- Highest armor type per class (Armor subclass: 1 cloth, 2 leather, 3 mail, 4 plate)
+-- and the other armor subclasses it may use (6 shield, 7 libram, 8 idol, 9 totem).
+Rolls.ARMOR = { MAGE = 1, PRIEST = 1, WARLOCK = 1, ROGUE = 2, DRUID = 2, HUNTER = 3, SHAMAN = 3, WARRIOR = 4, PALADIN = 4 }
+Rolls.ARMOR_EXTRA = { WARRIOR = { [6] = true }, PALADIN = { [6] = true, [7] = true }, SHAMAN = { [6] = true, [9] = true },
+    DRUID = { [8] = true } }
+-- Weapon subclasses each class can learn (Classic rules, as on Forever): 0 1H axe, 1 2H axe, 2 bow, 3 gun,
+-- 4 1H mace, 5 2H mace, 6 polearm, 7 1H sword, 8 2H sword, 10 staff, 13 fist, 15 dagger, 16 thrown,
+-- 18 crossbow, 19 wand. 14 (misc) and 20 (fishing pole) are for everyone.
+local function set(list) local t = {} for _, v in ipairs(list) do t[v] = true end return t end
+Rolls.WEAPONS = {
+    WARRIOR = set({ 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18 }),
+    PALADIN = set({ 0, 1, 4, 5, 6, 7, 8 }),
+    HUNTER = set({ 0, 1, 2, 3, 6, 7, 8, 10, 13, 15, 16, 18 }),
+    ROGUE = set({ 2, 3, 4, 7, 13, 15, 16, 18 }),
+    PRIEST = set({ 4, 10, 15, 19 }),
+    SHAMAN = set({ 0, 1, 4, 5, 10, 13, 15 }),
+    MAGE = set({ 7, 10, 15, 19 }),
+    WARLOCK = set({ 7, 10, 15, 19 }),
+    DRUID = set({ 4, 5, 10, 13, 15 }),
+}
+local ARMOR_CLASS, WEAPON_CLASS = 4, 2
+
+local function myClass()
+    if not UnitClass then return nil end
+    local ok, _, file = pcall(UnitClass, "player")
+    return ok and Util.Readable(file) and file or nil
+end
+
+-- "Classes: Warrior, Paladin" in the item's tooltip (tier pieces, class books): does it name mine?
+local function classLineAllows(id)
+    local get = C_TooltipInfo and C_TooltipInfo.GetItemByID
+    if not get then return true end
+    local ok, data = pcall(get, id)
+    if not (ok and type(data) == "table" and type(data.lines) == "table") then return true end
+    local okN, _, mine = pcall(UnitClass, "player")
+    local prefix = (type(ITEM_CLASSES_ALLOWED) == "string" and ITEM_CLASSES_ALLOWED:gsub("%%s", "") or "Classes: ")
+    for _, line in ipairs(data.lines) do
+        local text = line.leftText
+        if Util.Readable(text) and type(text) == "string" and text:sub(1, #prefix) == prefix then
+            if not (okN and type(mine) == "string") then return true end
+            return text:find(mine, #prefix + 1, true) ~= nil
+        end
+    end
+    return true
+end
+
+-- Can my class use this item? Armor and weapons by type, class-only items by their
+-- "Classes:" line; tokens, recipes, materials and anything unknown: yes.
+function Rolls.CanUse(id, class)
+    class = class or myClass()
+    if not (class and Rolls.ARMOR[class] and id) then return true end
+    local get = C_Item and C_Item.GetItemInfoInstant
+    if get then
+        local ok, _, _, _, equip, _, classID, sub = pcall(get, id)
+        if ok and Util.Readable(classID, sub) and type(classID) == "number" and type(sub) == "number" then
+            if classID == ARMOR_CLASS then
+                local cloak = equip == "INVTYPE_CLOAK"
+                if not cloak and sub >= 1 and sub <= 4 and sub > Rolls.ARMOR[class] then return false end
+                if sub >= 6 and sub <= 9 and not (Rolls.ARMOR_EXTRA[class] or {})[sub] then return false end
+            elseif classID == WEAPON_CLASS then
+                if sub ~= 14 and sub ~= 20 and not Rolls.WEAPONS[class][sub] then return false end
+            end
+        end
+    end
+    return classLineAllows(id)
+end
+
+----------------------------------------------------------------------
 -- On my screen
 ----------------------------------------------------------------------
 local function forMe(who)
@@ -176,6 +246,11 @@ local function onStart(msg)
     -- Held back during a boss fight, or slow: only the time that is left.
     local left = x.s - math.max(0, Util.Now() - msg.stamp)
     if left < 1 or not forMe(x.w) then return end
+    -- Not for my class: pass at once, no card (My settings can turn this off).
+    if ns.Store.Settings().rollUsable ~= false and not Rolls.CanUse(x.i) then
+        ns.Protocol.Send("lpass", { n = x.n }, { channel = "WHISPER", target = msg.replyTo, priority = "alert" })
+        return
+    end
     open({ id = x.n, item = x.i, link = x.l and ("|H" .. x.l .. "|h[item]|h") or nil, hyper = x.l, mode = x.m, seconds = x.s,
         left = left, looter = msg.replyTo })
 end

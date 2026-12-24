@@ -5327,6 +5327,19 @@ print("-- loot window, roll cards (D139, Kawa 2026-12-24)")
     -- Only the player who runs the loot can put a card on my screen.
     B.Protocol.Send("lroll", { n = "abcdefgh", i = 278204, m = "free", s = 30 }, { channel = "RAID" }); W:run(2)
     check("a raider cannot start a roll", card(C.pug) == nil and card(C.ana) == nil)
+    -- Not for my class: no card, an automatic pass (D150).
+    local LR = B.LootRolls
+    local benv = C.bob.env
+    local cItem = benv.C_Item
+    benv.C_Item = setmetatable({ GetItemInfoInstant = function(id)
+        if id == 900001 then return id, "Armor", "Plate", "INVTYPE_CHEST", 1, 4, 4 end
+        if id == 900002 then return id, "Weapon", "Wand", "INVTYPE_RANGEDRIGHT", 1, 2, 19 end
+        return id, "Miscellaneous", "Junk", "", 1, 15, 0
+    end }, { __index = cItem })
+    check("class use: plate not for a mage, wand yes, token yes", LR.CanUse(900001, "MAGE") == false
+        and LR.CanUse(900002, "MAGE") == true and LR.CanUse(900003, "MAGE") == true
+        and LR.CanUse(900001, "WARRIOR") == true and LR.CanUse(900002, "WARRIOR") == false)
+    benv.C_Item = cItem
     -- A late message only shows the time that is left; an old one shows nothing.
     A.Protocol.Send("lroll", { n = "abcdefgi", i = 278204, m = "free", s = 30 }, { channel = "RAID", stamp = A.Util.Now() - 40 }); W:run(2)
     check("too late: no card", card(C.bob) == nil)

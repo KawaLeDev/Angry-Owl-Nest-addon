@@ -203,7 +203,7 @@ local function build(page)
     menus:SetHeight(height(#toggles - 1, 30))
 
     -- LOOT (D139): the windows that open by themselves, and the timer of the rolls I start.
-    local loot = card(page, L["Loot"], CW, height(3, 0))
+    local loot = card(page, L["Loot"], CW, height(4, 0))
     loot:SetPoint("TOPLEFT", menus, "BOTTOMLEFT", 0, -10)
     local timer
     timer = W.Button(loot, "", "ghost", function()
@@ -223,6 +223,8 @@ local function build(page)
             function() return s.lootWindow ~= false end, function(v) s.lootWindow = v end, pend),
         toggle(loot, L["Card to roll with one click"],
             function() return s.rollCard ~= false end, function(v) s.rollCard = v end, pend),
+        toggle(loot, L["Pass by itself on items my class cannot use"],
+            function() return s.rollUsable ~= false end, function(v) s.rollUsable = v end, pend),
         timer,
     })
 

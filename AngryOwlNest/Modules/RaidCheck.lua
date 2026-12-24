@@ -34,8 +34,11 @@ RaidCheck.ANSWER_GAP = 20
 RaidCheck.WAIT = 6                     -- seconds the results stay "waiting"
 RaidCheck.LOW_DURABILITY = 30
 
--- Flasks (spell ids of their buffs). Any buff named "Flask of ..." also counts
--- (the new Forever "natural" flasks, ids not known yet).
+-- Flasks (spell ids of their buffs). Any buff named "Flask of ..." also counts.
+-- Checked 2026-12-24 (Metaforge Forever consumables): all 9 Forever flasks are named
+-- "Flask of ...", the 4 new ones too (Natural Accuracy, Aggression, Precision,
+-- Swiftness, level 55), so the name catches them whatever their spell id.
+-- Class buffs below are matched by spell id OR by English name, for the same reason.
 RaidCheck.FLASKS = { [17626] = true, [17627] = true, [17628] = true, [17629] = true }
 RaidCheck.FLASK_PREFIX = "Flask of "
 RaidCheck.WELL_FED = 19705           -- "Well Fed": its name, localized, is matched on buffs

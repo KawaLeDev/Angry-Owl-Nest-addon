@@ -1661,3 +1661,14 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - ScanUnit: a member out of sight (UnitIsVisible false) is "not checked", no longer "missing everything".
 - Reuses RaidCheck and Briefing; no new message.
 
+## D150. No roll card for items my class cannot use (Kawa 2026-12-24, 0.51.0)
+- Idea seen in XNRT (GPL-3.0, own code written here, nothing copied). Kawa: "obviously nice too".
+- LootRolls.CanUse(id): armor above my class's type (cloth < leather < mail < plate; cloaks always), shields, librams,
+  idols, totems for the classes that use them; weapons by the Classic proficiency lists (Forever keeps them); a
+  "Classes:" line in the tooltip (tier pieces, class books) must name my class. Tokens, recipes, materials, misc and
+  anything unknown: always a card.
+- Not usable: no card, an automatic pass whispered to the looter (lpass), so the looter's answer count stays right.
+- My settings > Loot > "Pass by itself on items my class cannot use" (on by default).
+- Flask/buff ids (D55 "unverified"): Metaforge's Forever list shows all 9 flasks named "Flask of ...", incl. the 4 new
+  Natural flasks, so the name prefix catches them; class buffs match by id or English name.
+
