@@ -5083,5 +5083,89 @@ print("-- loot window, roll cards (D139, Kawa 2026-12-24)")
     check("nothing said, sent or written", #said == before and #W.sent == sent and #ML.Drops() == 3 and #B.MasterLoot.History() == 3, #W.sent - sent)
 end)()
 
+print("-- imported reserves in the loot window (D139 + D140)")
+;(function()
+    -- Ana leads and loots. Bob has the add-on; Zed Webb and Kim Vale only
+    -- reserved on the website (Kim typed a first name alone). Zed Other is
+    -- in the raid and reserved nothing.
+    local W = World.new()
+    local names = { "Ana Costa", "Bob Doe", "Zed Webb", "Kim Vale", "Zed Other" }
+    local ana, bob = W:client("Ana Costa", { rank = 0 }), W:client("Bob Doe", { rank = 3, class = "MAGE" })
+    W:run(90)
+    local said, given, item = {}, {}, 278212
+    local function line(text) for _, c in ipairs({ ana, bob }) do c:event("CHAT_MSG_SYSTEM", text) end end
+    local function link(id) return "|cffa335ee|Hitem:" .. id .. "::::::::60:::::|h[X]|h|r" end
+    for _, c in ipairs({ ana, bob }) do
+        local e = c.env
+        e.IsInRaid = function() return true end
+        e.IsInGroup = e.IsInRaid
+        e.GetNumGroupMembers = function() return #names end
+        e.UnitName = function(u)
+            local n = u == "player" and c.name or names[tonumber(u:match("^raid(%d+)$")) or 0]
+            if n then return n:match("^(%S+) (.+)$") end
+        end
+        e.GetLootMethod = function() return "master", nil, 1 end
+        e.UnitIsUnit = function(a, b) return a == "raid1" and b == "player" and c == ana end
+        e.UnitIsGroupLeader = function() return false end
+        e.RandomRoll = function(lo, hi) line(string.format("%s rolls 50 (%d-%d)", c.name, lo, hi)) end
+    end
+    W.group = names
+    local A, B, e = ana.ns, bob.ns, ana.env
+    local ML = A.MasterLoot
+    e.SendChatMessage = function(t) said[#said + 1] = t end
+    e.C_ChatInfo.SendChatMessage = e.SendChatMessage
+    e.GetNumLootItems = function() return 1 end
+    e.GetLootSlotLink = function() return link(item) end
+    e.GetLootSlotInfo = function() return 1, "X", 1, nil, 4 end
+    e.GetLootThreshold = function() return 2 end
+    e.GetMasterLootCandidate = function(_, i) return names[i], "Mage", "MAGE" end
+    e.GiveMasterLoot = function(_, i)
+        given[#given + 1] = names[i]
+        for _, c in ipairs({ ana, bob }) do c:event("CHAT_MSG_LOOT", names[i] .. " receives loot: " .. link(item) .. ".") end
+    end
+    A.LootWindow.Open = function() end
+
+    local key = A.Events.Post({ kind = "raid", title = "Hyjal pug", at = A.Util.Now() + 60, instance = "MountHyjal", reserves = 2 })
+    W:run(20)
+    B.Events.Answer(key, "yes", "dps")
+    check("Bob reserves in the add-on", B.Reserves.SetSpec(key, item, "ms") == true)
+    check("the website list is saved", A.ReserveImport.Save(key, A.ReserveImport.Read(
+        "ItemId,Name\n278212,Zed Webb\n278212,Kim\n278203,Kim")) == true)
+    for _, c in ipairs({ ana, bob }) do c:event("GROUP_ROSTER_UPDATE") end      -- the game says so on every join
+    W:run(60)
+    ana:event("LOOT_OPENED", false, false)
+    local d = ML.Drops()[1]
+    check("the drop is soft reserved", d and ML.Kind(d) == "sr", d and ML.Kind(d))
+    local shown = A.LootWindow.Reservers(d)
+    check("the loot window names all three", shown:find("Bob Doe", 1, true) and shown:find("Zed Webb", 1, true)
+        and shown:find("Kim Vale", 1, true) and not shown:find("Zed Other", 1, true), shown)
+    check("roll started", ML.Announce(d) == true and d.state == "rolling")
+    check("the chat line names them", said[1] and said[1]:find("Zed Webb", 1, true) and said[1]:find("Kim Vale", 1, true), said[1])
+    W:run(1)
+    check("the add-on reserver gets the card", B.LootRolls.Current() ~= nil)
+    line("Zed Other rolls 100 (1-100)")
+    check("same first name, no reserve: not counted", next(d.rolls) == nil)
+    line("Kim Vale rolls 91 (1-100)")
+    B.LootRolls.Roll(100)
+    local n, of = ML.Answers(d)
+    check("still waiting for the last one", d.state == "rolling" and n == 2 and of == 3, tostring(n) .. "/" .. tostring(of))
+    line("Zed Webb rolls 73 (1-100)")
+    local r = ML.Ranking(d)
+    check("ranked by roll, pick-up players included", #r == 3 and r[1].name == "Kim Vale" and r[2].name == "Zed Webb" and r[3].name == "Bob Doe")
+    check("everyone rolled: over, Kim wins", d.state == "rolled" and d.winner == "Kim Vale" and d.roll == 91, d.winner)
+    check("given to the pick-up player", ML.Give(d, d.winner) == true and given[1] == "Kim Vale" and d.state == "given", given[1])
+    W:run(20)
+    local h = B.MasterLoot.History()[1]
+    check("in the loot history", h and h.winner == "Kim Vale" and h.kind == "sr" and h.roll == 91, h and h.winner)
+
+    -- One reserver, from the website: ready to give, no roll needed.
+    item = 278203
+    ana:event("LOOT_CLOSED")
+    ana:event("LOOT_OPENED", false, false)
+    local d2
+    for _, x in ipairs(ML.Drops()) do if x.id == item then d2 = x end end
+    check("only one reserved it: Give to is ready", d2 and ML.Only(d2) == "Kim Vale", d2 and ML.Only(d2))
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)
