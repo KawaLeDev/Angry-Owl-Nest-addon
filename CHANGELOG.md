@@ -6,6 +6,9 @@
   screen with the reminders in big letters and the boss's positions drawing. Between pulls only.
 - The ready check no longer sends the briefing by itself: use **Publish to the raid**.
 
+## Fixed
+- **Loot history**: green items from dungeons no longer show up. Only blue and better items are kept, and reserved items always.
+
 # Angry Owl Nest 0.50.0
 
 ## New

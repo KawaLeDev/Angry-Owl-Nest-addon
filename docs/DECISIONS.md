@@ -1641,3 +1641,12 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   ones show their small card. The ready check no longer sends the briefing by itself (Publish replaces it); an old leader's
   ready check still shows the small card on new clients.
 - Unverified in game: page layout, window opening on members' screens, drawing size.
+
+## D148. Loot history: blue and better only (Kawa 2026-12-24, 0.51.0)
+- Kawa saw greens from random dungeons in the guild's loot history. Cause: an officer leading a group (no master looter =
+  the leader runs the loot) read every corpse at the group's loot threshold (uncommon by default), and each green a player
+  looted was written as "given".
+- Now ML.MIN_QUALITY = 3 (rare): corpses list blue and better (never below the group threshold); ML.Record refuses
+  greens; History() hides them for everyone; an officer's next record drops old greens from their own pages, so they are
+  no longer shared. Reserved items (SR/HR) always count, whatever their quality.
+

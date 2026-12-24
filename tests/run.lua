@@ -3301,6 +3301,12 @@ section("loot tables and reserves (D78)")
     local h = rB.ns.MasterLoot.History()
     check("history shared to members", #h == 1 and h[1].item == 278204 and h[1].winner == "Cid Roux" and h[1].roll == 77
         and h[1].kind == "ms" and h[1].instance == "Hyjal Summit", #h)
+    -- Greens (random dungeons) stay out of the history; reserved items always count.
+    local cItem = rO.env.C_Item
+    rO.env.C_Item = setmetatable({ GetItemQualityByID = function(id) return id == 1234 and 2 or 4 end }, { __index = cItem })
+    check("history: no greens", ML.Record({ item = 1234, winner = "Bob Doe", kind = "ms" }) == nil
+        and ML.Worth(1234, "ms") == false and ML.Worth(1234, "sr") == true and ML.Worth(278204, "ms") == true)
+    rO.env.C_Item = cItem
     local member = rB.ns.MasterLoot
     rB.env.GetLootMethod = function() return "master", nil, 1 end
     rB.env.UnitIsUnit = function(a, b) return a == b end

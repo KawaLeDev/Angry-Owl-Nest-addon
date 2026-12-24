@@ -41,7 +41,8 @@ ML.KEEP_DAYS = 56                  -- 8 weeks by default
 ML.PAGE_SIZE = 90
 ML.PAGE_BYTES = 6800
 ML.MAX_PAGES = 250
-ML.MIN_QUALITY = 2                 -- uncommon and better go to the drops list
+ML.MIN_QUALITY = 3                 -- rare (blue) and better go to the drops list and the history;
+                                   -- reserved items always (Kawa 2026-12-24: no greens from dungeons)
 ML.KINDS = { "sr", "hr", "ms", "os", "free" }
 
 local S = Schema
@@ -140,6 +141,7 @@ function ML.Record(e)
     if not isOfficer() then return nil, "officers only" end
     local g = store()
     if not (g and e and e.item and e.winner) then return nil, "nothing" end
+    if not ML.Worth(e.item, e.kind, e.quality) then return nil, "below rare" end
     if next(g.lh) == nil and not Replica.Settled() then
         -- Too early after login to know my old pages: try again in a minute.
         ns.After(60, function() ML.Record(e) end)
@@ -149,11 +151,12 @@ function ML.Record(e)
     local entry = { at = now, it = e.item, w = Util.CleanText(Util.DisplayName(e.winner) or e.winner, 48),
         r = tonumber(e.roll) and math.floor(e.roll) or nil, x = (e.bonus or 0) > 0 and e.bonus or nil, k = isIn(ML.KINDS, e.kind) and e.kind or nil,
         i = e.instance and Util.CleanText(e.instance, 48) or nil, b = e.boss and Util.CleanText(e.boss, 48) or nil }
-    -- Drop my entries past the time kept (pages get rewritten anyway).
+    -- Drop my entries past the time kept, and greens written by older versions
+    -- (pages get rewritten anyway; History() already hides them).
     local cut = now - ML.Settings().keep * 86400
     for n, page in pairs(g.lh) do
         local kept = {}
-        for _, x in ipairs(page.e) do if x.at >= cut then kept[#kept + 1] = x end end
+        for _, x in ipairs(page.e) do if x.at >= cut and ML.Worth(x.it, x.k) then kept[#kept + 1] = x end end
         if #kept ~= #page.e then
             page.e = kept
             page.u = math.max(now, page.u + 1)
@@ -196,7 +199,7 @@ function ML.History()
     for _, rec in Replica.Each("lh") do
         if ns.Rules.Trusted(rec.a) then
             for _, e in ipairs(rec.d.e) do
-                if e.at >= cut then
+                if e.at >= cut and ML.Worth(e.it, e.k) then
                     all[#all + 1] = { at = e.at, instance = e.i, boss = e.b, item = e.it, winner = e.w, roll = e.r, bonus = e.x,
                         kind = e.k, by = rec.a }
                 end
@@ -339,6 +342,20 @@ end
 -- The same for a drop (the example has its own answer).
 function ML.Kind(d) return d.demo and d.demo.kind or ML.KindOf(d.id) end
 
+-- An item's quality when the game knows it (0 grey .. 5 legendary), else nil.
+function ML.Quality(id)
+    if not (C_Item and C_Item.GetItemQualityByID and id) then return nil end
+    local ok, q = pcall(C_Item.GetItemQualityByID, id)
+    if ok and Util.Readable(q) and type(q) == "number" then return q end
+end
+
+-- Kept in the history: blue and better, or reserved (sr/hr), or quality unknown.
+function ML.Worth(id, kind, quality)
+    if kind == "sr" or kind == "hr" then return true end
+    quality = quality or ML.Quality(id)
+    return quality == nil or quality >= ML.MIN_QUALITY
+end
+
 -- One line per copy: `matched` counts the lines already used by this corpse.
 local function addDrop(id, link, quality, boss, matched)
     matched = matched or {}
@@ -377,7 +394,7 @@ local function scanLoot()
     local threshold = ML.MIN_QUALITY
     if GetLootThreshold then
         local ok, t = pcall(GetLootThreshold)
-        if ok and Util.Readable(t) and type(t) == "number" then threshold = t end
+        if ok and Util.Readable(t) and type(t) == "number" then threshold = math.max(t, ML.MIN_QUALITY) end
     end
     local ev, matched, found = ns.Reserves.Running(), {}, false
     for slot = 1, math.min(n or 0, 20) do
@@ -390,6 +407,7 @@ local function scanLoot()
                 local okI, _, _, _, _, q = pcall(GetLootSlotInfo, slot)
                 if okI and Util.Readable(q) and type(q) == "number" then quality = q end
             end
+            quality = quality or ML.Quality(id)
             local reserved = ev and ML.KindOf(id, ev) ~= "free"
             if reserved or not quality or quality >= threshold then
                 addDrop(id, link, quality, boss, matched)
@@ -480,7 +498,7 @@ local function handedOver(d, who)
         local kind = ML.KindOf(d.id)
         if kind == "free" and r then kind = r.k == "free" and "os" or r.k end      -- "free" is the one-click OS roll
         local inst = d.instance and ns.Loot.Get(d.instance)
-        ML.Record({ item = d.id, winner = who, roll = d.roll, bonus = d.bonus, kind = kind,
+        ML.Record({ item = d.id, winner = who, roll = d.roll, bonus = d.bonus, kind = kind, quality = d.quality,
             instance = inst and inst.n or nil, boss = d.boss })
     end
     Bus.Emit("MasterLoot.Drops")
