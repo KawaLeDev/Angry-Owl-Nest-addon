@@ -12,15 +12,17 @@
 --                   the fight in boxes, WHAT THE GAME SHOWS, GEAR, CONSUMABLES
 --
 -- Pictures come from the game itself, never from a website:
---   1. a guildmate targeted the boss (Modules/BossHealth.lua keeps its npc
---      id): a 3D portrait (PlayerModel:SetCreature)
---   2. else the game's Dungeon Journal, if this client has the boss
---      (EJ_GetCreatureInfo: portrait image or creature display)
---   3. else a raid skull
+--   1. the boss's picture number (Data/BossPics.lua): the game draws its face
+--      (SetPortraitTextureFromCreatureDisplayID), nobody has to meet it first
+--   2. else its creature id: a 3D head (PlayerModel:SetCreature), once the
+--      game knows the creature
+--   3. else the game's Dungeon Journal, if this client has the boss
+--   4. else a raid skull
 -- Damage icons are spell icons of the game (frost = Frostbolt...), each with
 -- its word next to it (icons are quick to read, the words keep the detail).
--- Unverified on Forever 1.60.1: the Dungeon Journal's content, SetCreature
--- on a boss nobody has seen yet. Everything falls back quietly.
+-- Until 0.46.0 the pictures waited for a guildmate to note the boss
+-- (Modules/BossHealth.lua); the game hides boss health from add-ons,
+-- so none was noted and no picture ever changed (D136).
 ----------------------------------------------------------------------
 local _, ns = ...
 local Theme, W, L = ns.Theme, ns.Widgets, ns.L
@@ -141,6 +143,35 @@ local function journalLookup(name)
 end
 GuideReader._ResetJournal = function() journal = nil end
 
+-- The creature id and picture number of a boss, by name (nil = unknown).
+function GuideReader.BossIds(name)
+    if type(name) ~= "string" then return nil end
+    local d = ns.BossPicData and ns.BossPicData[ns.Util.Lower(name)]
+    if d then return d[1], d[2] end
+    local seen = ns.BossHealth and ns.BossHealth.Of(name)
+    -- Above 2^30 = made from the name when the game hid the id, not a creature.
+    if seen and seen.npc and seen.npc < 2 ^ 30 then return seen.npc end
+end
+
+-- The game may drop drawn faces on a loading screen or a resolution change: draw them again after one.
+local epoch = 0
+local function redrawFaces() epoch = epoch + 1 end
+ns.Bus.On("PLAYER_ENTERING_WORLD", redrawFaces)
+ns.Bus.On("DISPLAY_SIZE_CHANGED", redrawFaces)
+
+-- Paint a boss's face on a texture. false = no face known (the texture is
+-- left as it was). The same face is not drawn twice: it would blink.
+function GuideReader.PaintBoss(tex, name)
+    local _, display = GuideReader.BossIds(name)
+    if not (display and SetPortraitTextureFromCreatureDisplayID) then tex.face = nil return false end
+    if tex.face == display and tex.faceEpoch == epoch then return true end
+    tex.face = nil
+    tex:SetTexCoord(0, 1, 0, 1)
+    if not pcall(SetPortraitTextureFromCreatureDisplayID, tex, display) or not tex:GetTexture() then return false end
+    tex.face, tex.faceEpoch = display, epoch
+    return true
+end
+
 -- A square boss picture. :SetBoss(page) picks the best source it can.
 function GuideReader.Portrait(parent, size)
     local f = CreateFrame("Frame", nil, parent)
@@ -153,12 +184,14 @@ function GuideReader.Portrait(parent, size)
     local model
     function f:SetBoss(p)
         local name = p and p.name
-        local seen = name and ns.BossHealth and ns.BossHealth.Of(name)
         if model then model:Hide() end
         tex:Show()
+        -- 1. Its face, drawn by the game.
+        if GuideReader.PaintBoss(tex, name) then return end
         tex:SetTexCoord(0, 1, 0, 1)
-        -- 1. Seen by a guildmate: its 3D head.
-        if seen and seen.npc then
+        -- 2. Its 3D head, once the game knows the creature (the picture below shows until it is loaded).
+        local npc = GuideReader.BossIds(name)
+        if npc then
             if not model then
                 local ok, m = pcall(CreateFrame, "PlayerModel", nil, f)
                 if ok and m then
@@ -170,12 +203,12 @@ function GuideReader.Portrait(parent, size)
                     end
                 end
             end
-            if model and model.SetCreature and pcall(model.SetCreature, model, seen.npc) then
+            if model and model.SetCreature and pcall(model.SetCreature, model, npc) then
                 if model.SetPortraitZoom then pcall(model.SetPortraitZoom, model, 1) end
                 model:Show()
             end
         end
-        -- 2. The game's Dungeon Journal.
+        -- 3. The game's Dungeon Journal.
         local ej = name and journalLookup(name)
         if ej and ej.icon then
             tex:SetTexture(ej.icon)
@@ -183,7 +216,7 @@ function GuideReader.Portrait(parent, size)
         elseif ej and ej.display and SetPortraitTextureFromCreatureDisplayID then
             if pcall(SetPortraitTextureFromCreatureDisplayID, tex, ej.display) then return end
         end
-        -- 3. A raid skull.
+        -- 4. A raid skull.
         tex:SetTexture(SKULL)
     end
     return f
@@ -368,26 +401,22 @@ function GuideReader.Cards(parent, onPick)
     local function gameCard(y, p)
         local B = ns.BossHealth
         local b = B and B.Of(p.name)
-        local text
-        if b then
-            local lines = { string.format(L["Health %s"], B.Format(b.hp))
-                .. (b.mp and b.mp > 0 and ("   " .. string.format(L["Mana %s"], B.Format(b.mp))) or "") }
-            local what = {}
-            if b.type then what[#what + 1] = b.type end
-            if b.family then what[#what + 1] = b.family end
-            if b.level then what[#what + 1] = b.level == -1 and L["level ??"] or string.format(L["level %d"], b.level) end
-            if #what > 0 then lines[#lines + 1] = table.concat(what, ", ") end
-            if #b.spells > 0 then
-                local names = {}
-                for i, id in ipairs(b.spells) do names[i] = B.SpellName(id) end
-                lines[#lines + 1] = L["Seen casting: "] .. table.concat(names, ", ")
-            end
-            lines[#lines + 1] = Theme.Hex("muted", string.format(L["Noted by %s, %s."],
-                (ns.Players.CharInfo(b.by) or {}).name or b.by, W.Ago(b.at)))
-            text = table.concat(lines, "\n")
-        else
-            text = Theme.Hex("muted", L["Not seen yet: target the boss out of combat and the add-on notes it."])
+        if not b then return y end      -- the game hides boss health: no empty card that promises it
+        local lines = { string.format(L["Health %s"], B.Format(b.hp))
+            .. (b.mp and b.mp > 0 and ("   " .. string.format(L["Mana %s"], B.Format(b.mp))) or "") }
+        local what = {}
+        if b.type then what[#what + 1] = b.type end
+        if b.family then what[#what + 1] = b.family end
+        if b.level then what[#what + 1] = b.level == -1 and L["level ??"] or string.format(L["level %d"], b.level) end
+        if #what > 0 then lines[#lines + 1] = table.concat(what, ", ") end
+        if #b.spells > 0 then
+            local names = {}
+            for i, id in ipairs(b.spells) do names[i] = B.SpellName(id) end
+            lines[#lines + 1] = L["Seen casting: "] .. table.concat(names, ", ")
         end
+        lines[#lines + 1] = Theme.Hex("muted", string.format(L["Noted by %s, %s."],
+            (ns.Players.CharInfo(b.by) or {}).name or b.by, W.Ago(b.at)))
+        local text = table.concat(lines, "\n")
         local _, ny = card(y, GuideReader.CARD_ICON.game, L["WHAT THE GAME SHOWS"], text)
         return ny
     end

@@ -1346,6 +1346,41 @@
             }
           }
         },
+        "trials": {
+          "type": "array",
+          "description": "Trial period of new members (1 week, 2 at most), one line per person, running or ended lately. Officers' opinions are never exported. Added 2026-12-24.",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "character",
+              "joined_at",
+              "ends_at",
+              "state"
+            ],
+            "properties": {
+              "character": {
+                "type": "string"
+              },
+              "joined_at": {
+                "type": "string"
+              },
+              "first_week_ends": {
+                "type": "string"
+              },
+              "ends_at": {
+                "type": "string"
+              },
+              "second_week": {
+                "type": "boolean"
+              },
+              "state": {
+                "type": "string",
+                "description": "on_trial, not_accepted, full_member or no_trial"
+              }
+            }
+          }
+        },
         "recruitment": {
           "type": "object",
           "description": "Specs the guild recruits, set by officers on Officers > Class recruitment; every other spec is locked. saved_at null = never set. Added 2026-12-21.",

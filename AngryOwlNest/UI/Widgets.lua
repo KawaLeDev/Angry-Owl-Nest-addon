@@ -668,10 +668,15 @@ function W.IconColumn(parent, onPick, width)
             local b = button(i)
             b.key = it.key
             b.label:SetText(it.name)
-            b.icon:SetTexture(it.icon)
-            local c = it.coords or { 0.08, 0.92, 0.08, 0.92 }
-            b.icon:SetTexCoord(c[1], c[2], c[3], c[4])
-            if b.icon.SetDesaturated then b.icon:SetDesaturated(it.dim == true) end
+            -- it.paint(texture) draws the picture itself (a boss's face); false = use the icon.
+            local painted = it.paint and it.paint(b.icon)
+            if not painted then
+                b.icon.face = nil
+                b.icon:SetTexture(it.icon)
+                local c = it.coords or { 0.08, 0.92, 0.08, 0.92 }
+                b.icon:SetTexCoord(c[1], c[2], c[3], c[4])
+            end
+            if b.icon.SetDesaturated then b.icon:SetDesaturated(it.dim == true and not painted) end
             b.count:SetText(it.wip and W.WipIcon(14) or (it.count and it.count > 0 and tostring(it.count)) or "")
             b.tooltip = it.tip and (it.name .. "\n" .. it.tip) or nil
             b:SetSelected(it.key == selected)

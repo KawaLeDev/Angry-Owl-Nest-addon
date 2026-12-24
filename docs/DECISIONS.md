@@ -619,7 +619,7 @@ Kawa (2026-12-13):
   their words, locked door, Back to the instance), then the fight in cards and WHAT THE GAME SHOWS.
 - Officers still edit the text, gear and consumables; tips, hotfixes, entrances and damage types ship with the
   add-on (Data/Guides.lua) and are not replaced by edits.
-- Boss pictures come from the game: a 3D head (PlayerModel:SetCreature) once a guildmate targeted the boss
+- (Replaced by D136) Boss pictures come from the game: a 3D head (PlayerModel:SetCreature) once a guildmate targeted the boss
   (BossHealth keeps the npc id), else the Dungeon Journal if the client has it, else a raid skull. No map:
   no map we may legally ship; the Entrances card describes the layout in words instead.
 - Damage types are read from the ability names and marked "check in game".
@@ -1447,6 +1447,44 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Left out because sources disagree: Pattern: Truefaith Gloves on Princess Tempestria.
 - Boss abilities are plain words, not spell links: which spell each boss uses is only known from Classic.
 - Unverified in game: the look of the page.
+
+## D136. Boss faces in the raid guides (Kawa 2026-12-24, 0.47.0)
+- Replaces the picture rule of D72. It waited for Modules/BossHealth.lua to note the boss, and that needs its health: Kawa's saved
+  data (v0.46.0) has an empty boss bank; the 10 tries it logged (city leaders) all say "health hidden", and no raid boss was ever logged.
+  The boss list also had a crown written in the code, whatever was known.
+- Now Data/BossPics.lua (tools/gen_bosspics.py) gives each boss its creature id and display id, and the game draws the face:
+  `GuideReader.PaintBoss(texture, name)` (SetPortraitTextureFromCreatureDisplayID, in the 1.60.1 function list of warcraft.wiki.gg;
+  the Dungeon Journal add-on uses it on Forever). Boss list (IconColumn item `paint`), tiles, boss page.
+- All 23 raid bosses have one; creature ids agree between BigWigs and Dungeon Journal, except Sonya Darkhallow and The Wild King:
+  their picture is the one of the fight's other creature (PICTURE_OF in the tool). Fights with several bosses show one of them.
+- Display ids of the Forever creatures come from one source (Dungeon Journal): check each face in game.
+- Loot & reserves: boss headers show the face too, one texture per boss that moves with the rows while scrolling (no blink);
+  crown when no face is known, skull for trash. New dungeons have no boss list in the guides yet; a boss an
+  officer adds under its exact game name gets its face.
+- WHAT THE GAME SHOWS is hidden when nothing is noted. Unverified in game: the look of the faces.
+
+## D137. Trial period of new members (Kawa 2026-12-23, 0.47.0)
+- Kawa: a new member is on trial 1 week, renewable once, 2 weeks at most; officers give their opinion; no loot in full guild
+  raids meanwhile, loot as usual when pick-up players are in the raid; the conditions are shown when a friend of the guild applies.
+- **Who**: only people who join from this version on. Not members already there, officers, or characters of a player who has a
+  member outside the trial. An alt is recognised once both characters have logged in with the add-on after it joined; until
+  then an officer can pick **No trial needed**.
+- **How a join is seen**: officers' add-ons read the game's "has joined the guild" line and the guild's log
+  (`QueryGuildEventLog`, `GetGuildEventInfo`, used by Blizzard's own Communities window in the `forever` branch of
+  Gethe/wow-ui-source). By hand: Officers > Trials > Start trial.
+- **Officers > Trials**: opinions (yes, not sure, no, a few words), and the decision: Second week, Full member (not before 1 week),
+  Not accepted, No trial needed. A gold dot and a card on My agenda when a week ends without a decision.
+- **Claude's choices**, easy to change: nobody decides after week 1 = the second week starts by itself; nobody decides after
+  week 2 = full member. "Full guild raid" = everyone in the raid group is in the guild; one player from outside, a friend of the
+  guild included, makes it a pick-up raid. Dungeons are not concerned.
+- **Loot** (`Trial.Blocks`): rolls not counted, left out of the reservers who roll, **Give to** refused, no feather for a lost roll.
+  The add-on only rules its own loot tools: group loot rolls and the game's loot window are not blocked.
+- **Applying**: Friend of the guild > Recruitment > Apply shows the rules, **I accept, send my application** sends it. Officers can
+  rewrite the text (Officers > Trials > Rules shown before applying).
+- The add-on cannot remove anyone from the guild: **Not accepted** keeps the loot rule until an officer removes them in the game.
+- Data: records `trial` (all members) and `trop` (opinions, officers only, 90 days); `gq.jv` / `gev.jr` carry the text to friends;
+  export section `trials`. The master looter needs 0.47.0 for the loot rule.
+- Unverified in game: the guild log on Forever, the join line, the look of the page.
 
 ## D138. Early sign-up bonus (Kawa 2026-12-23 and 24, 0.47.0)
 - Kawa: people sign up late and planning is a mess. "Give the officer a panel where they can setup parameters for the bonus";

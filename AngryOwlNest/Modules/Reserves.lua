@@ -28,7 +28,7 @@
 ----------------------------------------------------------------------
 local _, ns = ...
 local Util, Schema, Bus, Store, Replica, Guild = ns.Util, ns.Schema, ns.Bus, ns.Store, ns.Replica, ns.Guild
-local Reserves = ns:Module("Reserves", { deps = { "Replica", "Players", "Events", "Loot", "Rules", "Export" } })
+local Reserves = ns:Module("Reserves", { deps = { "Replica", "Players", "Events", "Loot", "Rules", "Trial", "Export" } })
 ns.Reserves = Reserves
 
 Reserves.LOST_VALUE = 100          -- hundredths: one point per lost roll on a soft-reserved item
@@ -452,6 +452,15 @@ function Reserves.WhoFor(key, itemID)
     return Reserves.Of(key).byItem[itemID] or {}
 end
 
+-- The ones who may roll for it now: not who is on trial in a full guild raid (D137).
+function Reserves.Rollers(key, itemID)
+    local out = {}
+    for _, w in ipairs(Reserves.WhoFor(key, itemID)) do
+        if w.guest or not ns.Trial.Blocks(w.key) then out[#out + 1] = w end
+    end
+    return out
+end
+
 ----------------------------------------------------------------------
 -- Default hard reserves per instance (officers)
 ----------------------------------------------------------------------
@@ -558,7 +567,7 @@ function Reserves.RecordLoot(ev, itemID, winner)
     local me = ns.Transport.MyKey()
     if not (me and Guild.IsOfficer(me)) then return nil, "officers only" end
     if not (ev and itemID and winner) or Reserves.IsHard(ev, itemID) then return nil, "not reserved" end
-    local who = Reserves.WhoFor(ev.key, itemID)
+    local who = Reserves.Rollers(ev.key, itemID)
     if #who == 0 then return nil, "not reserved" end
     local winKey = Util.CharKey(winner)
     local winPlayer = winKey and (ns.Players.OfChar(winKey) or {}).id or winKey
@@ -642,9 +651,11 @@ end
 
 -- The text announced (on a click) for an item.
 function Reserves.AnnounceText(ev, itemID, link)
-    local line, hard, who = Reserves.Line(itemID, ev)
+    local line, hard = Reserves.Line(itemID, ev)
     if not line then return nil end
     if hard then return string.format(ns.L["[Angry Owl] %s is hard reserved: not for roll."], link) end
+    local who = Reserves.Rollers(ev.key, itemID)
+    if #who == 0 then return nil end
     local ms, os = {}, {}
     for _, w in ipairs(who) do
         if w.os[itemID] then os[#os + 1] = w.name else ms[#ms + 1] = w.name end

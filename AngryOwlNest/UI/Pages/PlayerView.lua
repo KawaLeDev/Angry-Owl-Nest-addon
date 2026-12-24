@@ -295,8 +295,9 @@ function PlayerView.Create(page, opts)
             row.name:SetText(Theme.ClassText(p.class, p.name or p.id) .. (p.nick and Theme.Hex("goldPale", "  " .. p.nick) or ""))
             local n = #p.chars
             local tags = ns.Characters.TagText(p.tags)
-            row.sub:SetText(tags ~= "" and Theme.Hex("goldPale", tags)
-                or string.format(n > 1 and L["%d characters - level %d"] or L["%d character - level %d"], n, p.level or 0))
+            row.sub:SetText((ns.Trial.Active(p.id) and Theme.Hex("goldBright", L["On trial"] .. "  ") or "")
+                .. (tags ~= "" and Theme.Hex("goldPale", tags)
+                or string.format(n > 1 and L["%d characters - level %d"] or L["%d character - level %d"], n, p.level or 0)))
             row.dot:SetVertexColor(Theme.Color(p.online and "success" or "line"))
             local selected = state.player and state.player.id == p.id
             row.bg:SetAlpha(selected and 1 or 0)

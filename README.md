@@ -41,7 +41,7 @@ The add-on is in English only.
 | **My hub** (the window opens on My agenda) | My agenda (your week, your events, your crafting orders) · My characters (with Tags) · My loot & reserves · My feathers · My guild tax · *Notes & settings:* My notepad · My settings |
 | **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Teams · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Farm · Recipes · Orders · Market · Donations |
 | **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Camping · Disenchanting · Companions · Class quests · Quest bags · Reputation · Elemental invasions · Useful items · Changelog |
-| **Officers** *(officers only)* | Inbox (applications, ideas, and the officers' conversation with each person) · Class recruitment · Early sign-up · Guild tax · Officer tools · Announcements · Access · Most viewed (guild totals per page, no names) |
+| **Officers** *(officers only)* | Inbox (applications, ideas, and the officers' conversation with each person) · Trials (new members: opinions and decision) · Class recruitment · Early sign-up · Guild tax · Officer tools · Announcements · Access · Most viewed (guild totals per page, no names) |
 
 Simple rule: **My hub** is about you, **Guild** is what you do with the guild.
 The pages of a menu are in a column next to the left menu, linked to it by a thin gold line.
@@ -168,7 +168,8 @@ Type `/nest reset`.
      who signed up (name, class, role, like the guild sees it), click **Yes** / **Maybe** / **No**, a role,
      then **Save my answer**. In Availability they paint their usual week (**Save**) and see the whole guild's
      week to pick a time for their own events. In Recruitment they see which class specs the guild recruits
-     (green tick) and which are locked (padlock), then can apply.
+     (green tick) and which are locked (padlock), then can apply: **Apply** shows the trial rules first,
+     **I accept, send my application** sends it.
      How it works: a friend's add-on asks a guild member it knows (online, with the add-on) at login, every
      15 minutes, when the window opens and after each Save. If none is online, the answer waits and the
      event card says "not sent yet".
@@ -283,7 +284,9 @@ Officers: **Keep: change** (2 to 26 weeks), **Clear history** (click twice).
 GNU GPL v2 or later (`LICENSE`); versions up to 0.12.0 were MIT. Loot tables come from
 [AtlasLoot Classic Forever](https://www.curseforge.com/wow/addons/atlasloot-forever) by Sliccer (GPL v2), a fork of
 [AtlasLootClassic](https://github.com/Hoizame/AtlasLootClassic) by Hoizame; `tools/gen_loot.lua` rebuilds
-`Data/Loot.lua` from its `AtlasLootClassic_DungeonsAndRaids/data.lua`. The recipe catalogue comes from [GuildOS](https://github.com/danielcosta42/guildos) (MIT).
+`Data/Loot.lua` from its `AtlasLootClassic_DungeonsAndRaids/data.lua`. The numbers
+of the boss faces (`Data/BossPics.lua`, rebuilt by `tools/gen_bosspics.py`) were read from AtlasLoot Classic Forever, BigWigs and
+[Dungeon Journal](https://www.curseforge.com/wow/addons/dungeonjournal) by Exehn; the game draws the faces. The recipe catalogue comes from [GuildOS](https://github.com/danielcosta42/guildos) (MIT).
 Where items come from (dungeon, boss, zone, mob, vendor, quest) comes from the WoW Forever database of
 [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT, Copyright (c) 2026 AllTheThings WoW Addon),
 and so does which mob drops what (`Data/Drops.lua`, rebuilt by `tools/gen_drops.py`).

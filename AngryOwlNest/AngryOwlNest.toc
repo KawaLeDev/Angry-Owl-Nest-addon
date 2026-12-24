@@ -33,6 +33,7 @@ Data\Guides.lua
 Data\Sources.lua
 Data\Drops.lua
 Data\Loot.lua
+Data\BossPics.lua
 Data\Macros.lua
 Data\PetSkills.lua
 Data\DemonSkills.lua
@@ -87,6 +88,7 @@ Modules\Announce.lua
 Modules\Briefing.lua
 Modules\Recruitment.lua
 Modules\EarlyBonus.lua
+Modules\Trial.lua
 Modules\Guests.lua
 Modules\Talks.lua
 Modules\Reserves.lua
@@ -124,6 +126,7 @@ UI\Pages\Farm.lua
 UI\Pages\Officers.lua
 UI\Pages\Recruit.lua
 UI\Pages\RecruitClasses.lua
+UI\Pages\Trials.lua
 UI\Pages\Access.lua
 UI\Pages\Inbox.lua
 UI\Pages\Usage.lua

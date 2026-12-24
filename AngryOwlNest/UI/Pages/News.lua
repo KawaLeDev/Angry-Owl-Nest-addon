@@ -83,6 +83,34 @@ local ui = { cards = {}, writing = false }
 local CARD_H, CARD_GAP = 66, 8
 local I = "Interface\\Icons\\"
 
+-- My trial, or the trials that wait for me as an officer (D137).
+function NewsView.TrialCards()
+    local out, T = {}, ns.Trial
+    local n = T.Waiting()
+    if n > 0 then
+        out[1] = { I .. "INV_Misc_PocketWatch_02", string.format(L["%d TRIAL(S) TO DECIDE"], n),
+            L["Give your opinion and decide: a second week, full member or not."],
+            function() ns.Window.Show("officers", "trials") end }
+    end
+    local t = T.Of(ns.Transport.MyKey())
+    if not t then return out end
+    local head, text
+    if t.state == "on" then
+        head = string.format(L["YOU ARE ON TRIAL, DAY %d"], t.day)
+        text = ((t.renewed or t.week == 2) and string.format(L["Until %s at the latest."], ns.Util.Day(t.ends, true))
+            or string.format(L["First week until %s. The officers can add a second one."], ns.Util.Day(t.half, true)))
+            .. "\n" .. L["No loot in full guild raids. With pick-up players in the raid, you can get loot."]
+    elseif t.state == "no" then
+        head, text = L["YOUR TRIAL"], L["The officers did not accept you as a full member. Talk to one of them."]
+    elseif t.state ~= "skip" and ns.Util.Now() - (t.state == "over" and t.ends or t.u) < 7 * 86400 then
+        head, text = L["YOU ARE A FULL MEMBER"], L["Your trial is over. You can get loot in every raid. Welcome!"]
+    end
+    if head then
+        out[#out + 1] = { I .. "INV_Misc_PocketWatch_02", head, text, function() ns.Window.Show("guild", "charter") end }
+    end
+    return out
+end
+
 -- The cards to show now: { icon, title, text, open = function }.
 function NewsView.ForYou()
     local E, now, out = ns.Events, ns.Util.Now(), {}
@@ -125,6 +153,7 @@ function NewsView.ForYou()
             L["The officers updated the guild rules. Read them and click I accept."],
             function() ns.Window.Show("guild", "charter") end })
     end
+    for _, c in ipairs(NewsView.TrialCards()) do table.insert(out, 1, c) end
     -- No week card: the week is the first card of My agenda (Kawa 2026-12-14).
     -- No feathers card: My feathers is one click away in the same column.
     return out
@@ -326,6 +355,7 @@ local function buildHub(page)
     ns.Bus.On("Events.Changed", function() if page:IsShown() then fillHub() end end)
     ns.Bus.On("Rules.Changed", function() if page:IsShown() then fillHub() end end)
     ns.Bus.On("Orders.Changed", function() if page:IsShown() then fillHub() end end)
+    ns.Bus.On("Trial.Changed", function() if page:IsShown() then ns.Coalesce("hub.trial", 0.5, fillHub) end end)
 end
 
 -- Guild > News: the guild news (or the officers' editor in its place).

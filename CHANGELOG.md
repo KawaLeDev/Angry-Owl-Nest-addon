@@ -10,6 +10,12 @@
   highest level is used. To come to a raid with another character, log in on it and save your answer again.
 - Friends' characters are grouped as they log in with this version.
 
+## Boss pictures in the raid guides
+- **Encyclopedia › Raids**: every raid boss now shows its own face, in the boss list, on the boss tiles and on its page. No need to
+  meet the boss first. The boss titles of **Loot & reserves** show the same faces.
+- Before, a picture waited for a guildmate to note the boss's health. The game hides that number from add-ons, so no picture ever
+  came. The empty "What the game shows" box is gone for the same reason.
+
 ## Early sign-up bonus (off until your officers turn it on)
 - **Officers › Early sign-up**: officers tick **Give the bonus**, set the steps (at first: signed up 7 days before = +5 on item
   rolls, 3 days before = +1), choose which events and rolls count, then **Save for the guild**.
@@ -27,3 +33,11 @@
 - **Encyclopedia › Elemental invasions**: Winterspring, Silithus, Un'Goro Crater and Azshara, with where to look, the boss's
   abilities, his loot and the essences.
 - Seen on Forever in Winterspring; the three other zones are not seen yet. Item stats are Forever's; drop chances are Classic data and say so.
+
+## Trial period for new members
+- Who joins the guild from now on is **on trial for 1 week**; the officers can add a second one, 2 weeks at most. Members who
+  are already in the guild are not concerned.
+- On trial: no loot in full guild raids. As soon as pick-up players are in the raid, loot as usual. **Master loot** applies it.
+- **My hub › My agenda** tells you where your trial stands.
+- **Friends of the guild:** clicking **Apply** first shows these rules; accept them to send your application.
+- **Officers › Trials:** give your opinion (only officers see it) and decide. New members appear by themselves.

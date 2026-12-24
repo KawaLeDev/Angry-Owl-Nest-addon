@@ -249,6 +249,10 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
   (`<officer>|<checksum of the person's key>#<page>`): `{ u, p, n, e = { {at, t, o = by the officer} } }`. **Officers only**
   (`officers = true` in `Replica.Kind`): published on the OFFICER add-on channel, named only in officers' hellos, given to
   and taken from officers only, wiped when the player is no longer one. `days = 90`: dropped everywhere after that. Not exported.
+- `trial` (D137): officers' word on new members `{ u, m = { [char key] = { at = joined, u = decided, s = on | renew | full | no |
+  skip } }, ap = { u, t = the rules shown before applying } }`, newest entry per character. An entry made from a join has
+  `u = at`, so any decision beats it. Always ask `Trial.Of` / `Trial.Blocks`, never the record: alts and dates are worked out there.
+- `trop` (D137): officers' opinions `{ u, m = { [char key] = { u, v = yes | unsure | no, n } } }`, officers only, 90 days, not exported.
 - `use` (D48): usage counts `{ u, w = window opens, p = { ["section/page"] = opens } }`, shared every 30 min at most.
 - Alerts (setting `eventAlerts`): new event received during the session (not the backlog at login), then a
   reminder 15 min before for those coming.

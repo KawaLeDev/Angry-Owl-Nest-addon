@@ -43,6 +43,8 @@ Reward early sign-ups: officers can turn on a roll bonus for players who answer 
 loot adds it to the rolls and shows it.
 Officers answer applications together: click an applicant, write, **Send**. The applicant gets a whisper, and every officer
 sees the conversation (the applicant is told first).
+New members start with a trial of 1 week, 2 at most: officers share their opinion and decide, and **Master loot** leaves them out
+of the rolls in full guild raids.
 
 ## Good to know
 
