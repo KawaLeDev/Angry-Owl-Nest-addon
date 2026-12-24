@@ -18,7 +18,8 @@ You have nothing to fill in: the add-on reads what the game shows and shares it 
 - 🏠 **Come home.** Your next event, your loot reserves, your feathers and the guild news, all on one page.
 - 📅 **Join the next raid.** A month calendar with every event. Click a day, pick your answer and role, Save: done, with any of your characters.
   You get a reminder 15 minutes before.
-- 💎 **Reserve your loot.** Pick the item you want before the raid. When it drops, everyone sees who reserved it.
+- 💎 **Reserve your loot.** All your coming raids in one list, by raid and by date, with what is left to pick. Click a date,
+  pick the items you want, Save. When one drops, everyone sees who reserved it.
   Lost the roll? You still earn a feather.
 - 📖 **Find your guide.** Raid and dungeon guides boss by boss (each raid boss with its face), ready-made macros for every class
   (one click puts it in your macros), spells, how stats and combat work (with graphs), hunter pets and warlock demons (hover a skill to see what it does), class mount quests (Felsteed, Dreadsteed, Warhorse, Charger), profession trainers, camping (every campfire and camp object, its buff and where its blueprint drops), what each item disenchants into, elemental invasions (bosses and loot), and every WoW: Forever patch note in short.
