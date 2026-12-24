@@ -2431,6 +2431,17 @@ do
     if not (had and before and on and said) then errors = errors + 1 end
     if key then ns.Events.Cancel(key) end
 end
+-- Small raid panel (D149): opens, closes, draws the check without errors.
+do
+    local ok, err = pcall(function()
+        ns.RaidBar.Show()
+        ns.RaidCheck.Start()
+        ns.RaidBar.Toggle()
+        ns.RaidBar.Toggle()
+    end)
+    print("small raid panel: " .. (ok and "ok" or tostring(err)))
+    if not ok then errors = errors + 1 end
+end
 errors = errors + dofile(ROOT .. "tests/layout.lua")
 print(string.format("frames built: %d, pages opened: %d, tabs clicked: %d, rows clicked: %d, UI errors: %d", frameCount, opened, clicked or 0, rows or 0, errors))
 os.exit(errors == 0 and 0 or 1)

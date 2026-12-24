@@ -1430,6 +1430,13 @@ check("warrior lacks Fortitude, not Intellect", missing("bob doe") == "Fortitude
 check("mage lacks Fortitude and Intellect", missing("cid roux") == "Fortitude,Intellect", missing("cid roux"))
 check("leader's own buffs read", missing("ana costa") == "", missing("ana costa"))
 check("summary lists missing buffs", rA.ns.RaidCheck.Summary():find("Missing buffs: ", 1, true) ~= nil)
+check("small raid panel lists who lacks a buff", (function()
+    local text = table.concat(rA.ns.RaidBar.Lines(), "\n")
+    return text:find("No Fortitude:", 1, true) ~= nil and text:find("Bob Doe", 1, true) ~= nil
+end)(), table.concat(rA.ns.RaidBar.Lines(), " / "))
+rA.env.UnitIsVisible = function(u) return u ~= "party3" end
+check("too far: not checked, not 'missing'", rA.ns.RaidCheck.ScanUnit("party3") == nil and rA.ns.RaidCheck.ScanUnit("party1") ~= nil)
+rA.env.UnitIsVisible = nil
 rA.env.InCombatLockdown = function() return true end
 check("no buff scan in combat", rA.ns.RaidCheck.Rescan() == false)
 rA.env.InCombatLockdown = nil

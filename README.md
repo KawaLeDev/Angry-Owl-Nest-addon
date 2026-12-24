@@ -211,6 +211,9 @@ Type `/nest reset`.
   **Run the check**. Buffs, flask and food are read on everyone, even without the add-on (missing
   Fortitude, Mark, Intellect, Blessing). Members with the add-on also send durability and item level.
   **Ready check** and **Pull in 10** (countdown). Chat only on a click.
+- **Small raid panel** (`/nest raid`, or the Leader panel's **Small raid panel** button; leader and assistants):
+  Ready check, Pull in 10, Check buffs, Raid briefing, and the check's result in a few lines. It opens by itself when
+  a ready check starts and you lead or assist. Drag it anywhere; it stays there.
 - **Raid briefing** (Guild > Raid briefing): before a pull, between fights.
   1. Raid leader (or assistant, or officer): pick the boss with < >. The reminders start from the boss's DO THIS lines.
   2. Change the reminders as you like (one per line, 8 at most). **Add a slide** for an extra page (a title and lines, 3 at most).

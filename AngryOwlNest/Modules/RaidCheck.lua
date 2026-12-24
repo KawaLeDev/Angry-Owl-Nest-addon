@@ -193,6 +193,11 @@ function RaidCheck.ScanUnit(unit)
     local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
     if not (get and unit) then return nil end
     if UnitExists and not UnitExists(unit) then return nil end
+    -- Too far away: the game sends no buffs, which would read as "nothing".
+    if UnitIsVisible then
+        local okV, vis = pcall(UnitIsVisible, unit)
+        if okV and vis == false then return nil end
+    end
     local n = names()
     local out = { f = false, w = false, has = {} }
     for i = 1, 40 do

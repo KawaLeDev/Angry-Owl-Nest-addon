@@ -144,6 +144,7 @@ UI\LootWindow.lua
 UI\Pages\MasterLoot.lua
 UI\Pages\Raid.lua
 UI\Pages\Briefing.lua
+UI\RaidBar.lua
 UI\Pages\Guides.lua
 UI\Pages\Encyclopedia.lua
 UI\Pages\Mechanics.lua

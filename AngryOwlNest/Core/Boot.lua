@@ -121,6 +121,11 @@ commands.check = function()
     if W then W.Show("guild", "check") end
 end
 
+-- /nest raid: the small raid panel (UI/RaidBar.lua).
+commands.raid = function()
+    if ns.RaidBar then ns.RaidBar.Toggle() end
+end
+
 -- /nest loot: the loot window (master looter). /nest loot test: an example, alone.
 commands.loot = function(rest)
     if not ns.LootWindow then return end
@@ -161,7 +166,7 @@ commands.options = function()
 end
 
 commands.help = function()
-    ns.Print("/nest, /nest options, /nest event, /nest friend, /nest invite [%s], /nest check, /nest loot, /nest boss, /nest discord, /nest macros, "
+    ns.Print("/nest, /nest options, /nest event, /nest friend, /nest invite [%s], /nest check, /nest raid, /nest loot, /nest boss, /nest discord, /nest macros, "
         .. "/nest ban [%s], /nest kos [%s], /nest status, /nest log, /nest sync, /nest reset, /nest debug", L["name"], L["name"], L["name"])
 end
 

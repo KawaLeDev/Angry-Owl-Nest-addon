@@ -4,6 +4,9 @@
 - **Guild > Raid briefing**: before a pull, the raid leader picks the boss, adjusts the reminders (they start from the
   boss's DO THIS lines), adds extra slides if needed, and clicks **Publish to the raid**. The add-on opens on everyone's
   screen with the reminders in big letters and the boss's positions drawing. Between pulls only.
+- **Small raid panel** for raid leaders and assistants: Ready check, Pull in 10, Check buffs and Raid briefing, without
+  opening the add-on. It opens by itself at a ready check and shows who has no flask, no food, a missing class buff or
+  needs to repair. Type `/nest raid` to open or close it.
 - The ready check no longer sends the briefing by itself: use **Publish to the raid**.
 
 ## Fixed

@@ -68,7 +68,7 @@ local function build(page)
     -- Row 2: the briefing (its own page, Guild > Raid briefing) and the pull.
     ui.boss = W.Text(body, "body", "inkMuted")
     ui.boss:SetPoint("TOPLEFT", 16, -48)
-    ui.boss:SetText(L["Briefing: reminders and positions for the raid, on their screens."])
+    ui.boss:SetText(L["Small raid panel (/nest raid): ready check, pull, buff check, without this window. It opens by itself at a ready check."])
     local ready = W.Button(body, L["Ready check"], "primary", function()
         if not BR.ReadyCheck() then ui.status:SetText(Theme.Hex("danger", L["Ready check not available."])) end
     end)
@@ -82,6 +82,9 @@ local function build(page)
     local brief = W.Button(body, L["Raid briefing"], "ghost", function() ns.Window.Show("guild", "briefing") end)
     brief:SetWidth(140)
     brief:SetPoint("LEFT", pull, "RIGHT", 8, 0)
+    local small = W.Button(body, L["Small raid panel"], "ghost", function() ns.RaidBar.Toggle() end)
+    small:SetWidth(150)
+    small:SetPoint("LEFT", brief, "RIGHT", 8, 0)
 
     -- The table.
     local head = CreateFrame("Frame", nil, body)

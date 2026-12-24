@@ -1650,3 +1650,14 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   greens; History() hides them for everyone; an officer's next record drops old greens from their own pages, so they are
   no longer shared. Reserved items (SR/HR) always count, whatever their quality.
 
+## D149. Small raid panel + buff check at every ready check (Kawa 2026-12-24, 0.51.0)
+- Kawa: "I really need buff check" and "a small raid management panel with ready check and what not that does not
+  require full add-on open". The check existed (Leader panel, D55) but hidden in the big window.
+- UI/RaidBar.lua: small movable window (place kept in settings.raidBar): Ready check, Pull in 10, Check buffs, Raid
+  briefing, then a few lines: "No Fortitude: ...", "No flask: ...", "Not fed: ...", "Repair: ...", and "Not checked
+  (too far, or no add-on): ...". Reads buffs again every 5 s while open (out of combat). /nest raid, Leader panel button.
+- A ready check (started by anyone) while I lead or assist: the check runs by itself and the panel opens. Officers who
+  neither lead nor assist are not disturbed.
+- ScanUnit: a member out of sight (UnitIsVisible false) is "not checked", no longer "missing everything".
+- Reuses RaidCheck and Briefing; no new message.
+
