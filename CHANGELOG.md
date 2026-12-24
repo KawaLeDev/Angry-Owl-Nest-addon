@@ -1,3 +1,11 @@
+# Angry Owl Nest 0.51.0
+
+## New
+- **Guild > Raid briefing**: before a pull, the raid leader picks the boss, adjusts the reminders (they start from the
+  boss's DO THIS lines), adds extra slides if needed, and clicks **Publish to the raid**. The add-on opens on everyone's
+  screen with the reminders in big letters and the boss's positions drawing. Between pulls only.
+- The ready check no longer sends the briefing by itself: use **Publish to the raid**.
+
 # Angry Owl Nest 0.50.0
 
 ## New

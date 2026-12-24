@@ -1622,3 +1622,22 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Order when sources disagree: Blizzard > kill logs (Umbral Market) > spell data (Wowhead, ConquestCapped). A tactic that stays open is
   written "Not sure:" with both versions, never hidden.
 - Not checked in game by the guild: the warning card stays.
+
+## D147. Raid briefing page (Kawa 2026-12-21 / 2026-12-24, 0.51.0)
+- Kawa: the leader picks the boss, clicks Publish, and the add-on opens on everyone's screen with the strategy: positions
+  drawing + a few sentences to remember ("30% HP: adds spawn"). Some players listen, some read, some look. No live drawing.
+  Number of lines varies per boss and group, plus "supplementary slides" when needed.
+- Checked first (2026-12-24): Joardee Raid Assignments and Raid Guides Forever do this, but as one more add-on to install.
+  Kawa chose our light version: no placing players one by one on the map.
+- Guild > Raid briefing (UI/Pages/Briefing.lua, group Raid leading). Leader/assistant/officer: PREPARE card (boss < >, reminders
+  up to 8 lines of 120 letters, up to 3 extra slides with a title, Publish to the raid, Back to the guide text, Post the
+  reminders in raid chat on click). Right side = what the raid sees (REMEMBER, POSITIONS drawing, SLIDE cards), live preview.
+- Drafts per boss in the leader's own saved variables (account.briefing), never shared until published.
+- Message `brf2` (open kind, RAID/PARTY): pugs and friends in the group with the add-on hear it too; believed only from the
+  leader or an assistant of the receiver's group. The window opens with ns.OutOfCombat (after the fight if in combat).
+  Publish refused in combat or during an encounter: the Midnight client (Forever) can refuse add-on messages then
+  (SendAddonMessage result AddOnMessageLockdown, 12.0.0, warcraft.wiki.gg).
+- Versions before 0.51.0: Publish also sends the old `brf` (first 4 lines, GUILD) with w = true; new clients ignore it, old
+  ones show their small card. The ready check no longer sends the briefing by itself (Publish replaces it); an old leader's
+  ready check still shows the small card on new clients.
+- Unverified in game: page layout, window opening on members' screens, drawing size.

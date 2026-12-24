@@ -210,8 +210,13 @@ Type `/nest reset`.
 - **Leader panel** (Raid, `/nest check`; raid leader, assistants and officers only): out of combat, click
   **Run the check**. Buffs, flask and food are read on everyone, even without the add-on (missing
   Fortitude, Mark, Intellect, Blessing). Members with the add-on also send durability and item level.
-  **Briefing**: target the boss (or pick it with < >), click **Ready check**: everyone with the add-on sees
-  the boss's first lines from the Encyclopedia. **Pull in 10** starts the countdown. Chat only on a click.
+  **Ready check** and **Pull in 10** (countdown). Chat only on a click.
+- **Raid briefing** (Guild > Raid briefing): before a pull, between fights.
+  1. Raid leader (or assistant, or officer): pick the boss with < >. The reminders start from the boss's DO THIS lines.
+  2. Change the reminders as you like (one per line, 8 at most). **Add a slide** for an extra page (a title and lines, 3 at most).
+  3. Click **Publish to the raid**. Everyone in your group with the add-on gets the window opened on the same page:
+     your reminders, the boss's positions drawing, your slides. In combat it waits until the fight is over.
+  The right side shows what the raid sees. Your text is kept per boss for next time; **Back to the guide text** starts over.
 - **Tags** (User › My characters › Tags): Raider, PvP, PvE, RP, Crafter, Farmer, Leveling, Casual. The roster shows them
   and filters by tag.
 - **My characters / Roster**: characters grouped by account, summary, professions, gear. On top of the Roster, the
