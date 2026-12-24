@@ -276,7 +276,8 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
   their client heard first in the Discord channel linked to the guild: `{ u, e = events made on Discord, a = answers }`.
   Events are named as in the bot, `<author slug>#<id>`, or `discord#<id>` when made on Discord. `Events.Build` merges
   them; per player the newest answer counts (`t` in `rsvp`, optional, 0.42.0). Only Encode / Decode / Hear / CatchUp
-  know about chat lines: another carrier (a companion app) would call `Link.Take` with the same changes.
+  know about chat lines. The officers' Windows app (companion/, D143) is another carrier: `ReadApp` takes the lines of its file,
+  `LeaveForApp` leaves ours at logout.
 
 ## 11b. Attendance
 
@@ -366,8 +367,8 @@ An add-on cannot reach the Internet. It gives its data in **one versioned JSON f
      companion program can read it and send it to the bot.
 - **Contract rules**: only what the guild already shares in game; characters identified by slug; dates ISO
   8601 UTC; fields may be **added** (the reader ignores unknown ones); changing a field's meaning = version 2.
-- **Way back (bot → game)**, later: a text to paste in game or an `AngryOwlNestBridgeDB` file written with
-  the game closed, **validated like network data** (never taken on trust).
+- **Way back (bot → game)**: a line pasted on Discord (D121) or the Windows app's file (D143, app-mailbox.md),
+  **validated like network data** (never taken on trust).
 
 ## 13. Compatibility between add-on versions
 

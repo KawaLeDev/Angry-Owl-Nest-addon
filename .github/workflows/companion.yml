@@ -1,0 +1,67 @@
+# The officers' Windows app (companion/): tests and a build on a real Windows machine at every change.
+# A tag "app-vX.Y.Z" (the same number as companion/VERSION) publishes it as a GitHub release. The add-on's
+# releases (tags "v*", release.yml) are separate, and stay the "latest" ones.
+name: companion
+on:
+  push:
+    branches: ["**"]
+    tags: ["app-v*"]
+    paths: ["companion/**", ".github/workflows/companion.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: companion/go.mod
+          cache-dependency-path: companion/go.sum
+      - name: Tests
+        shell: bash
+        working-directory: companion
+        run: |
+          go vet .
+          go test .
+      - name: Build
+        shell: bash
+        run: companion/build.sh
+      - name: Start it for real, look at its window, quit
+        shell: pwsh
+        run: companion/smoke.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AngryOwlNestApp
+          path: |
+            companion/AngryOwlNestApp.exe
+            companion/window.png
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/app-v')
+    needs: windows
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: AngryOwlNestApp
+          path: out
+      - name: The tag must be the version in the file
+        run: test "$GITHUB_REF_NAME" = "app-v$(cat companion/VERSION)"
+      # Anyone can check that the file was built here from this code: gh attestation verify AngryOwlNestApp.exe
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: out/AngryOwlNestApp.exe
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Windows app $(cat companion/VERSION)" \
+            --notes "For officers. How to install: https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/APP.md"
+          gh release edit "$GITHUB_REF_NAME" --latest=false
+          gh release upload "$GITHUB_REF_NAME" out/AngryOwlNestApp.exe --clobber

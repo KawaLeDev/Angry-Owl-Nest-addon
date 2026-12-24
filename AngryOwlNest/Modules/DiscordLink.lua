@@ -15,6 +15,11 @@
 --   Game to Discord: the add-on writes the line on the player's own click
 --     (officers turn it on in Officer tools), the bot reads it.
 --
+--   With the officers' Windows app (companion/, optional): the same lines
+--     without copy-paste. The app writes AngryOwlNest_App/Inbox.lua, read here
+--     at login or /reload; what the guild knows is left in AngryOwlNestOut at
+--     logout or /reload, for the app to send.
+--
 -- Numbers are base 36, empty = not set. Same format in the bot's
 -- repository (src/modules/events/codec.ts): change both together. Only
 -- Encode, Decode, the chat and the history know about lines; Link.Take and
@@ -237,7 +242,7 @@ end
 ----------------------------------------------------------------------
 -- Reading the linked channel
 ----------------------------------------------------------------------
-Link.stats = { heard = 0, locked = 0, history = nil, lines = 0 }
+Link.stats = { heard = 0, locked = 0, history = nil, lines = 0, app = nil }
 local waiting = {}
 local told = {}                     -- [event id] = the newest version seen in the channel
 
@@ -327,11 +332,15 @@ local function say(c)
     return #line <= Link.LINE_MAX and ns.Chat(line, Link.CHAT) or false
 end
 
+local function eventChange(ev)
+    return { type = "event", i = ev.slug, k = ev.kind, t = ev.title, at = ev.firstAt, d = ev.duration, max = ev.max,
+        lv = ev.minLevel, w = ev.weekly, x = ev.cancelled, u = ev.updated }
+end
+
 function Link.TellEvent(key)
     local ev = Link.CanTell() and Events.Get(key)
     if not ev then return false end
-    return say({ type = "event", i = ev.slug, k = ev.kind, t = ev.title, at = ev.firstAt, d = ev.duration, max = ev.max,
-        lv = ev.minLevel, w = ev.weekly, x = ev.cancelled, u = ev.updated })
+    return say(eventChange(ev))
 end
 
 -- My answer for one week. every = true / false when I just started / stopped
@@ -352,6 +361,65 @@ function Link.TellAnswer(key, at, every)
 end
 
 ----------------------------------------------------------------------
+-- The officers' Windows app: files instead of chat lines
+----------------------------------------------------------------------
+Link.OUT_MAX = 1500                -- lines left for the app, at most
+
+-- The app's file, when it is there and for this guild. (Anyone can edit a
+-- file: its lines are checked like those of the chat.)
+local function inbox()
+    local box = _G.AngryOwlNestInbox
+    if type(box) ~= "table" or type(box.lines) ~= "table" or type(box.guild) ~= "string" then return nil end
+    local name = Guild.Name()
+    return name and box.guild:lower() == name:lower() and box or nil
+end
+
+-- What the app brought from Discord. Returns how many changes were new.
+function Link.ReadApp()
+    local box = inbox()
+    if not box then return 0 end
+    if not Replica.Settled() then ns.After(15, Link.ReadApp); return 0 end
+    local list = {}
+    for i = 1, math.min(#box.lines, 1000) do
+        local c = Link.Decode(box.lines[i])
+        if c and not c.game then list[#list + 1] = c end
+    end
+    Link.stats.app = Link.Take(list)
+    return Link.stats.app
+end
+
+-- Every open event and its answers, as lines. First the guild's name: the
+-- account may have characters in another guild.
+function Link.OutLines()
+    local out = { "guild:" .. Guild.Name() }
+    local function add(c)
+        local line = Link.Encode(c)
+        if #line <= Link.LINE_MAX and #out <= Link.OUT_MAX then out[#out + 1] = line end
+    end
+    for _, ev in ipairs(Events.List()) do
+        add(eventChange(ev))
+        for s, bucket in pairs({ yes = ev.going, maybe = ev.maybe, no = ev.no }) do
+            for _, x in ipairs(bucket) do
+                -- (Under the event's level: listed as a no, but the player never said no.)
+                if not x.low and x.t then
+                    local slug, main = Util.Slug(x.key), not x.guest and x.player and Util.Slug(x.player) or nil
+                    add({ type = "answer", i = ev.slug, at = ev.at, c = slug, p = main ~= slug and main or nil, k = x.class,
+                        name = x.name, r = s ~= "no" and x.role or nil, s = s, u = x.t })
+                end
+            end
+        end
+    end
+    return out
+end
+
+-- At logout and /reload. Without the app nothing is written; in another
+-- guild, what is there stays.
+function Link.LeaveForApp()
+    if type(_G.AngryOwlNestInbox) ~= "table" then _G.AngryOwlNestOut = nil; return end
+    if inbox() and Replica.Settled() then _G.AngryOwlNestOut = Link.OutLines() end
+end
+
+----------------------------------------------------------------------
 -- /nest discord: is it working?  /nest discord <words>: say them in the channel.
 ----------------------------------------------------------------------
 function Link.Slash(words)
@@ -365,6 +433,10 @@ function Link.Slash(words)
     ns.Print(string.format("Discord channel: %s. Messages read: %d (%s from before login), event lines: %d, unreadable: %d. Sending: %s.",
         separate and separate() and "linked" or "not found", s.heard, s.history or "none", s.lines, s.locked,
         ns.Rules.Get().dl and "on" or "off"))
+    if type(_G.AngryOwlNestInbox) == "table" then
+        ns.Print(inbox() and string.format("Windows app: found, %d changes in its file, %s new.", #_G.AngryOwlNestInbox.lines, s.app or "none")
+            or "Windows app: found, but connected to another guild.")
+    end
 end
 
 function Link:OnEnable()
@@ -372,4 +444,9 @@ function Link:OnEnable()
     local add = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or _G.ChatFrame_AddMessageEventFilter
     if add then pcall(add, "CHAT_MSG_GUILD_DISCORD", chatFilter) end
     ns.After(25, Link.CatchUp)
+    ns.After(20, Link.ReadApp)
+    Bus.On("PLAYER_LOGOUT", function()
+        local ok, err = pcall(Link.LeaveForApp)
+        if not ok then ns.Log("warn", "for the app: %s", tostring(err)) end
+    end)
 end

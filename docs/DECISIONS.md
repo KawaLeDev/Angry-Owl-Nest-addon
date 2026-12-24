@@ -1577,3 +1577,21 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - **Drafts**: one per event and week, kept when another event is opened; leaving the page with any of them shows the card.
 - Friends of the guild: unchanged. Their page already starts from one event, then its loot.
 - Tests: tests/ui.lua "my loot", tests/layout.lua (both sides, both entries). The look is unverified in game.
+
+## D143. The officers' Windows app (Kawa 2026-12-24, 0.50.0)
+- Kawa: "develop the companion app for officers and eventually all volunteer". Optional, never imposed: the add-on must never need it.
+  One officer with it is enough, `dsc` records spread what it brings. Replaces "no Windows app now" of D121; pasting still works.
+- **No server port, no website**: the bot and the app exchange two small files through a private Discord channel, one webhook per
+  officer (contracts/app-mailbox.md). Revoked with `/app disconnect`, or by itself when somebody is no longer an officer.
+  At most 15 apps per channel (Discord's limit): opening it to every volunteer needs more channels and a check per member.
+- **Same lines as the chat** (D121), so the add-on checks them the same way. `Link.ReadApp` at login, `Link.LeaveForApp` at logout.
+  Without the app's folder nothing is read or written. Another guild's file is left alone.
+- **Its own folder** `AngryOwlNest_App`, so updates of the add-on never erase it. The game sees new add-on folders at /reload
+  (warcraft.wiki.gg, TOC format).
+- **It does not update the add-on**: the CurseForge app does it for free (Settings > Addons > Updates > Auto Install Updates,
+  support.curseforge.com "Getting started"). Our app only says when the installed version is old.
+- **Go, one file, no installer, no administrator rights.** Not signed: Windows warns at the first start. Microsoft's paid signing is
+  open to individuals in the USA and Canada only; SignPath signs open source projects for free, on request.
+- Weekly events: only the week shown is sent to Discord. The app itself never updates by itself, it says when a new one is out.
+- Unverified: the real bot, a real game login with the app's folder, and what Blizzard says of such apps (no statement found;
+  WeakAuras Companion and the TSM app work the same way).

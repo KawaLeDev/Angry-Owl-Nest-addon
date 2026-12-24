@@ -25,3 +25,5 @@
   Decide the look there once; redraws only apply it, and only on screens Kawa asks for.
 - Everything is English only (Kawa, 2026-12-10): add-on UI, data texts, docs, file names, descriptions and
   metadata. No translations, no locale switch. Docs name buttons and pages exactly as the game shows them.
+- The Windows app is in `companion/` (Go): after a change there, `cd companion && go vet . && go test .`; CI runs it on Windows.
+  Its releases are tags `app-vX.Y.Z` (= companion/VERSION), only on Kawa's go, and never marked "latest".

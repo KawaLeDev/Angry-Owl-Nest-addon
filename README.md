@@ -25,7 +25,8 @@ guild) and click Save. Players find theirs on My agenda (friends: Connection pag
 
 **Events on Discord too**: with the guild's bot, a member who signs up on Discord pastes the bot's line in the Discord
 channel linked to the guild, and the Calendar shows it. For the other way, officers tick **Send events and sign-ups to
-the linked Discord channel** in Officers › Officer tools and click **Save all changes**. Check it with `/nest discord`.
+the linked Discord channel** in Officers › Officer tools and click **Save all changes**. Check it with `/nest discord`. Officers can
+also use the optional **Windows app**, so nobody has to paste: [docs/APP.md](docs/APP.md).
 
 **Specs**: My characters › Specs: pick 1 or 2 specs per character (first = main), click **Save my character**. The
 roster's level 60 summary counts them.

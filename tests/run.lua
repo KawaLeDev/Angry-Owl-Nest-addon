@@ -4134,6 +4134,62 @@ section("events between the game and Discord (D121)")
 end)()
 
 ----------------------------------------------------------------------
+section("the officers' Windows app (D143)")
+----------------------------------------------------------------------
+;(function()
+    local W = World.new()
+    local ana = W:client("Ana Costa", { rank = 0, class = "PRIEST" })
+    local bob = W:client("Bob Stone", { rank = 4, class = "ROGUE" })
+    W:run(100)
+    local L = ana.ns.DiscordLink
+    local now = math.floor(W.now)
+    local lines = {
+        L.Encode({ type = "event", i = "discord#77", k = "raid", t = "Hyjal", at = now + 7200, u = now }),
+        L.Encode({ type = "answer", i = "discord#77", at = now + 7200, c = "zed-far", k = "MAGE", r = "dps", s = "yes", u = now }),
+        "junk", 42, L.Encode({ type = "event", i = "ana-costa#5", k = "raid", t = "Hacked", at = now + 7200, u = now }),
+    }
+    ana:logout()
+    check("no app: nothing is left behind", ana.env.AngryOwlNestOut == nil)
+    check("no app: nothing is read", L.ReadApp() == 0)
+
+    local function relog(old, box)
+        local c = W:client(old.name, { rank = old.rank, class = "PRIEST", saved = old.saved })
+        c.env.AngryOwlNestInbox = box
+        W:run(200)
+        return c
+    end
+    local other = relog(ana, { guild = "Other Guild", lines = lines })
+    check("the file of another guild is left alone", other.ns.Events.Get("discord#77") == nil)
+    other.env.AngryOwlNestOut = { "guild:Other Guild" }
+    other:logout()
+    check("and its answer is kept for it", other.env.AngryOwlNestOut[1] == "guild:Other Guild")
+
+    local a = relog(ana, { guild = "angry owl", lines = lines })
+    local e = a.ns.Events.Get("discord#77")
+    check("the app's sign-up is in the calendar", e and e.title == "Hyjal" and #e.going == 1 and e.going[1].name == "Zed Far")
+    check("a member without the app has it too", bob.ns.Events.Get("discord#77") and #bob.ns.Events.Get("discord#77").going == 1)
+    check("the same file again brings nothing", a.ns.DiscordLink.ReadApp() == 0)
+    check("/nest discord speaks of the app", pcall(a.ns.DiscordLink.Slash, ""))
+
+    local key = a.ns.Events.Post({ kind = "dungeon", title = "Stratholme", at = W.now + 9000 })
+    W:run(30)
+    bob.ns.Events.Answer(key, "yes", "dps")
+    a.ns.Events.Answer(key, "bench", "heal")
+    W:run(30)
+    a:logout()
+    local out, seen = a.env.AngryOwlNestOut, {}
+    check("the guild's name comes first", out and out[1] == "guild:Angry Owl")
+    for i = 2, #out do
+        local c = L.Decode(out[i])
+        check("every line is a good one", c ~= nil and #out[i] <= 255, out[i])
+        if c then seen[c.type .. " " .. (c.c or c.i:match("^[^#]+")) .. " " .. (c.s or "")] = c end
+    end
+    check("both events, everyone's answers", seen["event ana-costa "] and seen["event discord "] and seen["answer bob-stone yes"]
+        and seen["answer ana-costa maybe"] and seen["answer zed-far yes"])
+    check("a relayed Discord answer keeps its time", seen["answer zed-far yes"] and seen["answer zed-far yes"].u == now)
+end)()
+
+----------------------------------------------------------------------
 section("a raid over 2 days: Part 1 and Part 2 (D122, Kawa 2026-12-23)")
 ----------------------------------------------------------------------
 ;(function()

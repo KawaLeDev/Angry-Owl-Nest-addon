@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angry Owl Nest</title>
+<link rel="icon" href="owl.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <img src="owl.png" alt="" width="44" height="44">
+  <div><h1>Angry Owl Nest</h1><p id="sub">Discord sign-ups, in the game</p></div>
+</header>
+<main>
+  <section class="card" id="state" aria-live="polite">
+    <p class="big" id="headline">Starting…</p>
+    <p class="why" id="why" hidden></p>
+    <dl>
+      <div><dt>Discord to game</dt><dd id="brought"></dd></div>
+      <div><dt>Game to Discord</dt><dd id="carried"></dd></div>
+      <div><dt>Add-on</dt><dd id="addon"></dd></div>
+    </dl>
+    <p class="tip" id="reload" hidden>The game reads new sign-ups when you log in, or when you type <b>/reload</b> in the chat.</p>
+  </section>
+  <section class="card" id="update" hidden>
+    <h2>Never update by hand again</h2>
+    <p>In the CurseForge app: <b>Settings &gt; Addons &gt; Updates</b>, then turn on <b>Auto Install Updates</b> for World of Warcraft Forever.</p>
+  </section>
+  <form id="form" class="card">
+    <h2>Settings</h2>
+    <label for="code">Code from Discord</label>
+    <input id="code" type="password" autocomplete="off" spellcheck="false">
+    <small id="codehelp">On Discord, type <b>/app connect</b> and paste the code here.</small>
+    <label for="game">World of Warcraft folder</label>
+    <input id="game" type="text" autocomplete="off" spellcheck="false" placeholder="C:\World of Warcraft">
+    <label class="tick" id="autorow"><input id="autostart" type="checkbox"> Start with Windows, without opening this window</label>
+  </form>
+</main>
+<footer>
+  <span id="note" role="status"></span>
+  <button type="button" id="quit" class="quiet">Quit the app</button>
+  <button type="submit" id="save" form="form" disabled>Save</button>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
