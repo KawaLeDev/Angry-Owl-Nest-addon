@@ -75,7 +75,7 @@ Window.PAGE_ICON = {
     ["guild/teams"] = "INV_BannerPVP_01",
     ["guild/bank"] = "INV_Misc_Bag_10_Black", ["guild/farm"] = "Trade_Herbalism", ["guild/charter"] = "INV_Scroll_03",
     ["guild/banlist"] = "Spell_Holy_Silence", ["guild/recruit"] = "INV_Crown_01",
-    ["guild/check"] = "Ability_Warrior_BattleShout", ["guild/masterloot"] = "INV_Misc_Bag_10_Black",
+    ["guild/check"] = "Ability_Warrior_BattleShout", ["guild/briefing"] = "INV_Misc_Map_01", ["guild/masterloot"] = "INV_Misc_Bag_10_Black",
     ["guild/recipes"] = "Trade_BlackSmithing", ["guild/orders"] = "INV_Misc_Note_02", ["guild/market"] = "INV_Misc_Bag_10", ["guild/donations"] = "INV_Box_01",
     ["character/hub"] = "INV_Misc_Book_08", ["character/loot"] = "INV_Misc_Bag_09",
     ["character/mine"] = "INV_Misc_Head_Human_01",

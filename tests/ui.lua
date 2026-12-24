@@ -195,7 +195,7 @@ do
     for i, def in ipairs(ns.Window.Pages("guild")) do keys[i] = def.key end
     local order = table.concat(keys, ",")
     print("guild tabs: " .. order)
-    if order ~= "news,calendar,charter,recruit,roster,teams,friends,banlist,kos,check,masterloot,farm,recipes,orders,market,donations" then
+    if order ~= "news,calendar,charter,recruit,roster,teams,friends,banlist,kos,briefing,check,masterloot,farm,recipes,orders,market,donations" then
         errors = errors + 1
     end
     -- My hub (Kawa 2026-12-14): hub (with the week, 0.25.0), characters first.

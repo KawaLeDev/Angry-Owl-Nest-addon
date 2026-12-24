@@ -19,7 +19,7 @@ read_globals = {
   "GetNumGuildMembers", "GetProfessionInfo", "GetProfessions", "GetRealmName", "GetServerTime", "GetGameTime", "C_DateAndTime", "GetCurrentRegion", "GetTime",
   "GuildControlGetNumRanks", "GuildRoster", "InCombatLockdown", "IsInGuild", "IsPlayerSpell", "IsTrialAccount",
   "IsVeteranTrialAccount", "Minimap", "SetGuildRosterShowOffline", "UIParent", "UnitClass", "UnitFullName",
-  "UnitLevel", "UnitRace", "debugstack", "time", "unpack",
+  "UnitLevel", "UnitRace", "debugstack", "time", "unpack", "IsEncounterInProgress",
   "issecretvalue", "UnitIsPlayer", "UnitIsEnemy", "UnitCanCooperate", "UnitFactionGroup", "UnitName", "UnitExists", "UnitIsGroupLeader", "UnitIsGroupAssistant", "DoReadyCheck", "GetNumGroupMembers", "IsInRaid", "PlaySound", "SOUNDKIT", "date", "IsMouseButtonDown", "Enum",
   "TradeFrame", "GetTradeTargetItemLink", "GetTradeTargetItemInfo", "GetTargetTradeMoney", "GetPlayerTradeMoney",
   "GetTradePlayerItemLink", "ERR_TRADE_COMPLETE", "GetLocale", "ChatEdit_InsertLink", "GetCursorInfo", "ClearCursor",

@@ -4,9 +4,8 @@
 --   * buffs read on every member (add-on or not), out of combat, refreshed
 --     every few seconds while the page is open;
 --   * durability, item level and version from members who have the add-on;
---   * the pre-pull briefing (Modules/Briefing.lua): pick a boss (or target
---     it), Ready check shows its lines on everyone's screen, Pull in 10.
---     The lines come from the boss's Encyclopedia page (officers edit it there).
+--   * Ready check, Pull in 10, and a button to Guild > Raid briefing
+--     (Modules/Briefing.lua, UI/Pages/Briefing.lua).
 -- Nothing goes to chat without a click.
 ----------------------------------------------------------------------
 local _, ns = ...
@@ -23,13 +22,6 @@ local function groupChannel()
     if GetNumGroupMembers and GetNumGroupMembers() > 0 then return "PARTY" end
 end
 
-local function bossLabel()
-    local boss = BR.Current()
-    if not boss then return L["Briefing: pick a boss (or target it)."], nil end
-    local src = BR.Text(boss.id) and L["from the Encyclopedia"] or L["no text in the Encyclopedia yet"]
-    return string.format(L["Briefing: %s (%s)"], Theme.Hex("gold", boss.name or "?"), src), boss
-end
-
 local function fill()
     local allowed = RC.IsLeader()
     ui.locked:SetShown(not allowed)
@@ -40,18 +32,6 @@ local function fill()
     ui.list:SetItems(list or {})
     ui.status:SetText(not list and "" or (waiting and L["Waiting for answers..."] or L["Done."]))
     ui.post:SetShown(list ~= nil)
-    ui.boss:SetText((bossLabel()))
-end
-
--- Pick the next/previous boss of the guides.
-local function step(dir)
-    local bosses = BR.Bosses()
-    if #bosses == 0 then return end
-    local cur = BR.Current()
-    local idx = 0
-    for i, b in ipairs(bosses) do if cur and b.id == cur.id then idx = i end end
-    idx = ((idx - 1 + dir) % #bosses) + 1
-    BR.Select(bosses[idx].id)
 end
 
 local function build(page)
@@ -85,16 +65,10 @@ local function build(page)
     ui.status = W.Text(body, "small", "inkMuted")
     ui.status:SetPoint("LEFT", ui.post, "RIGHT", 12, 0)
 
-    -- Row 2: the briefing.
-    local prev = W.Button(body, "<", "ghost", function() step(-1) end)
-    prev:SetWidth(28)
-    prev:SetPoint("TOPLEFT", 16, -44)
-    local nxt = W.Button(body, ">", "ghost", function() step(1) end)
-    nxt:SetWidth(28)
-    nxt:SetPoint("LEFT", prev, "RIGHT", 4, 0)
-    ui.boss = W.Text(body, "body", "ink")
-    ui.boss:SetPoint("LEFT", nxt, "RIGHT", 10, 0)
-    ui.boss:SetWidth(360)
+    -- Row 2: the briefing (its own page, Guild > Raid briefing) and the pull.
+    ui.boss = W.Text(body, "body", "inkMuted")
+    ui.boss:SetPoint("TOPLEFT", 16, -48)
+    ui.boss:SetText(L["Briefing: reminders and positions for the raid, on their screens."])
     local ready = W.Button(body, L["Ready check"], "primary", function()
         if not BR.ReadyCheck() then ui.status:SetText(Theme.Hex("danger", L["Ready check not available."])) end
     end)
@@ -105,16 +79,9 @@ local function build(page)
     end)
     pull:SetWidth(110)
     pull:SetPoint("LEFT", ready, "RIGHT", 8, 0)
-    local postBrief = W.Button(body, L["Post briefing in group chat"], "ghost", function()
-        local boss, channel = BR.Current(), groupChannel()
-        local lines = boss and BR.Text(boss.id)
-        if not (lines and channel) then return end
-        local ok, why = ns.Chat("[Angry Owl] " .. (boss.name or ""), channel)
-        if not ok then ui.status:SetText(Theme.Hex("danger", L[why])); return end
-        for _, line in ipairs(lines) do ns.Chat(line, channel) end
-    end)
-    postBrief:SetWidth(220)
-    postBrief:SetPoint("LEFT", pull, "RIGHT", 8, 0)
+    local brief = W.Button(body, L["Raid briefing"], "ghost", function() ns.Window.Show("guild", "briefing") end)
+    brief:SetWidth(140)
+    brief:SetPoint("LEFT", pull, "RIGHT", 8, 0)
 
     -- The table.
     local head = CreateFrame("Frame", nil, body)
@@ -195,7 +162,6 @@ ns.Window.AddPage({ section = "guild", key = "check", title = "Leader panel", or
         if not ticking then ticking = true; ns.After(REFRESH, tick) end
     end })
 ns.Bus.On("RaidCheck.Changed", function() if isOpen() then ns.Window.Redraw() end end)
-ns.Bus.On("Briefing.Changed", function() if isOpen() then ns.Window.Redraw() end end)
 
 ----------------------------------------------------------------------
 -- The briefing card, on every member's screen (Briefing.Show)

@@ -1457,22 +1457,45 @@ check("raid cards: 4 briefing lines, fight data, tactics", (function()
     if #bad > 0 then print("raid cards to fix: " .. table.concat(bad, ", ")) end
     return #bad == 0
 end)())
-rA.ns.Briefing.Select(boss.id)
-local shown
+local shown, opened
 rB.ns.Bus.On("Briefing.Show", function(_, name, lines) shown = { name = name, lines = lines } end)
+local winA, winB = rA.ns.Window, rB.ns.Window
+rB.ns.Window = { Show = function(sec, key) opened = sec .. "/" .. key end }
+rA.ns.Window = { Show = function() end }
 local bGroup = { { "Ana", "Costa" } }
 rB.env.GetNumGroupMembers = function() return #bGroup end
 rB.env.IsInRaid = function() return false end
 rB.env.UnitName = function(u) if u == "player" then return "Bob", "Doe" end local g = bGroup[tonumber(u:match("%d+") or 0)]; if g then return g[1], g[2] end end
 rB.env.UnitIsGroupLeader = function() return false end
 rB.env.UnitIsGroupAssistant = function() return false end
-check("briefing sent by the leader", rA.ns.Briefing.Send() == true)
+W14.group = { "Ana Costa", "Bob Doe" }
+-- The draft starts from the boss card's DO THIS lines; the leader adds lines and a slide.
+local draft = rA.ns.Briefing.Draft(boss.id)
+check("briefing draft starts from the guide", #draft.x == 4 and #draft.s == 0)
+local lines = { "30% HP: adds spawn, kill them first", "Healers: stack at the pillar" }
+for _, l in ipairs(draft.x) do lines[#lines + 1] = l end
+local d = { x = lines, s = { { h = "Phase 2", x = { "Everyone behind the boss" } } } }
+rA.env.InCombatLockdown = function() return true end
+check("briefing not published in combat", rA.ns.Briefing.Publish(boss.id, d) == false)
+rA.env.InCombatLockdown = nil
+check("briefing published by the leader", rA.ns.Briefing.Publish(boss.id, d) == true)
 W14:run(3)
-check("not shown when the sender does not lead my group", shown == nil)
+check("not shown when the sender does not lead my group", opened == nil and rB.ns.Briefing.Last() == nil)
 rB.env.UnitIsGroupLeader = function(u) return u == "party1" end
-rA.ns.Briefing.Send()
+rA.ns.Briefing.Publish(boss.id, d)
 W14:run(3)
-check("shown on a member's screen when the leader sends it", shown and shown.name == boss.name and #shown.lines > 0)
+local got = rB.ns.Briefing.Last()
+check("briefing opens on a member's screen", opened == "guild/briefing" and got and got.b == boss.id
+    and #got.x == 6 and got.x[1] == lines[1] and got.s[1] and got.s[1].h == "Phase 2")
+check("no old small card for a new member", shown == nil)
+check("leader's draft kept per boss", #rA.ns.Briefing.Draft(boss.id).x == 6)
+rA.ns.Briefing.ResetDraft(boss.id)
+check("back to the guide text", #rA.ns.Briefing.Draft(boss.id).x == 4)
+-- A leader on an older version (D55): its "brf" still shows the small card.
+rA.ns.Protocol.Send("brf", { t = { "bob doe" }, n = boss.name, x = { "Old line" } }, { channel = "GUILD" })
+W14:run(3)
+check("old leader's card still shown", shown and shown.name == boss.name and shown.lines[1] == "Old line")
+rA.ns.Window, rB.ns.Window = winA, winB
 end
 
 ----------------------------------------------------------------------
