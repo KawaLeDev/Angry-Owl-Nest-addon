@@ -91,7 +91,7 @@ Window.PAGE_ICON = {
     ["encyclopedia/bags"] = "INV_Misc_Bag_08", ["encyclopedia/invasions"] = "Spell_Nature_Cyclone", ["encyclopedia/useful"] = "INV_Misc_PocketWatch_02",
     ["encyclopedia/changes"] = "INV_Scroll_05", ["encyclopedia/mechanics"] = "INV_Misc_Gear_01",
     ["officers/tools"] = "INV_Crown_01", ["officers/announce"] = "Spell_Holy_Resurrection", ["officers/access"] = "INV_Misc_Key_03",
-    ["officers/inbox"] = "INV_Letter_15", ["officers/usage"] = "INV_Misc_Spyglass_03",
+    ["officers/inbox"] = "INV_Letter_15", ["officers/trials"] = "INV_Misc_PocketWatch_02", ["officers/usage"] = "INV_Misc_Spyglass_03",
     ["friend/events"] = "INV_Misc_PocketWatch_01", ["friend/post"] = "INV_Scroll_03", ["friend/recruit"] = "INV_Crown_01",
     ["friend/rules"] = "INV_Scroll_08", ["friend/connect"] = "INV_Misc_GroupNeedMore", ["friend/availability"] = "INV_Misc_PocketWatch_02",
     ["character/settings"] = "INV_Misc_Gear_01", ["character/feedback"] = "INV_Letter_15",
@@ -105,10 +105,11 @@ Window.DOTS = {
     ["character/hub"] = function() return ns.Guild.InGuild() and not ns.Availability.Filled() end,
     guild = function() return ns.Charter.MustSign() == false and ns.Guild.InGuild() and not ns.Charter.Accepted("g") end,
     ["guild/charter"] = function() return ns.Guild.InGuild() and not ns.Charter.Accepted("g") end,
-    officers = function() return ns.Inbox.Unread() end,          -- new idea or application (D87)
+    officers = function() return ns.Inbox.Unread() or ns.Trial.Waiting() > 0 end,          -- new idea or application (D87)
     friend = function() return ns.Guests.MustSign() end,          -- the friends' rules wait
     ["friend/rules"] = function() return ns.Guests.MustSign() end,
     ["officers/inbox"] = function() return ns.Inbox.Unread() end,
+    ["officers/trials"] = function() return ns.Trial.Waiting() > 0 end,      -- a trial to decide (D137)
 }
 local function dotOn(key)
     local fn = Window.DOTS[key]

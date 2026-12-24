@@ -250,7 +250,7 @@ end
 function ML.KindOf(id, ev)
     ev = ev or ns.Reserves.Running()
     if ev and ns.Reserves.IsHard(ev, id) then return "hr" end
-    if ev and #ns.Reserves.WhoFor(ev.key, id) > 0 then return "sr" end
+    if ev and #ns.Reserves.Rollers(ev.key, id) > 0 then return "sr" end
     return "free"
 end
 
@@ -344,10 +344,13 @@ local function sameName(a, b)
     return short(a) == short(b) or Util.CharKey(a) == Util.CharKey(b)
 end
 
+ML.ON_TRIAL = "This player is on trial: no loot in a full guild raid."
+
 -- Give a drop to a player (master looter's click). Returns true, or false and a reason.
 function ML.Give(d, name)
     if not d or not name then return false, "Pick a player." end
     if not ML.LooterUnit() or not ML.CanRun() then return false, "Only the master looter can give loot." end
+    if ns.Trial.Blocks(name) then return false, ML.ON_TRIAL end
     if not GiveMasterLoot then return false, "The game does not allow it here." end
     local cands, slot = ML.Candidates(d.id)
     if not slot then return false, "Open the corpse first: the item must be in the loot window." end
@@ -379,7 +382,7 @@ end
 function ML.Contenders(d, ev)
     ev = ev or ns.Reserves.Running()
     if not ev or ML.KindOf(d.id, ev) ~= "sr" then return nil end
-    local who = ns.Reserves.WhoFor(ev.key, d.id)
+    local who = ns.Reserves.Rollers(ev.key, d.id)
     local anyMs = false
     for _, w in ipairs(who) do if not w.os[d.id] then anyMs = true end end
     local out = {}
@@ -407,10 +410,15 @@ function ML.StartRoll(d, mode)
         mode = "ms"
         text = string.format(ns.L["[Angry Owl] %s: main spec roll, /roll 100 (%d seconds). Off spec after."], d.link, ML.ROLL_TIME)
     end
+    -- Members on trial don't roll in a full guild raid (D137): said when it fits in one chat line.
+    if mode ~= "sr" and #ns.Trial.Blocked() > 0 then
+        local more = text .. " " .. ns.L["Not for members on trial."]
+        if #more <= 255 then text = more end
+    end
     -- The roll only starts when its message went out (review 2026-12-14).
     local sent, why = ns.Chat(text, channel)
     if not sent then return false, why end
-    d.state, d.kind, d.rolls, d.winner, d.roll = "rolling", mode, {}, nil, nil
+    d.state, d.kind, d.rolls, d.winner, d.roll, d.trial = "rolling", mode, {}, nil, nil, nil
     d.who = mode == "sr" and ML.Contenders(d, ev) or nil
     d.max = mode == "os" and 99 or 100       -- "free": /roll 100, anyone
     d.ends = Util.Now() + ML.ROLL_TIME
@@ -489,6 +497,12 @@ function ML._OnSystem(text)
     n, lo, hi = tonumber(n), tonumber(lo), tonumber(hi)
     if not (name and n and lo == 1 and hi == d.max) then return end
     if d.who and not d.who[Util.Lower((name:match("^([^%s%-]+)")) or name)] then return end
+    if ns.Trial.Blocks(name) then                          -- not counted, and the looter sees why
+        d.trial = d.trial or {}
+        if not isIn(d.trial, name) then d.trial[#d.trial + 1] = name end
+        Bus.Emit("MasterLoot.Drops")
+        return
+    end
     if d.rolls[name] then return end                       -- the first roll counts
     d.rolls[name] = { n = n, at = Util.Now() }
     Bus.Emit("MasterLoot.Drops")

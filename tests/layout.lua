@@ -169,6 +169,12 @@ local function look(who, w, h)
         check("events", "Save my answer")
         ns.LootPicker.Open("ana costa#1")
         check("reserve loot", "Save my reserves")
+        ns.GuestView._Page("recruit")
+        for _, f in ipairs(F.all) do
+            if f._kind == "EditBox" and F.Visible(f) then f:SetText("I am a healer and I raid twice a week.") end
+        end
+        press("Apply"); check("rules before applying", "I accept, send my application")
+        press("Back")
         for page, need in pairs({ availability = "Save", post = "Post", recruit = "Apply", connect = "Save my specs", rules = false }) do
             ns.GuestView._Page(page)
             check(page, need or nil)
@@ -222,6 +228,10 @@ local function look(who, w, h)
     for _, key in ipairs({ "bob doe", "ann smith" }) do
         show("officers", "inbox", { person = key }); check("inbox, " .. key, "Send")
     end
+    ns.Trial.Start("Bob Doe"); ns.Trial.Start("Ann Smith")
+    show("officers", "trials"); check("trials, a person", "Save")
+    press("Second week"); check("trials, decision picked", "Save")
+    press("Rules shown before applying"); check("trials, rules", "Save the rules")
     show("officers", "tax"); check("guild tax rules", "Save for the guild")
     show("officers", "tools"); check("officer tools", "Save all changes")
     show("officers", "announce"); press("New message"); check("announcement form", "Save")

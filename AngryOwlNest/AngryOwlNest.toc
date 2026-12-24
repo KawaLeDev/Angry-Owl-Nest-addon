@@ -87,6 +87,7 @@ Modules\News.lua
 Modules\Announce.lua
 Modules\Briefing.lua
 Modules\Recruitment.lua
+Modules\Trial.lua
 Modules\Guests.lua
 Modules\Talks.lua
 Modules\Reserves.lua
@@ -124,6 +125,7 @@ UI\Pages\Farm.lua
 UI\Pages\Officers.lua
 UI\Pages\Recruit.lua
 UI\Pages\RecruitClasses.lua
+UI\Pages\Trials.lua
 UI\Pages\Access.lua
 UI\Pages\Inbox.lua
 UI\Pages\Usage.lua

@@ -4479,5 +4479,169 @@ section("friends of the guild: one line per person (D134)")
     check("older versions: linked by the same week", g and #g.chars == 2 and g.main.key == "old one" and lineOf(gO.ns, "old three") ~= g)
 end)()
 
+
+section("trial period of new members (D137, Kawa 2026-12-23)")
+;(function()
+    local W = World.new()
+    local DAY = 86400
+    local o1 = W:client("Tia Fil", { rank = 0 })
+    local o2 = W:client("Ola Kern", { rank = 1 })
+    local bob = W:client("Bob Doe", { rank = 3 })
+    local logged = {}
+    for _, c in ipairs({ o1, o2 }) do
+        c.env.GetNumGuildEvents = function() return #logged end
+        c.env.GetGuildEventInfo = function(i)      -- { name, joined at }, told as days and hours ago
+            local ago = math.floor((W.now - logged[i][2]) / 3600)
+            return "join", logged[i][1], nil, nil, 0, 0, math.floor(ago / 24), ago % 24
+        end
+        c.env.QueryGuildEventLog = function() c:later(0.1, "GUILD_EVENT_LOG_UPDATE") end
+    end
+    -- Joined before the update: in the log, but no trial.
+    logged[1] = { "Bob Doe", W.now - 74 * 3600 }
+    W:run(200)
+    check("existing members are not on trial", bob.ns.Trial.Of("Bob Doe") == nil and #o1.ns.Trial.List() == 0)
+
+    -- A join seen in the chat.
+    local nina = W:client("Nina New", { rank = 4, class = "PRIEST" })
+    for _, c in ipairs({ o1, o2, bob }) do c:event("CHAT_MSG_SYSTEM", "Nina New has joined the guild.") end
+    W:run(200)
+    local joinedAt = W.now
+    local t = nina.ns.Trial.Of("Nina New")
+    check("who joins is on trial, and knows it", t and t.state == "on" and t.week == 1 and t.day == 1, t and t.state)
+    check("every member knows it", bob.ns.Trial.Active("nina new") == true)
+    check("a member cannot start one", bob.ns.Trial.Start("Bob Doe") == nil and bob.ns.Trial.Decide("Nina New", "full") == nil)
+    bob.ns.Replica.Publish("trial", { u = W.now + 5, m = { ["nina new"] = { at = W.now, u = W.now + 5, s = "full" } } })
+    W:run(60)
+    check("a member's own decision counts for nobody", o1.ns.Trial.Active("Nina New") and nina.ns.Trial.Active("Nina New"))
+    -- The same join in the guild log does not start a second trial.
+    logged[2] = { "Nina New", W.now - 200 }
+    W:run(3600)
+    check("the log and the chat are one join", #o1.ns.Trial.List() == 1 and math.abs(o2.ns.Trial.Of("Nina New").at - joinedAt) < 400)
+
+    -- Loot: blocked in a full guild raid only.
+    local raid = { "Tia Fil", "Bob Doe", "Nina New" }
+    local function inRaid(c)
+        c.env.IsInRaid = function() return raid ~= nil end
+        c.env.IsInGroup = c.env.IsInRaid
+        c.env.GetNumGroupMembers = function() return raid and #raid or 0 end
+        local own = c.env.UnitName
+        c.env.UnitName = function(u)
+            local i = tonumber(u:match("^raid(%d+)$"))
+            if i and raid and raid[i] then return raid[i]:match("^(%S+) (.+)$") end
+            return own(u)
+        end
+        c.env.UnitIsGroupLeader = function() return c == o1 end
+    end
+    inRaid(o1)
+    local T, ML = o1.ns.Trial, o1.ns.MasterLoot
+    check("full guild raid: no loot on trial", T.GuildRaid() == true and T.Blocks("Nina-New") and T.Blocks("Nina") and not T.Blocks("Bob Doe"))
+    raid[4] = "Pug Player"
+    check("one pick-up player: loot for all", T.GuildRaid() == false and not T.Blocks("Nina New"))
+    raid[4] = nil
+    local sent = {}
+    o1.env.C_ChatInfo.SendChatMessage = function(text) sent[#sent + 1] = text end
+    local link = "|cffa335ee|Hitem:278212|h[Mantle]|h|r"
+    local d = ML._AddDrop(278212, link, 4, "Boss")
+    check("roll started", ML.StartRoll(d, "ms") == true)
+    check("the raid reads who does not roll", sent[1]:find("Not for members on trial.", 1, true) ~= nil and #sent[1] <= 255, sent[1])
+    ML._OnSystem("Nina New rolls 99 (1-100)")
+    ML._OnSystem("Bob Doe rolls 12 (1-100)")
+    ML.EndRoll(d)
+    check("the trial member's roll is not counted", d.winner == "Bob Doe" and d.trial[1] == "Nina New", d.winner)
+    ML.LooterUnit = function() return "player" end
+    o1.env.UnitIsUnit = function() return true end
+    local ok, why = ML.Give(d, "Nina New")
+    check("and the item cannot be given to them", ok == false and why == ML.ON_TRIAL, why)
+    -- Reserves: only the others roll; alone on it, the item is free.
+    local ev = o1.ns.Events.Post({ kind = "raid", title = "Hyjal", at = W.now + 600, instance = o1.ns.Loot.Instances()[1].k, reserves = 2 })
+    W:run(30)
+    for _, c in ipairs({ bob, nina }) do c.ns.Events.Answer(ev, "yes", "dps") end
+    nina.ns.Reserves.Set(ev, { 111, 222 })
+    bob.ns.Reserves.Set(ev, { 111 })
+    W:run(30)
+    local R = o1.ns.Reserves
+    local e = o1.ns.Events.Get(ev)
+    check("both reserves are listed", #R.WhoFor(ev, 111) == 2)
+    check("one may roll", #R.Rollers(ev, 111) == 1 and R.Rollers(ev, 111)[1].name == "Bob Doe")
+    check("announced without the trial member", R.AnnounceText(e, 111, link):find("Bob Doe") and not R.AnnounceText(e, 111, link):find("Nina"))
+    check("reserved by a trial member only: free roll", ML.KindOf(222, e) == "free" and ML.KindOf(111, e) == "sr")
+    raid[4] = "Pug Player"
+    check("pick-up raid: their reserves count", #R.Rollers(ev, 111) == 2 and ML.KindOf(222, e) == "sr")
+    raid = nil
+
+    -- Opinions: officers only.
+    check("officers give an opinion", o1.ns.Trial.Say("Nina New", "yes", "Kind and on time") and o2.ns.Trial.Say("Nina New", "unsure"))
+    check("a member cannot", bob.ns.Trial.Say("Nina New", "no") == nil)
+    W:run(60)
+    local says = o2.ns.Trial.List()[1].opinions
+    check("both officers read both", #says == 2 and says[1].v == "unsure" and says[2].n == "Kind and on time", #says)
+    check("members never hold them", next(bob.ns.Replica.Bucket("trop")) == nil and next(nina.ns.Replica.Bucket("trop")) == nil)
+
+    -- 1 week at least; then the officers decide.
+    local early, msg = o1.ns.Trial.Decide("Nina New", "full")
+    check("not a full member before 1 week", early == nil and msg == "The trial lasts 1 week at least.", msg)
+    check("nothing to decide yet", o1.ns.Trial.Waiting() == 0)
+    W.now = W.now + 7 * DAY
+    check("after 1 week the officers are asked", o1.ns.Trial.Waiting() == 1 and bob.ns.Trial.Waiting() == 0)
+    check("still on trial", nina.ns.Trial.Of("Nina New").week == 2 and nina.ns.Trial.Active("Nina New"))
+    check("second week", o2.ns.Trial.Decide("Nina New", "renew") == true)
+    W:run(60)
+    check("answered: not asked again until the end", o1.ns.Trial.Waiting() == 0 and o1.ns.Trial.Of("Nina New").renewed)
+    W.now = W.now + 5 * DAY + 3600
+    check("asked again 2 days before the end", o1.ns.Trial.Waiting() == 1)
+    check("full member", o1.ns.Trial.Decide("Nina New", "full") == true)
+    W:run(60)
+    check("for everyone", not bob.ns.Trial.Active("Nina New") and nina.ns.Trial.Of("Nina New").state == "full")
+    -- Changed their mind: the newest decision counts.
+    o2.ns.Trial.Decide("Nina New", "no")
+    W:run(60)
+    check("not accepted: still no loot", bob.ns.Trial.Active("Nina New") and bob.ns.Trial.Of("Nina New").state == "no")
+
+    -- Joined while no officer was there: read in the log. Nobody decides: 2 weeks at most.
+    W:client("Late Comer", { rank = 4 })
+    logged[3] = { "Late Comer", W.now - 28 * 3600 }
+    W:run(3600)
+    local late = bob.ns.Trial.Of("Late Comer")
+    check("read in the guild log", late and math.abs(W.now - late.at - 28 * 3600) < 2 * 3600, late and W.now - late.at)
+    W.now = late.at + 14 * DAY - 60
+    check("on trial until the last minute", bob.ns.Trial.Active("Late Comer"))
+    W.now = late.at + 14 * DAY
+    check("2 weeks at most, then a full member", not bob.ns.Trial.Active("Late Comer") and bob.ns.Trial.Of("Late Comer").state == "over")
+    W:run(3600)
+    check("and no new trial from the old log", bob.ns.Trial.Of("Late Comer").state == "over")
+
+    -- An alt of a member: linked by the add-on, no trial. Kicked and back: a new one.
+    local alt = W:client("Bob Alt", { rank = 4, saved = bob:logout() })
+    for _, c in ipairs({ o1, o2 }) do c:event("CHAT_MSG_SYSTEM", "Bob Alt has joined the guild.") end
+    W:run(1000)
+    check("the entry exists", o1.ns.Replica.Get("trial", "tia fil").d.m["bob alt"] ~= nil or o1.ns.Replica.Get("trial", "ola kern").d.m["bob alt"] ~= nil)
+    check("their own add-on knows the alt", alt.ns.Trial.Of("Bob Alt") == nil)
+    W:client("Bob Doe", { rank = 3, saved = alt:logout() })
+    W:run(1000)
+    check("a member's alt is not on trial, once both have logged in", o1.ns.Trial.Of("Bob Alt") == nil)
+    check("officers never are", o1.ns.Trial.Start("Ola Kern") == nil)
+
+    -- The rules a friend of the guild reads before applying.
+    check("the default text says the loot rule", o1.ns.Trial.Text():find("no loot in full guild raids", 1, true) ~= nil)
+    check("officers write their own", o1.ns.Trial.SetText("Line one\nLine two") == true)
+    W:run(60)
+    local text, u, own = o2.ns.Trial.Text()
+    check("with its line breaks", text == "Line one\nLine two" and own == true and u ~= nil, text)
+    check("the opinions and trials are kept", o1.ns.Trial.Of("Nina New") ~= nil)
+    local fr = W:client("Zoe Friend", { inGuild = false })
+    fr.ns.Guests.Refresh("Tia Fil")
+    W:run(30)
+    check("a friend gets it", fr.ns.Guests.JoinRules() == "Line one\nLine two", fr.ns.Guests.JoinRules())
+    check("sent once", o1.ns.Guests.Reply(nil, "zoe friend", u).jr == nil and o1.ns.Guests.Reply(nil, "zoe friend").jr ~= nil)
+    check("too short an application is refused first", fr.ns.Guests.CanApply("hi") == nil and fr.ns.Guests.CanApply("I am a healer, hello") == true)
+    check("back to the default text", o2.ns.Trial.SetText(o2.ns.Trial.DefaultText()) == true)
+    W:run(60)
+    fr.ns.Guests.Refresh("Tia Fil")
+    W:run(30)
+    check("the friend too", fr.ns.Guests.JoinRules() == fr.ns.Trial.DefaultText())
+    local sec = o1.ns.Export.Build({ "trials" }).sections.trials
+    check("export: states, no opinions", #sec >= 1 and sec[1].character ~= nil and sec[1].state ~= nil and sec[1].opinions == nil)
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

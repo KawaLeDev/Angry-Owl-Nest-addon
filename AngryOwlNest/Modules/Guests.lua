@@ -68,6 +68,7 @@ Guests.QUERY_SCHEMA = S.Obj({
     av = S.Opt(ns.Events.GUEST_AVAIL),                -- 0.32.0 on: my usual week
     -- 0.47.0 on (D134): the same short mark on all my characters, my main one.
     ac = S.Opt(S.Str(8, "^%w+$")), mn = S.Opt(S.Str(64)),
+    jv = S.Opt(STAMP),                                -- 0.47.0 on (D137): version of the trial rules I hold
 })
 
 -- The three specs of each class (talent trees); a friend picks the 2 they play.
@@ -92,6 +93,8 @@ Guests.EVENTS_SCHEMA = S.Obj({
     -- 0.40.0 on (Kawa 2026-12-21): the specs the guild recruits (Officers > Class
     -- recruitment): saved at, open specs ("WARRIOR1"...). Absent = never set.
     rc = S.Opt(S.Obj({ u = STAMP, o = ns.Recruitment.LIST })),
+    -- 0.47.0 on (D137): the rules shown before applying, when the officers changed them and the guest lacks them.
+    jr = S.Opt(ns.Trial.TEXT),
     e = S.List(S.Obj({
         k = EVENT_KEY, kd = S.Tag(), t = S.Text(48), at = STAMP,
         d = S.Opt(S.Int(0, 24 * 60)), n = S.Opt(S.Text(120)), max = S.Opt(S.Int(1, 40)),
@@ -178,7 +181,7 @@ end
 
 -- The answer to a guest, kept under the size of one whisper message: the
 -- lists of the latest events go first (the soonest events keep theirs).
-function Guests.Reply(heldVersion, guestKey)
+function Guests.Reply(heldVersion, guestKey, heldTrial)
     local data = { g = Guild.Name(), h = contacts(), e = Guests.OpenEvents(guestKey) }
     if guestKey then
         data.tf = ns.Rules.TrustedFriend(guestKey) or nil
@@ -195,6 +198,8 @@ function Guests.Reply(heldVersion, guestKey)
     if type(ns.VERSION) == "string" and ns.VERSION:find("^[%w%.%-]+$") and #ns.VERSION <= 24 then data.vr = ns.VERSION end
     local fc = ns.Charter and ns.Charter.Friend()
     if fc and heldVersion ~= fc.u then data.fc = { u = fc.u, t = ns.Charter.Wrap(fc.t) } end
+    local jt, ju, own = ns.Trial.Text()
+    if ju and heldTrial ~= ju then data.jr = { u = ju, t = own and ns.Charter.Wrap(jt) or nil } end
     local function size()
         local text = ns.Codec.Encode({ v = 1, k = "gev", i = "xxxxxxxx", t = Util.Now(), d = data })
         return text and #text or math.huge
@@ -397,7 +402,7 @@ onQuery = function(msg)
         return
     end
     if msg.data then Guests.Keep(msg.senderKey, msg.sender, msg.data.a, msg.data.c, msg.data) end
-    ns.Protocol.Send("gev", Guests.Reply(msg.data and msg.data.fv, msg.senderKey), { channel = "WHISPER", target = msg.replyTo })
+    ns.Protocol.Send("gev", Guests.Reply(msg.data and msg.data.fv, msg.senderKey, msg.data and msg.data.jv), { channel = "WHISPER", target = msg.replyTo })
 end
 
 ----------------------------------------------------------------------
@@ -470,7 +475,8 @@ local function ask(name)
     ns.Protocol.Send("gq", { a = next(answers) and answers or nil, c = class, fv = fc and fc.u or nil,
         gg = gg and Util.CleanText(gg, 48) or nil, lv = lv, sp = #sp > 0 and sp or nil,
         e = #mine > 0 and mine or nil, ap = apl, av = av,
-        ac = Store.Account().id:sub(1, 8), mn = Guests.MyMain() },
+        ac = Store.Account().id:sub(1, 8), mn = Guests.MyMain(),
+        jv = type(Guests.State().jr) == "table" and Guests.State().jr.u or nil },
         { channel = "WHISPER", target = name })
 end
 
@@ -733,7 +739,7 @@ local function onEvents(msg)
     if Guild.InGuild() or not Guild.IsHome(msg.data.g) then return end     -- only our guild, only for outsiders
     pending = nil
     local st = Guests.State()
-    if st.guild ~= msg.data.g then st.fc, st.rc = nil, nil end   -- another guild: its own rules, its own recruitment
+    if st.guild ~= msg.data.g then st.fc, st.rc, st.jr = nil, nil, nil end   -- another guild: its own rules, its own recruitment
     st.guild, st.events, st.at = msg.data.g, msg.data.e, Util.Now()
     st.revoked = msg.data.rv == true or nil             -- D84: the friend panel shows "Access removed"
     st.trusted = msg.data.tf == true or nil              -- 0.27.0: may post raids
@@ -746,6 +752,7 @@ local function onEvents(msg)
     local me = ns.Transport.MyKey()                      -- the guild holds my application of then
     if me and type(st.aps[me]) == "table" then st.aps[me].r = msg.data.apu end
     if msg.data.fc then st.fc = { u = msg.data.fc.u, t = ns.Charter.Unwrap(msg.data.fc.t or "") } end
+    if msg.data.jr then st.jr = { u = msg.data.jr.u, t = msg.data.jr.t and ns.Charter.Unwrap(msg.data.jr.t) or nil } end
     -- The member who answered first, then the ones they named, then the ones
     -- I knew before (kept: one of them may be the only one online next time).
     local list = { asked }
@@ -857,14 +864,27 @@ end
 
 -- Apply to join the guild (the Recruitment page): one text the officers read
 -- in Officers > Inbox. Sending again replaces it.
-function Guests.Apply(text)
-    local t = Util.CleanText(text or "", ns.Events.APPLY_MAX)
-    if #t < 10 then return nil, "Write a few words about you first." end
+function Guests.CanApply(text)
+    if #(Util.CleanText(text or "", ns.Events.APPLY_MAX)) < 10 then return nil, "Write a few words about you first." end
     local st = Guests.State()
     if not st.guild or #st.contacts == 0 then return nil, "Connect to the guild first." end
     if Guests.Revoked() then return nil, "Your access was removed." end
     local me = ns.Transport.MyKey()
     if not me then return nil, "Connect to the guild first." end
+    return true
+end
+
+-- The rules read before applying: the trial period (D137).
+function Guests.JoinRules()
+    local jr = Guests.State().jr
+    return type(jr) == "table" and jr.t or ns.Trial.DefaultText()
+end
+
+function Guests.Apply(text)
+    local ok, err = Guests.CanApply(text)
+    if not ok then return nil, err end
+    local t = Util.CleanText(text, ns.Events.APPLY_MAX)
+    local st, me = Guests.State(), ns.Transport.MyKey()
     local old = type(st.aps[me]) == "table" and st.aps[me] or nil
     st.aps[me] = { t = t, u = math.max(Util.Now(), (old and old.u or 0) + 1), r = old and old.r or nil }
     Guests.Refresh()

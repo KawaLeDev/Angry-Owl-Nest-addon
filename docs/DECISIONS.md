@@ -1462,3 +1462,26 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   crown when no face is known, skull for trash. New dungeons have no boss list in the guides yet; a boss an
   officer adds under its exact game name gets its face.
 - WHAT THE GAME SHOWS is hidden when nothing is noted. Unverified in game: the look of the faces.
+
+## D137. Trial period of new members (Kawa 2026-12-23, 0.47.0)
+- Kawa: a new member is on trial 1 week, renewable once, 2 weeks at most; officers give their opinion; no loot in full guild
+  raids meanwhile, loot as usual when pick-up players are in the raid; the conditions are shown when a friend of the guild applies.
+- **Who**: only people who join from this version on. Not members already there, officers, or characters of a player who has a
+  member outside the trial. An alt is recognised once both characters have logged in with the add-on after it joined; until
+  then an officer can pick **No trial needed**.
+- **How a join is seen**: officers' add-ons read the game's "has joined the guild" line and the guild's log
+  (`QueryGuildEventLog`, `GetGuildEventInfo`, used by Blizzard's own Communities window in the `forever` branch of
+  Gethe/wow-ui-source). By hand: Officers > Trials > Start trial.
+- **Officers > Trials**: opinions (yes, not sure, no, a few words), and the decision: Second week, Full member (not before 1 week),
+  Not accepted, No trial needed. A gold dot and a card on My agenda when a week ends without a decision.
+- **Claude's choices**, easy to change: nobody decides after week 1 = the second week starts by itself; nobody decides after
+  week 2 = full member. "Full guild raid" = everyone in the raid group is in the guild; one player from outside, a friend of the
+  guild included, makes it a pick-up raid. Dungeons are not concerned.
+- **Loot** (`Trial.Blocks`): rolls not counted, left out of the reservers who roll, **Give to** refused, no feather for a lost roll.
+  The add-on only rules its own loot tools: group loot rolls and the game's loot window are not blocked.
+- **Applying**: Friend of the guild > Recruitment > Apply shows the rules, **I accept, send my application** sends it. Officers can
+  rewrite the text (Officers > Trials > Rules shown before applying).
+- The add-on cannot remove anyone from the guild: **Not accepted** keeps the loot rule until an officer removes them in the game.
+- Data: records `trial` (all members) and `trop` (opinions, officers only, 90 days); `gq.jv` / `gev.jr` carry the text to friends;
+  export section `trials`. The master looter needs 0.47.0 for the loot rule.
+- Unverified in game: the guild log on Forever, the join line, the look of the page.

@@ -41,6 +41,7 @@ local function reserversText(d)
     local names = {}
     for _, w in ipairs(ns.Reserves.WhoFor(ev.key, d.id)) do
         names[#names + 1] = Theme.ClassText(w.class, w.name) .. (w.os[d.id] and Theme.Hex("muted", " (OS)") or "")
+            .. (not w.guest and ns.Trial.Blocks(w.key) and Theme.Hex("danger", " " .. L["(on trial, no loot)"]) or "")
     end
     return table.concat(names, ", ")
 end
@@ -97,7 +98,8 @@ local function NameGrid(parent, onPick)
             local b = button(i)
             b.item = it
             local class = classOf(it.name)
-            b.text:SetText(class and Theme.ClassText(class, it.name) or it.name)
+            b.text:SetText((class and Theme.ClassText(class, it.name) or it.name)
+                .. (it.trial and Theme.Hex("danger", " " .. L["(trial)"]) or ""))
             b:SetBorderColor(it.top and "gold" or "line")
         end
         self:Layout()
@@ -187,6 +189,9 @@ local function fillDetail()
             and string.format(L["%s roll: %d s left. "], L[KIND_TEXT[d.kind] or "MS"], math.max(0, (d.ends or 0) - ns.Util.Now()))
             or string.format(L["%s roll over. "], L[KIND_TEXT[d.kind] or "MS"])
         status = head .. (#parts > 0 and table.concat(parts, ", ") or Theme.Hex("muted", L["no roll yet"]))
+        if d.trial then
+            status = status .. "  " .. Theme.Hex("danger", string.format(L["Not counted, on trial: %s"], table.concat(d.trial, ", ")))
+        end
     else
         status = Theme.Hex("muted", L["Not given yet."])
     end
@@ -216,7 +221,8 @@ local function fillDetail()
         for _, name in pairs(contenders or {}) do first[shortName(name)] = true end
         if winner then first[shortName(winner)] = true end
         for _, c in ipairs(ML.Candidates(d.id)) do
-            cands[#cands + 1] = { name = c.name, top = first[shortName(c.name)] or false }
+            cands[#cands + 1] = { name = c.name, top = first[shortName(c.name)] or false,
+                trial = ns.Trial.Blocks(c.name) }
         end
         table.sort(cands, function(a, b)
             if a.top ~= b.top then return a.top end

@@ -120,7 +120,7 @@ function Rules.Trusted(author)
 end
 
 -- Ledger kinds: an author with records of these kinds "holds points".
-Rules.LEDGERS = { "don", "att", "spend", "rules" }
+Rules.LEDGERS = { "don", "att", "spend", "rules", "trial" }
 
 -- An officer's client remembers who it saw as an officer with a ledger; when
 -- one of them is no longer an officer (demoted, left), it adds them to `keep`.

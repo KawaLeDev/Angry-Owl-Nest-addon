@@ -20,3 +20,11 @@
 - **Encyclopedia › Elemental invasions**: Winterspring, Silithus, Un'Goro Crater and Azshara, with where to look, the boss's
   abilities, his loot and the essences.
 - Seen on Forever in Winterspring; the three other zones are not seen yet. Item stats are Forever's; drop chances are Classic data and say so.
+
+## Trial period for new members
+- Who joins the guild from now on is **on trial for 1 week**; the officers can add a second one, 2 weeks at most. Members who
+  are already in the guild are not concerned.
+- On trial: no loot in full guild raids. As soon as pick-up players are in the raid, loot as usual. **Master loot** applies it.
+- **My hub › My agenda** tells you where your trial stands.
+- **Friends of the guild:** clicking **Apply** first shows these rules; accept them to send your application.
+- **Officers › Trials:** give your opinion (only officers see it) and decide. New members appear by themselves.

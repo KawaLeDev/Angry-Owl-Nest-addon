@@ -201,6 +201,16 @@ end
 
 local function fillRecruit()
     local f = ui
+    -- Apply is two steps (D137): the trial rules, then "I accept" sends it.
+    for _, c in ipairs(f.recruitCards) do c:SetShown(not st.joining) end
+    f.joinCard:SetShown(st.joining == true)
+    if st.joining then
+        if f.joinShown ~= ns.Guests.JoinRules() then
+            f.joinShown = ns.Guests.JoinRules()
+            f.joinText:SetText(f.joinShown)
+        end
+        return
+    end
     local gs = ns.Guests.State()
     f.ad:SetText(gs.ad or Theme.Hex("muted", L["The officers have not written a recruitment text yet. You can still apply below."]))
     local open = ns.Guests.Recruiting()
@@ -674,9 +684,9 @@ local function buildRecruit(pg)
     f.applyBox:SetHeight(84)
     f.applyBox.box:HookScript("OnTextChanged", function(_, user) if user then f.applyDirty = true end end)
     local send = W.Button(apCard, L["Apply"], "primary", function()
-        local ok, err = ns.Guests.Apply(f.applyBox:GetText())
-        f.applyDirty = false
+        local ok, err = ns.Guests.CanApply(f.applyBox:GetText())
         f.applyMsg = not ok or nil
+        st.joining = ok or nil
         if not ok then f.applyStatus:SetText(Theme.Hex("danger", L[err] or err or "?")) end
         fillRecruit()
     end)
@@ -686,6 +696,32 @@ local function buildRecruit(pg)
     f.applyStatus:SetPoint("RIGHT", send, "LEFT", -12, 0)
     f.applyStatus:SetPoint("LEFT", 14, 0)
     f.applyStatus:SetJustifyH("LEFT")
+    f.recruitCards = { adCard, f.classes, apCard }
+    -- The rules, before the application leaves (Kawa 2026-12-23).
+    local jc = card(pg)
+    f.joinCard = jc
+    jc:SetPoint("TOPLEFT")
+    jc:SetPoint("BOTTOMRIGHT")
+    jc:Hide()
+    local jh = W.Text(jc, "heading", "gold")
+    jh:SetPoint("TOPLEFT", 14, -12)
+    jh:SetText(L["BEFORE YOU APPLY: THE TRIAL PERIOD"])
+    local accept = W.Button(jc, L["I accept, send my application"], "primary", function()
+        local ok, err = ns.Guests.Apply(f.applyBox:GetText())
+        st.joining = nil
+        if ok then f.applyDirty = false end
+        f.applyMsg = not ok or nil
+        if not ok then f.applyStatus:SetText(Theme.Hex("danger", L[err] or err or "?")) end
+        fillRecruit()
+    end)
+    accept:SetSize(260, 32)
+    accept:SetPoint("BOTTOMRIGHT", -14, 12)
+    local back = W.Button(jc, L["Back"], "ghost", function() st.joining = nil; fillRecruit() end)
+    back:SetSize(100, 32)
+    back:SetPoint("RIGHT", accept, "LEFT", -10, 0)
+    f.joinText = W.ScrollText(jc, "reading")
+    f.joinText:SetPoint("TOPLEFT", jh, "BOTTOMLEFT", 0, -12)
+    f.joinText:SetPoint("BOTTOMRIGHT", -30, 56)
 end
 
 local function buildRules(pg)
