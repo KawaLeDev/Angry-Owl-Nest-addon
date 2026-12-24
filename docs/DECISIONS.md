@@ -1560,3 +1560,20 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   `lt` (reads long texts): without it, the answer leaves the long text out, so an older friend still gets the events.
 - Not done: a separate "I got your question" message (the parts already show it); names with accents or a suffix (needs two
   players in game).
+
+## D142. My loot & reserves: Coming events / Loot tables (Kawa 2026-12-24, 0.49.0)
+- Kawa: the page confused people; coming events must be clearer to grasp and use. One page mixed two jobs (reserve for an event,
+  browse all loot), and the other events hid behind < > arrows.
+- **Column 1**: Coming events (opens first) / Loot tables. **Column 2**: the events by raid name, then by date (raids, then
+  dungeons, then other events), or the raids and dungeons as before. A click on a date opens the event's card, its loot under it.
+- **The list**: every raid and dungeon to come, with or without reserves; farm events for their organiser and officers. One state per date:
+  to pick, all picked, no reserves, hard reserves, locked, not coming, not saved yet. A weekly event with reserves has two rows
+  (this week, next week): they replace the week buttons.
+- **The card**: one line per reserve, the free ones too. For the organiser and officers, two sides: **My reserves** / **Loot
+  rules** (soft reserves, import, lock, Save HR as default, Save loot rules). HR buttons show only on the Loot rules side, MS / OS only on
+  the other. The page opens on Loot rules after posting an event, or when the event has no soft reserve.
+- **Loot tables** is read only: no MS / OS / HR there. An event without a raid or dungeon gets its table with **Pick the loot
+  table** (Loot rules side), then Save loot rules.
+- **Drafts**: one per event and week, kept when another event is opened; leaving the page with any of them shows the card.
+- Friends of the guild: unchanged. Their page already starts from one event, then its loot.
+- Tests: tests/ui.lua "my loot", tests/layout.lua (both sides, both entries). The look is unverified in game.

@@ -1,13 +1,13 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - PvE > Loot & reserves (D78)
 --
--- Left: every instance (Forever raids, new Forever dungeons, classic
--- dungeons). Right: its loot by boss, from AtlasLoot Classic Forever
--- (Modules/Loot.lua): game icon, item link (hover = the game's tooltip,
--- shift-click = link in chat), who reserved it.
--- With an event picked (top bar, or "Loot & reserves" in Calendar):
+-- Two entries (D142): "Coming events" (by raid, then by date) and "Loot
+-- tables" (every raid and dungeon, to read). The loot by boss comes from
+-- AtlasLoot Classic Forever (Modules/Loot.lua): game icon, item link (hover =
+-- the game's tooltip, shift-click = link in chat), who reserved it.
+-- With an event picked (the list, or "Loot & reserves" in Calendar):
 --   members    MS / OS on an item = reserve it main spec / off spec
---   organiser  soft reserves Off / 1 / 2 / 3, the instance, HR per item,
+--   organiser  "Loot rules": soft reserves Off / 1 / 2 / 3, HR per item,
 --   + officers any other item (mats, recipes) by link, then "Save loot rules"
 --              (Kawa 2026-12-19: every officer may hard reserve items for a
 --              raid, also while it runs); officers save the HR list as the
@@ -21,9 +21,9 @@ local R = ns.Reserves
 
 local I = "Interface\\Icons\\"
 local LOCK_ICON = "|TInterface\\LFGFrame\\UI-LFG-ICON-LOCK:14:14|t "
-local st = { inst = nil, event = nil, only = false }
-local CARD_H = 184
-local ORG_H = 96            -- the organiser's rows (import a list; soft reserves; Save loot rules)
+-- mode: "events" / "tables"; event, at: the picked one (at = a later week); inst: the
+-- picked loot table; side: "mine" / "rules"; rd, ld: drafts; choosing: a table for an event
+local st = { mode = "events", inst = nil, event = nil, at = nil, only = false, rd = {} }
 local ui = {}
 
 ----------------------------------------------------------------------
@@ -140,11 +140,11 @@ local function makeList(parent, ctxFn)
         row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         row.name = W.Text(row, "body")
         row.name:SetPoint("TOPLEFT", 40, -3)
-        row.name:SetPoint("RIGHT", -150, 0)
+        row.name:SetPoint("RIGHT", -8, 0)
         row.name:SetJustifyH("LEFT")
         row.sub = W.Text(row, "small", "inkMuted")
         row.sub:SetPoint("BOTTOMLEFT", 40, 3)
-        row.sub:SetPoint("RIGHT", -150, 0)
+        row.sub:SetPoint("RIGHT", -8, 0)
         row.sub:SetJustifyH("LEFT")
         row.head = W.Text(row, "heading", "gold")
         row.head:SetPoint("LEFT", 40, 0)
@@ -163,12 +163,12 @@ local function makeList(parent, ctxFn)
             end
         end
         row.ms = W.Button(row, "MS", "ghost", act("ms"))
-        row.ms:SetSize(40, 22)
-        row.ms:SetPoint("RIGHT", -96, 0)
+        row.ms:SetSize(36, 22)
+        row.ms:SetPoint("RIGHT", -46, 0)
         row.ms.tooltip = L["Reserve it for your main spec. Click again to take it back."]
         row.os = W.Button(row, "OS", "ghost", act("os"))
-        row.os:SetSize(40, 22)
-        row.os:SetPoint("RIGHT", -52, 0)
+        row.os:SetSize(36, 22)
+        row.os:SetPoint("RIGHT", -6, 0)
         row.os.tooltip = L["Reserve it for your off spec: main spec reservers roll first."]
         row.hr = W.Button(row, "HR", "ghost", function(self)
             local it, ctx = self:GetParent().item, ctxFn()
@@ -184,7 +184,9 @@ local function makeList(parent, ctxFn)
         row:SetScript("OnEnter", function(self)
             if not (self.item and self.item.id) then return end
             self.bg:SetAlpha(0.5)
-            itemTooltip(self, self.item.id, { Theme.Hex("muted", L["Shift-click: link in chat"]) })
+            local extra = { Theme.Hex("muted", L["Shift-click: link in chat"]) }
+            if self.who then table.insert(extra, 1, self.who) end        -- cut on a narrow row
+            itemTooltip(self, self.item.id, extra)
         end)
         row:SetScript("OnLeave", function(self)
             self.bg:SetAlpha(0)
@@ -212,6 +214,7 @@ local function makeList(parent, ctxFn)
         row.name:SetText(coloredName(it.id) .. tbc)
         local hard = ctx and ctx.hard(it.id)
         local sub
+        row.who = nil
         if hard then
             sub = Theme.Hex("danger", L["Hard reserved"]) .. Theme.Hex("muted", "  " .. L["(off roll)"])
                 .. ((ctx.pending and ctx.pending(it.id)) and Theme.Hex("goldBright", "  " .. L["not saved yet"]) or "")
@@ -226,6 +229,7 @@ local function makeList(parent, ctxFn)
                         .. (w.guest and Theme.Hex("goldPale", "*") or "")
                 end
                 sub = Theme.Hex("goldPale", string.format(L["Reserved (%d): "], #who)) .. table.concat(names, ", ")
+                row.who = sub
             else
                 local where = ns.Sources and ns.Sources.Text(it.id, 1)
                 sub = where and Theme.Hex("muted", where) or ""
@@ -240,6 +244,10 @@ local function makeList(parent, ctxFn)
         row.os:SetBorderColor(spec == "os" and "gold" or "line")
         local canHr = ctx and ctx.canHr()
         row.hr:SetShown(canHr)
+        -- The texts take the room the buttons leave (never MS / OS and HR together).
+        local room = canRes and -88 or canHr and -56 or -8
+        row.name:SetPoint("RIGHT", room, 0)
+        row.sub:SetPoint("RIGHT", room, 0)
         row.hr:SetBorderColor(hard and "gold" or "line")
     end)
     return list
@@ -247,41 +255,46 @@ end
 ns.LootList = { Make = makeList, Rows = rowsFor, ItemInfo = itemInfo, ParseItem = parseItem }
 
 ----------------------------------------------------------------------
--- The page
+-- The page (D142, Kawa 2026-12-24): column 1 = Coming events / Loot tables.
+-- Coming events: column 2 lists them by raid, then by date; a click opens
+-- that event's card (pick, Save) with its loot under it. Loot tables: column 2
+-- lists the raids and dungeons, the loot is there to read only.
 ----------------------------------------------------------------------
--- Events with reserves (or mine, to set them up), soonest first.
-local function reserveEvents()
-    local out = {}
-    for _, ev in ipairs(ns.Events.Shown()) do
-        if not ev.cancelled and (R.On(ev) or (ns.Events.CanEdit(ev) and (ev.kind == "raid" or ev.kind == "dungeon" or ev.kind == "farm"))) then
-            out[#out + 1] = ev
-        end
-    end
-    return out
-end
+local WITH_LOOT = { raid = true, dungeon = true }
 
-local function curEvent()
+-- What the list says of one event: a short word and its colour.
+local EV_STATE = {
+    none = { "no reserves", "muted" }, hard = { "hard reserves", "muted" }, no = { "not coming", "muted" },
+    locked = { "locked", "danger" }, done = { "all picked", "success" }, pick = { "%d to pick", "goldBright" },
+    dirty = { "not saved yet", "goldBright" },
+}
+
+-- The event picked in the list, also while the loot tables are on screen.
+local function pickedEvent()
     local ev = st.event and ns.Events.Get(st.event)
     if ev and ev.cancelled then ev = nil end
     return ev
 end
 
--- The list shows the event's buttons only on the event's own instance
--- (Kawa 2026-12-14: browsing another raid must not show my reserves there).
-local function onEventInst(ev)
-    return ev ~= nil and (not ev.instance or ev.instance == st.inst)
+-- The event on screen.
+local function curEvent()
+    if st.mode ~= "events" then return nil end
+    return pickedEvent()
 end
 
 -- My picks wait for "Save my reserves" (Kawa 2026-12-17: nothing saves on a
--- click any more). One draft per event week; nil = nothing changed.
-local function draftOf(ev)
-    local id = ev.key .. "@" .. tostring(st.at)
-    if st.rd and st.rd.id == id then return st.rd end
-    local list, os = {}, {}
-    for _, x in ipairs(R.Mine(ev.key, st.at)) do list[#list + 1] = x end
-    for x in pairs(R.MineOs(ev.key, st.at)) do os[x] = true end
-    st.rd = { id = id, list = list, os = os, dirty = false }
-    return st.rd
+-- click any more). One draft per event week, kept while I look at another
+-- event; a draft nobody touched follows the saved reserves.
+local function draftOf(ev, at)
+    if at == ev.at then at = nil end
+    local id = ev.key .. "@" .. tostring(at)
+    local d = st.rd[id]
+    if d and d.dirty then return d end
+    d = { id = id, key = ev.key, at = at, list = {}, os = {}, dirty = false }
+    for _, x in ipairs(R.Mine(ev.key, at)) do d.list[#d.list + 1] = x end
+    for x in pairs(R.MineOs(ev.key, at)) do d.os[x] = true end
+    st.rd[id] = d
+    return d
 end
 
 -- The same checks as Reserves.SetSpec, on the draft.
@@ -309,7 +322,7 @@ local function lootDraft(ev)
     if d and d.dirty then return d end
     local hr = {}
     for i, x in ipairs(ev.hr) do hr[i] = x end
-    d = { hr = hr, sr = ev.reserves or 0, dirty = false }
+    d = { hr = hr, sr = ev.reserves or 0, inst = ev.instance, dirty = false }
     st.ld[ev.key] = d
     return d
 end
@@ -326,19 +339,34 @@ end
 -- Sends the draft: the author's own event, or an officer's edit of it.
 local function saveLoot(ev)
     local d = lootDraft(ev)
-    local ok, err = ns.Events.Edit(ev.key, { instance = ev.instance or st.inst, reserves = d.sr, hr = d.hr })
+    local ok, err = ns.Events.Edit(ev.key, { instance = d.inst, reserves = d.sr, hr = d.hr })
     if ok then st.ld[ev.key] = nil end
     return ok, err
 end
 ns.LootList.SaveLoot = saveLoot             -- tests
 
+-- The side of the event card on screen: "mine" (my reserves) or "rules" (the
+-- organiser and the officers). One job at a time, so the card stays small.
+local function sideOf(ev)
+    if not ns.Events.CanEdit(ev) then return "mine" end
+    return st.side or ((ev.reserves or 0) > 0 and "mine" or "rules")
+end
+
+-- The loot table on screen: the event's own, or the one picked in Loot tables.
+local function shownInst()
+    if st.mode ~= "events" then return st.inst end
+    local ev = curEvent()
+    return ev and (ns.Events.CanEdit(ev) and lootDraft(ev).inst or ev.instance) or nil
+end
+
 local function memberCtx()
     local ev = curEvent()
     local editor = ev ~= nil and ns.Events.CanEdit(ev)
+    local rules = ev ~= nil and sideOf(ev) == "rules"
     return {
         spec = function(id)
             if not ev then return nil end
-            local d = draftOf(ev)
+            local d = draftOf(ev, st.at)
             for _, x in ipairs(d.list) do
                 if x == id then return d.os[id] and "os" or "ms" end
             end
@@ -348,7 +376,7 @@ local function memberCtx()
             if not ev then return false end
             if R.Locked(ev, st.at) then return false, "Reserves are locked: the raid has started." end
             if R.IsHard(ev, id) then return false, "This item is hard reserved." end
-            local ok, err = pickInto(draftOf(ev), id, spec, ev.reserves)
+            local ok, err = pickInto(draftOf(ev, st.at), id, spec, ev.reserves)
             if ok and ui.fillSave then ui.fillSave() end
             return ok, err
         end,
@@ -362,9 +390,9 @@ local function memberCtx()
         pending = function(id)
             return editor and lootDirty(ev) and draftHard(ev, id) ~= R.IsHard(ev, id)
         end,
-        canReserve = function() return onEventInst(ev) and (ev.reserves or 0) > 0 and not R.Locked(ev, st.at) end,
+        canReserve = function() return ev ~= nil and not rules and (ev.reserves or 0) > 0 and not R.Locked(ev, st.at) end,
         -- Officers may hard reserve while the raid runs (reserves locked): "inside a raid".
-        canHr = function() return onEventInst(ev) and editor end,
+        canHr = function() return rules end,
         toggleHr = function(id)
             if not (ev and editor) then return false end
             local d = lootDraft(ev)
@@ -374,14 +402,91 @@ local function memberCtx()
                 if #hr >= ns.Events.HR_MAX then return false, "Too many hard reserves." end
                 hr[#hr + 1] = id
             end
-            d.hr, d.dirty = hr, true
+            d.hr, d.dirty, st.lootSaid = hr, true, nil
             if ui.fillLoot then ui.fillLoot() end
             return true
         end,
     }
 end
 
--- Column 1: the instances, in gold-labelled groups like the Guild menu
+----------------------------------------------------------------------
+-- Column 2: the coming events, or the instances
+----------------------------------------------------------------------
+local function eventState(ev, at)
+    local max = ev.reserves or 0
+    if draftOf(ev, at).dirty or (not at and lootDirty(ev)) then return "dirty" end
+    if max == 0 then return #ev.hr > 0 and "hard" or "none" end
+    if (ns.Events.Week(ev.key, at) or ev).myAnswer == "no" then return "no" end
+    local left = max - #draftOf(ev, at).list
+    if left <= 0 then return "done" end
+    if R.Locked(ev, at) then return "locked" end
+    return "pick", left
+end
+
+-- { header } and { ev, at } rows: raids by name, then dungeons, then the rest;
+-- by date inside each. A weekly event with reserves shows this week and the next.
+local function eventRows()
+    local groups, order = {}, {}
+    local function add(ev, at)
+        local inst = ev.instance and ns.Loot.Get(ev.instance)
+        local name = inst and inst.n or L["Other events"]
+        local g = groups[name]
+        if not g then
+            g = { name = name, inst = inst, rank = inst and (inst.r and 1 or 2) or 3 }
+            groups[name] = g
+            order[#order + 1] = g
+        end
+        g[#g + 1] = { ev = ev, at = at, when = at or ev.at }
+    end
+    for _, ev in ipairs(ns.Events.Shown()) do
+        if not ev.cancelled and (WITH_LOOT[ev.kind] or R.On(ev) or (ev.kind == "farm" and ns.Events.CanEdit(ev))) then
+            local nxt = ev.at + ns.Events.WEEK
+            add(ev)
+            if ev.weekly and R.On(ev) then add(ev, nxt) end
+            -- A later week opened from the Calendar.
+            if ev.key == st.event and st.at and st.at > ev.at and not (R.On(ev) and st.at == nxt) then add(ev, st.at) end
+        end
+    end
+    table.sort(order, function(a, b)
+        if a.rank ~= b.rank then return a.rank < b.rank end
+        return a.name < b.name
+    end)
+    local out = {}
+    for _, g in ipairs(order) do
+        out[#out + 1] = { header = true, text = g.name, inst = g.inst }
+        table.sort(g, function(a, b)
+            if a.when ~= b.when then return a.when < b.when end
+            return a.ev.key < b.ev.key
+        end)
+        for _, x in ipairs(g) do out[#out + 1] = x end
+    end
+    return out
+end
+ns.LootList.EventRows = eventRows           -- tests
+
+-- The event that opens by itself: the one running, else the next with reserves, else the next.
+local function firstEvent()
+    local run = R.Running()
+    if run then return run.key end
+    local first, any
+    for _, x in ipairs(eventRows()) do
+        if x.ev and (not any or x.when < any.when) then any = x end
+        if x.ev and (x.ev.reserves or 0) > 0 and (not first or x.when < first.when) then first = x end
+    end
+    first = first or any
+    return first and first.ev.key or nil
+end
+
+local function dayText(t)
+    local now = ns.Util.Now()
+    if t <= now then return L["Running now"] end
+    local d = ns.Util.DayStart(t)
+    if d == ns.Util.DayStart(now) then return L["Today"] end
+    if d == ns.Util.DayStart(now + 86400) then return L["Tomorrow"] end
+    return ns.Util.Day(t, true)
+end
+
+-- The instances, in gold-labelled groups like the Guild menu
 -- (Kawa 2026-12-15): Raids (one button each), New Forever dungeons, Dungeons.
 local function instIcon(inst)
     if inst.r and ns.CalendarIcon then
@@ -403,151 +508,268 @@ local function instanceRows()
     return items
 end
 
--- My reserves for the event, as item links with their icons.
-local function myReservesText(ev)
-    local d = draftOf(ev)
-    local ids, os = d.list, d.os
-    if #ids == 0 then
-        return (ev.reserves or 0) > 0 and Theme.Hex("muted", L["None yet: click MS or OS on an item below."]) or ""
-    end
-    local parts = {}
-    for i, id in ipairs(ids) do
-        local _, icon = itemInfo(id)
-        parts[i] = "|T" .. tostring(icon) .. ":16:16|t " .. W.ItemLink(id, (itemInfo(id)))
-            .. (os[id] and Theme.Hex("muted", " (OS)") or "")
-    end
-    return table.concat(parts, "     ")
+local function isPicked(it)
+    if it.header then return false end
+    if it.ev then return it.ev.key == st.event and it.at == st.at end
+    return it.k == shownInst()
 end
 
--- The gold thread: page column -> picked instance (when it is in view).
-local function linkInst()
-    if not ui.instances then return end
+-- The gold thread: page column -> column 1 (IconColumn does it) -> the picked
+-- row, while it is in view -> its card.
+local function linkRows()
+    if not ui.thread2 then return end
+    local list = ui.events:IsShown() and ui.events or ui.instances
     local picked
-    for _, row in ipairs(ui.instances.rows or {}) do
-        if row:IsShown() and row.item and not row.item.header and row.item.k == st.inst then picked = row.btn end
+    for _, row in ipairs(list.rows or {}) do
+        if row:IsShown() and row.item and isPicked(row.item) then picked = row.btn end
     end
-    if ns.Window.LinkPage then ns.Window.LinkPage(ui.instCol, picked) end
+    local mode
+    for _, b in ipairs(ui.modes.buttons) do if b.key == st.mode then mode = b end end
+    ui.thread2:Link(mode, picked)
+    ui.thread3:Link(picked, st.mode == "events" and ui.card or ui.listCard)
+end
+
+----------------------------------------------------------------------
+-- Filling
+----------------------------------------------------------------------
+-- My reserves for the event, one line each, the free ones too.
+local function myReservesText(ev)
+    local d = draftOf(ev, st.at)
+    local lines = {}
+    for i = 1, ev.reserves or 0 do
+        local id = d.list[i]
+        if id then
+            local name, icon = itemInfo(id)
+            lines[i] = "|T" .. tostring(icon) .. ":16:16|t " .. W.ItemLink(id, name)
+                .. (d.os[id] and Theme.Hex("muted", " (OS)") or "")
+        else
+            lines[i] = Theme.Hex("muted", R.Locked(ev, st.at) and L["Nothing reserved"] or L["Free: click MS or OS on an item below"])
+        end
+    end
+    return table.concat(lines, "\n")
+end
+
+-- "1 of 2 picked, 1 left" + hard reserves + the lock.
+local function statusText(ev)
+    local max = ev.reserves or 0
+    local out = Theme.Hex("muted", L["No soft reserve"])
+    if max > 0 then
+        local n = #draftOf(ev, st.at).list
+        out = n >= max and Theme.Hex("success", string.format(L["%d of %d picked"], n, max))
+            or Theme.Hex("goldBright", string.format(L["%d of %d picked, %d left"], n, max, max - n))
+        if R.Locked(ev, st.at) then out = LOCK_ICON .. Theme.Hex("danger", L["Locked"]) .. "  " .. out end
+    end
+    if #ev.hr > 0 then out = out .. Theme.Hex("muted", "  -  " .. string.format(L["%d hard reserved"], #ev.hr)) end
+    return out
+end
+
+local CARD_TOP, SIDES_H, RULES_H = 82, 34, 130
+local function mineH(n) return 17 * n + 13 end         -- one line per reserve, no scroll bar
+
+local function fillCard(ev)
+    local card = ui.card
+    ui.calendar:SetShown(not ev)
+    ui.mine:Hide()
+    ui.rules:Hide()
+    ui.sideMine:SetShown(ev ~= nil and ns.Events.CanEdit(ev))
+    ui.sideRules:SetShown(ev ~= nil and ns.Events.CanEdit(ev))
+    if not ev then
+        ui.evIcon:SetTexture(I .. "INV_Misc_Note_01")
+        ui.evTitle:SetText(L["NO EVENT TO COME"])
+        ui.evWhen:SetText(L["Raids and dungeons posted in the Calendar show here."])
+        ui.status:SetText("")
+        card:SetHeight(CARD_TOP + 24)
+        return CARD_TOP + 24
+    end
+    ui.evIcon:SetTexture((ns.CalendarIcon and ns.CalendarIcon(ev)) or (I .. "INV_Misc_Note_01"))
+    ui.evTitle:SetText(ev.title)
+    ui.evWhen:SetText(ns.Events.WhenServer(st.at or ev.at) .. (ev.weekly and Theme.Hex("muted", ", " .. L["weekly"]) or ""))
+    ui.status:SetText(statusText(ev))
+    local editor, side = ns.Events.CanEdit(ev), sideOf(ev)
+    local top = CARD_TOP + (editor and SIDES_H or 0)
+    ui.sideMine:SetBorderColor(side == "mine" and "gold" or "line")
+    ui.sideRules:SetBorderColor(side == "rules" and "gold" or "line")
+    local h = top
+    if side == "rules" then
+        ui.rules:SetPoint("TOPLEFT", 12, -top)
+        ui.rules:Show()
+        h = top + RULES_H
+        local locked = R.Locked(ev, st.at)
+        ui.lock:SetShown(R.On(ev) and not st.at)
+        ui.lock.label:SetText(locked and L["Unlock reserves"] or L["Lock reserves"])
+        ui.saveDefault:SetShown(R.CanEditDefaults() and ev.instance ~= nil)
+        ui.pickTable:SetShown(ev.instance == nil)
+        ui.pickTable.label:SetText(st.choosing and L["Pick it on the left"] or L["Pick the loot table"])
+        ui.fillLoot()
+    elseif (ev.reserves or 0) > 0 then
+        ui.mine:SetPoint("TOPLEFT", 12, -top)
+        ui.mine:Show()
+        ui.mineBox:SetHeight(mineH(ev.reserves))
+        h = top + mineH(ev.reserves) + 42
+    end
+    card:SetHeight(h)
+    ui.fillSave()
+    return h
+end
+
+local function columnHeight()
+    local h = math.max(80, (ui.page:GetHeight() or 0) - 8)
+    local list, step, extra = ui.instances, W.NAV_H + W.NAV_GAP, 20
+    if ui.events:IsShown() then list, step, extra = ui.events, ui.EV_STEP, 40 end
+    ui.col:SetHeight(math.min(h, math.max(1, #list.items) * step + extra))
 end
 
 local function fill()
     if not ui.list then return end
-    local ev = curEvent()
-    if ev and ev.instance and not st.pickedByHand then st.inst = ev.instance end
     if not st.inst then st.inst = ns.Loot.Current() or (ns.Loot.Instances()[1] or {}).k end
-    ui.instances:SetItems(instanceRows())
-    linkInst()
-    local inst = ns.Loot.Get(st.inst)
-    ui.title:SetText(inst and inst.n or "")
-    ui.sub:SetText(inst and (inst.r and string.format(L["Raid, %d players"], inst.s) or L["Dungeon, 5 players"]) or "")
-    -- The event card.
-    local evs = reserveEvents()
-    ui.prev:SetShown(#evs > 1)
-    ui.next:SetShown(#evs > 1)
-    -- Weekly event: this week or a later week, each with its own reserves.
-    if ev and (not ev.weekly or not st.at or st.at <= ev.at) then st.at = nil end
-    ui.wkThis:SetShown(ev ~= nil and ev.weekly)
-    ui.wkNext:SetShown(ev ~= nil and ev.weekly)
-    if ev and ev.weekly then
-        local nxt = ev.at + ns.Events.WEEK
-        ui.wkThis.label:SetText(ns.Util.Day(ev.at, true))
-        ui.wkNext.label:SetText(ns.Util.Day(nxt, true))
-        ui.wkThis:SetBorderColor(not st.at and "gold" or "line")
-        ui.wkNext:SetBorderColor(st.at == nxt and "gold" or "line")
-    end
-    if ev then
-        local mine = #draftOf(ev).list
-        local locked = R.Locked(ev, st.at)
-        local rules = (ev.reserves or 0) > 0 and string.format(L["%d soft reserve(s) each"], ev.reserves) or L["no soft reserve"]
-        ui.evIcon:SetTexture(ns.CalendarIcon and ns.CalendarIcon(ev) or (I .. "INV_Misc_Note_01"))
-        ui.evTitle:SetText(ev.title)
-        ui.evWhen:SetText(ns.Events.WhenServer(st.at or ev.at) .. (ev.weekly and Theme.Hex("muted", "  " .. L["every week: each week has its own reserves"]) or ""))
-        ui.rules:SetText(rules .. (#ev.hr > 0 and ("  -  " .. string.format(L["%d hard reserved"], #ev.hr)) or "")
-            .. ((ev.reserves or 0) > 0 and ("  -  " .. Theme.Hex("success", string.format(L["you: %d / %d"], mine, ev.reserves))) or "")
-            .. (ev.instance and ev.instance ~= st.inst and ("  -  " .. Theme.Hex("danger",
-                string.format(L["this event is for %s"], (ns.Loot.Get(ev.instance) or {}).n or "?"))) or "")
-            .. (locked and ("  -  " .. LOCK_ICON .. Theme.Hex("danger", L["Locked: nobody can change reserves"])) or ""))
-        ui.mineText:SetText(myReservesText(ev))
-        ui.lock:SetShown(ns.Events.CanEdit(ev) and R.On(ev))
-        ui.lock.label:SetText(locked and L["Unlock reserves"] or L["Lock reserves"])
-    else
-        ui.evIcon:SetTexture(I .. "INV_Misc_Note_01")
-        ui.evTitle:SetText(#evs > 0 and L["No event picked (browse only)"] or L["No event with reserves"])
-        ui.evWhen:SetText(#evs > 0 and L["Use the arrows to pick one."] or L["Post one in Guild > Calendar."])
-        ui.rules:SetText(Theme.Hex("muted", L["Reserves are optional: the organiser turns them on."]))
-        ui.mineText:SetText("")
-        ui.lock:Hide()
-    end
-    -- Organiser / officer rows: soft reserves, then Save loot rules (Kawa 2026-12-19).
-    local org = ev ~= nil and ns.Events.CanEdit(ev)
-    ui.org:SetShown(org)
-    ui.import:SetShown(org)
-    ui.importHint:SetShown(org)
-    if org then
-        local list = ns.ReserveImport.For(ev, st.at)
-        ui.importHint:SetText(list and Theme.Hex("success", string.format(L["%d players imported from a website."], #list.players))
-            or L["For players without the add-on: they reserve on softres.it."])
-    end
-    ui.saveLoot:SetShown(org)
-    ui.lootState:SetShown(org)
-    ui.card:SetHeight(org and CARD_H + ORG_H or CARD_H)
-    if org then ui.fillLoot() end
-    ui.saveDefault:SetShown(org and R.CanEditDefaults() and ev.instance ~= nil)
-    -- Buttons on the bottom row of the card, packed from the right, never on top of each other.
-    local prev
-    for _, b in ipairs({ ui.saveDefault, ui.lock }) do
-        if b:IsShown() then
-            b:ClearAllPoints()
-            if prev then b:SetPoint("RIGHT", prev, "LEFT", -8, 0) else b:SetPoint("BOTTOMRIGHT", ui.card, "BOTTOMRIGHT", -12, 10) end
-            prev = b
-        end
-    end
+    local events = st.mode == "events"
+    local ev = curEvent()
+    if ev and st.at and (not ev.weekly or st.at <= ev.at) then st.at = nil end
+    if not ev or ev.instance or sideOf(ev) ~= "rules" then st.choosing = nil end
+    ui.modes:Fill({
+        { key = "events", name = L["Coming events"], icon = I .. "INV_Misc_Note_01", tip = L["Your raids and dungeons to come: pick your reserves."] },
+        { key = "tables", name = L["Loot tables"], icon = I .. "INV_Misc_Bag_10", tip = L["What every raid and dungeon can drop."] },
+    }, st.mode)
+    -- Column 2.
+    local showEvents = events and not st.choosing
+    ui.events:SetShown(showEvents)
+    ui.server:SetShown(showEvents)
+    ui.instances:SetShown(not showEvents)
+    local rows = showEvents and eventRows() or {}
+    if showEvents then ui.events.items = rows else ui.instances.items = instanceRows() end
+    ui.col:SetShown(not showEvents or #rows > 0)
+    columnHeight()
+    if showEvents then ui.events:Refresh() else ui.instances:Refresh() end
+    ui.right:SetPoint("TOPLEFT", ui.col:IsShown() and ui.col or ui.modes, "TOPRIGHT", W.COL_GAP, 0)
+    -- The event card, the Other item box, then the loot.
+    ui.card:SetShown(events)
+    local y = events and fillCard(ev) + 10 or 0
     local ctx = memberCtx()
-    ui.other:SetShown(ctx.canReserve() or ctx.canHr())
-    ui.otherMs:SetShown(ctx.canReserve())
-    ui.otherOs:SetShown(ctx.canReserve())
-    ui.otherHr:SetShown(ctx.canHr())
-    -- Items. Reserved items outside the loot table (mats...) only on the event's instance.
-    local extra = {}
-    if onEventInst(ev) then
-        for _, id in ipairs(ev.hr) do extra[#extra + 1] = id end
-        if org then for _, id in ipairs(lootDraft(ev).hr) do extra[#extra + 1] = id end end
-        for id in pairs(R.Of(ev.key).byItem) do extra[#extra + 1] = id end
-        table.sort(extra)
+    local other = ctx.canReserve() or ctx.canHr()
+    ui.other:SetShown(other)
+    if other then
+        ui.other:SetPoint("TOPLEFT", ui.right, "TOPLEFT", 6, -(y + 6))   -- its parent is its small card
+        ui.otherMs:SetShown(ctx.canReserve())
+        ui.otherOs:SetShown(ctx.canReserve())
+        ui.otherHr:SetShown(ctx.canHr())
+        y = y + 46
     end
-    ui.list:SetItems(rowsFor(st.inst, memberCtx(), st.only, extra))
-    if ui.fillSave then
-        if not (ev and draftOf(ev).dirty) then ui.saveState:SetText("") end
-        ui.fillSave()
+    local instKey = shownInst()
+    local inst = ns.Loot.Get(instKey)
+    local loot = not events or ev ~= nil
+    ui.title:SetShown(loot)
+    ui.sub:SetShown(loot)
+    ui.listCard:SetShown(loot)
+    ui.credit:SetShown(not events)
+    ui.only:SetShown(events and ev ~= nil)
+    if loot then
+        ui.title:SetPoint("TOPLEFT", 0, -(y + 4))
+        ui.listCard:SetPoint("TOPLEFT", 0, -(y + 30))
+        ui.title:SetText(inst and inst.n or L["No loot table picked"])
+        ui.sub:SetText(not events and inst and (inst.r and string.format(L["Raid, %d players"], inst.s) or L["Dungeon, 5 players"]) or "")
+        -- Reserved items outside the loot table (mats...) on top.
+        local extra = {}
+        if ev then
+            for _, id in ipairs(ev.hr) do extra[#extra + 1] = id end
+            for _, id in ipairs(lootDraft(ev).hr) do extra[#extra + 1] = id end
+            for _, id in ipairs(draftOf(ev, st.at).list) do extra[#extra + 1] = id end
+            for id in pairs(R.Of(ev.key).byItem) do extra[#extra + 1] = id end
+            table.sort(extra)
+        end
+        ui.list:SetItems(rowsFor(instKey, ctx, events and st.only, extra))
     end
     ui.only:SetBorderColor(st.only and "gold" or "line")
     ui.only.label:SetText(W.Tick(st.only, L["Reserved only"]))
+    linkRows()
 end
 
-local function stepEvent(dir)
-    local evs = reserveEvents()
-    if #evs == 0 then return end
-    local idx = 0
-    for i, e in ipairs(evs) do if e.key == st.event then idx = i end end
-    idx = idx + dir
-    if idx < 1 then idx = #evs elseif idx > #evs then idx = 1 end
-    st.event, st.pickedByHand, st.at = evs[idx].key, false, nil
+-- A click on an event of the list.
+local function openEvent(key, at)
+    if st.event ~= key or st.at ~= at then
+        st.side, st.lootSaid = nil, nil
+        ui.list.offset = 0
+        ui.saveState:SetText("")
+    end
+    st.event, st.at, st.choosing = key, at, nil
     fill()
 end
 
-local function build(page)
-    -- Column 1: instances (grouped, scrolls).
-    local STEP = W.NAV_H + W.NAV_GAP
+----------------------------------------------------------------------
+-- Building
+----------------------------------------------------------------------
+local function buildColumns(page)
+    ui.modes = W.IconColumn(page, function(key)
+        st.mode, st.side, st.choosing = key, nil, nil
+        ui.list.offset = 0
+        if key == "events" and not pickedEvent() then st.event, st.at = firstEvent(), nil end
+        fill()
+    end)
+    ui.modes:SetPoint("TOPLEFT", 0, 0)
+    ui.modes:SetPoint("BOTTOMLEFT", 0, 8)
+
     local col = W.Panel(page, "surfaceSunken")
-    col:SetPoint("TOPLEFT", 0, 0)
-    col:SetPoint("BOTTOMLEFT", 0, 8)
+    col:SetPoint("TOPLEFT", ui.modes, "TOPRIGHT", W.COL_GAP, 0)
     col:SetWidth(W.ICON_COLUMN_W)
-    ui.instCol = col
-    ui.instances = W.List(col, STEP, function(row)
+    ui.col = col
+
+    -- The coming events: a raid's name, then a button per date.
+    ui.EV_STEP = 46
+    ui.server = W.Text(col, "small", "inkMuted")
+    ui.server:SetPoint("TOPLEFT", 14, -10)
+    ui.server:SetText(L["Hours are server time."])
+    ui.events = W.List(col, ui.EV_STEP, function(row)
+        row.btn = W.Button(row, "", "nav", function(self)
+            local it = self:GetParent().item
+            if it and it.ev then openEvent(it.ev.key, it.at) end
+        end)
+        local b = row.btn
+        b:SetPoint("TOPLEFT", 0, 0)
+        b:SetSize(W.NAV_W, ui.EV_STEP - 8)
+        b.label:ClearAllPoints()
+        b.label:SetPoint("TOPLEFT", 10, -5)
+        b.label:SetPoint("RIGHT", -6, 0)
+        b.label:SetJustifyH("LEFT")
+        b.sub = W.Text(b, "small", "inkMuted")
+        b.sub:SetPoint("BOTTOMLEFT", 10, 5)
+        b.sub:SetPoint("RIGHT", -4, 0)
+        row.icon = row:CreateTexture(nil, "ARTWORK")
+        row.icon:SetSize(18, 18)
+        row.icon:SetPoint("BOTTOMLEFT", 2, 10)
+        row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        row.head = W.Text(row, "label", "gold")
+        row.head:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+        row.head:SetPoint("RIGHT", 0, 0)
+    end, function(row, it)
+        row.head:SetShown(it.header == true)
+        row.icon:SetShown(it.header == true)
+        row.btn:SetShown(not it.header)
+        if it.header then
+            row.head:SetText(it.text:upper())
+            row.icon:SetTexture(it.inst and instIcon(it.inst) or (I .. "INV_Misc_Note_01"))
+            return
+        end
+        local state, n = eventState(it.ev, it.at)
+        local say = EV_STATE[state]
+        row.btn.label:SetText(dayText(it.when))
+        row.btn.sub:SetText(ns.Util.Clock(it.when) .. "  " .. Theme.Hex(say[2], string.format(L[say[1]], n or 0)))
+        row.btn.tooltip = it.ev.title .. "\n" .. ns.Events.WhenServer(it.when)
+        row.btn:SetSelected(isPicked(it))
+    end)
+    ui.events:SetPoint("TOPLEFT", 10, -28)
+    ui.events:SetPoint("BOTTOMRIGHT", -4, 4)
+
+    -- The instances (grouped, scrolls).
+    ui.instances = W.List(col, W.NAV_H + W.NAV_GAP, function(row)
         row.btn = W.Button(row, "", "nav", function(self)
             local it = self:GetParent().item
             if not it or it.header then return end
-            st.inst = it.k
-            st.pickedByHand = true
+            local ev = curEvent()
+            if ev and st.choosing then           -- the loot table of an event that has none
+                local d = lootDraft(ev)
+                d.inst, d.dirty, st.choosing, st.lootSaid = it.k, true, nil, nil
+            else
+                st.inst = it.k
+            end
             ui.list.offset = 0
             fill()
         end)
@@ -571,79 +793,73 @@ local function build(page)
         row.btn.label:SetText(it.n)
         row.btn.icon:SetTexture(instIcon(it))
         row.btn.tooltip = it.n .. "\n" .. (it.r and string.format(L["Raid, %d players"], it.s) or L["Dungeon, 5 players"])
-        row.btn:SetSelected(it.k == st.inst)
+        row.btn:SetSelected(isPicked(it))
     end)
     ui.instances:SetPoint("TOPLEFT", 10, -10)
     ui.instances:SetPoint("BOTTOMRIGHT", -4, 10)
-    local refresh = ui.instances.Refresh
-    function ui.instances:Refresh(...)
-        refresh(self, ...)
-        linkInst()
+    ui.thread2, ui.thread3 = W.GoldThread(page), W.GoldThread(page)
+    for _, list in ipairs({ ui.events, ui.instances }) do
+        local refresh = list.Refresh
+        function list:Refresh(...)
+            refresh(self, ...)
+            if ui.list then linkRows() end
+        end
     end
+end
 
-    local right = CreateFrame("Frame", nil, page)
-    right:SetPoint("TOPLEFT", col, "TOPRIGHT", W.COL_GAP, 0)
-    right:SetPoint("BOTTOMRIGHT", -8, 8)
-
-    -- The event card (Kawa 2026-12-15: bigger, buttons that never overlap).
+-- The card of the picked event: what and when, my picks and Save; the organiser
+-- and the officers switch it to the loot rules.
+local function buildCard(right)
     local card = W.Card(right)
     card:SetPoint("TOPLEFT")
     card:SetPoint("RIGHT")
-    card:SetHeight(CARD_H)
+    card:SetHeight(CARD_TOP + SIDES_H + RULES_H)
     ui.card = card
-    ui.prev = W.Button(card, "<", "ghost", function() stepEvent(-1) end)
-    ui.prev:SetSize(26, 26)
-    ui.prev:SetPoint("TOPRIGHT", -44, -12)
-    ui.prev.tooltip = L["Previous event"]
-    ui.next = W.Button(card, ">", "ghost", function() stepEvent(1) end)
-    ui.next:SetSize(26, 26)
-    ui.next:SetPoint("TOPRIGHT", -12, -12)
-    ui.next.tooltip = L["Next event"]
-    -- Weekly events: pick the week (its reserves are its own; this week's carry over).
-    ui.wkNext = W.Button(card, "", "ghost", function()
-        local ev = curEvent()
-        if ev then st.at = ev.at + ns.Events.WEEK; fill() end
-    end)
-    ui.wkNext:SetSize(90, 22)
-    ui.wkNext:SetPoint("TOPRIGHT", -12, -52)
-    ui.wkNext.tooltip = L["Next week: your reserves for that raid (this week's are copied until you change them)."]
-    ui.wkThis = W.Button(card, "", "ghost", function() st.at = nil; fill() end)
-    ui.wkThis:SetSize(90, 22)
-    ui.wkThis:SetPoint("RIGHT", ui.wkNext, "LEFT", -6, 0)
-    ui.wkThis.tooltip = L["This week's raid."]
     ui.evIcon = card:CreateTexture(nil, "ARTWORK")
     ui.evIcon:SetSize(36, 36)
     ui.evIcon:SetPoint("TOPLEFT", 12, -12)
     ui.evIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    ui.evTitle = W.Text(card, "title", "gold")
-    ui.evTitle:SetPoint("TOPLEFT", ui.evIcon, "TOPRIGHT", 10, 0)
-    ui.evTitle:SetPoint("RIGHT", ui.prev, "LEFT", -10, 0)
-    ui.evTitle:SetJustifyH("LEFT")
+    ui.evTitle = W.Text(card, "heading", "gold")
+    ui.evTitle:SetPoint("TOPLEFT", ui.evIcon, "TOPRIGHT", 10, -2)
+    ui.evTitle:SetPoint("RIGHT", -12, 0)
     ui.evWhen = W.Text(card, "small", "inkMuted")
-    ui.evWhen:SetPoint("TOPLEFT", ui.evTitle, "BOTTOMLEFT", 0, -4)
-    ui.evWhen:SetPoint("RIGHT", ui.prev, "LEFT", -10, 0)
-    ui.evWhen:SetJustifyH("LEFT")
-    ui.rules = W.Text(card, "small", "goldPale")
-    ui.rules:SetPoint("TOPLEFT", ui.evIcon, "BOTTOMLEFT", 0, -10)
-    ui.rules:SetPoint("RIGHT", -212, 0)          -- the week buttons sit on the right
-    ui.rules:SetJustifyH("LEFT")
-    local mineLab = W.Text(card, "label", "gold")
-    mineLab:SetPoint("TOPLEFT", ui.rules, "BOTTOMLEFT", 0, -10)
-    mineLab:SetText(L["MY RESERVES"])
-    ui.mineBox = W.ScrollText(card, "body")
-    ui.mineBox:SetPoint("TOPLEFT", mineLab, "BOTTOMLEFT", 0, -4)
-    ui.mineBox:SetPoint("RIGHT", -12, 0)
-    ui.mineBox:SetHeight(40)
+    ui.evWhen:SetPoint("TOPLEFT", ui.evTitle, "BOTTOMLEFT", 0, -5)
+    ui.evWhen:SetPoint("RIGHT", -12, 0)
+    ui.status = W.Text(card, "body", "ink")
+    ui.status:SetPoint("TOPLEFT", 12, -58)
+    ui.status:SetPoint("RIGHT", -12, 0)
+    ui.calendar = W.Button(card, L["Open the Calendar"], "ghost", function() ns.Window.Show("guild", "calendar") end)
+    ui.calendar:SetSize(150, 24)
+    ui.calendar:SetPoint("TOPLEFT", 12, -(CARD_TOP - 12))
+    local function side(key, text, tip)
+        local b = W.Button(card, text, "ghost", function() st.side, st.choosing = key, nil; fill() end)
+        b:SetSize(120, 24)
+        b.tooltip = tip
+        return b
+    end
+    ui.sideMine = side("mine", L["My reserves"], L["Pick the items you want."])
+    ui.sideMine:SetPoint("TOPLEFT", 12, -CARD_TOP)
+    ui.sideRules = side("rules", L["Loot rules"],
+        L["Organiser and officers: soft reserves per player, hard reserves (HR), lock, import a list."])
+    ui.sideRules:SetPoint("LEFT", ui.sideMine, "RIGHT", 8, 0)
+
+    -- My reserves. Save (Kawa 2026-12-17): MS / OS clicks only pick.
+    local mine = CreateFrame("Frame", nil, card)
+    mine:SetPoint("RIGHT", -12, 0)
+    mine:SetHeight(mineH(3) + 32)
+    ui.mine = mine
+    ui.mineBox = W.ScrollText(mine, "body")
+    ui.mineBox:SetPoint("TOPLEFT")
+    ui.mineBox:SetPoint("RIGHT")
+    ui.mineBox:SetHeight(mineH(3))
     ui.mineBox:EnableLinks()
-    ui.mineText = { SetText = function(_, t) ui.mineBox:SetText(t or "") end }
-    -- Save my reserves (Kawa 2026-12-17): MS / OS clicks only pick.
-    ui.save = W.Button(card, L["Save my reserves"], "primary", function(self)
+    ui.save = W.Button(mine, L["Save my reserves"], "primary", function(self)
         local ev = curEvent()
         if not ev then return end
-        local d = draftOf(ev)
+        local d = draftOf(ev, st.at)
         local ok, err = R.Set(ev.key, d.list, nil, d.os, st.at)
         if ok then
-            st.rd = nil
+            st.rd[d.id] = nil
             self:Confirm()
             ui.saveState:SetText(Theme.Hex("success", L["Saved."]))
         else
@@ -652,98 +868,107 @@ local function build(page)
         fill()
     end)
     ui.save:SetSize(160, 26)
-    ui.save:SetPoint("TOPRIGHT", ui.mineBox, "BOTTOMRIGHT", 0, -4)
+    ui.save:SetPoint("TOPRIGHT", ui.mineBox, "BOTTOMRIGHT", 0, -6)
     ui.save.tooltip = L["Sends your reserves to the guild."]
-    ui.saveState = W.Text(card, "small", "inkMuted", "RIGHT")
-    ui.saveState:SetPoint("RIGHT", ui.save, "LEFT", -10, 0)
+    ui.saveState = W.Text(mine, "small", "inkMuted")
+    ui.saveState:SetPoint("RIGHT", ui.save, "LEFT", -8, 0)
+    ui.saveState:SetPoint("LEFT")
     function ui.fillSave()
         local ev = curEvent()
-        local d = ev and draftOf(ev)
-        local on = ev ~= nil and (ev.reserves or 0) > 0 and not R.Locked(ev, st.at)
-        ui.save:SetShown(on)
-        ui.saveState:SetShown(on)
-        if not on then return end
+        if not ev then return end
+        local d = draftOf(ev, st.at)
+        local open = (ev.reserves or 0) > 0 and not R.Locked(ev, st.at)
+        ui.save:SetShown(open)
         ui.save:SetDisabled(not d.dirty)
-        if d.dirty then ui.saveState:SetText(Theme.Hex("goldBright", L["Not saved yet: click Save my reserves."])) end
-        ui.mineText:SetText(myReservesText(ev))
+        if d.dirty then ui.saveState:SetText(Theme.Hex("goldBright", L["Not saved yet"])) end
+        ui.mineBox:SetText(myReservesText(ev))
+        ui.status:SetText(statusText(ev))
+        if ui.events:IsShown() then ui.events:Refresh() end
     end
-    -- Lock (organiser or officer): when the raid starts (the first boss pull locks too).
-    ui.lock = W.Button(card, L["Lock reserves"], "ghost", function()
+
+    -- Loot rules (organiser or officer).
+    local rules = CreateFrame("Frame", nil, card)
+    rules:SetPoint("RIGHT", -12, 0)
+    rules:SetHeight(RULES_H - 10)
+    ui.rules = rules
+    local lab = W.Text(rules, "label", "inkMuted")
+    lab:SetPoint("TOPLEFT")
+    lab:SetText(L["SOFT RESERVES PER PLAYER"])
+    ui.srBtns = {}
+    local prev
+    for n = 0, 3 do
+        local b = W.Button(rules, n == 0 and L["Off"] or tostring(n), "ghost", function()
+            local ev = curEvent()
+            if ev and ns.Events.CanEdit(ev) then
+                local d = lootDraft(ev)
+                d.sr, d.dirty, st.lootSaid = n, true, nil
+                fill()
+            end
+        end)
+        b:SetSize(n == 0 and 40 or 28, 22)
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 0, -16) end
+        ui.srBtns[n] = b
+        prev = b
+    end
+    local plus = W.Button(rules, L["SR+ (later)"], "ghost")
+    plus:SetSize(90, 22)
+    plus:SetPoint("LEFT", prev, "RIGHT", 10, 0)
+    plus:SetDisabled(true)
+    plus.tooltip = L["SR+: a bonus on your next roll for each lost roll. Not ready yet: the rules are still being decided."]
+    -- Reserves made on a website, for players without the add-on (D140).
+    ui.import = W.Button(rules, L["Import a list"], "ghost", function() ui.openImport() end)
+    ui.import:SetSize(120, 24)
+    ui.import:SetPoint("TOPLEFT", 0, -46)
+    ui.import.tooltip = L["Pick-up players reserve on a website (softres.it). Paste its list here: their reserves count like the others."]
+    -- Lock: when the raid starts (the first boss pull locks too).
+    ui.lock = W.Button(rules, L["Lock reserves"], "ghost", function()
         local ev = curEvent()
         if not ev then return end
         local ok, err = R.SetLock(ev.key, not R.Locked(ev))
         if not ok and err then ns.Print(L[err]) end
         fill()
     end)
-    ui.lock:SetSize(140, 24)
+    ui.lock:SetSize(120, 24)
+    ui.lock:SetPoint("LEFT", ui.import, "RIGHT", 8, 0)
     ui.lock.tooltip = L["Nobody can change their reserves while locked. The first boss pull locks them too."]
-    ui.saveDefault = W.Button(card, L["Save HR as default"], "ghost", function(self)
+    -- One line above the buttons: not saved, saved, or who came from a website.
+    ui.lootState = W.Text(rules, "small", "inkMuted")
+    ui.lootState:SetPoint("TOPLEFT", 0, -75)
+    ui.lootState:SetPoint("RIGHT")
+    ui.saveDefault = W.Button(rules, L["Save HR as default"], "ghost", function(self)
         local ev = curEvent()
         if not (ev and ev.instance) then return end
         if lootDirty(ev) then ns.Print(L["Save the loot rules first."]); return end
         local ok, err = R.SetDefaultHr(ev.instance, ev.hr)
         if ok then self:Confirm() elseif err then ns.Print(L[err]) end
     end)
-    ui.saveDefault:SetSize(150, 24)
+    ui.saveDefault:SetSize(130, 26)
+    ui.saveDefault:SetPoint("TOPLEFT", 0, -93)
     ui.saveDefault.tooltip = L["Officers: this event's hard reserves become the default for this instance. New events for it start with them."]
-    -- Organiser: soft reserves 0..3 (SR+ later), on the bottom row, left.
-    ui.org = CreateFrame("Frame", nil, card)
-    ui.org:SetPoint("BOTTOMLEFT", 12, 10 + 24 + 8)
-    ui.org:SetSize(330, 24)
-    -- Reserves made on a website, for players without the add-on (D140).
-    ui.import = W.Button(card, L["Import a list"], "ghost", function() ui.openImport() end)
-    ui.import:SetSize(120, 24)
-    ui.import:SetPoint("BOTTOMLEFT", ui.org, "TOPLEFT", 0, 8)
-    ui.import.tooltip = L["Pick-up players reserve on a website (softres.it). Paste its list here: their reserves count like the others."]
-    ui.importHint = W.Text(card, "small", "inkMuted")
-    ui.importHint:SetPoint("LEFT", ui.import, "RIGHT", 10, 0)
-    ui.importHint:SetPoint("RIGHT", card, "RIGHT", -12, 0)
-    ui.importHint:SetJustifyH("LEFT")
-    ui.importHint:SetWordWrap(false)
-    local lab = W.Text(ui.org, "label", "inkMuted")
-    lab:SetPoint("LEFT")
-    lab:SetText(L["SOFT RESERVES"])
-    ui.srBtns = {}
-    local prev = lab
-    for n = 0, 3 do
-        local b = W.Button(ui.org, n == 0 and L["Off"] or tostring(n), "ghost", function()
-            local ev = curEvent()
-            if ev and ns.Events.CanEdit(ev) then
-                local d = lootDraft(ev)
-                d.sr, d.dirty = n, true
-                fill()
-            end
-        end)
-        b:SetSize(n == 0 and 40 or 28, 22)
-        b:SetPoint("LEFT", prev, "RIGHT", 6, 0)
-        ui.srBtns[n] = b
-        prev = b
-    end
-    local plus = W.Button(ui.org, L["SR+ (later)"], "ghost")
-    plus:SetSize(90, 22)
-    plus:SetPoint("LEFT", prev, "RIGHT", 10, 0)
-    plus:SetDisabled(true)
-    plus.tooltip = L["SR+: a bonus on your next roll for each lost roll. Not ready yet: the rules are still being decided."]
+    -- An event posted without its raid or dungeon: pick the loot table in column 2.
+    ui.pickTable = W.Button(rules, L["Pick the loot table"], "ghost", function()
+        st.choosing = not st.choosing or nil
+        fill()
+    end)
+    ui.pickTable:SetSize(130, 26)
+    ui.pickTable:SetPoint("TOPLEFT", 0, -93)
+    ui.pickTable.tooltip = L["This event has no raid or dungeon yet: pick one, then click Save loot rules."]
     -- Save loot rules: soft reserves and hard reserves go out together (no click saves alone).
-    ui.saveLoot = W.Button(card, L["Save loot rules"], "primary", function(self)
+    ui.saveLoot = W.Button(rules, L["Save loot rules"], "primary", function(self)
         local ev = curEvent()
         if not (ev and lootDirty(ev)) then return end
         local ok, err = saveLoot(ev)
         if ok then
             self:Confirm()
-            ui.lootState:SetText(Theme.Hex("success", L["Saved: sent to the guild."]))
+            st.lootSaid = Theme.Hex("success", L["Saved."])
         else
-            ui.lootState:SetText(Theme.Hex("danger", L[err or "Could not save: try again."]))
+            st.lootSaid = Theme.Hex("danger", L[err or "Could not save: try again."])
         end
         fill()
     end)
-    ui.saveLoot:SetSize(150, 24)
-    ui.saveLoot:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 12, 10)
+    ui.saveLoot:SetSize(110, 26)
+    ui.saveLoot:SetPoint("TOPRIGHT", 0, -93)
     ui.saveLoot.tooltip = L["Sends the soft reserve count and the hard reserves (HR) of this event to the guild."]
-    ui.lootState = W.Text(card, "small", "inkMuted")
-    ui.lootState:SetPoint("LEFT", plus, "RIGHT", 12, 0)
-    ui.lootState:SetPoint("RIGHT", card, "RIGHT", -12, 0)
-    ui.lootState:SetJustifyH("LEFT")
     function ui.fillLoot()
         local ev = curEvent()
         if not (ev and ns.Events.CanEdit(ev)) then return end
@@ -751,18 +976,29 @@ local function build(page)
         for n, b in pairs(ui.srBtns) do b:SetBorderColor(d.sr == n and "gold" or "line") end
         ui.saveLoot:SetDisabled(not d.dirty)
         ui.saveDefault:SetDisabled(d.dirty)
-        if d.dirty then
-            ui.lootState:SetText(Theme.Hex("goldBright", L["Not saved yet: click Save loot rules."]))
-        elseif not ev.mine then
-            ui.lootState:SetText(Theme.Hex("muted", L["Officer: you change the organiser's loot rules."]))
-        else
-            ui.lootState:SetText("")
-        end
+        local list = ns.ReserveImport.For(ev, st.at)
+        ui.lootState:SetText(st.lootSaid or (d.dirty and Theme.Hex("goldBright", L["Not saved yet"]))
+            or (list and Theme.Hex("success", string.format(L["%d players imported from a website."], #list.players)))
+            or L["Click HR on an item to hard reserve it."])
+        if ui.events:IsShown() then ui.events:Refresh() end
     end
+end
+
+local function build(page)
+    ui.page = page
+    st.mode = st.mode or "events"
+    st.rd = st.rd or {}
+    buildColumns(page)
+
+    local right = CreateFrame("Frame", nil, page)
+    ui.right = right
+    right:SetPoint("TOPLEFT", ui.col, "TOPRIGHT", W.COL_GAP, 0)
+    right:SetPoint("BOTTOMRIGHT", -8, 8)
+    buildCard(right)
 
     -- Other items: any link (mats, recipes not in the table), in a small card.
     ui.other = W.Input(right, L["Other item: shift-click it or type its id"])
-    ui.other:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 6, -16)
+    ui.other:SetPoint("TOPLEFT", 6, -200)
     ui.other:SetWidth(300)
     local function otherDo(what)
         return function()
@@ -782,18 +1018,11 @@ local function build(page)
     ui.otherOs:SetSize(40, 24)
     ui.otherOs:SetPoint("LEFT", ui.otherMs, "RIGHT", 4, 0)
     ui.otherHr = W.Button(right, "HR", "ghost", otherDo("hr"))
-    ui.otherHr:SetSize(40, 24)
-    ui.otherHr:SetPoint("LEFT", ui.otherOs, "RIGHT", 4, 0)
-    W.InCard(ui.other, 6, ui.otherHr, ui.otherMs, ui.otherOs)     -- showing ui.other shows its card
-    ui.only = W.Button(right, "", "ghost", function()
-        st.only = not st.only
-        ui.list.offset = 0
-        fill()
-    end)
-    ui.only:SetSize(130, 24)
-    ui.only:SetPoint("TOPRIGHT", card, "BOTTOMRIGHT", 0, -16)
-    -- The item box gives way in a small window: MS, OS and HR stay clear of Reserved only.
-    local function fit() ui.other:SetWidth(math.max(110, math.min(300, (right:GetWidth() or 0) - 296))) end
+    ui.otherHr:SetSize(84, 24)
+    ui.otherHr:SetPoint("LEFT", ui.other, "RIGHT", 6, 0)
+    W.InCard(ui.other, 6, ui.otherOs, ui.otherMs, ui.otherHr)     -- showing ui.other shows its card
+    -- The item box gives way in a small window: its buttons stay in the page.
+    local function fit() ui.other:SetWidth(math.max(110, math.min(300, (right:GetWidth() or 0) - 102))) end
     right:HookScript("OnSizeChanged", fit)
     fit()
     if hooksecurefunc and ChatEdit_InsertLink then
@@ -808,67 +1037,89 @@ local function build(page)
 
     -- Title + list.
     ui.title = W.Text(right, "title", "gold")
-    ui.title:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 0, -60)
+    ui.title:SetPoint("TOPLEFT", 0, -240)
     ui.sub = W.Text(right, "small", "inkMuted")
     ui.sub:SetPoint("LEFT", ui.title, "RIGHT", 10, 0)
-    local credit = W.Text(right, "small", "muted", "RIGHT")
-    credit:SetPoint("LEFT", ui.sub, "RIGHT", 12, 0)
-    credit:SetPoint("RIGHT", right, "RIGHT", 0, 0)
-    credit:SetWordWrap(false)
-    credit:SetText(string.format(L["Loot data: %s (GPL)"], ns.Loot.Source()))
+    ui.credit = W.Text(right, "small", "muted", "RIGHT")
+    ui.credit:SetPoint("LEFT", ui.sub, "RIGHT", 12, 0)
+    ui.credit:SetPoint("RIGHT", right, "RIGHT", 0, 0)
+    ui.credit:SetText(string.format(L["Loot data: %s (GPL)"], ns.Loot.Source()))
     local listCard = W.Card(right)          -- the list sits in a card (docs/UI.md 5)
-    ui.list = makeList(listCard, memberCtx)
-    listCard:SetPoint("TOPLEFT", ui.title, "BOTTOMLEFT", 0, -8)
+    ui.listCard = listCard
+    listCard:SetPoint("TOPLEFT", 0, -270)
     listCard:SetPoint("BOTTOMRIGHT")
+    ui.only = W.Button(right, "", "ghost", function()
+        st.only = not st.only
+        ui.list.offset = 0
+        fill()
+    end)
+    ui.only:SetSize(120, 24)
+    ui.only:SetPoint("BOTTOMRIGHT", listCard, "TOPRIGHT", 0, 4)
+    ui.list = makeList(listCard, memberCtx)
     ui.list:SetPoint("TOPLEFT", 8, -8)
     ui.list:SetPoint("BOTTOMRIGHT", -8, 8)
+    page:HookScript("OnSizeChanged", function() columnHeight(); linkRows() end)
 
     -- "Import a list" takes the place of the page until Back.
+    local function whole(on)
+        for _, f in ipairs({ ui.modes, ui.col, right }) do f:SetShown(on) end
+        if not on then
+            ui.thread2:Link(nil, nil)
+            ui.thread3:Link(nil, nil)
+            if ns.Window.LinkPage then ns.Window.LinkPage(ui.modes, nil) end
+        end
+    end
     function ui.closeImport()
         ui.importView:Hide()
-        col:Show()
-        right:Show()
+        whole(true)
     end
     ui.importView = ns.LootImport.Build(page, function() ui.closeImport(); fill() end)
     function ui.openImport()
         local ev = curEvent()
         if not ev then return end
-        col:Hide()
-        right:Hide()
-        if ns.Window.LinkPage then ns.Window.LinkPage(col, nil) end
+        whole(false)
         ui.importView:Open(ev.key, st.at)
+    end
+end
+
+-- The first event with picks or loot rules not saved: { key, at }, and which.
+local function unsaved()
+    for key, d in pairs(st.ld or {}) do
+        if d.dirty and ns.Events.Get(key) then return key, nil, "rules" end
+    end
+    for _, d in pairs(st.rd or {}) do
+        if d.dirty and ns.Events.Get(d.key) then return d.key, d.at, "mine" end
     end
 end
 
 -- Leaving the page with reserves left (Kawa 2026-12-14): a gentle card, never a block.
 local function leave()
-    local ev = curEvent()
+    local ev = pickedEvent()
     local importing = ui.importView and ui.importView:IsShown()
     if importing then ui.closeImport() end
-    if importing and ui.importView:Dirty() and ns.Toast then
+    if not ns.Toast then return end
+    if importing and ui.importView:Dirty() then
         local key, at = ui.importView:Dirty(), st.at
         ns.Toast.Show(L["List not saved"], L["You pasted a list of reserves but did not click Save the list. Click to go back."],
             function() ns.Window.Show("character", "loot", { event = key, at = at, import = true }) end)
         return
     end
-    if lootDirty(ev) and ns.Toast then
-        ns.Toast.Show(L["Loot rules not saved"], L["You changed hard reserves or soft reserves but did not click Save loot rules. Click to go back."],
-            function() ns.Window.Show("character", "loot", { event = ev.key }) end)
-        return
-    end
-    if ev and st.rd and st.rd.dirty and ns.Toast then
-        ns.Toast.Show(L["Reserves not saved"], L["You picked items but did not click Save my reserves. Click to go back."],
-            function() ns.Window.Show("character", "loot", { event = ev.key }) end)
+    local key, at, what = unsaved()
+    if key then
+        local back = function() ns.Window.Show("character", "loot", { event = key, at = at, side = what }) end
+        if what == "rules" then
+            ns.Toast.Show(L["Loot rules not saved"], L["You changed hard reserves or soft reserves but did not click Save loot rules. Click to go back."], back)
+        else
+            ns.Toast.Show(L["Reserves not saved"], L["You picked items but did not click Save my reserves. Click to go back."], back)
+        end
         return
     end
     if not (ev and (ev.reserves or 0) > 0) or R.Locked(ev) or ev.at < ns.Util.Now() then return end
     local left = ev.reserves - #R.Mine(ev.key)
     if left <= 0 or st.nudged == ev.key then return end
     st.nudged = ev.key
-    if ns.Toast then
-        ns.Toast.Show(L["Soft reserve"], string.format(L["You have %d reserve(s) left for %s. Click to reserve now, or later."], left, ev.title),
-            function() ns.Window.Show("character", "loot", { event = ev.key }) end)
-    end
+    ns.Toast.Show(L["Soft reserve"], string.format(L["You have %d reserve(s) left for %s. Click to reserve now, or later."], left, ev.title),
+        function() ns.Window.Show("character", "loot", { event = ev.key }) end)
 end
 
 local function show(_, args)
@@ -877,18 +1128,24 @@ local function show(_, args)
         ui.closeImport()
     end
     if args and args.event then
-        st.event, st.pickedByHand, st.at = args.event, false, args.at
-    elseif not curEvent() then
-        -- The event running now, else the next one with reserves.
-        local run = R.Running()
-        st.event = run and run.key or nil
-        if not st.event then
-            for _, ev in ipairs(reserveEvents()) do
-                if R.On(ev) then st.event = ev.key; break end
-            end
-        end
+        local ev = ns.Events.Get(args.event)
+        st.mode = "events"
+        openEvent(ev and ev.key or args.event, args.at and ev and args.at > ev.at and args.at or nil)
+        if args.side or args.import then st.side = args.side or "rules" end
+    elseif not pickedEvent() then
+        st.event, st.at = firstEvent(), nil
     end
     fill()
+    -- Opened from elsewhere: bring the picked event into view.
+    if args and args.event then
+        local seen, idx
+        for _, row in ipairs(ui.events.rows) do if row:IsShown() and row.item and isPicked(row.item) then seen = true end end
+        for i, x in ipairs(ui.events.items) do if isPicked(x) then idx = i end end
+        if idx and not seen then
+            ui.events.offset = idx - 2
+            ui.events:Refresh()
+        end
+    end
     if args and args.import then ui.openImport() end
 end
 

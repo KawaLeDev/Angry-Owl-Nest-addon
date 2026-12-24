@@ -1,5 +1,14 @@
 # Angry Owl Nest 0.49.0
 
+## My loot & reserves, made clear
+- **Coming events:** every raid and dungeon to come, by raid, then by date. Each date says what is left to do: **1 to pick**,
+  **all picked**, **no reserves**, **locked**.
+- Click a date: its card opens with your reserves, and its loot right under it. Click **MS** or **OS**, then **Save my reserves**.
+- A weekly raid shows this week and next week, each with its own reserves.
+- Look at another event before saving? Your picks wait for you, marked **not saved yet**.
+- **Loot tables:** what every raid and dungeon can drop, just to read.
+- **Organiser and officers:** soft reserves, hard reserves, lock and **Import a list** are under **Loot rules**, on the event's card.
+
 ## Fixed
 - **Friends of the guild:** **Connect** no longer says that nobody answered while the guild's reply is still on its way. Guilds
   with several big raids in the calendar were the most affected.

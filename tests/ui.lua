@@ -1334,13 +1334,76 @@ do
     if not pulled then errors = errors + 1 end
     ns.Events.Cancel(k2)
 end
+-- My loot & reserves (D142): Coming events by raid then date, picks kept while looking at another
+-- event, no reserve button in Loot tables, a table picked for an event without one.
+do
+    local now = ns.Util.Now()
+    local function post(o) o.kind, o.max = o.kind or "raid", 40; return ns.Events.Post(o) end
+    local late = post({ title = "Ony late", at = now + 3 * 86400, instance = "OnyxiasLairNew", reserves = 2 })
+    local soon = post({ title = "Ony soon", at = now + 86400, instance = "OnyxiasLairNew", reserves = 2, weekly = true })
+    local bare = post({ title = "Mystery night", at = now + 2 * 86400 })
+    W:run(5)
+    local function buttons(text)
+        local n, last = 0, nil
+        for _, f in ipairs(tia.frames) do
+            if f._kind == "Button" and f._shown and type(f.label) == "table" and f.label._text == text then n, last = n + 1, f end
+        end
+        return n, last
+    end
+    local function press(text) local _, b = buttons(text); if b then click(b) end return b ~= nil end
+    local rows, group, sorted, ony, last = ns.LootList.EventRows(), nil, true, {}, nil
+    for _, r in ipairs(rows) do
+        if r.header then group, last = r.text, nil
+        else
+            if last and last > r.when then sorted = false end
+            last = r.when
+            if r.ev.key == late or r.ev.key == soon then ony[#ony + 1] = r end
+            if r.ev.key == bare and group ~= "Other events" then sorted = false end
+        end
+    end
+    local order = #ony == 3 and ony[1].ev.key == soon and ony[2].ev.key == late and ony[3].at ~= nil
+    ns.Window.Show("character", "loot", { event = soon })
+    local function item()
+        for _, f in ipairs(tia.frames) do if type(f.item) == "table" and f.item.id and f.ms and f._shown and f.ms._shown then return f end end
+    end
+    local function open(key, at)
+        for _, f in ipairs(tia.frames) do
+            if f._shown and type(f.item) == "table" and f.item.ev and f.item.ev.key == key and f.item.at == at then click(f.btn) return true end
+        end
+    end
+    local id = item().item.id
+    click(item().ms)
+    local went = open(late, nil)
+    local clean = select(2, buttons("Save my reserves")).disabled
+    local back = open(soon, nil)
+    local kept = not select(2, buttons("Save my reserves")).disabled
+    press("Loot tables")
+    local browse = item() == nil
+    press("Coming events")
+    press("Save my reserves")
+    local mine = ns.Reserves.Mine(soon)
+    -- An event without its raid: the officer picks the loot table.
+    ns.Window.Show("character", "loot", { event = bare })
+    local asked = press("Pick the loot table")
+    for _, f in ipairs(tia.frames) do if f._shown and type(f.item) == "table" and f.item.k == "OnyxiasLairNew" and f.btn then click(f.btn) end end
+    local before = ns.Events.Get(bare).instance
+    press("Save loot rules")
+    local after = ns.Events.Get(bare).instance
+    ns.Window.Show("guild", "news")
+    local ok = sorted and order and went and clean and back and kept and mine[1] == id and #mine == 1 and asked and before == nil and after == "OnyxiasLairNew"
+    print(string.format("my loot: by raid then date %s, weekly twice %s, picks kept %s, saved %s, tables read only %s, table picked %s: %s",
+        tostring(sorted), tostring(order), tostring(clean and kept), tostring(mine[1] == id), tostring(browse), tostring(after), tostring(ok)))
+    if not ok or not browse then errors = errors + 1 end
+    for _, k in ipairs({ late, soon, bare }) do ns.Events.Cancel(k) end
+    W:run(30)
+end
 -- Hard reserves (Kawa 2026-12-19): an officer picks HR on a member's raid, nothing
 -- goes out before "Save loot rules"; then everyone sees it.
 do
     local now = ns.Util.Now()
     local key = bob.ns.Events.Post({ kind = "raid", title = "Ony HR", at = now + 86400, max = 40, instance = "OnyxiasLairNew", reserves = 1 })
     W:run(10)
-    ns.Window.Show("raid", "loot", { event = key })
+    ns.Window.Show("raid", "loot", { event = key, side = "rules" })
     local row
     for _, f in ipairs(tia.frames) do
         if not row and type(f.item) == "table" and f.item.id and f.hr and f.hr._shown then row = f end
@@ -1351,7 +1414,7 @@ do
     for _, f in ipairs(tia.frames) do
         if f._kind == "Button" and type(f.label) == "table" and (f.label._text == "Save loot rules" or f.restLabel == "Save loot rules") and f._shown then click(f) end
     end
-    W:run(30)
+    W:run(60)
     local saved = id ~= nil and ns.Reserves.IsHard(ns.Events.Get(key), id)
     local bobSees = id ~= nil and bob.ns.Reserves.IsHard(bob.ns.Events.Get(key), id)
     ns.Window.Show("guild", "news")

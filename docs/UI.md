@@ -214,5 +214,5 @@ Kawa can add rules here: one line each, with the date.
 3. Redraw a screen only when Kawa asks for that screen. Card screens so far: raid and dungeon guides,
    Encyclopedia > Professions, Macros (drill-down), Companions (drill-down), Disenchanting (drill-down) and Game Changes, the tips (`?`), Guild > Recruitment,
    Officers > Inbox (people, then the conversation in bubbles: theirs on the left, officers on the right),
-   the Loot window and the roll card (own windows, D139), the Calendar month, My hub > My agenda (To do cards), My hub > My settings (one card per group).
+   My hub > My loot & reserves (Coming events / Loot tables, then the event's card, D142), the Loot window and the roll card (own windows, D139), the Calendar month, My hub > My agenda (To do cards), My hub > My settings (one card per group).
 4. Always keep the text detail next to an icon.

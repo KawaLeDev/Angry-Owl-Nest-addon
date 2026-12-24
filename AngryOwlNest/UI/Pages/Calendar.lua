@@ -704,7 +704,7 @@ local function submit()
             function() ns.Window.Show("guild", "calendar", { event = key }) end)
     end
     -- Reserves on: straight to the loot list to check the instance and hard reserves.
-    if (s.reserves or 0) > 0 then ns.Window.Show("character", "loot", { event = key }) end
+    if (s.reserves or 0) > 0 then ns.Window.Show("character", "loot", { event = key, side = "rules" }) end
 end
 
 ----------------------------------------------------------------------

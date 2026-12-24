@@ -250,14 +250,15 @@ For the organiser of a raid or dungeon, and for every officer (on any raid or du
 1. **Guild > Calendar > Post an event**. Put the instance in the title ("Hyjal 20", "BRD full run").
 2. Under **SOFT RESERVES PER PLAYER**, pick **1**, **2** or **3** (or **Off**: a normal run, no reserves).
 3. **Post**. The **My hub > My loot & reserves** page opens on your event (officers: open the event in the
-   Calendar, then **Loot & reserves** or **Set up loot reserves**). Check the instance; click **HR** on any
+   Calendar, then **Loot & reserves** or **Set up loot reserves**). On the event's card, click **Loot rules**. Check the instance; click **HR** on any
    item to hard reserve it (off roll for everyone). For mats or recipes not in the list: shift-click the item
    into the **Other item** box, then **HR**.
 4. Click **Save loot rules**. Nothing is sent before that.
 5. Officers: **Save HR as default** keeps that list for the instance; new events for it start with it.
 
 For everyone (members and friends of the guild):
-1. Open the event, click **Loot & reserves** (friends: **Reserve loot** on their panel).
+1. **My hub > My loot & reserves > Coming events**: click the date of your raid (friends: open the event, then **Reserve loot**).
+   **1 to pick** means you still have one item to choose.
 2. Click **MS** (main spec) or **OS** (off spec) on the items you want (click again to take it back), then
    **Save my reserves**.
 3. When a reserved item drops, a gold card shows who reserved it. Main spec reservers roll first. If you reserved an item and someone else gets it, you earn **+1 feather**
@@ -267,7 +268,7 @@ For everyone (members and friends of the guild):
 1. Open [softres.it](https://softres.it), pick the edition **Forever**, create your raid, give its link to the players. They write
    their full character name.
 2. When they are done, open that page, click **Gargul** (or **CSV**) and copy the text it shows.
-3. In game: **My hub > My loot & reserves**, pick your event, **Import a list**, click in the box, Ctrl+V.
+3. In game: **My hub > My loot & reserves**, click your event, **Loot rules**, **Import a list**, click in the box, Ctrl+V.
 4. Check the players (what to check is on top), then **Save the list**. Someone reserved later? Copy and paste again: the new
    list replaces the old one. A reserve made in the add-on wins over the website.
 
