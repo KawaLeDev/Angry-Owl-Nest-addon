@@ -38,7 +38,14 @@ ns.Guests = Guests
 Guests.CONTACTS_MAX = 6         -- members named in one answer (the message's limit)
 Guests.KNOWN_MAX = 12           -- members a friend keeps to ask, newest first
 Guests.EVENTS_MAX = 12          -- events sent to a guest
-Guests.WAIT = 8                 -- seconds to wait for an answer before asking the next contact
+-- Waiting for an answer (D141). A long answer travels in parts, about one a
+-- second after the first 9: 6,500 bytes need about 20 s. So a contact gets WAIT
+-- seconds to start answering (HOST_GAP + a short queue), then all the time their
+-- parts keep coming, ANSWER_MAX at most. A contact who is offline costs no wait.
+Guests.WAIT = 20                -- seconds for the first part, once my question has left
+Guests.PART_GAP = 10            -- seconds without a new part: the answer stopped
+Guests.ANSWER_MAX = 60          -- seconds for one contact at most
+Guests.ROUND_MAX = 120          -- after that long, no further contact is asked
 Guests.REFRESH = 15 * 60        -- a guest asks again this often while online
 Guests.HOST_GAP = 10            -- a member answers one guest at most this often
 Guests.HOST_PER_MINUTE = 30     -- and all guests together at most this many times a minute
@@ -70,6 +77,7 @@ Guests.QUERY_SCHEMA = S.Obj({
     -- 0.47.0 on (D134): the same short mark on all my characters, my main one.
     ac = S.Opt(S.Str(8, "^%w+$")), mn = S.Opt(S.Str(64)),
     jv = S.Opt(STAMP),                                -- 0.47.0 on (D137): version of the trial rules I hold
+    lt = S.Opt(S.Bool()),                             -- 0.49.0 on (D141): I can read texts over Codec.STR_OLD bytes
 })
 
 -- The three specs of each class (talent trees); a friend picks the 2 they play.
@@ -183,7 +191,10 @@ end
 
 -- The answer to a guest, kept under the size of one whisper message: the
 -- lists of the latest events go first (the soonest events keep theirs).
-function Guests.Reply(heldVersion, guestKey, heldTrial)
+-- longTexts: the guest's version reads them. An older one would refuse the whole
+-- answer: it gets the events without the text that is too long.
+function Guests.Reply(heldVersion, guestKey, heldTrial, longTexts)
+    local function fits(text) return not text or longTexts or #text <= ns.Codec.STR_OLD end
     local data = { g = Guild.Name(), h = contacts(), e = Guests.OpenEvents(guestKey) }
     if guestKey then
         data.tf = ns.Rules.TrustedFriend(guestKey) or nil
@@ -200,9 +211,11 @@ function Guests.Reply(heldVersion, guestKey, heldTrial)
     data.dc = ns.Rules.Discord(true)                 -- the friends' link, never the members' one
     if type(ns.VERSION) == "string" and ns.VERSION:find("^[%w%.%-]+$") and #ns.VERSION <= 24 then data.vr = ns.VERSION end
     local fc = ns.Charter and ns.Charter.Friend()
-    if fc and heldVersion ~= fc.u then data.fc = { u = fc.u, t = ns.Charter.Wrap(fc.t) } end
+    local ft = fc and ns.Charter.Wrap(fc.t)
+    if fc and heldVersion ~= fc.u and fits(ft) then data.fc = { u = fc.u, t = ft } end
     local jt, ju, own = ns.Trial.Text()
-    if ju and heldTrial ~= ju then data.jr = { u = ju, t = own and ns.Charter.Wrap(jt) or nil } end
+    local tt = own and ns.Charter.Wrap(jt) or nil
+    if ju and heldTrial ~= ju and fits(tt) then data.jr = { u = ju, t = tt } end
     local function size()
         local text = ns.Codec.Encode({ v = 1, k = "gev", i = "xxxxxxxx", t = Util.Now(), d = data })
         return text and #text or math.huge
@@ -406,7 +419,7 @@ onQuery = function(msg)
         return
     end
     if msg.data then Guests.Keep(msg.senderKey, msg.sender, msg.data.a, msg.data.c, msg.data) end
-    ns.Protocol.Send("gev", Guests.Reply(msg.data and msg.data.fv, msg.senderKey, msg.data and msg.data.jv), { channel = "WHISPER", target = msg.replyTo })
+    ns.Protocol.Send("gev", Guests.Reply(msg.data and msg.data.fv, msg.senderKey, msg.data and msg.data.jv, msg.data and msg.data.lt), { channel = "WHISPER", target = msg.replyTo })
 end
 
 ----------------------------------------------------------------------
@@ -441,11 +454,15 @@ function Guests.State()
     return st
 end
 
-local pending       -- { list, i, timer token } while asking
+-- While asking: { list, i = contact asked now, token, asked = { [key] = name } (all
+-- asked so far), startedAt, askedAt, leftAt (my question left my queue), offline,
+-- unsent (contacts not reached), parts (an answer started to arrive), again }.
+local pending
 local pinged = {}   -- [lower-case name] = time, to hide the game's "not online" line
 
-local askNext
+-- Send my question to one contact. False when it could not even be queued.
 local function ask(name)
+    ns.Transport.TryAgain(name)
     pinged[Util.Lower(name)] = clock()
     local answers = {}
     local n = 0
@@ -476,7 +493,7 @@ local function ask(name)
     local apl = type(mineAp) == "table" and { t = mineAp.t, u = mineAp.u } or nil
     local av = ns.Availability and ns.Availability.Mine()
     av = av and av.u > 0 and { u = av.u, tz = av.tz, g = av.g } or nil
-    ns.Protocol.Send("gq", { a = next(answers) and answers or nil, c = class, fv = fc and fc.u or nil,
+    return ns.Protocol.Send("gq", { lt = true, a = next(answers) and answers or nil, c = class, fv = fc and fc.u or nil,
         gg = gg and Util.CleanText(gg, 48) or nil, lv = lv, sp = #sp > 0 and sp or nil,
         e = #mine > 0 and mine or nil, ap = apl, av = av,
         ac = Store.Account().id:sub(1, 8), mn = Guests.MyMain(),
@@ -484,18 +501,71 @@ local function ask(name)
         { channel = "WHISPER", target = name })
 end
 
-askNext = function(token)
-    if not pending or pending.token ~= token then return end
-    pending.i = pending.i + 1
-    local name = pending.list[pending.i]
-    if not name then
-        pending = nil
-        Guests.status = "nobody"
-        Bus.Emit("Guests.Changed")
-        return
+-- Nobody answered. Say what happened (GuestView): the question never left, every
+-- contact is offline, an answer stopped halfway, or silence.
+local function giveUp()
+    local p = pending
+    pending = nil
+    local n = #p.list
+    Guests.status = p.parts and "partial" or p.unsent == n and "unsent" or p.offline == n and "offline" or "nobody"
+    Bus.Emit("Guests.Changed")
+end
+
+local watch
+local function askNext(token)
+    local p = pending
+    if not p or p.token ~= token then return end
+    while true do
+        p.i = p.i + 1
+        local name = p.list[p.i]
+        if not name or clock() - p.startedAt >= Guests.ROUND_MAX then return giveUp() end
+        local key = Util.CharKey(name)
+        if key and ask(name) then
+            p.asked[key] = name
+            p.askedAt, p.leftAt = clock(), clock()
+            return watch(token, p.i)
+        elseif key and not ns.Transport.CanWhisper(name) then
+            p.offline = p.offline + 1
+        else
+            p.unsent = p.unsent + 1
+        end
     end
-    ask(name)
-    ns.After(Guests.WAIT, function() askNext(token) end)
+end
+
+-- Once a second: is the contact asked now still answering?
+watch = function(token, i)
+    ns.After(1, function()
+        local p = pending
+        if not p or p.token ~= token or p.i ~= i then return end
+        local now, name = clock(), p.list[i]
+        if ns.Transport.Waiting(name) then p.leftAt = now end
+        local parts = ns.Transport.Receiving(name, Guests.PART_GAP)
+        if parts and not p.parts then
+            p.parts = true
+            Bus.Emit("Guests.Changed")
+        end
+        if now - p.askedAt >= Guests.ANSWER_MAX or (not parts and now - p.leftAt >= Guests.WAIT) then
+            askNext(token)
+        else
+            watch(token, i)
+        end
+    end)
+end
+
+-- An answer is on its way (the friend sees "Receiving").
+function Guests.Receiving() return pending ~= nil and pending.parts == true end
+
+-- The game says a player is not online: no need to wait for them.
+local function onGone(key)
+    local p = pending
+    local name = p and p.list[p.i]
+    if not name or Util.CharKey(name) ~= key then return end
+    local token, i = p.token, p.i
+    ns.After(0, function()
+        if pending ~= p or p.token ~= token or p.i ~= i then return end
+        p.offline = p.offline + 1
+        askNext(token)
+    end)
 end
 
 -- My specs (D83), per class, account-wide: the 2 I play at most.
@@ -701,6 +771,12 @@ end
 -- to try before them (the one just typed).
 local lastAsk, refreshLater = -math.huge, false
 function Guests.Refresh(first)
+    if pending then
+        local typed = type(first) == "string" and Util.CharKey(Util.CleanText(first, 64) or "")
+        if typed and typed == Util.CharKey(pending.list[pending.i] or "") then return true end   -- a second click
+        -- Something of mine changed while an answer is on its way: ask once more after it.
+        if not typed then pending.again = true; return true end
+    end
     -- Members answer one question from me per Guests.HOST_GAP: a second one
     -- that soon waits here instead of being lost (older members drop it).
     local now = clock()
@@ -728,7 +804,7 @@ function Guests.Refresh(first)
         Bus.Emit("Guests.Changed")
         return false
     end
-    pending = { list = list, i = 0, token = {} }
+    pending = { list = list, i = 0, token = {}, asked = {}, startedAt = now, offline = 0, unsent = 0 }
     Guests.status = "asking"
     Bus.Emit("Guests.Changed")
     askNext(pending.token)
@@ -736,11 +812,13 @@ function Guests.Refresh(first)
 end
 
 local function onEvents(msg)
-    -- Only an answer to our own question, from the member we asked.
+    -- Only an answer to our own question, from a member we asked (a slow one
+    -- counts too while the next contact is being asked).
     if not pending then return end
-    local asked = pending.list[pending.i]
-    if not asked or Util.CharKey(asked) ~= msg.senderKey then return end
+    local asked = pending.asked[msg.senderKey]
+    if not asked then return end
     if Guild.InGuild() or not Guild.IsHome(msg.data.g) then return end     -- only our guild, only for outsiders
+    local again = pending.again
     pending = nil
     local st = Guests.State()
     if st.guild ~= msg.data.g then st.fc, st.rc, st.jr = nil, nil, nil end   -- another guild: its own rules, its own recruitment
@@ -774,6 +852,7 @@ local function onEvents(msg)
     for key in pairs(st.answers) do if not live[key] then st.answers[key] = nil end end
     Guests.status = "ok"
     Bus.Emit("Guests.Changed")
+    if again then Guests.Refresh() end
 end
 
 ----------------------------------------------------------------------
@@ -1078,6 +1157,7 @@ function Guests:OnInitialize()
 end
 
 function Guests:OnEnable()
+    Bus.On("Transport.Gone", function(_, key) onGone(key) end)
     local add = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or _G.ChatFrame_AddMessageEventFilter
     if add then pcall(add, "CHAT_MSG_SYSTEM", systemFilter) end
     -- A guest asks at login and every so often, so new events reach them.

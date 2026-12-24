@@ -33,8 +33,18 @@ local function statusText()
     if s ~= "asking" and ns.Guests.Revoked() then
         return Theme.Hex("danger", string.format(L["Access removed: the officers of %s removed your access to their events."], gs.guild or "?"))
     end
-    if s == "asking" then return Theme.Hex("goldPale", L["Asking the guild..."]) end
-    if s == "nobody" then return Theme.Hex("goldBright", L["Nobody answered. Your contact must be online with the add-on."]) end
+    if s == "asking" then
+        return Theme.Hex("goldPale", ns.Guests.Receiving() and L["The guild is answering. This can take up to a minute..."]
+            or L["Asking the guild..."])
+    end
+    local why = s == "nobody" and L["No reply yet. Your contact needs the add-on, and cannot reply during a boss fight."]
+        or s == "offline" and L["Not online, or the name is misspelled."]
+        or s == "partial" and L["The guild's reply stopped halfway."]
+        or s == "unsent" and L["Your question could not be sent. Wait a moment."]
+    if why then
+        return Theme.Hex("goldBright", why .. " " .. (#gs.contacts > 0 and L["Click Refresh to try again, or type another member's name."]
+            or L["Type a member's name and click Connect to try again."]))
+    end
     if s == "nocontact" or #gs.contacts == 0 then
         return L["Type the name of the guild member who invited you, then click Connect."]
     end
@@ -762,6 +772,8 @@ local function fillConnect()
     f.specCard:SetPoint("TOPLEFT", f.discord:IsShown() and f.discord or f.connectCard, "BOTTOMLEFT", 0, -W.COL_GAP)
     f.contacts:SetText(#gs.contacts > 0 and (L["Asked first: "] .. table.concat(gs.contacts, ", "))
         or Theme.Hex("muted", L["Nobody yet."]))
+    -- The card grows with its two texts (a long status, many contacts).
+    f.connectCard:SetHeight(math.max(190, 130 + (f.status:GetStringHeight() or 0) + (f.contacts:GetStringHeight() or 0)))
     local saved = ns.Guests.MySpecs(f.specClass)
     local pick = st.specDraft or saved
     local picked = {}

@@ -1545,3 +1545,18 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Everybody who should see the imported reserves needs 0.48.0, the master looter first.
 - Unverified: a text copied from a real Forever raid page (the formats come from the site's own code and Gargul's reader, tests use
   a real zlib text), and the look in game.
+
+## D141. Friends' connection waits for long answers; texts over 1,024 bytes travel (GitHub issue 1, Kawa 2026-12-24, 0.49.0)
+- Reported by eggntoast on GitHub, checked in the simulator: a friend waited 8 s per contact, but an answer of 4.7 KB (two
+  raids with 40 names) needs about 13 s and one of 6.5 KB about 20 s (9 parts at once, then one per 1.1 s).
+- **Wait**: `Guests.WAIT` 20 s for the first part once the question left, then as long as parts keep coming, `ANSWER_MAX` 60 s
+  per contact. No new contact after `ROUND_MAX` 120 s. An offline contact ("No player named...") is skipped at once.
+- A slow contact's answer counts while the next one is asked. A change saved while an answer is on its way is sent right after
+  it; a second click on Connect does nothing. What the friend already had stays when nobody answers.
+- **Messages**: arriving, no reply yet, not online or misspelled, stopped halfway, could not be sent.
+- **Texts**: `Codec.LIMITS.str` 1,024 -> 4,096. The schemas allowed 3,500, so longer guild rules, raid rules, friends' rules and
+  trial texts were saved but never read by anyone else. Already saved ones reach updated members by the normal sync.
+- **Older versions** (before 0.49.0) still refuse a text over 1,024 bytes until they update. A friend's question now carries
+  `lt` (reads long texts): without it, the answer leaves the long text out, so an older friend still gets the events.
+- Not done: a separate "I got your question" message (the parts already show it); names with accents or a suffix (needs two
+  players in game).

@@ -132,7 +132,7 @@ data in the SavedVariables; a client that floods memory or CPU.
 | Layer | Rule |
 |---|---|
 | Transport | Message ≤ 255 bytes; ≤ 32 parts per message; `1 ≤ i ≤ n`; ≤ 4 messages in flight per sender, 64 in total; 30 s timeout; no decompression |
-| Codec | Depth ≤ 8; ≤ 2,000 items; text ≤ 1,024; only finite numbers, strings, booleans, tables; no code execution |
+| Codec | Depth ≤ 8; ≤ 2,000 items; text ≤ 4,096 (1,024 before 0.49.0); only finite numbers, strings, booleans, tables; no code execution |
 | Protocol | Version, known kind, `id` de-duplicated; channel allowed per kind; sender in the roster; timestamp ≤ now + 15 min |
 | Authority | `self`: the author must be the sender to be confirmed; `officer`: the sender must be an officer; relayed copy = unconfirmed |
 | Schema | Each kind declares its fields, types and bounds; the rest is dropped |

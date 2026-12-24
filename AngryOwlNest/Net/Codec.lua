@@ -28,8 +28,11 @@ Codec.LIMITS = {
     input = 8192,     -- bytes of encoded text
     depth = 8,        -- nested tables
     items = 2000,     -- values in total
-    str = 1024,       -- bytes in one string
+    str = 4096,       -- bytes in one string. Above the longest text of any schema (3,500):
+                      -- versions before 0.49.0 stop at STR_OLD and refuse the whole message (D141)
 }
+
+Codec.STR_OLD = 1024
 
 ----------------------------------------------------------------------
 -- Encode

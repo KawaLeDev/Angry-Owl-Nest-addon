@@ -2530,6 +2530,151 @@ do
     check("a correction is not unread again", N.Unread() == nil)
 end
 
+section("friends: long and slow answers (D141, GitHub issue 1)")
+----------------------------------------------------------------------
+;(function()
+    -- An officer whose answer is `size`-ish (events with 40 names), and a friend.
+    local function world(events, more)
+        local w = World.new()
+        local host = w:client("Ana Costa", { rank = 0 })
+        local others = {}
+        for i, name in ipairs(more or {}) do others[i] = w:client(name, { rank = 4 }) end
+        local friend = w:client("Gus Pug", { inGuild = false })
+        for _, c in ipairs(w.clients) do c.env.date, c.env.time = os.date, os.time end
+        w:run(300)
+        local fat = {}
+        for i = 1, 40 do fat[i] = { name = "Player Number" .. i, class = "WARRIOR", role = "dps" } end
+        local now = host.ns.Util.Now()
+        host.ns.Guests.OpenEvents = function()
+            local out = {}
+            for i = 1, events do
+                out[i] = { k = "ana costa#" .. i, kd = "raid", t = "Raid " .. i, at = now + 3600 * i, y = 40, m = 0,
+                    p = host.ns.Guests._Roster({ going = fat, maybe = {} }) }
+            end
+            return out
+        end
+        return w, host, friend, others
+    end
+    local function until_(w, G, max)
+        local t = 0
+        while G.status == "asking" and t < max do w:run(0.5); t = t + 0.5 end
+        return t
+    end
+
+    local w, host, friend = world(12)
+    local G = friend.ns.Guests
+    local changes = 0
+    friend.ns.Bus.On("Guests.Changed", function() if G.status == "ok" then changes = changes + 1 end end)
+    G.Refresh("Ana Costa")
+    w:run(9)
+    check("a long answer is still awaited after 9 s", G.status == "asking" and G.Receiving())
+    check("the friend sees that it is arriving", friend.ns.GuestView.Status():find("The guild is answering", 1, true) ~= nil)
+    G.Refresh("Ana Costa")                                     -- a second click changes nothing
+    local t = until_(w, G, 60)
+    check("a long answer arrives", G.status == "ok" and #G.State().events == 12, G.status .. " " .. t)
+    w:run(90)
+    check("once, and no late timer undoes it", changes == 1 and G.status == "ok", changes)
+
+    -- A change saved while the answer is on its way is sent right after it.
+    G.State().fc = nil                                         -- the rules travel again: a long answer
+    G.Refresh()
+    w:run(5)
+    G.SetSpecs("WARLOCK", { G.SPECS.WARLOCK[1] })
+    w:run(60)
+    local seen
+    for _, f in ipairs(host.ns.Guests.Friends()) do if f.name == "Gus Pug" then seen = f end end
+    check("a change made meanwhile reaches the guild", G.status == "ok" and seen and #seen.specs == 1)
+
+    -- Offline contacts cost no wait; a silent one gives way to the next.
+    local w2, _, friend2, o2 = world(1, { "Off One", "Off Two", "Mute Man" })
+    local G2 = friend2.ns.Guests
+    o2[1].online, o2[2].online = false, false
+    local say, silent = friend2.env.C_ChatInfo.SendAddonMessage, false
+    friend2.env.C_ChatInfo.SendAddonMessage = function(prefix, text, channel, target)      -- the game's line about offline players
+        local c = channel == "WHISPER" and w2.byKey[target:gsub("-", " "):lower()]
+        if channel == "WHISPER" and not (c and c.online) and not silent then
+            friend2:later(0.1, "CHAT_MSG_SYSTEM", "No player named '" .. target .. "' is currently playing.")
+        end
+        return say(prefix, text, channel, target)
+    end
+    o2[3].ns.Protocol.Send = function() return false end       -- online, never answers
+    G2.State().contacts = { "Off-One", "Off-Two", "Ana-Costa" }
+    G2.Refresh()
+    t = until_(w2, G2, 60)
+    check("offline contacts are skipped at once", G2.status == "ok" and t < 8, G2.status .. " " .. t)
+    w2:run(30)
+    G2.State().contacts = { "Mute-Man", "Ana-Costa" }
+    G2.Refresh()
+    t = until_(w2, G2, 90)
+    check("a silent contact gives way to the next", G2.status == "ok" and t >= G2.WAIT and t < G2.WAIT + 15, G2.status .. " " .. t)
+    w2:run(30)
+    local at = G2.State().at
+    G2.State().contacts = { "Off-One", "Off-Two" }
+    G2.Refresh()
+    t = until_(w2, G2, 60)
+    check("everybody offline: said so, quickly", G2.status == "offline" and t < 8, G2.status .. " " .. t)
+    check("what the friend had is kept", G2.State().at == at and #G2.State().events == 1)
+    G2.State().contacts = { "Mute-Man" }
+    w2:run(30)
+    G2.Refresh()
+    until_(w2, G2, 90)
+    check("silence: no reply yet", G2.status == "nobody" and friend2.ns.GuestView.Status():find("No reply yet", 1, true) ~= nil, G2.status)
+    local many = {}
+    for i = 1, 12 do many[i] = "Mute-Man" .. string.char(96 + i) end
+    G2.State().contacts = many
+    silent = true                                              -- the game says nothing about them
+    w2:run(30)
+    G2.Refresh()
+    t = until_(w2, G2, 600)
+    check("a whole round has an end", G2.status == "nobody" and t <= G2.ROUND_MAX + G2.ANSWER_MAX, t)
+    friend2.ns.Transport.readOnly = true
+    w2:run(30)
+    G2.Refresh()
+    check("could not be sent: said at once", G2.status == "unsent", G2.status)
+
+    -- A slow contact answers while the next one is being asked: it counts.
+    local w3, _, friend3 = world(1, { "Mute Man" })
+    local G3 = friend3.ns.Guests
+    G3.State().contacts = { "Ana-Costa", "Mute-Man" }
+    G3.WAIT = 0
+    w3.clients[1].ns.Transport.Pump = (function(pump)
+        local free = w3.gt + 5
+        return function() if w3.gt < free then return 0 end return pump() end
+    end)(w3.clients[1].ns.Transport.Pump)
+    w3.clients[2].ns.Protocol.Send = function() return false end
+    G3.Refresh()
+    G3._Pending().list[3] = "Mute-Man"
+    w3:run(1.5)
+    check("the next contact is being asked", G3._Pending() and G3._Pending().i >= 2)
+    G3.WAIT = 20
+    w3:run(10)
+    check("the slow answer counts", G3.status == "ok" and G3.State().contacts[1] == "Ana-Costa", G3.status)
+
+    -- Long texts (over 1,024 bytes) reach everybody.
+    local w4, off, friend4, o4 = world(0, { "Bob Doe" })
+    local C, long = off.ns.Charter, ("Be kind. "):rep(160):sub(1, 1400) .. "end"
+    check("officer saves long rules", C.Save(("Guild. "):rep(420) .. "end", ("Raid. "):rep(480) .. "end", long) == true)
+    check("officer saves a long trial text", off.ns.Trial.SetText(("Trial. "):rep(160) .. "end") == true)
+    w4:run(120)
+    local mine = o4[1].ns.Charter.Get()
+    check("members get the long guild and raid rules", #mine.g == 2943 and #mine.r == 2883, #mine.g .. " " .. #mine.r)
+    check("members get the long friends' rules", o4[1].ns.Charter.Friend().t == long)
+    check("members get the long trial text", #(o4[1].ns.Trial.Text()) == 1123, #(o4[1].ns.Trial.Text()))
+    local late = w4:client("Late Comer", { rank = 4 })
+    late.env.date, late.env.time = os.date, os.time
+    w4:run(400)
+    check("someone who logs in later gets them too", #late.ns.Charter.Get().g == 2943, #late.ns.Charter.Get().g)
+    friend4.ns.Guests.Refresh("Ana Costa")
+    until_(w4, friend4.ns.Guests, 60)
+    check("a friend gets the long rules", friend4.ns.Guests.status == "ok" and friend4.ns.Guests.Charter() == long)
+    -- A friend on an older version refuses the whole answer when one text is too long.
+    local old = off.ns.Guests.Reply(nil, "gus pug", nil, nil)
+    check("an older friend gets the events without the long texts", old.fc == nil and old.jr == nil)
+    local new = off.ns.Guests.Reply(nil, "gus pug", nil, true)
+    check("a new one gets both texts", new.fc ~= nil and new.jr ~= nil)
+end)()
+
+----------------------------------------------------------------------
 section("friends of the guild (guests)")
 ----------------------------------------------------------------------
 do

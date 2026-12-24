@@ -134,6 +134,7 @@ function Transport.MarkGone(target, now)
     now = now or clock()
     gone[key] = now + Transport.GONE_SECONDS
     heard[key] = nil
+    Bus.Emit("Transport.Gone", key)
     for _, prio in ipairs(ORDER) do
         local q = queues[prio]
         for i = #q, 1, -1 do
@@ -143,6 +144,23 @@ function Transport.MarkGone(target, now)
             end
         end
     end
+end
+
+-- A question the player asks again: `target` may have logged in since.
+function Transport.TryAgain(target)
+    local key = keyOf(target)
+    if key then gone[key] = nil end
+end
+
+-- Whether a whisper to `target` still waits in our own queue.
+function Transport.Waiting(target)
+    local key = keyOf(target)
+    for _, prio in ipairs(ORDER) do
+        for _, item in ipairs(queues[prio]) do
+            if item.channel == "WHISPER" and keyOf(item.target) == key then return true end
+        end
+    end
+    return false
 end
 
 -- The name inside the game's "No player named '%s' is currently playing."
@@ -330,6 +348,15 @@ function Transport.Receive(frame, channel, sender)
     return text
 end
 
+-- Whether a long message from `name` is arriving: a part came in the last `within` seconds.
+function Transport.Receiving(name, within)
+    local key, now = keyOf(name), clock()
+    for _, m in pairs(inflight) do
+        if now - m.last <= within and keyOf(m.sender) == key then return true end
+    end
+    return false
+end
+
 function Transport.InflightCount() return inflightTotal end
 
 ----------------------------------------------------------------------
@@ -357,6 +384,8 @@ function Transport:OnEnable()
         if key then heard[key], gone[key] = clock(), nil end
         Transport.Receive(text, channel, sender)
     end)
+    -- Read from the event too: the filter only runs when a chat window shows system lines.
+    Bus.On("CHAT_MSG_SYSTEM", function(_, text) Transport.SystemFilter(nil, nil, text) end)
     local add = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or _G.ChatFrame_AddMessageEventFilter
     if add then pcall(add, "CHAT_MSG_SYSTEM", Transport.SystemFilter) end
 end
