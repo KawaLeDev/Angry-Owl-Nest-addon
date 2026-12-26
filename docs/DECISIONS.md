@@ -1672,3 +1672,11 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Flask/buff ids (D55 "unverified"): Metaforge's Forever list shows all 9 flasks named "Flask of ...", incl. the 4 new
   Natural flasks, so the name prefix catches them; class buffs match by id or English name.
 
+
+## D151. European server time is a fixed rule (Kawa 2026-12-26, 0.52.0)
+- Report: one event read 7 PM for Kawa and 8 PM for a member. The member's version is not known yet: before 0.46.0 the add-on
+  shows local time without the words "server time", which gives exactly this for a player one time zone east.
+- Found while checking: `GetServerTime` follows the computer's clock when it is changed while the game runs
+  (Stanzilla/WoWUIBugs issue 533). Our offset (`GetServerTimeLocal` - `GetServerTime`) then moved every hour shown.
+- Now, in the EU region (`GetCurrentRegion() == 3`), the offset is Paris time: UTC+1, UTC+2 in summer. Kawa's server clock is
+  the same as Paris. Other regions keep the measured offset.

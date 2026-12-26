@@ -299,30 +299,6 @@ function Util.LocalOffset(t)
     return math.max(-14 * 60, math.min(14 * 60, off))
 end
 
--- The server's UTC offset in minutes, now (to the quarter hour).
--- C_DateAndTime.GetServerTimeLocal (Forever 1.60.1 has it) minus
--- GetServerTime; else GetGameTime against UTC; else my own offset.
-function Util.ServerOffset()
-    local off
-    local D = C_DateAndTime
-    if D and D.GetServerTimeLocal and GetServerTime then
-        local ok, sl = pcall(D.GetServerTimeLocal)
-        local utc = GetServerTime()
-        if ok and type(sl) == "number" and type(utc) == "number" then off = (sl - utc) / 60 end
-    end
-    if not off and GetGameTime and date then
-        local h, m = GetGameTime()
-        local u = date("!*t")
-        if type(h) == "number" and type(m) == "number" then
-            off = (h * 60 + m) - (u.hour * 60 + u.min)
-            if off > 14 * 60 then off = off - 1440 elseif off < -12 * 60 then off = off + 1440 end
-        end
-    end
-    if not off then return Util.LocalOffset() end
-    off = math.floor(off / 15 + 0.5) * 15
-    return math.max(-14 * 60, math.min(14 * 60, off))
-end
-
 -- Midnight UTC of a day, in seconds; d may run past the month (day 32 = the next month's).
 local function utcDay(y, m, d)
     if m <= 2 then y = y - 1 end
@@ -343,12 +319,44 @@ local function euSummer(t)
     return t >= lastSunday(3) and t < lastSunday(10)
 end
 
+-- The European servers' offset at `t`: Paris time (UTC+1, UTC+2 in summer); nil in another region.
+-- A fixed rule, so every PC finds the same hour: GetServerTime follows the computer's clock when that is
+-- changed while the game runs, and the difference below then shows events an hour or more off (D151).
+local function euOffset(t)
+    if not (date and GetCurrentRegion and GetCurrentRegion() == 3) then return nil end
+    return euSummer(t) and 120 or 60
+end
+
+-- The server's UTC offset in minutes, now (to the quarter hour): the rule above in Europe.
+-- Elsewhere: C_DateAndTime.GetServerTimeLocal (Forever 1.60.1 has it)
+-- minus GetServerTime; else GetGameTime against UTC; else my own offset.
+function Util.ServerOffset()
+    local off = euOffset(Util.Now())
+    if off then return off end
+    local D = C_DateAndTime
+    if D and D.GetServerTimeLocal and GetServerTime then
+        local ok, sl = pcall(D.GetServerTimeLocal)
+        local utc = GetServerTime()
+        if ok and type(sl) == "number" and type(utc) == "number" then off = (sl - utc) / 60 end
+    end
+    if not off and GetGameTime and date then
+        local h, m = GetGameTime()
+        local u = date("!*t")
+        if type(h) == "number" and type(m) == "number" then
+            off = (h * 60 + m) - (u.hour * 60 + u.min)
+            if off > 14 * 60 then off = off - 1440 elseif off < -12 * 60 then off = off + 1440 end
+        end
+    end
+    if not off then return Util.LocalOffset() end
+    off = math.floor(off / 15 + 0.5) * 15
+    return math.max(-14 * 60, math.min(14 * 60, off))
+end
+
 -- The server's UTC offset at another moment (an event after the hour change).
 local function offsetAt(t)
+    local eu = euOffset(t)
+    if eu then return eu end
     local now, off = Util.Now(), Util.ServerOffset()
-    if GetCurrentRegion and GetCurrentRegion() == 3 then
-        return off + (euSummer(t) and 60 or 0) - (euSummer(now) and 60 or 0)
-    end
     -- Elsewhere: my computer knows the change when it is on the server's time zone.
     if Util.LocalOffset(now) == off then return Util.LocalOffset(t) end
     return off

@@ -1,3 +1,9 @@
+# Angry Owl Nest 0.52.0
+
+## Fixed
+- **Event hours**: if a computer's clock or time zone was changed while the game was running, the add-on could show events an
+  hour or more off. On European servers, every computer now shows the same server hour.
+
 # Angry Owl Nest 0.51.0
 
 ## New

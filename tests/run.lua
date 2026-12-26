@@ -919,6 +919,13 @@ do
         check("next days, clock " .. zone, EB.When(EB.TimeAt(1, "0:30"), now) == "tomorrow 12:30 AM"
             and EB.When(EB.TimeAt(9, "20:00"), now) == "Fri Jan 1 8:00 PM", EB.When(EB.TimeAt(9, "20:00"), now))
     end
+    -- A computer clock moved while the game runs drags GetServerTime along: the hours must not move (D151).
+    for _, drift in ipairs({ -7200, -3600, 3600 }) do
+        e.GetServerTime = function() return now + drift end
+        check("clock moved by " .. drift, U.Clock(1798056000) == "9:00 PM" and EB.TimeAt(0, "9:00 PM") == 1798056000,
+            U.Clock(1798056000))
+    end
+    e.GetServerTime = function() return now end
     -- The hour change (March 28 2027): an event posted before it keeps its hour after it.
     now = 1805500800                                        -- March 20 2027
     local before, after = EB.TimeAt(0, "9:00 PM"), EB.TimeAt(10, "9:00 PM")
