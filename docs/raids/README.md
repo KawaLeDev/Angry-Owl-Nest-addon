@@ -1,7 +1,7 @@
 # WoW: Forever raids — our notes
 
 What the guild knows about the raids, first gathered on 10 December 2026, **checked again boss by boss
-on 24 December 2026** (after the last raid hotfix, 18 December). These
+on 24 December 2026** (after the last raid hotfix, 18 December) and compared with a third source on 27 December. These
 notes feed the **Raid › Guides** page of the add-on (`AngryOwlNest/Data/Guides.lua`).
 
 **Warning: not checked by us in game.** It comes from kill logs and the game files, relayed by
@@ -25,12 +25,14 @@ The current text of each boss is in `AngryOwlNest/Data/Guides.lua`; the files be
 - Fixed size (no "flex"), one difficulty, weekly reset (Europe: Wednesday 5 AM).
 - Forever bosses have **no damage immunity** (Onyxia is no longer immune to fire).
 
-## Sources (checked on 2026-12-24), best first
+## Sources (checked on 2026-12-24 and 27), best first
 
 - Blizzard hotfix thread — https://us.forums.blizzard.com/en/wow/t/2403040 (last raid hotfix: 18 December)
 - Umbral Market boss pages — https://umbralmarket.com/forever/guides (measured in ~26 kill logs per boss, checked 22 December)
 - Wowhead Forever spell data and raid overviews — https://www.wowhead.com/forever
 - ConquestCapped boss guides — https://conquestcapped.com/guides/wow-forever/ (spell numbers, 18-23 December)
+- Classic WoW Forever boss guides — https://classicwowforever.com/boss-guides/ (videos, guides and kill logs, 22 December; read 27
+  December). Licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): facts adapted, credit required
 
 Rule: measured numbers win over spell numbers (logs include raid debuffs and stacks, so they are higher). When tactics
 disagree, the card says "Not sure" and gives both.

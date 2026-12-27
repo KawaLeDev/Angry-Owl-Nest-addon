@@ -1680,3 +1680,15 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   (Stanzilla/WoWUIBugs issue 533). Our offset (`GetServerTimeLocal` - `GetServerTime`) then moved every hour shown.
 - Now, in the EU region (`GetCurrentRegion() == 3`), the offset is Paris time: UTC+1, UTC+2 in summer. Kawa's server clock is
   the same as Paris. Other regions keep the measured offset.
+
+## D152. Boss cards compared with a third source (Kawa 2026-12-27, 0.52.0)
+- Kawa: "you can gather all data from this website and use it to update our guides" (classicwowforever.com). All 23 boss guides and
+  the 3 raid pages read on 27 Dec; pages of 22 Dec, with the 10 to 18 Dec hotfixes. No raid hotfix after 18 Dec in its blue tracker.
+- Licence: its texts are CC BY 4.0: reuse is allowed with name, link, licence and "adapted". Credit in README, CurseForge page, Settings,
+  Barrow Deeps and Hyjal overviews, head of Data/Guides.lua. Facts are reworded, no text, picture or map copied. Its `/api/` and
+  `/forever-db/` paths are closed to robots: not used.
+- Source order unchanged: Blizzard > kill logs (Umbral Market) > spell data. The third source settles a "Not sure" when it agrees with
+  one side and that side fits the logs; otherwise the card says how many guides say what.
+- Conflicts re-read on Umbral Market the same day. Real errors of ours: Gharalis (Piercing Wail stuns the raid), Gloomlurker (Foglurker held
+  too far to taunt), Umbrinoth (imp explosion is a cast).
+- Cost: cards are about a third longer. DO THIS stays 4 short lines, the new facts are in TACTICS.

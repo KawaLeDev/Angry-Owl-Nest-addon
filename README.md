@@ -314,6 +314,9 @@ of the boss faces (`Data/BossPics.lua`, rebuilt by `tools/gen_bosspics.py`) were
 Where items come from (dungeon, boss, zone, mob, vendor, quest) comes from the WoW Forever database of
 [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT, Copyright (c) 2026 AllTheThings WoW Addon),
 and so does which mob drops what (`Data/Drops.lua`, rebuilt by `tools/gen_drops.py`).
+Part of the raid boss cards (`Data/Guides.lua`) is adapted (reworded, shortened, compared with other sources) from
+[Classic WoW Forever](https://classicwowforever.com/boss-guides/), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The guild tax's gold tracking is adapted from [Guild Coffers](https://github.com/FoobyGitHub/guild-coffers) (MIT, Copyright (c) 2026 FoobyGitHub).
 
 Built with [Claude Code](https://claude.com/claude-code) by Anthropic.

@@ -1,6 +1,19 @@
 # Hyjal Summit (20 players)
 
-## Update 24 Dec 2026: all 13 bosses checked (this wins over the notes below)
+## Update 27 Dec 2026: compared with a third source (this wins over the notes below)
+Source added: [Classic WoW Forever](https://classicwowforever.com/boss-guides/) (CC BY 4.0, adapted). No raid hotfix after 18 Dec.
+- **Gharalis**: Piercing Wail at 40% stuns the RAID, not Kathris (Umbral says the same). Pools: 40 s (Umbral) or all fight. No pull before the
+  4th pearl, no Feign Death or Distract: stuck in combat.
+- **Old Gloomlurker**: Foglurker held beside the raid, in taunt range. Drawing changed. Threat after Mournful Blow: spell text and
+  Classic WoW Forever say cleared, Umbral says not.
+- **Ancient of Decay**: one breath only (settled). **Battalion**: a commander leaves ~10 s after the next one joins (settled); boulder into the wall.
+- **Sylvestris**: tank's back to the ruin; lightning only within 10 yd of the bird, not on the whole raid. Bird at 80% in 2 of 3 guides.
+- **Kathris**: which wall and how close the marked players stand: 2 ways. **Anara**: ranged far or close: 2 ways.
+- **Minderel**: Ala'ro at 90-95%, 2-3 tanks; Faerie Fire swap in 2 of 3 guides. **Stillwind**: ice trick now in 2 of 3 guides.
+- **Council**: 4 tanks, or 3 + a warlock on Starsong; price of the pile (auras). **Nythus**: fear or Freezing Trap on late brambles.
+- **Wild King**: never the same form twice in a row; spirits 10 yd in 2 of 3 guides. **Bandalar**: dispel marked players first.
+
+## Update 24 Dec 2026: all 13 bosses checked
 Sources: Blizzard thread 2403040 (last Hyjal hotfix: 17 Dec), Umbral Market (kill logs, 22 Dec), ConquestCapped (18-23 Dec),
 Wowhead spell data. Entrance: /way 89.0 32.0. 11 position drawings redrawn.
 - **Bandalar**: 7 treants. Roots 3 s before Heaven's Wrath: dispel all five at once.

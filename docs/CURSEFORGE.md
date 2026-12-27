@@ -62,5 +62,7 @@ of the rolls in full guild raids.
 **Credits:** loot tables from [AtlasLoot Classic Forever](https://www.curseforge.com/wow/addons/atlasloot-forever)
 by Sliccer (GPL v2), a fork of [AtlasLootClassic](https://github.com/Hoizame/AtlasLootClassic) by Hoizame ·
 recipe catalogue from [GuildOS](https://github.com/danielcosta42/guildos) (MIT) · item sources, hunter pet
-skills and warlock demons from [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT) · built with
+skills and warlock demons from [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT) · raid boss
+cards partly adapted from [Classic WoW Forever](https://classicwowforever.com/boss-guides/), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · built with
 [Claude Code](https://claude.com/claude-code).

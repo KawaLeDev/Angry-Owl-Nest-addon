@@ -1,6 +1,15 @@
 # Barrow Deeps (10 players) — UNVERIFIED notes (2026-12-10)
 
-## Update 24 Dec 2026: all 9 bosses checked (this wins over the notes below)
+## Update 27 Dec 2026: compared with a third source (this wins over the notes below)
+Source added: [Classic WoW Forever](https://classicwowforever.com/boss-guides/) (CC BY 4.0, adapted). No raid hotfix after 18 Dec.
+- **Chillhowl**: Bitter Cold comes from normal hits (settled); come back only after the Smash; no enrage seen.
+- **Elder Tangleclaw**: Wind before Water in 2 of 3 guides; lightning 5 yd in 2 of 3. **Khalith**: two health bars (settled); Arrax first if needed.
+- **Well of Sorrow**: ~842k health; clear at 15-20 stacks; 30 s immunity in 2 of 3 guides.
+- **Amethrax**: raid on the inner side; tank 1 takes Breakers 1 and 3. **Del'lynar**: wait at the door for the first images; stay at the wall ~15 s.
+- **Ravus and Darlissa**: one bait on the outer side of each boss; pools in a line on the back wall; both tanks move toward the door together when it is full.
+- **Sonya**: tank on the outer ring; dark phases on clean markers. **Umbrinoth**: imps cast before exploding (interrupt); Slash with ten or in two groups.
+
+## Update 24 Dec 2026: all 9 bosses checked
 Sources: Blizzard thread 2403040, Umbral Market (kill logs, 22 Dec), ConquestCapped (18-23 Dec), Wowhead spell data.
 - **Door**: one brooch opens it for the whole raid; only the maker needs Honored. It also takes 2 Arcanite Bars and 1 Greater
   Eternal Essence. The first five bosses give 700 reputation each (Wowhead).

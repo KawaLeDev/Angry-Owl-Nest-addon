@@ -1,5 +1,10 @@
 # Onyxia's Lair (40 players) — UNVERIFIED notes (2026-12-10)
 
+## Update 27 Dec 2026 (this wins over the notes below)
+Source added: [Classic WoW Forever](https://classicwowforever.com/boss-guides/) (CC BY 4.0, adapted). No raid hotfix after 18 Dec.
+- Deep Breath: look where she faces, then run sideways (the lane can be diagonal). 3-5 tanks. Only the tank breaks her fear.
+- Open: slow down at 42% (Classic WoW Forever) or a short air phase (Umbral).
+
 ## Update 24 Dec 2026 (this wins over the notes below)
 Sources: Umbral Market (kill logs, 22 Dec), ConquestCapped, Wowhead, Blizzard (last change: 16 Dec, -33% health).
 - Entrance: /way 56 71 (we said 52, 77). ~4M health. Wing Buffet only before 65%, Knock Away only after the landing.

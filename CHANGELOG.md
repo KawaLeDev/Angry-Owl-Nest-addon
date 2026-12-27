@@ -3,6 +3,14 @@
 ## Fixed
 - **Event hours**: if a computer's clock or time zone was changed while the game was running, the add-on could show events an
   hour or more off. On European servers, every computer now shows the same server hour.
+- **Gharalis**: at 40% it is the whole raid that is stunned for 8 seconds, not Kathris. Heal everyone up before.
+- **Umbrinoth**: the imps can be interrupted before they explode, and the raid can also share Infernal Slash in two groups.
+- **Old Gloomlurker**: the off-tank keeps the Foglurker close to the raid, to be in range to taunt the boss.
+
+## Better
+- **All 23 raid boss cards** compared with a third source, the boss guides of
+  [Classic WoW Forever](https://classicwowforever.com/boss-guides/) (CC BY 4.0). New on the cards: how many tanks and healers,
+  where to stand, what to prepare before the pull, what wipes most raids. Several "Not sure" points are settled.
 
 # Angry Owl Nest 0.51.0
 

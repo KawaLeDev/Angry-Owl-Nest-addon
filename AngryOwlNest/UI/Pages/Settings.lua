@@ -283,6 +283,7 @@ local function show()
     }
     if officer then for _, l in ipairs(tech) do lines[#lines + 1] = l end end
     lines[#lines + 1] = L["Credits: loot tables AtlasLoot Classic Forever by Sliccer, fork of AtlasLootClassic by Hoizame (GPL v2); "]
+            .. L["raid guides partly adapted from Classic WoW Forever (classicwowforever.com, CC BY 4.0); "]
             .. L["recipe catalog GuildOS (MIT); item sources AllTheThings (MIT). License: GPL v2 or later. Built with Claude Code by Anthropic."]
     if ns.Transport.readOnly then lines[#lines + 1] = L["This account cannot send addon messages (trial account): read only."] end
     for _, d in ipairs(ui.diags) do
