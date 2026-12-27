@@ -1,7 +1,7 @@
 # Loot tables: sources and how to refresh
 
 The soft reserve lists (and every "drops from" line) come from `AngryOwlNest/Data/Loot.lua`.
-It is built by `tools/gen_loot.lua`. Last refresh of the base: **2026-12-19**. Last check: **2026-12-24** (raids and dungeons).
+It is built by `tools/gen_loot.lua`. Last refresh of the base: **2026-12-19**. Last check: **2026-12-27** (raids and dungeons).
 
 ## Sources (the 3 Forever raids: Barrow Deeps, Hyjal Summit, Onyxia's Lair)
 1. **AtlasLoot Classic Forever** v1.7.4 (Sliccer, GPL v2): the base list.
@@ -46,11 +46,25 @@ Wowhead Forever zone pages (its named drops, all 31 zones), Wowhead's raid loot 
   Kormok (Scholomance), Sabella No-Eyes (Blackmaw Hold), and single drops elsewhere (see the end of `RAID_FIXES`).
 - The 5 guesses of 2026-12-19 are settled: 4 were right, Warplate of Burden was wrong.
 
+## What changed on 2026-12-27 (Kawa: "gather all data from this website")
+[Classic WoW Forever](https://classicwowforever.com/raid-loot/) (CC BY 4.0): 3 raid loot tables with Wowhead's counts per kill
+(22,185 kills, 22 December) and 25 dungeon pages. Item numbers and boss names compared only.
+- **Raids**: 362 of its 365 lines were already on the same boss here. **Chaps of Faded Reverie** (278408) moved from the Council of Thorns to
+  **Nythus**: 29 drops in 266 kills, and its Wowhead page now names Nythus's chest (Dreambound Cache). The 4 lists that said Council showed
+  no drop counts for it.
+- **Not added**: Schematic: Sniper Scope (10608) on Onyxia: 17 of 1,242 kills, but Wowhead shows it as a world drop (mobs, chests
+  everywhere). Quel'Shalla on Umbrinoth: a quest reward.
+- **Dungeons**: 872 of 978 lines (item and boss) match directly. The other 106 are the same items under another name (Guzzler, Balcony Minibosses,
+  Chest of The Seven, trash, the Dire Maul librams) or things left out on purpose (class books: the 2 checked on Wowhead drop from trash mobs; keys, quest items). One conflict:
+  Refractory Scaleguards also on the Mana Devourer (City of Dalaran). Wowhead names only the Unstable Sentinel: kept.
+- **On Umbrinoth**: only 9 kills counted, so an item missing there proves nothing. Wowhead now names him for Drazhuul, Deepburn Mantle and
+  Worldbreaker Belt.
+- **Drop chances** are not in the add-on: its counts come from Wowhead users, and showing them would be a new feature (Kawa decides).
+
 ### Still open
 | Item | In the add-on | State |
 |---|---|---|
 | Dreadbound Sabatons 278974 | Umbrinoth, "(To be confirmed)" | Wowhead's page names no source; no loot list has it |
-| Chaps of Faded Reverie 278408 | Council of Thorns | softres.it, method.gg, wowfdb, pullplan.net: Council. Wowhead's guide: Nythus (no drop data) |
 | Legplates of Predatory Instinct 278411 | Council of Thorns | Wowhead, softres.it, method.gg: Council. wowfdb, pullplan.net, AtlasLoot: Tracker Stillwind |
 | Undying Leaf 266436 | 3 bosses | method.gg lists it on every Hyjal boss |
 

@@ -194,6 +194,7 @@ local RAID_FIXES = {
     },
     MountHyjal = {
         move = {
+            [278408] = "Nythus the Dreambound", -- Chaps of Faded Reverie: Wowhead (Dreambound Cache, 29 of 266 kills, 2026-12-27)
             [278441] = "Nythus the Dreambound", -- Dreamless Sky Epaulets: Wowhead (Dreambound Cache)
             [278452] = "Nythus the Dreambound", -- Warplate of Burden: Wowhead raid guide, SR, Method
             [278411] = "Council of Thorns", -- Legplates of Predatory Instinct: Wowhead (Mave Whisperwind), SR, Method

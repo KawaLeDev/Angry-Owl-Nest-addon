@@ -1692,3 +1692,4 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - Conflicts re-read on Umbral Market the same day. Real errors of ours: Gharalis (Piercing Wail stuns the raid), Gloomlurker (Foglurker held
   too far to taunt), Umbrinoth (imp explosion is a cast).
 - Cost: cards are about a third longer. DO THIS stays 4 short lines, the new facts are in TACTICS.
+- Loot tables compared with the same site (same ask): one item moved (Chaps of Faded Reverie to Nythus). Details: docs/LOOT-SOURCES.md.

@@ -6,6 +6,7 @@
 - **Gharalis**: at 40% it is the whole raid that is stunned for 8 seconds, not Kathris. Heal everyone up before.
 - **Umbrinoth**: the imps can be interrupted before they explode, and the raid can also share Infernal Slash in two groups.
 - **Old Gloomlurker**: the off-tank keeps the Foglurker close to the raid, to be in range to taunt the boss.
+- **Chaps of Faded Reverie** drops from Nythus, not from the Council of Thorns (loot table and reserves).
 
 ## Better
 - **All 23 raid boss cards** compared with a third source, the boss guides of
