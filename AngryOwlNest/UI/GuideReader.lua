@@ -8,8 +8,12 @@
 --                   ENTRANCES (which way in leads to which boss), the text
 --                   split into boxes at its CAPITAL headings, TIPS,
 --                   HOTFIXES, GEAR, CONSUMABLES
---   boss page:      a head box (portrait, damage icons with their words),
---                   the fight in boxes, WHAT THE GAME SHOWS, GEAR, CONSUMABLES
+--   boss page (the same on every raid boss, D153):
+--                   a head box (portrait, damage icons with their words, four
+--                   tiles: tanks, healers, kill time, enrage), DO THIS as big
+--                   numbered steps, POSITIONS (own drawing), then the text in
+--                   boxes: one row per line, FIGHT DATA as a table; GEAR,
+--                   CONSUMABLES, WHAT THE GAME SHOWS
 --
 -- Pictures come from the game itself, never from a website:
 --   1. the boss's picture number (Data/BossPics.lua): the game draws its face
@@ -56,9 +60,24 @@ GuideReader.CARD_ICON = {
     door = ICON .. "INV_Misc_Key_03",
     map = ICON .. "INV_Misc_Map_01",
 }
--- Positions drawings (Data/Guides.lua boss t.map): 512x512 textures, the drawing fills the top 512x356.
+-- A text box's icon from the start of its title (else CARD_ICON.text).
+GuideReader.SECTION_ICON = {
+    { "DO THIS", ICON .. "INV_BannerPVP_01" }, { "LAST CHANGES", ICON .. "Trade_Engineering" },
+    { "FIGHT DATA", ICON .. "INV_Misc_Spyglass_03" }, { "TACTICS", ICON .. "INV_Misc_Book_11" },
+    { "HOW TO GET THERE", ICON .. "INV_Misc_Key_03" }, { "THE LOCKED DOOR", ICON .. "INV_Misc_Key_03" },
+    { "DOOR STEPS", ICON .. "INV_Misc_Key_03" }, { "LAYOUT", ICON .. "INV_Misc_Map_01" },
+    { "SUGGESTED ROUTE", ICON .. "INV_Misc_Map_01" }, { "NUMBERS", ICON .. "INV_Misc_Spyglass_03" },
+}
+-- The four tiles of a raid boss (Data/Guides.lua t.facts, same order).
+GuideReader.FACTS = {
+    { label = "Tanks", icon = ICON .. "INV_Shield_06" },
+    { label = "Healers", icon = ICON .. "Spell_Holy_FlashHeal" },
+    { label = "Kill time", icon = ICON .. "INV_Misc_PocketWatch_01" },
+    { label = "Enrage", icon = ICON .. "Ability_Warrior_InnerRage" },
+}
+-- Positions drawings (Data/Guides.lua boss t.map): 512x512 textures, the drawing fills the top 512x412.
 GuideReader.MAP_DIR = "Interface\\AddOns\\AngryOwlNest\\Media\\Maps\\"
-GuideReader.MAP_W, GuideReader.MAP_H, GuideReader.MAP_TEX = 512, 356, 512
+GuideReader.MAP_W, GuideReader.MAP_H, GuideReader.MAP_TEX = 512, 412, 512
 local SKULL = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 
 -- "|T...|t": a game icon inside a line of text, its border trimmed.
@@ -92,7 +111,7 @@ function GuideReader.Sections(text, firstTitle)
     end
     for line in ((text or "") .. "\n"):gmatch("(.-)\n") do
         local first = line:match("^(%S+)")
-        local heading = #line <= 48 and first and #first >= 3 and not line:find("^%s*%-")
+        local heading = #line <= 48 and first and (#first >= 3 or line == "DO THIS") and not line:find("^%s*%-")
             and not first:find("%l") and first:find("%u") and not line:find("[%.:]%s*$")
         if heading then
             push()
@@ -102,6 +121,45 @@ function GuideReader.Sections(text, firstTitle)
         end
     end
     push()
+    return out
+end
+
+-- The icon of a text box, from its title.
+function GuideReader.SectionIcon(title)
+    for _, s in ipairs(GuideReader.SECTION_ICON) do
+        if (title or ""):sub(1, #s[1]) == s[1] then return s[2] end
+    end
+    return GuideReader.CARD_ICON.text
+end
+
+-- A text cut into rows, one per line: { text, mark, label }. mark: "-" a point, "?" a point the sources
+-- disagree on, "1" a step ("1) ..." or "1. ..."), nil plain text. steps: number the points (DO THIS).
+-- table: a short start before ": " becomes the row's label (FIGHT DATA, HOTFIXES).
+function GuideReader.Rows(text, steps, table_)
+    local out, n = {}, 0
+    for line in ((text or "") .. "\n"):gmatch("(.-)\n") do
+        line = line:match("^%s*(.-)%s*$")
+        if line ~= "" then
+            local row = { text = line }
+            local num, rest = line:match("^(%d%d?)[%).]%s+(.+)$")
+            local point = line:match("^%-%s+(.+)$")
+            if num then
+                row.mark, row.text = num, rest
+            elseif point then
+                row.mark, row.text = "-", point
+                if steps then n = n + 1; row.mark = tostring(n) end
+                local doubt = point:match("^Not sure:%s*(.+)$")
+                if doubt then row.mark, row.text = "?", doubt end
+            end
+            if table_ and row.mark ~= "?" then
+                local label, value = row.text:match("^([^:]+): (.+)$")
+                if label and #label <= 36 and not label:find("%. ") then
+                    row.label, row.text, row.mark = label, value, nil
+                end
+            end
+            out[#out + 1] = row
+        end
+    end
     return out
 end
 
@@ -227,6 +285,88 @@ end
 ----------------------------------------------------------------------
 local GAP = 10
 local PAD = 12
+local MARK_W = 28            -- the numbers and points at the left of a row
+local TILE_H, TILE_GAP = 38, 8
+
+-- One line of a card: a gold number or point, or a label, then the text. Rows belong to the card
+-- (its links work on them) and are used again when the card is drawn for another page.
+local function newRow(c)
+    local r = {}
+    r.band = c:CreateTexture(nil, "BACKGROUND", nil, 2)
+    r.band:SetTexture(Theme.WHITE)
+    local red, green, blue = Theme.Color("gold")
+    r.band:SetVertexColor(red, green, blue, 0.07)
+    r.point = c:CreateTexture(nil, "ARTWORK")
+    r.point:SetTexture(Theme.WHITE)
+    r.point:SetVertexColor(red, green, blue, 1)
+    r.point:SetSize(5, 5)
+    r.badge = CreateFrame("Frame", nil, c)
+    r.badge:SetSize(20, 20)
+    W.Box(r.badge, "surfaceRaised", "gold", "md")
+    r.num = W.Text(r.badge, "heading", "goldBright", "CENTER")
+    r.num:SetPoint("CENTER")
+    r.label = W.Text(c, "body", "goldPale")
+    r.text = W.Text(c, "body", "ink")
+    for _, t in ipairs({ r.label, r.text }) do
+        t:SetWordWrap(true)
+        t:SetJustifyV("TOP")
+        if t.SetSpacing then t:SetSpacing(2) end
+    end
+    return r
+end
+
+-- Draws rows from `top` down in a card `w` wide; returns the height they take, and if one has links.
+local function drawRows(c, rows, w, top, big)
+    c.rows = c.rows or {}
+    local inner, y, links = w - 2 * PAD, top, false
+    local stacked = inner < 380          -- narrow card: the label above its text, not beside it
+    local labelW = stacked and inner - 12 or math.min(180, math.floor(inner * 0.27))
+    local banded = 0
+    for i, d in ipairs(rows) do
+        local r = c.rows[i]
+        if not r then r = newRow(c); c.rows[i] = r end
+        local x = d.label and (stacked and 6 or labelW + 10) or (d.mark and MARK_W or 0)
+        r.text:SetFont(Theme.FONT_BODY, Theme.SIZE[big and "reading" or "body"], "")
+        r.text:SetText(W.LinkText(GuideReader.Highlight(d.text)))
+        links = links or W.HasLinks(r.text:GetText())
+        r.text:SetWidth(inner - x - 6)
+        r.label:SetText(d.label or "")
+        r.label:SetWidth(labelW)
+        local numbered = d.mark ~= nil and d.mark ~= "-"
+        local lh = d.label and r.label:GetStringHeight() or 0
+        local th = r.text:GetStringHeight() or 0
+        if stacked and d.label then th = th + lh + 2 else th = math.max(th, lh) end
+        local h = math.max(th, numbered and 20 or 0) + (d.label and 10 or 8)
+        r.text:ClearAllPoints()
+        -- A one-line text sits level with its number.
+        local down = (numbered and th < 20) and math.floor((20 - th) / 2) or (stacked and d.label and lh + 2) or 0
+        r.text:SetPoint("TOPLEFT", PAD + x + (d.label and 0 or 2), -(y + 4 + down))
+        r.text:Show()
+        r.label:ClearAllPoints()
+        r.label:SetPoint("TOPLEFT", PAD + 6, -(y + 4))
+        r.label:SetShown(d.label ~= nil)
+        r.badge:ClearAllPoints()
+        r.badge:SetPoint("TOPLEFT", PAD, -(y + 4))
+        r.badge:SetShown(numbered)
+        r.badge:SetBorderColor(d.mark == "?" and "inkMuted" or "gold")
+        r.num:SetText(numbered and d.mark or "")
+        r.num:SetTextColor(Theme.Color(d.mark == "?" and "inkMuted" or "goldBright"))
+        r.point:ClearAllPoints()
+        r.point:SetPoint("TOPLEFT", PAD + 8, -(y + 9))
+        r.point:SetShown(d.mark == "-")
+        banded = d.label and banded + 1 or 0
+        r.band:ClearAllPoints()
+        r.band:SetPoint("TOPLEFT", PAD, -y)
+        r.band:SetSize(inner, h)
+        r.band:SetShown(banded % 2 == 1)
+        y = y + h
+    end
+    for i = #rows + 1, #c.rows do
+        local r = c.rows[i]
+        for _, part in ipairs({ r.band, r.point, r.badge, r.label, r.text }) do part:Hide() end
+    end
+    return y - top, links
+end
 
 -- view = GuideReader.Cards(parent, onPick): a scroll frame; view:Render(page)
 -- draws a guide page, onPick(id) opens another one (a boss, its instance).
@@ -239,8 +379,9 @@ function GuideReader.Cards(parent, onPick)
     local used = { card = 0, tile = 0 }
     local current
 
+    -- The page keeps the room of the scroll bar on the right of this frame.
     local function width()
-        local w = (scroll:GetWidth() or 0) - 22
+        local w = (scroll:GetWidth() or 0) - 2
         return w > 100 and w or 600
     end
 
@@ -261,11 +402,23 @@ function GuideReader.Cards(parent, onPick)
         W.EnableLinks(c)        -- spell/item/quest links in the text: hover = game tooltip
         c.pic = c:CreateTexture(nil, "ARTWORK")   -- positions drawing (POSITIONS card only)
         c.pic:Hide()
+        c.zoom = CreateFrame("Button", nil, c)
+        c.zoom:SetAllPoints(c.pic)
+        c.zoom:SetScript("OnClick", W.Safe(function(self) GuideReader.ShowMap(self.map, self.title) end))
+        c.zoom:SetScript("OnEnter", function(self)
+            if not GameTooltip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+            GameTooltip:SetText(L["Click to enlarge"])
+            GameTooltip:Show()
+        end)
+        c.zoom:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        c.zoom:Hide()
         return c
     end
 
-    -- A box: icon + title, then text (or room for tiles: extraH); pic = a positions drawing under the text.
-    local function card(y, icon, title, text, extraH, color, pic)
+    -- A box: icon + title, then text (or room for tiles: extraH); pic = a positions drawing under the text;
+    -- rows = the text as rows (GuideReader.Rows), big = the steps of DO THIS.
+    local function card(y, icon, title, text, extraH, color, pic, rows, big)
         used.card = used.card + 1
         local c = pools.card[used.card]
         if not c then c = newCard(); pools.card[used.card] = c end
@@ -280,9 +433,11 @@ function GuideReader.Cards(parent, onPick)
         c.body:SetPoint("TOPLEFT", PAD, -(PAD + 26))
         c.body:SetWidth(w - 2 * PAD)
         c.body:SetText(W.LinkText(text))
+        c:SetBorderColor(big and "gold" or "lineGold")
+        local rh, links = drawRows(c, rows or {}, w, PAD + 24, big)
         -- Mouse only on cards with links and no boss tiles (tiles stay clickable).
-        W.LinksOn(c, (extraH or 0) == 0 and W.HasLinks(c.body:GetText()))
-        local th = (text and text ~= "") and (c.body:GetStringHeight() or 0) or 0
+        W.LinksOn(c, (extraH or 0) == 0 and (links or W.HasLinks(c.body:GetText())))
+        local th = rows and rh or ((text and text ~= "") and (c.body:GetStringHeight() or 0) or 0)
         local ph = 0
         if pic then
             -- Drawing at most its own size (512 px wide), never wider than the card.
@@ -291,13 +446,15 @@ function GuideReader.Cards(parent, onPick)
             c.pic:SetTexture(GuideReader.MAP_DIR .. pic)
             c.pic:SetTexCoord(0, 1, 0, GuideReader.MAP_H / GuideReader.MAP_TEX)
             c.pic:ClearAllPoints()
-            c.pic:SetPoint("TOPLEFT", PAD, -(PAD + 26 + th + 8))
+            c.pic:SetPoint("TOPLEFT", math.floor((w - pw) / 2), -(PAD + 26 + th + 8))
             c.pic:SetSize(pw, ph)
             c.pic:Show()
+            c.zoom.map, c.zoom.title = pic, current and current.name
             ph = ph + 8
         else
             c.pic:Hide()
         end
+        c.zoom:SetShown(pic ~= nil)
         local h = PAD + 26 + th + ph + (extraH or 0) + PAD
         c:SetHeight(h)
         c:Show()
@@ -390,10 +547,28 @@ function GuideReader.Cards(parent, onPick)
         return table.concat(parts, "\n\n")
     end
 
-    local function textCards(y, text, firstTitle)
-        for _, sec in ipairs(GuideReader.Sections(text, firstTitle)) do
-            local _
-            _, y = card(y, GuideReader.CARD_ICON.text, sec.title, GuideReader.Highlight(sec.body))
+    local function rowsCard(y, icon, title, text, steps, table_)
+        local _
+        _, y = card(y, icon, title, nil, nil, nil, nil, GuideReader.Rows(text, steps, table_), steps)
+        return y
+    end
+
+    local function mapCard(y, p)
+        local _
+        _, y = card(y, GuideReader.CARD_ICON.map, L["POSITIONS"],
+            Theme.Hex("muted", L["Our own drawing, seen from above, not to scale. Click it to enlarge."]), nil, nil, p.map)
+        return y
+    end
+
+    -- The text in boxes. A boss's drawing comes right under DO THIS (first when the text has none).
+    local function textCards(y, p, firstTitle)
+        local secs, map = GuideReader.Sections(p.o, firstTitle), p.map
+        local function is(sec, name) return (sec.title or ""):sub(1, #name) == name end
+        if map and not (secs[1] and is(secs[1], "DO THIS")) then y = mapCard(y, p); map = nil end
+        for _, sec in ipairs(secs) do
+            y = rowsCard(y, GuideReader.SectionIcon(sec.title), sec.title, sec.body, is(sec, "DO THIS"),
+                is(sec, "FIGHT DATA") or is(sec, "LAST CHANGES"))
+            if map then y = mapCard(y, p); map = nil end
         end
         return y
     end
@@ -437,7 +612,48 @@ function GuideReader.Cards(parent, onPick)
     head.back = W.Button(head, "", "ghost", function() if current and current.parent and onPick then onPick(current.parent.id) end end)
     head.back:SetSize(200, 24)
     head.back:SetPoint("BOTTOMLEFT", head.pic, "BOTTOMRIGHT", 14, 0)
+    head.tiles = {}
+    for i, fact in ipairs(GuideReader.FACTS) do
+        local t = CreateFrame("Frame", nil, head)
+        W.Box(t, "surfaceRaised", "line", "md")
+        t.icon = t:CreateTexture(nil, "ARTWORK")
+        t.icon:SetSize(24, 24)
+        t.icon:SetPoint("LEFT", 7, 0)
+        t.icon:SetTexture(fact.icon)
+        t.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        t.value = W.Text(t, "heading", "ink")
+        t.value:SetPoint("TOPLEFT", 38, -6)
+        t.value:SetPoint("RIGHT", -4, 0)
+        t.label = W.Text(t, "small", "inkMuted")
+        t.label:SetPoint("BOTTOMLEFT", 38, 5)
+        t.label:SetPoint("RIGHT", -4, 0)
+        t.label:SetText(L[fact.label])
+        head.tiles[i] = t
+    end
     head:Hide()
+
+    -- The four tiles under the picture: one line, or two by two when the card is narrow. Returns their height.
+    local function factTiles(facts, w)
+        for i, t in ipairs(head.tiles) do t:SetShown(facts ~= nil and i <= #GuideReader.FACTS) end
+        if not facts then return 0 end
+        local cols = (w - 2 * PAD) >= 4 * 128 and 4 or 2
+        local tw = math.floor((w - 2 * PAD - (cols - 1) * TILE_GAP) / cols)
+        for i, t in ipairs(head.tiles) do
+            local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", PAD + col * (tw + TILE_GAP), -(PAD + 72 + TILE_GAP + row * (TILE_H + TILE_GAP)))
+            t:SetSize(tw, TILE_H)
+            -- Very narrow: the words keep the room, the picture goes.
+            local x = tw >= 112 and 38 or 8
+            t.icon:SetShown(x == 38)
+            t.value:SetPoint("TOPLEFT", x, -6)
+            t.label:SetPoint("BOTTOMLEFT", x, 5)
+            local v = facts[i]
+            t.value:SetText(v or L["Not known yet"])
+            t.value:SetTextColor(Theme.Color(v and "ink" or "inkMuted"))
+        end
+        return (4 / cols) * (TILE_H + TILE_GAP)
+    end
 
     function scroll:Render(p, warning)
         current = p
@@ -445,7 +661,9 @@ function GuideReader.Cards(parent, onPick)
         head:Hide()
         local y = 0
         if p then
-            if warning then
+            -- A boss page says it in one line of its head box, when there is room; else a red box.
+            local roomy = width() >= 400
+            if warning and not (p.kind == "boss" and roomy) then
                 local _
                 _, y = card(y, GuideReader.CARD_ICON.warning, L["UNVERIFIED"], warning, nil, "danger")
             end
@@ -453,25 +671,22 @@ function GuideReader.Cards(parent, onPick)
                 head:ClearAllPoints()
                 head:SetPoint("TOPLEFT", 0, -y)
                 head:SetWidth(width())
-                head:SetHeight(72 + 2 * PAD)
+                local headH = 72 + 2 * PAD + factTiles(p.facts, width())
+                head:SetHeight(headH)
                 head.pic:SetBoss(p)
                 head.dmg:SetText(p.dmg and #p.dmg > 0 and GuideReader.DamageText(p.dmg, true, 22)
                     or Theme.Hex("muted", L["Damage types not noted yet."]))
                 head.note:SetText((p.door and (GuideReader.Inline(GuideReader.CARD_ICON.door, 14) .. " "
                     .. L["Behind the locked door"] .. "   ") or "")
-                    .. (p.dmg and #p.dmg > 0 and Theme.Hex("muted", L["Read from the ability names: check in game."]) or ""))
+                    .. (warning and Theme.Hex("danger", L["Not checked in game."]) .. " "
+                        .. Theme.Hex("muted", L["Wrong? Propose a change."]) or ""))
+                head.note:SetShown(roomy)
                 head.back.label:SetText(p.parent and (L["Back to "] .. p.parent.name) or "")
-                head.back:SetShown(p.parent ~= nil)
+                head.back:SetShown(p.parent ~= nil and roomy)
                 head:Show()
-                y = y + 72 + 2 * PAD + GAP
-                if p.map then
-                    local _
-                    _, y = card(y, GuideReader.CARD_ICON.map, L["POSITIONS"], Theme.Hex("muted",
-                        L["Our own drawing, top view, not to scale. Blue T tank, green H healer, red R/M ranged/melee, gold B boss, purple adds, red zones danger."]),
-                        nil, nil, p.map)
-                end
+                y = y + headH + GAP
                 if p.o then
-                    y = textCards(y, p.o, L["THE FIGHT"])
+                    y = textCards(y, p, L["THE FIGHT"])
                 else
                     local _
                     _, y = card(y, GuideReader.CARD_ICON.text, L["THE FIGHT"],
@@ -486,28 +701,24 @@ function GuideReader.Cards(parent, onPick)
                         L[p.entrancesTitle or "ENTRANCES"], entrancesText(p))
                 end
                 if p.o then
-                    y = textCards(y, p.o, L["OVERVIEW"])
+                    y = textCards(y, p, L["OVERVIEW"])
                 elseif #p.bosses == 0 then
                     local _
                     _, y = card(y, GuideReader.CARD_ICON.text, L["OVERVIEW"],
                         Theme.Hex("muted", L["Nothing written yet. You can propose a text."]))
                 end
                 if p.tips then
-                    local _
-                    _, y = card(y, GuideReader.CARD_ICON.tips, L["TIPS"], GuideReader.Highlight(p.tips))
+                    y = rowsCard(y, GuideReader.CARD_ICON.tips, L["TIPS"], p.tips)
                 end
                 if p.hotfix then
-                    local _
-                    _, y = card(y, GuideReader.CARD_ICON.hotfix, L["HOTFIXES"], GuideReader.Highlight(p.hotfix))
+                    y = rowsCard(y, GuideReader.CARD_ICON.hotfix, L["HOTFIXES"], p.hotfix, false, true)
                 end
             end
             if p.g then
-                local _
-                _, y = card(y, GuideReader.CARD_ICON.gear, L["GEAR"], p.g)
+                y = rowsCard(y, GuideReader.CARD_ICON.gear, L["GEAR"], p.g)
             end
             if p.c then
-                local _
-                _, y = card(y, GuideReader.CARD_ICON.consumables, L["CONSUMABLES"], p.c)
+                y = rowsCard(y, GuideReader.CARD_ICON.consumables, L["CONSUMABLES"], p.c)
             end
         end
         for i = used.card + 1, #pools.card do pools.card[i]:Hide() end
@@ -527,6 +738,38 @@ function GuideReader.Cards(parent, onPick)
         end
     end)
     return scroll
+end
+
+----------------------------------------------------------------------
+-- A positions drawing in big, over everything: a click or Escape closes it.
+----------------------------------------------------------------------
+local zoom
+function GuideReader.ShowMap(map, title)
+    if not map then return end
+    if not zoom then
+        zoom = CreateFrame("Button", "AngryOwlNestMap", UIParent)
+        zoom:SetFrameStrata("FULLSCREEN_DIALOG")
+        zoom:SetPoint("CENTER")
+        W.Surface(zoom, "surface", "md")
+        W.Border(zoom, "gold", "md")
+        zoom.title = W.Text(zoom, "title", "gold")
+        zoom.title:SetPoint("TOPLEFT", 16, -12)
+        zoom.hint = W.Text(zoom, "small", "inkMuted")
+        zoom.hint:SetPoint("TOPRIGHT", -16, -14)
+        zoom.hint:SetText(L["Click to close"])
+        zoom.pic = zoom:CreateTexture(nil, "ARTWORK")
+        zoom.pic:SetPoint("TOPLEFT", 16, -38)
+        zoom:SetScript("OnClick", function(self) self:Hide() end)
+        table.insert(UISpecialFrames, "AngryOwlNestMap")
+    end
+    local h = math.min(700, math.floor((UIParent:GetHeight() or 768) * 0.8))
+    local w = math.floor(h * GuideReader.MAP_W / GuideReader.MAP_H)
+    zoom.pic:SetTexture(GuideReader.MAP_DIR .. map)
+    zoom.pic:SetTexCoord(0, 1, 0, GuideReader.MAP_H / GuideReader.MAP_TEX)
+    zoom.pic:SetSize(w, h)
+    zoom:SetSize(w + 32, h + 54)
+    zoom.title:SetText(title or "")
+    zoom:Show()
 end
 
 ----------------------------------------------------------------------

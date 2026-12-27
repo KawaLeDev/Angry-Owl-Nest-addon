@@ -1693,3 +1693,15 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
   too far to taunt), Umbrinoth (imp explosion is a cast).
 - Cost: cards are about a third longer. DO THIS stays 4 short lines, the new facts are in TACTICS.
 - Loot tables compared with the same site (same ask): one item moved (Chaps of Faded Reverie to Nythus). Details: docs/LOOT-SOURCES.md.
+
+## D153. One look for every raid guide; no drop chances (Kawa 2026-12-27, 0.52.0)
+- Kawa: "you can eventually modernize and make graphics uniforms in the most right card of each raid guide". Every raid boss now has the
+  same card, top to bottom: face, damage icons and four tiles (tanks, healers, kill time, enrage), DO THIS as big numbered steps in a
+  bright gold box, POSITIONS, then LAST CHANGES, FIGHT DATA (a table: ability, what it does), TACTICS. A "?" marks what the sources disagree on.
+- All 23 bosses have a positions drawing in one style (docs/UI.md 5b): the 13 of Hyjal redrawn, 9 of Barrow Deeps and Onyxia new. Made by
+  `tools/draw_raid_maps.py`, from the text of the cards only. A click opens the drawing in big.
+- "Not checked in game" is one line of the head box, no longer a red box above everything (kept as a box when the card is narrow).
+- Fixed on the way: DO THIS was shown as a line of a box called THE FIGHT; at the smallest window two officer buttons were outside the card.
+- **Drop chances: Kawa said yes, not built.** The counts are Wowhead's. Its terms (corp.fanbyte.com/legal/terms, section 4, read 27 Dec)
+  forbid copying or distributing its data. Classic WoW Forever's CC BY 4.0 does not cover other people's material. Ways left: Wowhead's written
+  permission, or counts made by others under an open licence (WorldCodex is GPL v3: our whole add-on would have to become GPL v3).

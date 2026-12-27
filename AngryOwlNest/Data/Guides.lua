@@ -20,7 +20,9 @@ local _, ns = ...
 -- t.dmg: what hurts (Guides.DAMAGE keys: frost, fire, arcane, nature, poison, shadow, holy, melee,
 -- adds, charm, unknown), read from the ability names: shown as game icons. t.door: behind the locked door.
 -- t.map: own top-view positions drawing, Media/Maps/<map>.tga (tools/make_raid_maps.py), shown in a POSITIONS card.
-local function boss(id, name, t) return { id = id, name = name, o = t, dmg = t.dmg, door = t.door, map = t.map } end
+-- t.facts: { tanks, healers, kill time, enrage } for the tiles of the head box, false = no source gives it.
+-- They repeat the text of the card (tests/run.lua checks the times).
+local function boss(id, name, t) return { id = id, name = name, o = t, dmg = t.dmg, door = t.door, map = t.map, facts = t.facts } end
 local function T(en) return { en = en } end
 -- Text marked "unverified": shown with a warning in the page (date of the notes).
 local UNVERIFIED = "2026-12-27"
@@ -106,6 +108,7 @@ ns.GuideData = {
         bosses = {
             boss("chillhowl", "Chillhowl", {
                 dmg = { "frost", "melee" },
+                map = "Barrow-chillhowl", facts = { "1-2", "2-3", "~2 min", "None seen" },
                 o = T("DO THIS\n"
                     .. "- One phase, a loop of ~50 s. Kill him fast (~2 minutes): every loop leaves one more ice field.\n"
                     .. "- Everyone 5-8 yd apart: Stalagmite Upheaval bursts on 2 players every 10 s.\n"
@@ -139,6 +142,7 @@ ns.GuideData = {
             }),
             boss("elder-tangleclaw", "Elder Tangleclaw", {
                 dmg = { "nature", "fire", "frost", "adds" },
+                map = "Barrow-elder-tangleclaw", facts = { "1", "2", false, false },
                 o = T("DO THIS\n"
                     .. "- 2 random TOTEMS every ~46 s: everyone hits them at once. Fire > Wind > Water > Earth.\n"
                     .. "- Ranged and healers spread out (5 yd at least, 12 if there is room): Chain Lightning jumps.\n"
@@ -169,6 +173,7 @@ ns.GuideData = {
             }),
             boss("khalith-the-dreadspinner", "Khalith the Dreadspinner", {
                 dmg = { "poison", "melee" },
+                map = "Barrow-khalith-the-dreadspinner", facts = { "1", "2", "2:30-3:30", "If one dies" },
                 o = T("DO THIS\n"
                     .. "- Tank only the big spider, BROODWEAVER ARRAX. Keep it still, in the middle.\n"
                     .. "- KHALITH can't be tanked: slow her all fight. Chased? Run small circles around ARRAX, never along "
@@ -202,6 +207,7 @@ ns.GuideData = {
             }),
             boss("well-of-sorrow", "Well of Sorrow", {
                 dmg = { "frost", "adds", "melee" },
+                map = "Barrow-well-of-sorrow", facts = { "1", "2", "2-4 min", "5:00" },
                 o = T("DO THIS\n"
                     .. "- Always someone in melee (the tank): if not, VIOLENT SWELL kills the raid.\n"
                     .. "- POWER OVERWHELMING on you: stay 8 yd from everyone and spam your costly spells.\n"
@@ -241,6 +247,7 @@ ns.GuideData = {
             }),
             boss("amethrax", "Amethrax", {
                 dmg = { "arcane", "melee" },
+                map = "Barrow-amethrax", facts = { "2", "2", "2:15-4 min", false },
                 o = T("DO THIS\n"
                     .. "- Boss at the wall, raid behind him on the INNER side. After each big crystal, walk him 25-40 yd "
                     .. "along the wall.\n"
@@ -275,6 +282,7 @@ ns.GuideData = {
             }),
             boss("del-lynar-songwood", "Del'lynar Songwood", {
                 dmg = { "arcane" }, door = true,
+                map = "Barrow-del-lynar-songwood", facts = { "2", "2", false, false },
                 o = T("DO THIS\n"
                     .. "- Two fixed groups of 5 (tank, healer, 3 DPS), one on each side of him: group 1 soaks orb 1, group "
                     .. "2 orb 2.\n"
@@ -314,6 +322,7 @@ ns.GuideData = {
             }),
             boss("ravus-and-darlissa", "Ravus and Darlissa", {
                 dmg = { "charm", "shadow", "melee" }, door = true,
+                map = "Barrow-ravus-and-darlissa", facts = { "2", "2-3", "2:30-3 min", false },
                 o = T("DO THIS\n"
                     .. "- Bosses 40-55 yd apart, in the two back corners. Within 15 yd they rage and hit 50% faster.\n"
                     .. "- BOMB on you (Out With a Bang): back wall, 15 yd from everyone, then straight back to your spot. "
@@ -353,6 +362,7 @@ ns.GuideData = {
             }),
             boss("sonya-darkhallow", "Sonya Darkhallow", {
                 dmg = { "shadow", "melee" }, door = true,
+                map = "Barrow-sonya-darkhallow", facts = { "2", "2-3", "~5 min", "6:30" },
                 o = T("DO THIS\n"
                     .. "- Tanks swap on EVERY Shadow Strike (-95% armor). Two tanks are needed.\n"
                     .. "- DARK PHASE at 75%, 50%, 25%: raid stacks on the outer ring. She appears: all run 15 yd the same "
@@ -396,6 +406,7 @@ ns.GuideData = {
             }),
             boss("umbrinoth", "Umbrinoth", {
                 dmg = { "fire", "shadow", "adds" }, door = true,
+                map = "Barrow-umbrinoth", facts = { "1", "3", "From 6:56", "8:34" },
                 o = T("DO THIS\n"
                     .. "- INFERNAL SLASH, every ~20 s: at least 5 players in front to share it. All ten, or two groups in "
                     .. "turns.\n"
@@ -527,7 +538,7 @@ ns.GuideData = {
         bosses = {
             boss("bandalar", "Bandalar", {
                 dmg = { "nature", "melee", "adds" },
-                map = "Hyjal-bandalar",
+                map = "Hyjal-bandalar", facts = { "2-3", "4-5", "2:20-3 min", false },
                 o = T("DO THIS\n"
                     .. "- Boss at the platform edge, facing OUT: Wild Slash hits only the tank.\n"
                     .. "- Dispel the 5 ENTANGLING ROOTS at once: HEAVEN'S WRATH comes 3 s later. Marked players first.\n"
@@ -557,7 +568,7 @@ ns.GuideData = {
             }),
             boss("ancient-of-decay", "Ancient of Decay", {
                 dmg = { "nature", "melee" },
-                map = "Hyjal-ancient-of-decay",
+                map = "Hyjal-ancient-of-decay", facts = { "2", "4-6", "Under 3 min", false },
                 o = T("DO THIS\n"
                     .. "- Clear the trash pack on the left first. Boss faces away from the raid.\n"
                     .. "- MYCOSIS on you: walk out to the LEFT, then get cured there. Never step on an old patch: you catch "
@@ -587,7 +598,7 @@ ns.GuideData = {
             }),
             boss("time-lost-battalion", "Time-Lost Battalion", {
                 dmg = { "melee", "fire", "arcane", "adds" },
-                map = "Hyjal-time-lost-battalion",
+                map = "Hyjal-time-lost-battalion", facts = { "2", "5", "3-4:30 min", false },
                 o = T("DO THIS\n"
                     .. "- Vaelorian > Basaltus > Astraea. At ~50% the next one joins. Then they come back ONE BY ONE, same "
                     .. "order.\n"
@@ -624,7 +635,7 @@ ns.GuideData = {
             }),
             boss("sylvestris-dusksong", "Sylvestris Dusksong", {
                 dmg = { "nature", "shadow", "melee" },
-                map = "Hyjal-sylvestris-dusksong",
+                map = "Hyjal-sylvestris-dusksong", facts = { "2", "4-5", false, false },
                 o = T("DO THIS\n"
                     .. "- She and her bird STORMWRAITH share ONE health pool. ELUNE'S GRACE = 99% less damage: hit the "
                     .. "other one.\n"
@@ -658,7 +669,7 @@ ns.GuideData = {
             }),
             boss("old-gloomlurker", "Old Gloomlurker", {
                 dmg = { "nature", "adds", "melee" },
-                map = "Hyjal-old-gloomlurker",
+                map = "Hyjal-old-gloomlurker", facts = { "2", "5", "2:45-3 min", false },
                 o = T("DO THIS\n"
                     .. "- The fight is IN the misty lake: leaving the water resets it.\n"
                     .. "- HORROR (every 44 s): turn round, all on it, dead in ~15 s. It never moves: the tank walks the "
@@ -689,7 +700,7 @@ ns.GuideData = {
             }),
             boss("gharalis-the-abyssal", "Gharalis the Abyssal", {
                 dmg = { "nature", "poison", "melee", "adds" },
-                map = "Hyjal-gharalis-the-abyssal",
+                map = "Hyjal-gharalis-the-abyssal", facts = { "2", "5", false, false },
                 o = T("DO THIS\n"
                     .. "- REEKING MIASMA on you: wash it off in the water. But the water BOILS after each Boiling Scream.\n"
                     .. "- BOILING SCREAM: get out of the water, wait 2 s after it, then wash. Boiling water kills in 2 s.\n"
@@ -726,7 +737,7 @@ ns.GuideData = {
             }),
             boss("kathris-the-haunted", "Kathris the Haunted", {
                 dmg = { "shadow", "adds" },
-                map = "Hyjal-kathris-the-haunted",
+                map = "Hyjal-kathris-the-haunted", facts = { "2", "4-5", "~2:50", false },
                 o = T("DO THIS\n"
                     .. "- SOUL TETHER at 30%, 20%, 10%: 5, 8, then 10 players are marked and each leaves a ghost.\n"
                     .. "- MARKED: run to the BACK WALL, 50 yd from her, 6 yd from each other. Then leave your puddle.\n"
@@ -763,7 +774,7 @@ ns.GuideData = {
             }),
             boss("anara-chillwind", "Anara Chillwind", {
                 dmg = { "arcane", "shadow", "fire" },
-                map = "Hyjal-anara-chillwind",
+                map = "Hyjal-anara-chillwind", facts = { "2", "4-5", false, false },
                 o = T("DO THIS\n"
                     .. "- FIRE on the tank: walk 10 yd out, dispel within 4 s, other tank taunts. Until then she pulses 20 "
                     .. "yd.\n"
@@ -798,7 +809,7 @@ ns.GuideData = {
             }),
             boss("elder-minderel", "Elder Minderel", {
                 dmg = { "arcane", "nature", "adds" },
-                map = "Hyjal-elder-minderel",
+                map = "Hyjal-elder-minderel", facts = { "2-3", "5", "~4:10", false },
                 o = T("DO THIS\n"
                     .. "- Heal ALA'RO to 90-95%, not full: full = phase 2. First kill both HUNTRESSES, then the next Claw "
                     .. "druid.\n"
@@ -839,7 +850,7 @@ ns.GuideData = {
             }),
             boss("tracker-stillwind", "Tracker Stillwind", {
                 dmg = { "melee", "frost", "fire" },
-                map = "Hyjal-tracker-stillwind",
+                map = "Hyjal-tracker-stillwind", facts = { "2", "4-5", false, "4:30" },
                 o = T("DO THIS\n"
                     .. "- He changes weapons every 46 s: FIRE (stay 5 yd from the tank), then FROST (traps and wind).\n"
                     .. "- MULTI-SHOT: he turns to a player. Step sideways out of the cone.\n"
@@ -872,7 +883,7 @@ ns.GuideData = {
             }),
             boss("council-of-thorns", "Council of Thorns", {
                 dmg = { "nature", "arcane", "melee", "adds" },
-                map = "Hyjal-council-of-thorns",
+                map = "Hyjal-council-of-thorns", facts = { "3-4", "5", "~4:10", false },
                 o = T("DO THIS\n"
                     .. "- Pile BAELIN, SENDARIEL and MAVE on one spot. Lady STARSONG 25 yd away with her own tank and "
                     .. "healer.\n"
@@ -914,7 +925,7 @@ ns.GuideData = {
             }),
             boss("nythus-the-dreambound", "Nythus the Dreambound", {
                 dmg = { "nature", "adds" },
-                map = "Hyjal-nythus-the-dreambound",
+                map = "Hyjal-nythus-the-dreambound", facts = { "2", "4-5", "~3:45", "None found" },
                 o = T("DO THIS\n"
                     .. "- Raid in ONE pile. 1-2 ranged stand 20 yd behind, 15 yd from each other: EMERALD LIGHTNING goes to "
                     .. "them.\n"
@@ -953,7 +964,7 @@ ns.GuideData = {
             }),
             boss("the-wild-king", "The Wild King", {
                 dmg = { "nature", "melee", "adds" },
-                map = "Hyjal-the-wild-king",
+                map = "Hyjal-the-wild-king", facts = { "2", "5", "4:30-6 min", false },
                 o = T("DO THIS\n"
                     .. "- SPIDER: stack within 10 yd, free the 5 tombs. LIZARD: spread. RAVEN: fear, Tremor Totem.\n"
                     .. "- Tanks swap on every bleed (DIRE LACERATION, -50% healing). In Wild Form taunt right after a "
@@ -1013,6 +1024,7 @@ ns.GuideData = {
         bosses = {
             boss("onyxia", "Onyxia", {
                 dmg = { "fire", "melee", "adds" },
+                map = "Onyxia-onyxia", facts = { "3-5", "8-12", "~6:40", "None seen" },
                 o = T("DO THIS\n"
                     .. "- Tank at the NORTH wall, raid on her WEST side. Nobody in front, nobody behind.\n"
                     .. "- 65-40%, flying: whelps from both south caves, then 2 LAIR GUARDS: one tank each, melee out of "

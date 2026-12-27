@@ -92,7 +92,7 @@ function Guides.Build()
             local t = b.o or {}
             local bp = { id = inst.id .. "/" .. b.id, kind = "boss", name = b.name, parent = page,
                 o = pick(t.o), g = pick(t.g), c = pick(t.c), builtin = true, unverified = inst.unverified,
-                dmg = b.dmg, door = b.door, slug = b.id, map = b.map }
+                dmg = b.dmg, door = b.door, slug = b.id, map = b.map, facts = b.facts }
             page.bosses[#page.bosses + 1] = bp
             byId[bp.id] = bp
         end

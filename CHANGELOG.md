@@ -9,6 +9,10 @@
 - **Chaps of Faded Reverie** drops from Nythus, not from the Council of Thorns (loot table and reserves).
 
 ## Better
+- **Raid guides, new look**: the same card for all 23 raid bosses. Tanks, healers, kill time and enrage at a glance, the 4 things to
+  do as big numbered steps, the fight data as a table.
+- **A positions drawing for every raid boss**, all in one style: 10 new ones (Barrow Deeps, Onyxia), the 13 of Hyjal redrawn.
+  Click a drawing to enlarge it.
 - **All 23 raid boss cards** compared with a third source, the boss guides of
   [Classic WoW Forever](https://classicwowforever.com/boss-guides/) (CC BY 4.0). New on the cards: how many tanks and healers,
   where to stand, what to prepare before the pull, what wipes most raids. Several "Not sure" points are settled.

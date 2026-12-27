@@ -2,10 +2,11 @@
 
   python3 tools/make_raid_maps.py
 
-Reads docs/raids/maps/*.svg (our own drawings, 360x250 view box), renders
+Reads docs/raids/maps/*.svg (our own drawings, 360x290 view box, made by
+tools/draw_raid_maps.py), renders
 them 512 px wide with tools/render_svg.js (Node + Playwright), and writes
 AngryOwlNest/Media/Maps/<name>.tga: 512x512, 24-bit, uncompressed, the
-drawing in the top 512x356 (UI/GuideReader.lua crops it with SetTexCoord).
+drawing in the top 512x412 (UI/GuideReader.lua crops it with SetTexCoord).
 A boss uses one through `map = "<name>"` in Data/Guides.lua.
 """
 import os
@@ -16,7 +17,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "docs", "raids", "maps")
 DST = os.path.join(ROOT, "AngryOwlNest", "Media", "Maps")
-W, H, TEX = 512, 356, 512
+W, H, TEX = 512, 412, 512
 
 os.makedirs(DST, exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:

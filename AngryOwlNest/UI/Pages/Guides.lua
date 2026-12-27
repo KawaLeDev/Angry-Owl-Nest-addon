@@ -71,6 +71,7 @@ local function fillRead()
     local n = #G.Proposals()
     r.review:SetShown(officer)
     r.review.label:SetText(string.format(L["Proposals (%d)"], n))
+    r.layButtons()
 end
 
 ----------------------------------------------------------------------
@@ -264,7 +265,20 @@ local function build(page)
         if G.Remove(p.id) then st.selected = p.parent and p.parent.id or nil; st.inst = st.selected end
         setMode("read")
     end)
-    W.Row({ r.edit, r.addBoss, r.review, r.remove }, 460, 28, 6, function(b) b:SetPoint("BOTTOMLEFT") end)
+    -- Only the buttons in use, on two lines when the card is narrow; the page's text ends above them.
+    function r.layButtons()
+        local on = {}
+        for _, b in ipairs({ r.edit, r.addBoss, r.review, r.remove }) do
+            b:SetSize(110, 28)
+            if b == r.edit or b:IsShown() then on[#on + 1] = b end
+        end
+        local width = c:GetWidth() or 0
+        local each = math.max(1, math.floor((math.max(width, 110) + 6) / 116))
+        W.Wrap(on, math.max(width, 110), 6, function(b)
+            b:SetPoint("BOTTOMLEFT", 0, (math.ceil(#on / each) - 1) * 34)
+        end)
+    end
+    c:SetScript("OnSizeChanged", function() r.layButtons() end)
     -- The page as boxes (UI/GuideReader.lua); a click on a boss opens its page.
     r.body = ns.GuideReader.Cards(c, function(id)
         if not G.Get(id) then return end

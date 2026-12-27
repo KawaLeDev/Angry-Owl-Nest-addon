@@ -231,6 +231,8 @@ local function look(who, w, h)
         if type(f.item) == "table" and f.item.id and F.Visible(f) then F.Fire(f, "OnClick"); break end
     end
     check("recipe", "Order")
+    show("encyclopedia", "raids", { page = "hyjal-summit/bandalar" })
+    check("raid guide", who == "tia" and "Edit" or "Propose a change")
     if who ~= "tia" then return end
     show("guild", "calendar", { event = ev })
     press("Edit Part 1"); check("event form, edit", "Save")

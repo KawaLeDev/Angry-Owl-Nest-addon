@@ -59,7 +59,7 @@ Wowhead Forever zone pages (its named drops, all 31 zones), Wowhead's raid loot 
   Refractory Scaleguards also on the Mana Devourer (City of Dalaran). Wowhead names only the Unstable Sentinel: kept.
 - **On Umbrinoth**: only 9 kills counted, so an item missing there proves nothing. Wowhead now names him for Drazhuul, Deepburn Mantle and
   Worldbreaker Belt.
-- **Drop chances** are not in the add-on: its counts come from Wowhead users, and showing them would be a new feature (Kawa decides).
+- **Drop chances** are not in the add-on: the counts are Wowhead's, and its terms forbid copying them (D153). Don't add them without permission.
 
 ### Still open
 | Item | In the add-on | State |

@@ -166,6 +166,13 @@ Kawa can add rules here: one line each, with the date.
 - Build them with `ns.GuideReader.Stack(parent)` (`:Begin()`, `:Card(icon, title, text, color)`, `:Finish()`).
   The optional `color` tints the title (e.g. status colours), never the box.
 
+## 5b. Raid boss cards and positions drawings (D153)
+- Same order on every boss: head box with four tiles, DO THIS (numbered, 16 px text, bright gold border), POSITIONS, LAST CHANGES,
+  FIGHT DATA (label on the left, text on the right, one band in two), TACTICS, GEAR, CONSUMABLES. `GuideReader.Rows` cuts the text.
+- Drawings: `tools/draw_raid_maps.py`, then `tools/make_raid_maps.py`. Room on the first line, fight in the middle, one key sentence and the
+  legend at the bottom. Gold disc = boss, blue shield = tank, green cross = healer, red M / R = melee / ranged, purple diamond = add,
+  red dashes = danger, green dashes = good spot, gold arrow = move. Only facts written on the boss card. A new boss needs its drawing and tiles.
+
 ## 6. Game icons
 - Only icons from the game itself (`Interface\Icons\...`, class crests, raid marks), never art from a website.
 - Use them where they make information quick to grasp: menu buttons, card titles, category columns,

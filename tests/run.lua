@@ -1844,7 +1844,7 @@ check("unverified notes flagged, cleared by an officer's edit", G20.Get("barrow-
 check("built-in pages", G20.Get("barrow-deeps") and #G20.Get("barrow-deeps").bosses == 9
     and #G20.Get("hyjal-summit").bosses == 13 and ony and ony.o and ony.c)
 check("raids listed first", G20.Instances()[1].kind == "raid" and G20.Instances()[4].kind == "dungeon")
-do  -- Positions drawings: every boss map names a texture shipped in Media/Maps, all 13 Hyjal bosses have one.
+do  -- Positions drawings: every boss map names a texture shipped in Media/Maps, all 23 raid bosses have one (D153).
     local missing, n = {}, 0
     for _, inst in ipairs(G20.Instances()) do
         for _, b in ipairs(inst.bosses) do
@@ -1856,8 +1856,20 @@ do  -- Positions drawings: every boss map names a texture shipped in Media/Maps,
         end
     end
     local hy = 0
-    for _, b in ipairs(G20.Get("hyjal-summit").bosses) do if b.map then hy = hy + 1 end end
-    check("boss maps shipped (" .. n .. ")", #missing == 0 and hy == 13, table.concat(missing, ", "))
+    -- The four tiles repeat the card: a time written on a tile must stand in the boss's text.
+    local wrong = {}
+    for _, inst in ipairs(G20.Instances()) do
+        for _, b in ipairs(inst.kind == "raid" and inst.bosses or {}) do
+            if b.map then hy = hy + 1 end
+            local ok = type(b.facts) == "table" and type(b.facts[1]) == "string" and type(b.facts[2]) == "string"
+            for i = 3, 4 do
+                for t in tostring(ok and b.facts[i] or ""):gmatch("%d+:%d%d") do ok = ok and b.o:find(t, 1, true) ~= nil end
+            end
+            if not ok then wrong[#wrong + 1] = b.name end
+        end
+    end
+    check("boss maps shipped (" .. n .. ")", #missing == 0 and hy == 23, table.concat(missing, ", "))
+    check("boss tiles match the cards", #wrong == 0, table.concat(wrong, ", "))
 end
 check("search finds a boss's raid", G20.Search("sonya")[1].id == "barrow-deeps")
 -- A member proposes a strategy: not the guild's text yet.
