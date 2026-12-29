@@ -327,6 +327,8 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
   again = new time left), `lrend { n, w, r, b }`. `lpass { n }`: whisper to the looter. Nothing stored. An unknown mode shows no card.
 - `Reserves.Here(w)`: only reservers in the group may roll. `d.game`: won with the game's Request Roll, still to give. `ML.Note`: local loot log, `/nest loot log` (D155).
 - `d.bag`: the looter took the item to trade it (`ML.Holds`): not given yet, no history and no lost roll until **Traded to**.
+- `Modules/LootBags.lua` (D157): finds the drops in my bags (`d.bag`, `d.left`, `d.where`, `d.gone`), saves them in `account.lootBags`, follows the trade
+  window. `ML.RollOrQueue(d, mode)`: roll now or in line. `ML.TakeAll`, `ML.TellWinner`, `ML.Traded`.
 - `lh`: officers' history pages `{ u, e = { at, i, b, it, w, r, k } }` written from the loot message by the
   master looter's add-on (officers only). Own entries past the time kept are dropped when a page is rewritten.
 - `lhs`: officers' settings `{ u, keep (days, default 56), since (cleared at) }`; newest by `Rules.Trusted`.

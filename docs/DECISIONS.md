@@ -1739,11 +1739,25 @@ raid, data arrives all the time.
   withdrawal date, so they are not listed. Members don't see the dates, but the answers that hold them are shared with everyone's add-on.
   In the smallest window, on an event with many buttons, the whole card of who comes has no room (as before).
 
+## D157. Loot now, roll later: items in the looter's bags (Kawa 2026-12-29, 0.53.0)
+- Kawa: "I will most likely take the items on me ... then I have more time to ask people to roll"; "an action from the bag could be nice.
+  Right-click, roll ... just asking people to roll, not rolling dice for them".
+- A plain right-click in the bags wears or uses the item (and ends its trade time), so: Alt + right-click = small menu (Ask to roll), Alt +
+  left-click = the item in the Loot window. The game does nothing else on those clicks (ContainerFrame.lua, branch `forever`).
+- **Take all** = `GiveMasterLoot` to myself for each listed item, on one click.
+- Time to trade: no Blizzard text for Forever found. Two player guides say 2 hours, only for players at the kill; Kawa remembers 3 or 4. So the
+  window shows the game's own tooltip line (`TradeTimeRemaining`), never a time of ours.
+- Rolls wait in line (6 s between two). The message of each roll comes from the looter's click on that item. Stops during a boss fight:
+  the game hides system chat lines (`/roll` results) then. If lines are hidden at another moment, the window says so and `/nest loot log` keeps it.
+- Finished trade (`ERR_TRADE_COMPLETE`): the item is noted as given to the partner, nothing said in chat. Kept through a /reload on this computer.
+- Replaces the idea of linking our window to the game's loot window: with Take all the game's window is hardly used.
+- UNVERIFIED in game: Take all, the tooltip line, Put it in the trade, the bag menu.
+
 ## D158. One clear card for all 23 raid bosses, the standard from now on (Kawa 2026-12-29, 0.53.0)
 - Kawa: descriptions messy, abilities mixed with the strategy, only 2 or 3 of the 4 Council druids' effects shown. Mock-up shown first; Kawa: "insanely
   nice", the same standard for everything from now on, one page that scrolls (no left / right split).
 - Order and rules: docs/UI.md 5b. Replaces the text format of D146, D152 and D153 (FIGHT DATA / TACTICS). Texts in Data/RaidCards.lua, about 200 abilities,
-  each with its spell id (icon, tooltip and link come from the game).
+  191 of 201 with their spell id (icon, tooltip and link come from the game), the others with the icon of their damage type.
 - Recheck of all 23 bosses on 29 December with three sources: corrections in docs/raids/*.md. No Blizzard raid change since 18 December.
 - Health of Bandalar, Ancient of Decay, Kathris, Elder Tangleclaw, Amethrax and Nythus: no source gives it, the tile says "Not known yet".
 - `Guides.TEXT_MAX` 1500 -> 2000: an officer's Edit no longer cuts a card. Older versions already accept 2000.

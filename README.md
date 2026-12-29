@@ -303,9 +303,17 @@ Friends of the guild can reserve with the add-on. SR+ is not built yet (shown gr
 - A button is grey? The line above the buttons says why. After the raid, `/nest loot log` shows what happened: copy it and send it.
 - You used **Request Roll** in the game's own window: the winner shows in our window, click **Give to** *winner*.
 - Another player (disenchanter, hard reserve...): **Someone else**, click the name, then **Give to**.
-- You took the item in your bags: trade it, then click **Traded to** *winner*.
-- Alt-click an item (loot window, bags) puts it in the Loot window. Right-click a line takes it off.
+- Alt + left-click an item (loot window, bags) puts it in the Loot window. Right-click a line takes it off.
 - To try it alone: `/nest loot test`. To open it: `/nest loot`. Timer (10 to 60 seconds): My hub > My settings > Loot.
+
+**Loot now, roll later:**
+1. On the corpse, click **Take all** at the top of the Loot window. Move on with the raid.
+2. When you have time, Alt + **right-click** an item in your bags > **Ask to roll** (or click Roll in the Loot window: `/nest loot`).
+   Click Roll on several items: they roll one after another. Not during a boss fight.
+3. Click **Tell** *winner* **to come**, open the trade, click **Put it in the trade**, accept. It is noted by itself.
+
+- Never a plain right-click in your bags: the game puts the item on you, and it can't be traded any more.
+- The time left to trade shows next to each item. It comes from the game. After a `/reload` the items are still there.
 
 Everything given goes in the **loot history** (Guild > Master loot), for the whole guild, kept 8 weeks.
 Officers: **Keep: change** (2 to 26 weeks), **Clear history** (click twice).

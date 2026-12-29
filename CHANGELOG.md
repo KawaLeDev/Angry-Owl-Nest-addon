@@ -4,8 +4,8 @@
 - **Guides jumped back to the top while you read them.** Each time a guildmate's add-on sent something, the open page was
   drawn again from the top. It now stays where you left it. Same fix on every page with a long text (Raid guides, Recruit,
   Game Changes, Game mechanics, Companions, Profession guides, Disenchant, Camping, Tier 0.5, Reputation, Invasions).
-- **Loot window, grey Roll button**: it now reads **Wait** while another item is being rolled, and the line above the buttons says why
-  a button can't be used.
+- **Loot window, grey Roll button**: Roll no longer goes grey while another item is being rolled, it puts the item next in line. When a
+  button can't be used, the line above the buttons says why.
 - **Reserver not in the group**: an item reserved by someone who isn't there no longer stays stuck on that name. The others can roll.
 - **Request Roll (the game's own window)**: the item is no longer marked as given when someone wins. It waits for your **Give to** click.
 
@@ -23,6 +23,11 @@
 - **Who signed up, who withdrew** (officers only): click an event in the Calendar. Each name has its sign-up day, and those who
   withdrew are listed at the end with both days ("in Dec 22, out Dec 27"). Hover a name for the hours, in server time.
   Officers > Early sign-up shows the same dates for past events: hover a player.
+- **Loot now, roll later**: the master looter clicks **Take all**, the raid moves on, and the items stay in the Loot window with the time
+  the game leaves to trade them.
+- **Alt + right-click an item in your bags** to ask the raid to roll. Everyone still rolls their own dice.
+- **Several rolls in a row**: click Roll on each item, they start one after another.
+- **Tell the winner to come**, then trade: **Put it in the trade** adds the item, and the finished trade is noted by itself.
 - **Open roll**: when the reservers don't want an item, one click lets everyone roll.
 - `/nest loot log`: what the loot window showed during the raid, to copy if something looked wrong. It stays on your computer.
 

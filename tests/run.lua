@@ -5547,5 +5547,119 @@ print("-- imported reserves in the loot window (D139 + D140)")
     check("only one reserved it: Give to is ready", d2 and ML.Only(d2) == "Kim Vale", d2 and ML.Only(d2))
 end)()
 
+print("-- loot in the looter's bags (D157, Kawa 2026-12-29)")
+;(function()
+    local W = World.new()
+    local names = { "Ana Costa", "Bob Doe", "Cid Roux" }
+    local ana, bob = W:client("Ana Costa", { rank = 0 }), W:client("Bob Doe", { rank = 3, class = "MAGE" })
+    W:run(90)
+    W.group = names
+    local said, corpse, bag, inTrade, cursor, npc, fight = {}, { 278204, 278212, 278203 }, {}, {}, nil, nil, false
+    local function link(id) return "|cffa335ee|Hitem:" .. id .. "::::::::60:::::|h[X]|h|r" end
+    for _, c in ipairs({ ana, bob }) do
+        local e = c.env
+        e.IsInRaid = function() return true end
+        e.IsInGroup = e.IsInRaid
+        e.GetNumGroupMembers = function() return #names end
+        e.UnitName = function(u)
+            local n = u == "player" and c.name or u == "NPC" and npc or names[tonumber(u:match("^raid(%d+)$")) or 0]
+            if n then return n:match("^(%S+) (.+)$") end
+        end
+        e.GetLootMethod = function() return "master", nil, 1 end
+        e.UnitIsUnit = function(a, b) return a == "raid1" and b == "player" and c == ana end
+        e.UnitIsGroupLeader = function() return false end
+    end
+    local A, e = ana.ns, ana.env
+    local ML, B = A.MasterLoot, A.LootBags
+    e.SendChatMessage = function(t) said[#said + 1] = t end
+    e.C_ChatInfo.SendChatMessage = e.SendChatMessage
+    e.IsEncounterInProgress = function() return fight end
+    e.GetNumLootItems = function() return #corpse end
+    e.GetLootSlotLink = function(i) return corpse[i] and link(corpse[i]) end
+    e.GetLootSlotInfo = function() return 1, "X", 1, nil, 4 end
+    e.GetLootThreshold = function() return 2 end
+    e.GetMasterLootCandidate = function(_, i) return names[i], "Mage", "MAGE" end
+    e.GiveMasterLoot = function(slot, i)
+        local id = table.remove(corpse, slot)
+        if names[i] == "Ana Costa" then bag[#bag + 1] = { id = id, left = "1 hour 43 min" } end
+        ana:event("CHAT_MSG_LOOT", (names[i] == "Ana Costa" and "You receive loot: " or names[i] .. " receives loot: ") .. link(id) .. ".")
+    end
+    e.C_Container = { GetContainerNumSlots = function(b) return b == 0 and 16 or 0 end,
+        GetContainerItemInfo = function(_, i)
+            local x = bag[i]
+            if x then return { itemID = x.id, hyperlink = link(x.id), quality = 4, isBound = true, stackCount = 1 } end
+        end,
+        PickupContainerItem = function(_, i) cursor = i end }
+    e.C_TooltipInfo = { GetBagItem = function(_, i)
+        local x = bag[i]
+        return { lines = { { leftText = "X", type = 0 }, x and x.left and { leftText = "You may trade this item with players that were also eligible"
+            .. " to loot this item for the next " .. x.left .. ".", type = 36 } or nil } }
+    end }
+    e.ClickTradeButton = function(slot) inTrade[slot] = bag[cursor].id end
+    e.TradeFrame_GetAvailableSlot = function() return #inTrade + 1 end
+    e.GetTradePlayerItemLink = function(i) return inTrade[i] and link(inTrade[i]) end
+    e.ERR_TRADE_COMPLETE = "Trade complete."
+    A.LootWindow.Open = function() end
+    local function roll(name, n) ana:event("CHAT_MSG_SYSTEM", string.format("%s rolls %d (1-100)", name, n)) end
+    local function drop(id) for _, d in ipairs(ML.Drops()) do if d.id == id then return d end end end
+
+    -- An old copy of mine, not tradable: never on the list.
+    bag[1] = { id = 278200 }
+    ana:event("LOOT_OPENED", false, false)
+    check("take all", ML.TakeAll() == true and #corpse == 0 and #bag == 4, #corpse)
+    ana:event("LOOT_CLOSED"); W:run(3)
+    local a, b, c = drop(278204), drop(278212), drop(278203)
+    check("still on the list, in my bags, with the game's time", #ML.Drops() == 3 and a.bag and b.bag and c.bag and a.left == "1 hour 43 min"
+        and a.state == "open", a.left)
+    -- Three clicks on Roll: one after another.
+    check("first roll starts", ML.RollOrQueue(a) == true and a.state == "rolling")
+    ML.RollOrQueue(b); ML.RollOrQueue(c)
+    check("the others wait in line", ML.Queued(b) == 1 and ML.Queued(c) == 2 and #said == 1)
+    ML.RollOrQueue(c)
+    check("a second click takes it out", ML.Queued(c) == nil)
+    ML.RollOrQueue(c)
+    roll("Bob Doe", 70); roll("Cid Roux", 20); ML.EndRoll(a)
+    W:run(ML.NEXT_ROLL + 1)
+    check("the next one starts by itself", b.state == "rolling" and #said == 2 and ML.Queued(c) == 1, b.state)
+    roll("Cid Roux", 55)
+    fight = true; ML.EndRoll(b); W:run(ML.NEXT_ROLL + 1)
+    check("not during a boss fight", c.state == "open" and ML.Queued(c) == 1 and ML.StartRoll(c, "free") == false)
+    fight = false; ana:event("ENCOUNTER_END"); W:run(ML.NEXT_ROLL + 1)
+    check("after the fight it goes on", c.state == "rolling")
+    roll("Ana Costa", 99); ML.EndRoll(c)
+    -- Tell, trade, noted by itself.
+    check("the winner is told to come", ML.TellWinner(a, "Bob Doe") == true and said[#said]:find("goes to Bob Doe (rolled 70). Trade with Ana Costa", 1, true) ~= nil, said[#said])
+    check("no trade window: refused", B.PutInTrade(a) == false)
+    npc = "Bob Doe"; ana:event("TRADE_SHOW")
+    check("trade with the winner", B.TradeWith("Bob Doe") == true and B.TradeWith("Cid Roux") == false)
+    check("put in the trade", B.PutInTrade(a) == true and inTrade[1] == 278204, inTrade[1])
+    ana:event("TRADE_ACCEPT_UPDATE", 1, 1)
+    local before = #said
+    for i, x in ipairs(bag) do if x.id == 278204 then table.remove(bag, i); break end end
+    ana:event("UI_INFO_MESSAGE", 0, "Trade complete."); ana:event("TRADE_CLOSED"); inTrade = {}; W:run(5)
+    check("trade noted by itself, nothing said", a.state == "given" and a.winner == "Bob Doe" and a.roll == 70 and #said == before, a.state)
+    -- A cancelled trade notes nothing.
+    npc = "Cid Roux"; ana:event("TRADE_SHOW"); B.PutInTrade(b); ana:event("TRADE_CLOSED"); inTrade = {}; W:run(5)
+    check("cancelled trade: still to give", b.state == "rolled" and b.bag == true)
+    -- I won one: kept, and never listed again.
+    check("keep it", ML.MarkGiven(c, c.winner) == true and c.state == "given")
+    ana:event("BAG_UPDATE_DELAYED"); W:run(3)
+    check("not listed again", #ML.Drops() == 3, #ML.Drops())
+    -- A /reload: what is left comes back with its winner.
+    B._Save(); ML._Reset(); B._Reset(); B.Restore(); W:run(3)
+    check("after a reload: the item, its winner, its time", #ML.Drops() == 1 and ML.Drops()[1].id == 278212 and ML.Drops()[1].winner == "Cid Roux"
+        and ML.Drops()[1].left == "1 hour 43 min", #ML.Drops())
+    -- Raid loot the list never saw is added; gone items are said.
+    bag[#bag + 1] = { id = 278205, left = "59 min" }
+    ana:event("BAG_UPDATE_DELAYED"); W:run(3)
+    check("tradable loot in my bags is added", drop(278205) and drop(278205).bag == true and drop(278205).left == "59 min")
+    ML.Remove(drop(278205)); ana:event("BAG_UPDATE_DELAYED"); W:run(3)
+    check("taken off by hand: stays off", drop(278205) == nil)
+    bag = {}; ana:event("BAG_UPDATE_DELAYED"); W:run(3)
+    check("no longer in my bags: said", drop(278212) and drop(278212).gone == true)
+    local h = bob.ns.MasterLoot.History()
+    check("history: the trade and the kept one", #h == 2, #h)
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

@@ -458,6 +458,9 @@ local function slotOf(id)
     return nil
 end
 
+-- Is this item on the open corpse?
+function ML.OnCorpse(id) return slotOf(id) ~= nil end
+
 -- The players who may receive an item: { { index, name } } (master loot only).
 function ML.Candidates(id)
     local slot = slotOf(id)
@@ -512,17 +515,37 @@ end
 local function sayWinner(d, name)
     local r = d.rolls and ML.RollOf(d, name)
     local channel = groupChannel()
-    if d.demo or not (r and channel) then return end
+    if d.demo or d.told or not (r and channel) then return end
     ns.Chat(string.format(ns.L["[Angry Owl] %s goes to %s (rolled %s)."], d.link, Util.DisplayName(name) or name,
         ML.RollText(r.n, r.b)), channel)
 end
 
+-- The item is in my bags: tell the group who gets it, so that they come and trade (a click, D157).
+function ML.TellWinner(d, name)
+    if not (d and d.bag and name) or d.state == "given" then return false, "Pick a player." end
+    if not ML.CanRun(d) then return false, "Only the master looter can give loot." end
+    local channel = groupChannel()
+    if not channel then return false, "Not in a group." end
+    local r = d.rolls and ML.RollOf(d, name)
+    local who, me = Util.DisplayName(name) or name, Util.DisplayName(Util.UnitName("player") or "") or "?"
+    local text = r and string.format(ns.L["[Angry Owl] %s goes to %s (rolled %s). Trade with %s to get it."], d.link, who, ML.RollText(r.n, r.b), me)
+        or string.format(ns.L["[Angry Owl] %s goes to %s. Trade with %s to get it."], d.link, who, me)
+    local sent, why = ns.Chat(text, channel)
+    if not sent then return false, why end
+    d.told = true
+    Bus.Emit("MasterLoot.Drops")
+    return true
+end
+
 -- A drop changed hands: mark it, write the history (officers).
 local function handedOver(d, who)
+    local mine = d.bag
     d.state, d.winner, d.pending, d.failed, d.bag, d.givenAt = "given", who, nil, nil, nil, Util.Now()
+    d.left, d.gone = nil, nil
+    if not d.demo and sameName(who, Util.UnitName("player")) then ns.LootBags.Own(d.id) end       -- kept: not to hand out again
     local r = d.rolls and ML.RollOf(d, who)
     d.roll, d.bonus = r and r.n or nil, r and r.b or nil
-    if not d.demo and ML.CanRun() then
+    if not d.demo and (mine or ML.CanRun()) then
         local kind = ML.KindOf(d.id)
         if kind == "sr" and r and d.kind == "free" then kind = "free" end      -- the reservers let it go (open roll)
         if kind == "free" and r then kind = r.k == "free" and "os" or r.k end      -- "free" is the one-click OS roll
@@ -576,11 +599,54 @@ function ML.MarkGiven(d, name)
     return true
 end
 
+-- A finished trade (Modules/LootBags.lua): the item is with `name` now, whoever won it.
+function ML.Traded(d, name)
+    if d.state == "rolling" then ML.EndRoll(d) end
+    local hit = findName(ML.Group(), name)
+    name = hit and hit.name or name
+    local ev = ns.Reserves.Running()
+    if ev then ns.Reserves.RecordLoot(ev, d.id, name) end
+    handedOver(d, name)
+end
+
+-- Take every item of the open corpse in my bags (one click): roll and trade them later (D157).
+function ML.TakeAll()
+    if not ML.IsLooter() then return false, "Only the master looter can give loot." end
+    if not lootOpen then return false, "Open the corpse first: the item must be in the loot window." end
+    if not GiveMasterLoot then return false, "The game does not allow it here." end
+    local me, asked = Util.UnitName("player"), 0
+    local okN, n = pcall(GetNumLootItems)
+    -- From the last slot: the ones before keep their number.
+    for slot = okN and Util.Readable(n) and n or 0, 1, -1 do
+        local ok, link = pcall(GetLootSlotLink, slot)
+        local id = ok and itemIdOf(link)
+        local listed = false
+        for _, d in ipairs(drops) do listed = listed or (d.id == id and d.state ~= "given" and not d.pending) end
+        if id and listed then
+            for i = 1, 40 do
+                local okC, name = pcall(GetMasterLootCandidate, slot, i)
+                if okC and type(name) == "string" and Util.Readable(name) and sameName(name, me) then
+                    if pcall(GiveMasterLoot, slot, i) then asked = asked + 1 end
+                    break
+                end
+            end
+        end
+    end
+    if asked == 0 then return false, "The game does not offer these items to you: take them from the loot window." end
+    return true
+end
+
+-- An item that left without a trace: off the list.
+function ML.Forget(d)
+    for i, x in ipairs(drops) do if x == d then table.remove(drops, i); return end end
+end
+
 -- Take a drop off tonight's list (nothing happens to the item).
 function ML.Remove(d)
     for i, x in ipairs(drops) do
         if x == d then
             if d.state == "rolling" then ML.EndRoll(d) end
+            if d.bag then ns.LootBags.Own(d.id) end                 -- not found again in my bags
             table.remove(drops, i)
             Bus.Emit("MasterLoot.Drops")
             return true
@@ -650,7 +716,7 @@ end
 
 local function begin(d, mode, seconds)
     d.state, d.kind, d.rolls, d.winner, d.roll, d.bonus, d.trial = "rolling", mode, {}, nil, nil, nil, nil
-    d.game = nil
+    d.game, d.told, d.hidden = nil, nil, nil
     d.passed, d.failed, d.seconds, d.rollId = {}, nil, seconds, Util.RandomId(8)
     d.who = mode == "sr" and ML.Contenders(d) or nil
     d.max = mode == "os" and 99 or 100       -- "free": /roll 100, anyone
@@ -673,6 +739,7 @@ function ML.StartRoll(d, mode)
     local seconds = ML.RollTime()
     if d.demo then begin(d, mode, seconds); ML._DemoRolls(d); return true end
     if not ML.CanRun() then return false, "Only the master looter can start a roll." end
+    if ML.InFight() then return false, "A boss fight is on: the game hides the rolls. Start it after the fight." end
     local channel = groupChannel()
     if not channel then return false, "Not in a group." end
     local ev = ns.Reserves.Running()
@@ -705,6 +772,51 @@ function ML.StartRoll(d, mode)
     local sent, why = ns.Chat(text, channel)
     if not sent then return false, why end
     begin(d, mode, seconds)
+    return true
+end
+
+-- A boss fight: chat lines are hidden from add-ons, so rolls cannot be read.
+function ML.InFight()
+    if not IsEncounterInProgress then return false end
+    local ok, on = pcall(IsEncounterInProgress)
+    return ok and Util.Readable(on) and on == true
+end
+
+----------------------------------------------------------------------
+-- One roll after another (D157): Roll on an item while another one rolls puts it
+-- in line. Each message to the group comes from the looter's click on that item.
+----------------------------------------------------------------------
+ML.NEXT_ROLL = 6                    -- seconds between two rolls: time to read the result
+local line = {}                     -- { { d, mode } }; mode nil: the usual roll of the item
+
+function ML.Queued(d)
+    for i, x in ipairs(line) do if x.d == d then return i end end
+    return nil
+end
+
+local function nextRoll()
+    while not rolling and line[1] and not ML.InFight() do
+        local x = table.remove(line, 1)
+        local d, here = x.d, false
+        for _, y in ipairs(drops) do here = here or y == d end
+        if here and d.state ~= "given" and not d.pending then
+            local ok, err
+            if x.mode then ok, err = ML.StartRoll(d, x.mode) else ok, err = ML.Announce(d) end
+            if not ok and err then ns.Print("%s", ns.L[err]) end
+        end
+        Bus.Emit("MasterLoot.Drops")
+    end
+end
+
+-- Roll this item now, or after the ones in line; again: out of the line.
+function ML.RollOrQueue(d, mode)
+    if not rolling or rolling == d then
+        if mode then return ML.StartRoll(d, mode) end
+        return ML.Announce(d)
+    end
+    local at = ML.Queued(d)
+    if at then table.remove(line, at) else line[#line + 1] = { d = d, mode = mode } end
+    Bus.Emit("MasterLoot.Drops")
     return true
 end
 
@@ -842,7 +954,15 @@ end
 -- A /roll line from the chat.
 function ML._OnSystem(text)
     local d = rolling
-    if not (d and not d.demo and type(text) == "string" and Util.Readable(text)) then return end
+    if not (d and not d.demo) then return end
+    if not Util.Readable(text) then
+        -- The game hides the line: say it in the window instead of "Nobody rolled" (D157).
+        if not d.hidden then ML.Note("item %d: the game hides the chat lines, rolls cannot be read", d.id) end
+        d.hidden = (d.hidden or 0) + 1
+        Bus.Emit("MasterLoot.Drops")
+        return
+    end
+    if type(text) ~= "string" then return end
     if Util.Now() > (d.ends or 0) + 2 then return end
     local name, n, lo, hi = text:match(ns.Reserves._rollPattern())
     n, lo, hi = tonumber(n), tonumber(lo), tonumber(hi)
@@ -1031,9 +1151,11 @@ function ML:OnEnable()
         lootOpen = false
         Bus.Emit("MasterLoot.Drops")
     end)
+    Bus.On("MasterLoot.RollEnded", function() ns.After(ML.NEXT_ROLL, nextRoll) end)
+    Bus.On("ENCOUNTER_END", function() ns.After(ML.NEXT_ROLL, nextRoll) end)
     Bus.On("CHAT_MSG_SYSTEM", function(_, text) pcall(ML._OnSystem, text) end)
     Bus.On("CHAT_MSG_LOOT", function(_, text) pcall(ML._OnLoot, text) end)
 end
 
-function ML._Reset() drops, rolling, lootOpen, cache = {}, nil, false, nil end
+function ML._Reset() drops, rolling, lootOpen, cache, line = {}, nil, false, nil, {} end
 function ML._SetLootOpen(v) lootOpen = v end
