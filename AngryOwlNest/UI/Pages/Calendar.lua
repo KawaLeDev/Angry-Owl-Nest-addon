@@ -332,6 +332,10 @@ local function fillDetail()
     local people = {}
     for _, x in ipairs(wev.going) do people[#people + 1] = { who = x, status = "yes" } end
     for _, x in ipairs(wev.maybe) do people[#people + 1] = { who = x, status = "maybe" } end
+    -- Officers: who signed up and withdrew, at the end of the list (D156).
+    local gone = ns.EarlyBonus.Withdrawn(wev)
+    if #gone > 0 then people[#people + 1] = { header = string.format(L["WITHDREW (%d)"], #gone) } end
+    for _, x in ipairs(gone) do people[#people + 1] = { who = x, status = "out" } end
     d.people:SetItems(people)
     d.announce:SetShown(ev.mine and not ev.cancelled)
     d.cancel:SetShown(E.CanEdit(ev))
@@ -348,8 +352,13 @@ local function fillDetail()
     end
     local presence = presenceMode(ev)
     local done = ns.Attendance.Of(ev.key)
-    d.hint:SetShown(ev.mine or presence)
-    d.hint:SetText(presence and L["Officer: click a name to mark them absent."] or L["Click a name to invite them."])
+    local hint = (presence and L["Officer: click a name to mark them absent."]) or (ev.mine and L["Click a name to invite them."]) or nil
+    if #gone > 0 then
+        local line = Theme.Hex("goldBright", string.format(L["%d withdrew: see the end of the list."], #gone))
+        hint = hint and (line .. "\n" .. hint) or line
+    end
+    d.hint:SetShown(hint ~= nil)
+    d.hint:SetText(hint or " ")
     d.confirm:SetShown(presence)
     if presence then
         local absent, n = absentOf(ev), 0
@@ -1380,11 +1389,27 @@ local function build(page)
     d.people = W.List(pc, 22, function(row)
         row.name = W.Text(row, "body")
         row.name:SetPoint("LEFT", 2, 0)
+        row.name:SetJustifyH("LEFT")
+        row.name:SetWordWrap(false)
         row.role = W.Text(row, "small", "inkMuted", "RIGHT")
         row.role:SetPoint("RIGHT", -8, 0)
+        row.name:SetPoint("RIGHT", row.role, "LEFT", -6, 0)
+        -- Officers: when they signed up, when they withdrew.
+        row:SetScript("OnEnter", function(self)
+            local x, ev = self.item and self.item.who, E.Get(st.selected)
+            if not (x and ev and ns.EarlyBonus.CanEdit()) then return end
+            local lines = ns.EarlyBonus.History(x, st.detailAt or ev.at)
+            if #lines == 0 then return end
+            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+            GameTooltip:SetText(x.name)
+            for _, line in ipairs(lines) do GameTooltip:AddLine(line) end
+            GameTooltip:Show()
+        end)
+        row:SetScript("OnLeave", function() GameTooltip:Hide() end)
         row:SetScript("OnClick", function(self)
             local ev = E.Get(st.selected)
             local x = self.item and self.item.who
+            if self.item and self.item.status == "out" then return end      -- withdrew: no invitation, no attendance
             if ev and x and presenceMode(ev) and (self.item.status == "yes" or x.picked) then
                 local t = absentOf(ev)
                 t[x.key] = not t[x.key] or nil
@@ -1398,7 +1423,18 @@ local function build(page)
             if invite and target then pcall(invite, target) end
         end)
     end, function(row, p)
+        if p.header then
+            row.name:SetText(Theme.Hex("goldPale", p.header))
+            row.role:SetText("")
+            return
+        end
         local x = p.who
+        if p.status == "out" then
+            row.name:SetText(Theme.ClassText(x.class, x.name) .. (x.guest and Theme.Hex("goldPale", "  " .. L["(friend)"]) or ""))
+            row.role:SetText((x.from and string.format(L["in %s, "], ns.Util.Day(x.from)) or "")
+                .. Theme.Hex("goldBright", string.format(L["out %s"], ns.Util.Day(x.out))))
+            return
+        end
         local ev = E.Get(st.selected)
         local absent = ev and presenceMode(ev) and absentOf(ev)[x.key]
         local pl = not x.guest and ns.Players.OfChar(x.key)
@@ -1408,7 +1444,10 @@ local function build(page)
                 or (x.online and "" or Theme.Hex("muted", "  " .. L["(offline)"])))
             .. (x.discord and Theme.Hex("muted", "  " .. L["on Discord"]) or ""))
         row.role:SetText((x.role and L[x.role] or "") .. (x.bench and ("  " .. L["on the bench"]) or (p.status == "maybe" and ("  " .. L["maybe"]) or ""))
-            .. (x.picked and ("  " .. Theme.Hex("success", L["picked"])) or (((x.picked == false or (x.seat == false and p.status == "yes")) and not x.bench) and ("  " .. L["reserve"]) or "")))
+            .. (x.picked and ("  " .. Theme.Hex("success", L["picked"])) or (((x.picked == false or (x.seat == false and p.status == "yes")) and not x.bench) and ("  " .. L["reserve"]) or ""))
+            -- Officers: the day they signed up, or left the seats for Maybe or Bench.
+            .. (ns.EarlyBonus.CanEdit() and ((x.out and "  " .. Theme.Hex("goldBright", string.format(L["out %s"], ns.Util.Day(x.out))))
+                or (x.from and "  " .. Theme.Hex("muted", ns.Util.Day(x.from)))) or ""))
     end)
     d.people:SetPoint("TOPLEFT", d.hint, "BOTTOMLEFT", 0, -6)
     d.people:SetPoint("BOTTOMRIGHT", -12, 10)

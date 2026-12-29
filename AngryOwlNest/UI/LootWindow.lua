@@ -10,7 +10,7 @@
 -- The bar never scrolls away (docs/UI.md 4b). Drag the window anywhere; its place
 -- is remembered. /nest loot opens it, /nest loot test shows an example.
 -- Alt-click an item (loot window, bags) puts it in the list; Alt-right-click opens a
--- small menu on it: ask the raid to roll (D156). Items in the looter's bags stay on
+-- small menu on it: ask the raid to roll (D157). Items in the looter's bags stay on
 -- the list with the time left to trade them (Modules/LootBags.lua).
 -- The rules are in Modules/MasterLoot.lua.
 ----------------------------------------------------------------------

@@ -42,13 +42,14 @@ event and reserve settings, teams with their own raids, guild news and rules, re
 (friends of the guild see them before they apply). Friends of the guild show as one line per person, with their other characters folded.
 **Master looter?** Open the corpse: the Loot window opens by itself with who reserved what. Click **Roll**, everyone gets a card with
 a button and a timer (no add-on? `/roll` counts too), click **Give to** the winner.
+Short on time? **Take all**, move on, and roll later from your bags: the time left to trade each item is shown.
 Pick-up players without the add-on? They reserve on softres.it, you paste the list, and their reserves count like the others.
 Reward early sign-ups: officers can turn on a roll bonus for players who answer an event days ahead, with their own numbers. Master
-loot adds it to the rolls and shows it.
+loot adds it to the rolls and shows it. Officers also see on each event who signed up when, and who withdrew when.
 Officers answer applications together: click an applicant, write, **Send**. The applicant gets a whisper, and every officer
 sees the conversation (the applicant is told first).
 New members start with a trial of 1 week, 2 at most: officers share their opinion and decide, and **Master loot** leaves them out
-of the rolls in full guild raids. Short on time? **Take all**, move on, and roll later from your bags: the time left to trade each item is shown.
+of the rolls in full guild raids.
 
 ## Good to know
 

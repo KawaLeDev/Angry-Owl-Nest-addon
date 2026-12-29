@@ -327,7 +327,7 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
   again = new time left), `lrend { n, w, r, b }`. `lpass { n }`: whisper to the looter. Nothing stored. An unknown mode shows no card.
 - `Reserves.Here(w)`: only reservers in the group may roll. `d.game`: won with the game's Request Roll, still to give. `ML.Note`: local loot log, `/nest loot log` (D155).
 - `d.bag`: the looter took the item to trade it (`ML.Holds`): not given yet, no history and no lost roll until **Traded to**.
-- `Modules/LootBags.lua` (D156): finds the drops in my bags (`d.bag`, `d.left`, `d.where`, `d.gone`), saves them in `account.lootBags`, follows the trade
+- `Modules/LootBags.lua` (D157): finds the drops in my bags (`d.bag`, `d.left`, `d.where`, `d.gone`), saves them in `account.lootBags`, follows the trade
   window. `ML.RollOrQueue(d, mode)`: roll now or in line. `ML.TakeAll`, `ML.TellWinner`, `ML.Traded`.
 - `lh`: officers' history pages `{ u, e = { at, i, b, it, w, r, k } }` written from the loot message by the
   master looter's add-on (officers only). Own entries past the time kept are dropped when a page is rewritten.
@@ -339,6 +339,7 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
 - `Modules/EarlyBonus.lua` + `UI/Pages/EarlyBonus.lua` (Officers > Early sign-up).
 - Answers (`rsvp`, `gst`, `gq`) carry `f` (Going since) and `w` (taken back at), set only by `Events.Follow`. Read them as
   `from` / `out` on an event's people and `myFrom` / `myOut` on the event.
+- `EarlyBonus.Withdrawn(event)` (officers) and `EarlyBonus.History(person, at)` read them for the event card of the Calendar (D156).
 - `esb`: officers' settings `{ u, on, t = { { d, b } }, nr, nk, nf }`: `nr` rolls, `nk` kinds of event, `nf` friends that do NOT
   count. Newest by `Rules.Trusted`. Friends get the steps in `gev.eb`, only while it is on for them.
 - `EarlyBonus.For(event, name, roll)` is the one place that gives the bonus; `MasterLoot.Best` adds it. History entry field `x`.

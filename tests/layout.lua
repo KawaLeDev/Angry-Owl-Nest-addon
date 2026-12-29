@@ -222,6 +222,21 @@ local function look(who, w, h)
     if who == "tia" then press("Loot rules"); check("loot rules", "Save loot rules"); press("Import a list"); check("import reserves", "Save the list"); press("Back") end
     press("Loot tables"); check("loot tables"); press("Coming events"); check("coming events", "Save my reserves")
     show("guild", "calendar", { event = ev }); check("event card", "Save my answer")
+    -- Who withdrew, and when: on the event, for officers only (D156).
+    local ev2 = officer.Events.Post({ kind = "raid", title = "Hyjal", at = now + 9 * 86400, max = 40, instance = raid, reserves = 2 })
+    world:run(20)
+    C.ann.ns.Events.Answer(ev2, "yes", "dps"); world:run(20)
+    C.ann.ns.Events.Answer(ev2, "no"); world:run(20)
+    show("guild", "calendar", { event = ev2 }); check("event card, somebody withdrew", "Save my answer")
+    local dates = false
+    for _, f in ipairs(F.all) do
+        if type(f.item) == "table" and f.item.status == "out" and F.Visible(f) then
+            dates = F.Plain(f.role._text):find("^in %u%l%l %d+, out %u%l%l %d+$") ~= nil
+            F.Fire(f, "OnEnter"); F.Fire(f, "OnClick", "LeftButton")
+        end
+    end
+    if dates ~= (who == "tia") then problem("%s %dx%d: withdrawals shown on the event: %s", who, w, h, tostring(dates)) end
+    officer.Events.Cancel(ev2); world:run(20)
     show("guild", "calendar")
     press("Post an event"); check("event form", "Post")
     press(who == "tia" and "Raid" or "Dungeon"); check("event form, kind picked", "Post")
@@ -235,7 +250,7 @@ local function look(who, w, h)
         for i = 1, 7 do ML._AddDrop(278200 + i, "|Hitem:" .. 278200 + i .. "|h[x]|h", 4, "Boss") end
         LW.Open(); check("loot window", "Roll")
         if #ML.Notes() == 0 or not ML.Notes()[1]:find("buttons: Roll", 1, true) then problem("%s: nothing in the loot log", who) end
-        -- Another item is rolling: the button puts this one in line (D156).
+        -- Another item is rolling: the button puts this one in line (D157).
         local rolling = ML.Rolling
         ML.Rolling = function() return ML.Drops()[3] end
         LW.Refresh(); check("loot window, another item rolls", "Roll next")

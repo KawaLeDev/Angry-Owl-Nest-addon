@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - Raid loot in the looter's own bags (D156)
+-- Angry Owl Nest - Raid loot in the looter's own bags (D157)
 --
 -- Kawa 2026-12-29: the master looter takes the items, the raid keeps moving,
 -- the rolls come later and the item is traded to the winner. This file:

@@ -520,7 +520,7 @@ local function sayWinner(d, name)
         ML.RollText(r.n, r.b)), channel)
 end
 
--- The item is in my bags: tell the group who gets it, so that they come and trade (a click, D156).
+-- The item is in my bags: tell the group who gets it, so that they come and trade (a click, D157).
 function ML.TellWinner(d, name)
     if not (d and d.bag and name) or d.state == "given" then return false, "Pick a player." end
     if not ML.CanRun(d) then return false, "Only the master looter can give loot." end
@@ -609,7 +609,7 @@ function ML.Traded(d, name)
     handedOver(d, name)
 end
 
--- Take every item of the open corpse in my bags (one click): roll and trade them later (D156).
+-- Take every item of the open corpse in my bags (one click): roll and trade them later (D157).
 function ML.TakeAll()
     if not ML.IsLooter() then return false, "Only the master looter can give loot." end
     if not lootOpen then return false, "Open the corpse first: the item must be in the loot window." end
@@ -783,7 +783,7 @@ function ML.InFight()
 end
 
 ----------------------------------------------------------------------
--- One roll after another (D156): Roll on an item while another one rolls puts it
+-- One roll after another (D157): Roll on an item while another one rolls puts it
 -- in line. Each message to the group comes from the looter's click on that item.
 ----------------------------------------------------------------------
 ML.NEXT_ROLL = 6                    -- seconds between two rolls: time to read the result
@@ -956,7 +956,7 @@ function ML._OnSystem(text)
     local d = rolling
     if not (d and not d.demo) then return end
     if not Util.Readable(text) then
-        -- The game hides the line: say it in the window instead of "Nobody rolled" (D156).
+        -- The game hides the line: say it in the window instead of "Nobody rolled" (D157).
         if not d.hidden then ML.Note("item %d: the game hides the chat lines, rolls cannot be read", d.id) end
         d.hidden = (d.hidden or 0) + 1
         Bus.Emit("MasterLoot.Drops")

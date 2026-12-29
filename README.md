@@ -102,6 +102,8 @@ Type `/nest reset`.
   guild**. Set the steps with - and + (at first: 7 days before = +5, 3 days before = +1), and which events and rolls count. The
   Calendar then tells each player the day to answer by, and Master loot adds the bonus to the rolls. The same page shows
   who signed up early, withdrew or did not come.
+- **Who signed up, who withdrew** (Guild › Calendar, officers only): click an event. Each name has its sign-up day, and those
+  who withdrew are at the end of the list with both days. Hover a name for the hours.
 - **Spells** (Encyclopedia): pick a class in the left column, see its spells, levels and tooltips. Read from the game: each
   member's add-on reads its own spellbook and shares what the guild lacks. Nothing to do.
 - **Macros** (Encyclopedia): pick a class in the left column, pick a macro. **Make the macro** puts it in your character's macros

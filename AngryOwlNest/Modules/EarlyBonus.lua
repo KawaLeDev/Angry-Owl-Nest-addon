@@ -227,6 +227,34 @@ local function look(ev)
     for k in pairs(set) do all[k] = true end
 end
 
+-- For the officers, on the event itself (D156): who was Going and said Can't since, the
+-- latest first. Those now Maybe or Bench stay in ev.maybe, with their own `out`.
+function EB.Withdrawn(ev)
+    local out = {}
+    if not (ev and isOfficer()) then return out end
+    for _, x in ipairs(ev.no) do if x.out then out[#out + 1] = x end end
+    table.sort(out, function(a, b)
+        if a.out ~= b.out then return a.out > b.out end
+        return a.name < b.name
+    end)
+    return out
+end
+
+-- "Signed up Tue Dec 22, 8:00 PM (7 days before)" and the same for a withdrawal, as lines.
+function EB.History(x, at)
+    local function when(t)
+        local day = string.format("%s, %s %s", Util.Day(t, true), Util.Clock(t), ns.L["server time"])
+        if t > at then return string.format(ns.L["%s (after the start)"], day) end
+        local n = EB.DaysBefore(t, at)
+        return string.format(n == 0 and ns.L["%s (the same day)"] or n == 1 and ns.L["%s (1 day before)"]
+            or ns.L["%s (%d days before)"], day, n)
+    end
+    local lines = {}
+    if x.from then lines[1] = string.format(ns.L["Signed up: %s"], when(x.from)) end
+    if x.out then lines[#lines + 1] = string.format(ns.L["Withdrew: %s"], when(x.out)) end
+    return lines
+end
+
 -- The people of an event's record, from its answers.
 local function people(ev, set)
     local out = {}
@@ -321,7 +349,7 @@ function EB.Record()
             if state == "left" then r.left = r.left + 1 elseif state == "absent" then r.absent = r.absent + 1 end
             if m.at > r.last then r.last, r.name, r.class = m.at, x.n, x.c or r.class end
             r.list[#r.list + 1] = { title = m.title, at = m.at, days = x.f and math.max(0, EB.DaysBefore(x.f, m.at)) or nil,
-                bonus = b, state = state }
+                bonus = b, state = state, from = x.f, out = x.w }
         end
     end
     for _, r in ipairs(out) do table.sort(r.list, function(a, b) return a.at > b.at end) end
