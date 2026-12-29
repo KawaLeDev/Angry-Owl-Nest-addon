@@ -468,11 +468,27 @@ function Reserves.WhoFor(key, itemID)
     return Reserves.Of(key).byItem[itemID] or {}
 end
 
--- The ones who may roll for it now: not who is on trial in a full guild raid (D137).
+-- Is this reserver in my group now (with any of their characters)? Yes when I am in
+-- no group, or when the game does not give every name.
+function Reserves.Here(w)
+    local ML = ns.MasterLoot
+    if not (ML and IsInGroup and IsInGroup()) then return true end
+    local group, complete = ML.Group()
+    if not complete then return true end
+    local p = ns.Players.OfChar(w.key or w.name)
+    for _, x in ipairs(group) do
+        if ML.SameName(x.name, w.name) then return true end
+        local q = p and ns.Players.OfChar(x.key)
+        if q and q.id == p.id then return true end
+    end
+    return false
+end
+
+-- The ones who may roll for it now: in the group (D154), and not on trial in a full guild raid (D137).
 function Reserves.Rollers(key, itemID)
     local out = {}
     for _, w in ipairs(Reserves.WhoFor(key, itemID)) do
-        if w.guest or not ns.Trial.Blocks(w.key) then out[#out + 1] = w end
+        if (w.guest or not ns.Trial.Blocks(w.key)) and Reserves.Here(w) then out[#out + 1] = w end
     end
     return out
 end
@@ -784,20 +800,21 @@ local LOOT_PATTERNS
 local function lootPatterns()
     if LOOT_PATTERNS then return LOOT_PATTERNS end
     LOOT_PATTERNS = {}
-    local function add(fmt, self)
+    local function add(fmt, self, won)
         if type(fmt) ~= "string" then return end
         local p = fmt:gsub("([%(%)%.%-%+%[%]%?%*%^%$])", "%%%1"):gsub("%%s", "(.-)"):gsub("%%d", "%%d+")
-        LOOT_PATTERNS[#LOOT_PATTERNS + 1] = { p = "^" .. p .. "$", self = self }
+        LOOT_PATTERNS[#LOOT_PATTERNS + 1] = { p = "^" .. p .. "$", self = self, won = won }
     end
     add(_G.LOOT_ITEM or "%s receives loot: %s.", false)
     add(_G.LOOT_ITEM_MULTIPLE or "%s receives loot: %sx%d.", false)
     add(_G.LOOT_ITEM_SELF or "You receive loot: %s.", true)
     add(_G.LOOT_ITEM_SELF_MULTIPLE or "You receive loot: %sx%d.", true)
     add(_G.LOOT_ITEM_PUSHED or "%s receives item: %s.", false)
-    add(_G.LOOT_ROLL_WON or "%s won: %s", false)
+    add(_G.LOOT_ROLL_WON or "%s won: %s", false, true)
     return LOOT_PATTERNS
 end
 
+-- Who, which item, its link, and true when the line only says who won the game's own roll.
 function Reserves._OnLootMessage(text, me)
     if type(text) ~= "string" or not Util.Readable(text) then return nil end
     for _, lp in ipairs(lootPatterns()) do
@@ -806,7 +823,7 @@ function Reserves._OnLootMessage(text, me)
             local who, link
             if lp.self then who, link = me, a else who, link = a, b end
             local id = itemIdOf(link)
-            if who and id then return who, id, link end
+            if who and id then return who, id, link, lp.won end
         end
     end
     return nil
@@ -815,8 +832,10 @@ end
 local lastWin = {}
 local function onLoot(_, text)
     local myName = UnitName and UnitName("player") or nil
-    local who, id = Reserves._OnLootMessage(text, myName)
+    local who, id, _, won = Reserves._OnLootMessage(text, myName)
     if not who then return end
+    -- "Request Roll" in the game's window: the winner has nothing until the looter gives it (D154).
+    if won and ns.MasterLoot and ns.MasterLoot.LooterUnit() then return end
     local ev = Reserves.Running()
     if not ev or Reserves.IsHard(ev, id) then return end
     local k = id .. "|" .. Util.Lower(who)

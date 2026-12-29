@@ -1,3 +1,15 @@
+# Angry Owl Nest 0.53.0
+
+## Fixed
+- **Loot window, grey Roll button**: it now reads **Wait** while another item is being rolled, and the line above the buttons says why
+  a button can't be used.
+- **Reserver not in the group**: an item reserved by someone who isn't there no longer stays stuck on that name. The others can roll.
+- **Request Roll (the game's own window)**: the item is no longer marked as given when someone wins. It waits for your **Give to** click.
+
+## New
+- **Open roll**: when the reservers don't want an item, one click lets everyone roll.
+- `/nest loot log`: what the loot window showed during the raid, to copy if something looked wrong. It stays on your computer.
+
 # Angry Owl Nest 0.52.0
 
 ## Fixed

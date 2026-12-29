@@ -5450,6 +5450,36 @@ print("-- imported reserves in the loot window (D139 + D140)")
     local h = B.MasterLoot.History()[1]
     check("in the loot history", h and h.winner == "Kim Vale" and h.kind == "sr" and h.roll == 91, h and h.winner)
 
+    -- "Request Roll" in the game's own window (Kawa's raid, D154): the winner line gives nothing.
+    item = 278204
+    ana:event("LOOT_CLOSED"); ana:event("LOOT_OPENED", false, false)
+    local g
+    for _, x in ipairs(ML.Drops()) do if x.id == item then g = x end end
+    for _, c in ipairs({ ana, bob }) do c:event("CHAT_MSG_LOOT", "Zed Other won: " .. link(item)) end
+    check("game roll won: not given, ready to give", g.state == "rolled" and g.winner == "Zed Other" and #B.MasterLoot.History() == 1, g.state)
+    check("then given with one click", ML.Give(g, g.winner) == true and g.state == "given" and given[#given] == "Zed Other")
+    -- A reserver who is not in the group does not block the roll.
+    item = 278212
+    for i, n in ipairs(names) do if n ~= "Ana Costa" and n ~= "Zed Other" then names[i] = "Extra" .. i .. " Pug" end end
+    check("no reserver in the group: free roll", ML.KindOf(item) == "free" and ML.Contenders({ id = item }) == nil)
+    names[2] = "Bob Doe"
+    check("one of three here: only that one", ML.KindOf(item) == "sr" and ML.Only({ id = item }) == "Bob Doe", ML.Only({ id = item }))
+    local ro = { id = item, link = link(item), state = "open" }
+    check("the reserver lets it go: open roll", ML.StartRoll(ro, "free") == true and ro.who == nil
+        and said[#said]:find("open roll for everyone", 1, true) ~= nil, said[#said])
+    ML.EndRoll(ro)
+    names[3], names[4] = "Zed Webb", "Kim Vale"
+    -- Who is master looter: the game's "0" means me; a hidden answer falls back on the names.
+    local method, unit = e.GetLootMethod, e.UnitIsUnit
+    e.GetLootMethod = function() return "master", 0, nil end
+    check("looter 0 is me", ML.CanRun() == true)
+    e.GetLootMethod = method
+    e.UnitIsUnit = function() error("hidden") end
+    check("hidden answer: the names decide", ML.CanRun() == true and B.MasterLoot.CanRun() == false)
+    e.UnitIsUnit = unit
+    ML.Note("item %d", 5)
+    check("the loot log keeps a line", ML.Notes()[#ML.Notes()]:find("item 5", 1, true) ~= nil)
+
     -- One reserver, from the website: ready to give, no roll needed.
     item = 278203
     ana:event("LOOT_CLOSED")

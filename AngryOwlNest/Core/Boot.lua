@@ -127,9 +127,15 @@ commands.raid = function()
 end
 
 -- /nest loot: the loot window (master looter). /nest loot test: an example, alone.
+-- /nest loot log: what its buttons showed and why, ready to copy (D154).
 commands.loot = function(rest)
     if not ns.LootWindow then return end
-    if rest == "test" then ns.LootWindow.Example() else ns.LootWindow.Open() end
+    if rest == "log" then
+        local W = ns:Get("Window")
+        if not W then return end
+        W.Show("guild", "masterloot")
+        ns.Widgets.CopyWindow(W.CurrentFrame(), "Loot log", table.concat(ns.MasterLoot.Notes(), "\n") .. "\nversion " .. tostring(ns.VERSION))
+    elseif rest == "test" then ns.LootWindow.Example() else ns.LootWindow.Open() end
 end
 
 -- /nest boss: was the last boss's health readable? (Modules/BossHealth.lua)

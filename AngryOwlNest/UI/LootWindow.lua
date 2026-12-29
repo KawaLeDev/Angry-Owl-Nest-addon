@@ -66,6 +66,7 @@ local function reservers(d)
         local ev = ns.Reserves.Running()
         for _, w in ipairs(ev and ns.Reserves.WhoFor(ev.key, d.id) or {}) do
             names[#names + 1] = Theme.ClassText(w.class, w.name) .. (w.os[d.id] and Theme.Hex("muted", " (OS)") or "")
+                .. (not ns.Reserves.Here(w) and Theme.Hex("muted", " " .. L["(not in the group)"]) or "")
                 .. (not w.guest and ns.Trial.Blocks(w.key) and Theme.Hex("danger", " " .. L["(on trial, no loot)"]) or "")
         end
     end
@@ -108,6 +109,20 @@ local function listed()
     return out
 end
 
+-- Why the Roll buttons wait: another item is being rolled. nil when none is.
+local function waitFor(d)
+    local r = ML.Rolling()
+    if not r or r == d then return nil end
+    return string.format(L["Wait: %s is being rolled. End that roll first."], (info(r.id)))
+end
+
+-- Why this player cannot use the buttons.
+local function notMine()
+    local name = ML.LooterName()
+    if name then return string.format(L["%s is the master looter now: only they can use the buttons."], name) end
+    return L["Only the master looter can use the buttons."]
+end
+
 local function choose(d)
     if st.pick ~= d then st.to, st.names, st.note = nil, false, nil end
     st.pick = d
@@ -125,6 +140,7 @@ end
 -- Run an action of Modules/MasterLoot; what went wrong shows in the window, in red.
 local function act(ok, err)
     st.note = not ok and err and L[err] or nil
+    if st.note then ML.Note("refused: %s", err) end
     fill()
     return ok
 end
@@ -153,7 +169,7 @@ local function buttonsFor(d)
     end
     local kind, to = ML.Kind(d), target(d)
     local busy = ML.Rolling() ~= nil
-    local wait = busy and L["A roll is running: end it first."] or nil
+    local wait = waitFor(d)
     local how, why = ML.How(d)
     local function roll(mode) return function() choose(d); st.to, st.names = nil, false; act(ML.StartRoll(d, mode)) end end
     if to then
@@ -169,6 +185,10 @@ local function buttonsFor(d)
         if ML.Only(d) == nil then
             add(d.state == "rolled" and L["Roll again"] or L["Roll"], not to, roll("sr"),
                 wait or L["Announces the item and its reservers in the group: only they roll (main spec first)."], busy)
+        end
+        -- The reservers do not want it, or nobody rolled: never stuck without a roll (D154).
+        if not st.to and (d.state == "open" and ML.Only(d) or d.state == "rolled" and not d.winner) then
+            add(L["Open roll"], false, roll("free"), wait or L["The reservers do not want it: one roll for everyone, /roll 100."], busy)
         end
     else
         add(d.state == "rolled" and L["Roll again"] or L["Roll"], not to, roll("free"),
@@ -189,12 +209,27 @@ end
 ----------------------------------------------------------------------
 -- Fill
 ----------------------------------------------------------------------
+-- What the buttons showed for this item, written when it changes (ML.Note).
+local noted
+local function note(d, bar, can)
+    if not d or d.demo then return end
+    local names = {}
+    for i, def in ipairs(bar) do names[i] = def.text .. ((def.off or not can) and " (grey)" or "") end
+    local r, how, why = ML.Rolling(), ML.How(d)
+    local line = string.format("item %d, %s, %s | buttons: %s | mine %s, looter %s | %s | corpse %s%s%s", d.id, ML.Kind(d),
+        d.pending and "giving" or d.state, #names > 0 and table.concat(names, ", ") or "none", tostring(can), tostring(ML.LooterName()),
+        how or why or "?", ML.LootOpen() and "open" or "closed", r and r ~= d and ", rolling item " .. r.id or "",
+        ML.Only(d) and ", only reserver " .. ML.Only(d) or "")
+    if line ~= noted then noted = line; ML.Note("%s", line) end
+end
+
 local function fillDetail()
     local d = st.pick
     ui.empty:SetShown(d == nil)
     for _, f in ipairs(ui.parts) do f:SetShown(d ~= nil) end
     local can = d ~= nil and ML.CanRun(d)
     local bar = buttonsFor(d)
+    W.Safe(note)(d, bar, can)
     if d then
         local kind = ML.Kind(d)
         local who = reservers(d)
@@ -245,9 +280,11 @@ local function fillDetail()
         local hint = st.note and Theme.Hex("danger", st.note)
             or d.failed and Theme.Hex("danger", string.format(L["%s did not get it: bags full, or too far away?"], ns.Util.DisplayName(d.failed) or d.failed))
             or d.state == "given" and Loot.StateText(d) or d.pending and Loot.StateText(d)
-            or not can and Theme.Hex("muted", L["Only the master looter can use the buttons."])
+            or not can and Theme.Hex("goldPale", notMine())
             or d.state ~= "rolling" and how == "bag" and Theme.Hex("goldPale", L["In your bags: trade it to the winner."])
-            or d.state ~= "rolling" and not how and target(d) and Theme.Hex("goldPale", L[why]) or ""
+            or d.state ~= "rolling" and not how and target(d) and Theme.Hex("goldPale", L[why])
+            or waitFor(d) and Theme.Hex("goldPale", waitFor(d))
+            or d.game and d.state == "rolled" and Theme.Hex("goldPale", L["Won with the game's own roll (Request Roll)."]) or ""
         ui.hint:SetText(hint)
     end
     for i, b in ipairs(ui.buttons) do
@@ -259,6 +296,7 @@ local function fillDetail()
             local x = def.primary and b.gold or b.ghost
             x.label:SetText(def.text)
             x.tooltip = def.tip
+            x.offTip = not can and notMine() or def.tip
             x:SetDisabled(def.off or not can)
         end
     end
@@ -381,8 +419,10 @@ local function build()
         -- One click from the list: nothing decided yet, and there is somebody to ask.
         local on = d.state == "open" and not d.pending and ML.CanRun(d) and not (kind == "sr" and ML.Only(d))
         row.roll:SetShown(on)
-        row.roll.label:SetText(kind == "hr" and L["Announce"] or L["Roll"])
-        row.roll:SetDisabled(kind ~= "hr" and ML.Rolling() ~= nil)
+        local wait = kind ~= "hr" and waitFor(d) or nil
+        row.roll.label:SetText(kind == "hr" and L["Announce"] or wait and L["Wait"] or L["Roll"])
+        row.roll.offTip = wait
+        row.roll:SetDisabled(wait ~= nil)
     end)
     ui.list:SetPoint("TOPLEFT", PAD, -HEAD_H)
     ui.list:SetPoint("RIGHT", -PAD, 0)

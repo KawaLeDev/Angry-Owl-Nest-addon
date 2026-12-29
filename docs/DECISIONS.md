@@ -1705,3 +1705,16 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - **Drop chances: Kawa said yes, not built.** The counts are Wowhead's. Its terms (corp.fanbyte.com/legal/terms, section 4, read 27 Dec)
   forbid copying or distributing its data. Classic WoW Forever's CC BY 4.0 does not cover other people's material. Ways left: Wowhead's written
   permission, or counts made by others under an open licence (WorldCodex is GPL v3: our whole add-on would have to become GPL v3).
+
+## D154. Loot window after the first real raid (Kawa 2026-12-29, 0.53.0)
+- Report: Roll was sometimes grey (once after being resurrected, then opening the boss); the game's own menu (Assign Loot / Request Roll) was used
+  instead; most raiders showed as passing there; the winner received nothing.
+- Dead or resurrected: no line of our code reads it. The cause of that case is NOT proven. `/nest loot log` (kept on the computer, 80 lines)
+  records the buttons and their reasons for the next raid.
+- Found in the code: (1) Roll is grey for up to 30 s while another item rolls, and a disabled button never showed its tooltip, so no reason was given;
+  (2) reservers who are not in the group still counted: one absent reserver left only "Give to <absent>", no Roll; now `Reserves.Rollers` keeps
+  only who is in the group (any of their characters; nobody is dropped when a name is unknown); (3) one reserver who does not want it left no roll:
+  "Open roll"; (4) "X won: item" (Request Roll) was read as "X received it": item marked given, history written.
+- Request Roll is Blizzard's (`DoMasterLootRoll`, GroupLootFrame.lua, branch `forever`). Our add-on never rolls or passes in it. Players say the game
+  passes by itself for classes that cannot equip the item (forum, not Blizzard).
+- With master loot, winning gives nothing by itself: kept, Kawa likes being able to correct a mistake.

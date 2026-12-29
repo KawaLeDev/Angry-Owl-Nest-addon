@@ -325,6 +325,7 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
 - Messages on the RAID / PARTY add-on channel, open kinds (pick-up players hear them), believed only from the player who
   runs the loot (`ML.RunsLoot`): `lroll { n = roll id, i, l = item string, m = mode, s = seconds, w = who may roll }` (same id
   again = new time left), `lrend { n, w, r, b }`. `lpass { n }`: whisper to the looter. Nothing stored. An unknown mode shows no card.
+- `Reserves.Here(w)`: only reservers in the group may roll. `d.game`: won with the game's Request Roll, still to give. `ML.Note`: local loot log, `/nest loot log` (D154).
 - `d.bag`: the looter took the item to trade it (`ML.Holds`): not given yet, no history and no lost roll until **Traded to**.
 - `lh`: officers' history pages `{ u, e = { at, i, b, it, w, r, k } }` written from the loot message by the
   master looter's add-on (officers only). Own entries past the time kept are dropped when a page is rewritten.

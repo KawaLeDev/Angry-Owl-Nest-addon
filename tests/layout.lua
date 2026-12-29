@@ -212,6 +212,12 @@ local function look(who, w, h)
         local ML, LW = ns.MasterLoot, ns.LootWindow
         for i = 1, 7 do ML._AddDrop(278200 + i, "|Hitem:" .. 278200 + i .. "|h[x]|h", 4, "Boss") end
         LW.Open(); check("loot window", "Roll")
+        if #ML.Notes() == 0 or not ML.Notes()[1]:find("buttons: Roll", 1, true) then problem("%s: nothing in the loot log", who) end
+        -- Another item is rolling: the window says so, the button reads Wait (D154).
+        local rolling = ML.Rolling
+        ML.Rolling = function() return ML.Drops()[3] end
+        LW.Refresh(); check("loot window, another item rolls", "Wait")
+        ML.Rolling = rolling
         LW.Example(); check("loot window, example", "Roll")
         press("Roll"); check("loot window, rolling", "End the roll"); check("roll card", "Roll")
         world:run(12); check("loot window, winner", "Give to Ana Costa")

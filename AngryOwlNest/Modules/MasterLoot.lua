@@ -230,16 +230,20 @@ function ML.LooterUnit()
     local master = method == "master" or (type(method) == "number" and method == ((Enum and Enum.LootMethod
         and (Enum.LootMethod.Masterlooter or Enum.LootMethod.MasterLooter)) or 2))
     if not master then return nil end
+    if partyID == 0 then return "player" end          -- the game's own word for "it is you", in a raid too
     if raidID and IsInRaid and IsInRaid() then return "raid" .. raidID end
-    if partyID == 0 then return "player" end
     if partyID then return "party" .. partyID end
     return nil
 end
 
 local function isUnit(unit, other)
     if not (unit and UnitIsUnit) then return false end
+    if unit == other then return true end
     local ok, same = pcall(UnitIsUnit, unit, other)
-    return ok and Util.Readable(same) and same == true
+    if ok and Util.Readable(same) then return same == true end
+    -- The game keeps the answer to itself: the names decide (D154).
+    local a, b = Util.CharKey(Util.UnitName(unit)), Util.CharKey(Util.UnitName(other))
+    return a ~= nil and a == b
 end
 
 -- Is it me the game made master looter?
@@ -260,10 +264,10 @@ local function groupUnits()
     return out
 end
 
--- My group: { { name, key, class } }, A to Z.
+-- My group: { { name, key, class } }, A to Z; and true when every name is known.
 function ML.Group()
-    local out = {}
-    for _, unit in ipairs(groupUnits()) do
+    local out, units = {}, groupUnits()
+    for _, unit in ipairs(units) do
         local name = Util.UnitName(unit)
         if name then
             local class
@@ -275,7 +279,7 @@ function ML.Group()
         end
     end
     table.sort(out, function(a, b) return a.name < b.name end)
-    return out
+    return out, #units > 0 and #out == #units
 end
 
 -- Two spellings of one player? The full names decide; a bare first name matches any surname.
@@ -317,7 +321,15 @@ function ML.CanRun(d)
     local unit = ML.LooterUnit()
     if unit then return isUnit(unit, "player") end
     if not (IsInGroup and IsInGroup()) then return false end
-    return UnitIsGroupLeader and UnitIsGroupLeader("player") == true or false
+    if not UnitIsGroupLeader then return false end
+    local ok, lead = pcall(UnitIsGroupLeader, "player")
+    return ok and Util.Readable(lead) and lead == true
+end
+
+-- The name of the master looter, or nil (none, or the game does not say).
+function ML.LooterName()
+    local unit = ML.LooterUnit()
+    return unit and Util.DisplayName(Util.UnitName(unit)) or nil
 end
 
 ----------------------------------------------------------------------
@@ -325,6 +337,22 @@ end
 ----------------------------------------------------------------------
 local drops = {}                    -- { id, link, quality, boss, instance, at, state, winner, roll, kind, rolls }
 local lootOpen = false
+
+-- A short record of what the loot window showed, kept on this computer only, to
+-- find out after a raid why a button was grey (/nest loot log, D154).
+ML.NOTES = 80
+function ML.Notes()
+    local a = Store.Account()
+    if type(a.lootLog) ~= "table" then a.lootLog = {} end
+    return a.lootLog
+end
+function ML.Note(fmt, ...)
+    local ok, text = pcall(string.format, fmt, ...)
+    if not ok then return end
+    local list, t = ML.Notes(), Util.Date(Util.Now())
+    list[#list + 1] = string.format("%d-%d %02d:%02d:%02d  %s", t.month, t.day, t.hour, t.min, t.sec or 0, text)
+    while #list > ML.NOTES do table.remove(list, 1) end
+end
 ML._drops = function() return drops end
 
 local function itemIdOf(link)
@@ -496,6 +524,7 @@ local function handedOver(d, who)
     d.roll, d.bonus = r and r.n or nil, r and r.b or nil
     if not d.demo and ML.CanRun() then
         local kind = ML.KindOf(d.id)
+        if kind == "sr" and r and d.kind == "free" then kind = "free" end      -- the reservers let it go (open roll)
         if kind == "free" and r then kind = r.k == "free" and "os" or r.k end      -- "free" is the one-click OS roll
         local inst = d.instance and ns.Loot.Get(d.instance)
         ML.Record({ item = d.id, winner = who, roll = d.roll, bonus = d.bonus, kind = kind, quality = d.quality,
@@ -621,6 +650,7 @@ end
 
 local function begin(d, mode, seconds)
     d.state, d.kind, d.rolls, d.winner, d.roll, d.bonus, d.trial = "rolling", mode, {}, nil, nil, nil, nil
+    d.game = nil
     d.passed, d.failed, d.seconds, d.rollId = {}, nil, seconds, Util.RandomId(8)
     d.who = mode == "sr" and ML.Contenders(d) or nil
     d.max = mode == "os" and 99 or 100       -- "free": /roll 100, anyone
@@ -652,6 +682,8 @@ function ML.StartRoll(d, mode)
         text = text .. " " .. string.format(ns.L["(%d seconds)"], seconds)
     elseif mode == "os" then
         text = string.format(ns.L["[Angry Owl] %s: off spec roll, /roll 99 (%d seconds)."], d.link, seconds)
+    elseif mode == "free" and ML.KindOf(d.id, ev) == "sr" then
+        text = string.format(ns.L["[Angry Owl] %s: open roll for everyone, /roll 100 (%d seconds)."], d.link, seconds)
     elseif mode == "free" then
         text = string.format(ns.L["[Angry Owl] %s: nobody reserved it. OS roll for everyone, /roll 100 (%d seconds)."], d.link, seconds)
     else
@@ -854,12 +886,27 @@ function ML.Holds(id, who)
     return false
 end
 
+-- "Request Roll" (the game's own roll, from its loot window): with master loot the winner
+-- receives nothing by itself, so the item waits in our window, ready to give to them (D154).
+function ML._GameRollWon(id, who)
+    for _, d in ipairs(drops) do
+        if d.id == id and d.state == "open" and not d.demo and not d.pending then
+            local x = findName(ML.Group(), who)
+            d.state, d.winner, d.kind, d.game = "rolled", x and x.name or who, nil, true
+            d.rolls = {}
+            Bus.Emit("MasterLoot.Drops")
+            return
+        end
+    end
+end
+
 -- The loot message for an item I gave: mark it, write the history (officers).
 function ML._OnLoot(text)
     local myName = UnitName and UnitName("player") or nil
-    local who, id = ns.Reserves._OnLootMessage(text, myName)
+    local who, id, _, won = ns.Reserves._OnLootMessage(text, myName)
     if not who then return end
     who = fullName(who)
+    if won and ML.LooterUnit() then return ML._GameRollWon(id, who) end
     local first
     for _, d in ipairs(drops) do
         if d.id == id and d.state ~= "given" and not d.demo then
@@ -970,7 +1017,11 @@ function ML:OnEnable()
     Bus.On("Guild.Changed", invalidate)
     Bus.On("LOOT_OPENED", function(_, _, fromItem)
         lootOpen = true
-        if fromItem == true or not ML.CanRun() then return end        -- a box from my bags is not raid loot
+        if fromItem == true then return end                            -- a box from my bags is not raid loot
+        if not ML.CanRun() then
+            if IsInRaid and IsInRaid() then ML.Note("corpse opened, not my loot: master looter = %s", tostring(ML.LooterName())) end
+            return
+        end
         local ok, found = pcall(scanLoot)
         if ok and found then Bus.Emit("MasterLoot.Corpse") end
         Bus.Emit("MasterLoot.Drops")

@@ -295,6 +295,9 @@ Friends of the guild can reserve with the add-on. SR+ is not built yet (shown gr
 
 - One reserver only: **Give to** *name* is ready at once, no roll needed.
 - Nobody reserved it: **Roll** = one roll for everyone. **Main / off spec** = two choices, main spec always wins.
+- The reservers don't want it: **Open roll** = one roll for everyone. A reserver who is not in the group doesn't count.
+- A button is grey? The line above the buttons says why. After the raid, `/nest loot log` shows what happened: copy it and send it.
+- You used **Request Roll** in the game's own window: the winner shows in our window, click **Give to** *winner*.
 - Another player (disenchanter, hard reserve...): **Someone else**, click the name, then **Give to**.
 - You took the item in your bags: trade it, then click **Traded to** *winner*.
 - Alt-click an item (loot window, bags) puts it in the Loot window. Right-click a line takes it off.
