@@ -1,14 +1,20 @@
 # Angry Owl Nest 0.53.0
 
-## New
-- **Who signed up, who withdrew** (officers only): click an event in the Calendar. Each name has its sign-up day, and those who
-  withdrew are listed at the end with both days ("in Dec 22, out Dec 27"). Hover a name for the hours, in server time.
-  Officers > Early sign-up shows the same dates for past events: hover a player.
-
 ## Fixed
 - **Guides jumped back to the top while you read them.** Each time a guildmate's add-on sent something, the open page was
   drawn again from the top. It now stays where you left it. Same fix on every page with a long text (Raid guides, Recruit,
   Game Changes, Game mechanics, Companions, Profession guides, Disenchant, Camping, Tier 0.5, Reputation, Invasions).
+- **Loot window, grey Roll button**: it now reads **Wait** while another item is being rolled, and the line above the buttons says why
+  a button can't be used.
+- **Reserver not in the group**: an item reserved by someone who isn't there no longer stays stuck on that name. The others can roll.
+- **Request Roll (the game's own window)**: the item is no longer marked as given when someone wins. It waits for your **Give to** click.
+
+## New
+- **Who signed up, who withdrew** (officers only): click an event in the Calendar. Each name has its sign-up day, and those who
+  withdrew are listed at the end with both days ("in Dec 22, out Dec 27"). Hover a name for the hours, in server time.
+  Officers > Early sign-up shows the same dates for past events: hover a player.
+- **Open roll**: when the reservers don't want an item, one click lets everyone roll.
+- `/nest loot log`: what the loot window showed during the raid, to copy if something looked wrong. It stays on your computer.
 
 # Angry Owl Nest 0.52.0
 

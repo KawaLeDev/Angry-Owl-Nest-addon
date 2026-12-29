@@ -1715,6 +1715,19 @@ raid, data arrives all the time.
   `Window.redrawing` is true while a page is redrawn by data and not by a click.
 - `tests/layout.lua` (`staysPut`) scrolls every area of every page, sends a redraw and fails if one moves.
 
+## D155. Loot window after the first real raid (Kawa 2026-12-29, 0.53.0)
+- Report: Roll was sometimes grey (once after being resurrected, then opening the boss); the game's own menu (Assign Loot / Request Roll) was used
+  instead; most raiders showed as passing there; the winner received nothing.
+- Dead or resurrected: no line of our code reads it. The cause of that case is NOT proven. `/nest loot log` (kept on the computer, 80 lines)
+  records the buttons and their reasons for the next raid.
+- Found in the code: (1) Roll is grey for up to 30 s while another item rolls, and a disabled button never showed its tooltip, so no reason was given;
+  (2) reservers who are not in the group still counted: one absent reserver left only "Give to <absent>", no Roll; now `Reserves.Rollers` keeps
+  only who is in the group (any of their characters; nobody is dropped when a name is unknown); (3) one reserver who does not want it left no roll:
+  "Open roll"; (4) "X won: item" (Request Roll) was read as "X received it": item marked given, history written.
+- Request Roll is Blizzard's (`DoMasterLootRoll`, GroupLootFrame.lua, branch `forever`). Our add-on never rolls or passes in it. Players say the game
+  passes by itself for classes that cannot equip the item (forum, not Blizzard).
+- With master loot, winning gives nothing by itself: kept, Kawa likes being able to correct a mistake.
+
 ## D156. Who signed up and who withdrew, on the event (Kawa 2026-12-29, 0.53.0)
 - Kawa: "is it possible for me to see when someone subscribed to event and unsubscribe later?", yes to showing it on the event for officers.
 - The officers' record (D138) could not do it alone: it is written 30 to 45 minutes after the start, and its page showed no withdrawal

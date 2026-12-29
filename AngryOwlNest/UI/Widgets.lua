@@ -382,7 +382,15 @@ function W.Button(parent, text, kind, onClick)
         end
     end
     b:SetScript("OnEnter", function(self)
-        if self.disabled then return end
+        if self.disabled then
+            -- Why it is grey, when the page says so (D155).
+            if self.offTip then
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetText(self.offTip, 1, 1, 1, 1, true)
+                GameTooltip:Show()
+            end
+            return
+        end
         if self.kind == "primary" then self.bg:SetVertexColor(Theme.Color("goldBright"))
         elseif self.paintBorder then self.paintBorder(self, "gold")
         else self:SetBorderColor("gold") end
