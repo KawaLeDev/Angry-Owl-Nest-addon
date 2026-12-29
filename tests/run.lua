@@ -5230,6 +5230,14 @@ section("early sign-up bonus (D138, Kawa 2026-12-24)")
     B.Events.Answer(key, "no"); W:run(10)
     local x, list = who(A, key, "Bob Doe")
     check("withdrawal kept", list == "no" and x.out ~= nil and x.from == day0)
+    -- On the event, for officers (D156): who withdrew, and when.
+    local gone = EB.Withdrawn(A.Events.Get(key))
+    check("event: Bob withdrew", #gone == 1 and gone[1].name == "Bob Doe" and gone[1].from == day0 and gone[1].out == x.out)
+    check("event: members don't see it", #B.EarlyBonus.Withdrawn(B.Events.Get(key)) == 0)
+    local hist = EB.History(gone[1], at)
+    check("event: both dates in words", #hist == 2 and hist[1]:find(A.Util.Day(day0, true), 1, true) and hist[1]:find("9 days before", 1, true)
+        and hist[2]:find("Withdrew", 1, true) and hist[2]:find("5 days before", 1, true) and true, table.concat(hist, " / "))
+    check("event: after the start", EB.History({ out = at + 60 }, at)[1]:find("after the start", 1, true) ~= nil)
     C.Events.Answer(key, "maybe"); C.Events.Answer(key, "yes", "dps"); W:run(10)
     check("back again: from that day", who(A, key, "Cid Roux").from > day0 and who(A, key, "Cid Roux").out == nil)
 
@@ -5252,6 +5260,7 @@ section("early sign-up bonus (D138, Kawa 2026-12-24)")
     local by = {}
     for _, r in ipairs(EB.Record()) do by[r.name] = r end
     check("record: who came, who withdrew", by["Cid Roux"] and by["Cid Roux"].list[1].state == "came" and by["Bob Doe"].left == 1
+        and by["Bob Doe"].list[1].from == day0 and by["Bob Doe"].list[1].out == x.out
         and by["Bob Doe"].early == 0 and by["Gus Pug"].early == 1 and by["Gus Pug"].absent == 0)
     check("officers only", #B.EarlyBonus.Record() == 0 and next(B.Replica.Bucket("esl") or {}) == nil)
     A.Attendance.Confirm(key, { "ana costa" }); W:run(10)

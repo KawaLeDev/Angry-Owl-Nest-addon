@@ -112,9 +112,7 @@ local function tip(row)
         if i > 12 then break end
         local st = STATE[x.state]
         GameTooltip:AddLine(string.format("%s  %s  %s", Theme.Hex("muted", ns.Util.Day(x.at)), x.title, Theme.Hex(st[1], L[st[2]])))
-        if x.days then
-            GameTooltip:AddLine(Theme.Hex("muted", string.format(L["      signed up %d days before"], x.days)))
-        end
+        for _, line in ipairs(EB.History(x, x.at)) do GameTooltip:AddLine(Theme.Hex("muted", "      " .. line)) end
     end
     GameTooltip:Show()
 end

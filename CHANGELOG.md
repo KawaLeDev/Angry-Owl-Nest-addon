@@ -10,6 +10,9 @@
 - **Request Roll (the game's own window)**: the item is no longer marked as given when someone wins. It waits for your **Give to** click.
 
 ## New
+- **Who signed up, who withdrew** (officers only): click an event in the Calendar. Each name has its sign-up day, and those who
+  withdrew are listed at the end with both days ("in Dec 22, out Dec 27"). Hover a name for the hours, in server time.
+  Officers > Early sign-up shows the same dates for past events: hover a player.
 - **Open roll**: when the reservers don't want an item, one click lets everyone roll.
 - `/nest loot log`: what the loot window showed during the raid, to copy if something looked wrong. It stays on your computer.
 
