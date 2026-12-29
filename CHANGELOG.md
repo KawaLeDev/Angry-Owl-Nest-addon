@@ -1,5 +1,10 @@
 # Angry Owl Nest 0.53.0
 
+## New
+- **Who signed up, who withdrew** (officers only): click an event in the Calendar. Each name has its sign-up day, and those who
+  withdrew are listed at the end with both days ("in Dec 22, out Dec 27"). Hover a name for the hours, in server time.
+  Officers > Early sign-up shows the same dates for past events: hover a player.
+
 ## Fixed
 - **Guides jumped back to the top while you read them.** Each time a guildmate's add-on sent something, the open page was
   drawn again from the top. It now stays where you left it. Same fix on every page with a long text (Raid guides, Recruit,

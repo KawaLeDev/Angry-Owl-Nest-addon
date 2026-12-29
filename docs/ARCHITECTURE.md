@@ -336,6 +336,7 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
 - `Modules/EarlyBonus.lua` + `UI/Pages/EarlyBonus.lua` (Officers > Early sign-up).
 - Answers (`rsvp`, `gst`, `gq`) carry `f` (Going since) and `w` (taken back at), set only by `Events.Follow`. Read them as
   `from` / `out` on an event's people and `myFrom` / `myOut` on the event.
+- `EarlyBonus.Withdrawn(event)` (officers) and `EarlyBonus.History(person, at)` read them for the event card of the Calendar (D156).
 - `esb`: officers' settings `{ u, on, t = { { d, b } }, nr, nk, nf }`: `nr` rolls, `nk` kinds of event, `nf` friends that do NOT
   count. Newest by `Rules.Trusted`. Friends get the steps in `gev.eb`, only while it is on for them.
 - `EarlyBonus.For(event, name, roll)` is the one place that gives the bonus; `MasterLoot.Best` adds it. History entry field `x`.

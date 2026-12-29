@@ -44,7 +44,7 @@ event and reserve settings, teams with their own raids, guild news and rules, re
 a button and a timer (no add-on? `/roll` counts too), click **Give to** the winner.
 Pick-up players without the add-on? They reserve on softres.it, you paste the list, and their reserves count like the others.
 Reward early sign-ups: officers can turn on a roll bonus for players who answer an event days ahead, with their own numbers. Master
-loot adds it to the rolls and shows it.
+loot adds it to the rolls and shows it. Officers also see on each event who signed up when, and who withdrew when.
 Officers answer applications together: click an applicant, write, **Send**. The applicant gets a whisper, and every officer
 sees the conversation (the applicant is told first).
 New members start with a trial of 1 week, 2 at most: officers share their opinion and decide, and **Master loot** leaves them out

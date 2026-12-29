@@ -1714,3 +1714,14 @@ raid, data arrives all the time.
 - `W.KeepScroll(scroll, height, keep)`: a redraw of the same content keeps the position, new content starts at the top.
   `Window.redrawing` is true while a page is redrawn by data and not by a click.
 - `tests/layout.lua` (`staysPut`) scrolls every area of every page, sends a redraw and fails if one moves.
+
+## D156. Who signed up and who withdrew, on the event (Kawa 2026-12-29, 0.53.0)
+- Kawa: "is it possible for me to see when someone subscribed to event and unsubscribe later?", yes to showing it on the event for officers.
+- The officers' record (D138) could not do it alone: it is written 30 to 45 minutes after the start, and its page showed no withdrawal
+  date. The event card reads the dates in the players' own answers (`from`, `out`), so it is right **before** the raid too.
+- Calendar, card of who comes, officers only: sign-up day after each role; a line "2 withdrew"; at the end of the list WITHDREW (n)
+  with "in Dec 22, out Dec 27". Someone now Maybe or Bench stays in their place, marked "out Dec 27". Hover: day, hour, server time,
+  how many days before. A click on a withdrawn name does nothing (no invitation). Officers > Early sign-up: same dates on hover.
+- Limits: signing up again after a withdrawal starts over, the earlier withdrawal is not kept. Players on a version before 0.47.0 have no
+  withdrawal date, so they are not listed. Members don't see the dates, but the answers that hold them are shared with everyone's add-on.
+  In the smallest window, on an event with many buttons, the whole card of who comes has no room (as before).
