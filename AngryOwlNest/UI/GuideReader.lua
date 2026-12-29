@@ -377,7 +377,7 @@ function GuideReader.Cards(parent, onPick)
     scroll:SetScrollChild(child)
     local pools = { card = {}, tile = {} }
     local used = { card = 0, tile = 0 }
-    local current
+    local current, shownId
 
     -- The page keeps the room of the scroll bar on the right of this frame.
     local function width()
@@ -727,15 +727,13 @@ function GuideReader.Cards(parent, onPick)
         child:SetHeight(math.max(10, y))
         local bar = scroll.ScrollBar
         if type(bar) == "table" and bar.SetShown then bar:SetShown(y > (scroll:GetHeight() or 0)) end
-        if self.SetVerticalScroll then self:SetVerticalScroll(0) end
+        -- The same page drawn again (a guildmate's news arrived, a new size) stays where it was scrolled.
+        W.KeepScroll(self, y, p ~= nil and p.id == shownId)
+        shownId = p and p.id
     end
 
     scroll:SetScript("OnSizeChanged", function(self)
-        if current then
-            local keep = self.GetVerticalScroll and self:GetVerticalScroll()
-            self:Render(current, self.warning)
-            if keep and self.SetVerticalScroll then self:SetVerticalScroll(keep) end
-        end
+        if current then self:Render(current, self.warning) end
     end)
     return scroll
 end
@@ -782,13 +780,15 @@ function GuideReader.Stack(parent)
     child:SetSize(10, 10)
     scroll:SetScrollChild(child)
     local pool, used, y = {}, 0, 0
+    local titles, shownTitles = {}, nil
     local function width()
         local w = (scroll:GetWidth() or 0) - 22
         return w > 100 and w or 600
     end
-    function scroll:Begin() used, y = 0, 0 end
+    function scroll:Begin() used, y, titles = 0, 0, {} end
     function scroll:Card(icon, title, text, color)
         used = used + 1
+        titles[used] = title or ""
         local c = pool[used]
         if not c then
             c = CreateFrame("Frame", nil, child)
@@ -835,17 +835,18 @@ function GuideReader.Stack(parent)
         f:Show()
         y = y + h + GAP
     end
-    -- keep: the same content redrawn (a pick, new data) stays where it was scrolled.
+    -- keep: the same content redrawn (a pick, new data) stays where it was scrolled; false = back to the top.
+    -- Left out: it stays when the boxes are the same ones as before (same titles).
     function scroll:Finish(keep)
         for i = used + 1, #pool do pool[i]:Hide() end
         child:SetWidth(width())
         child:SetHeight(math.max(10, y))
         local bar = scroll.ScrollBar
         if type(bar) == "table" and bar.SetShown then bar:SetShown(y > (scroll:GetHeight() or 0)) end
-        if self.SetVerticalScroll then
-            local room = math.max(0, y - (scroll:GetHeight() or 0))
-            self:SetVerticalScroll(keep and math.min(room, self:GetVerticalScroll() or 0) or 0)
-        end
+        local now = table.concat(titles, "\n")
+        if keep == nil then keep = now == shownTitles end
+        shownTitles = now
+        W.KeepScroll(self, y, keep)
     end
     return scroll
 end

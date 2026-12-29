@@ -1705,3 +1705,12 @@ Kawa: "the warlock is not only the quest, it's about all the summoning, the same
 - **Drop chances: Kawa said yes, not built.** The counts are Wowhead's. Its terms (corp.fanbyte.com/legal/terms, section 4, read 27 Dec)
   forbid copying or distributing its data. Classic WoW Forever's CC BY 4.0 does not cover other people's material. Ways left: Wowhead's written
   permission, or counts made by others under an open licence (WorldCodex is GPL v3: our whole add-on would have to become GPL v3).
+
+## D154. A redraw never moves the reader (Kawa 2026-12-29, 0.53.0)
+
+Kawa: the right-most card of the guides jumps back to the top as soon as the scroll bar is released.
+Cause: guild data that arrives redraws the open page (`Window.Redraw`), and 11 pages put their scroll back to 0 there. In a
+raid, data arrives all the time.
+- `W.KeepScroll(scroll, height, keep)`: a redraw of the same content keeps the position, new content starts at the top.
+  `Window.redrawing` is true while a page is redrawn by data and not by a click.
+- `tests/layout.lua` (`staysPut`) scrolls every area of every page, sends a redraw and fails if one moves.

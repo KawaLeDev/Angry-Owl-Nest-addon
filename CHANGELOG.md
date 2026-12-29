@@ -1,3 +1,10 @@
+# Angry Owl Nest 0.53.0
+
+## Fixed
+- **Guides jumped back to the top while you read them.** Each time a guildmate's add-on sent something, the open page was
+  drawn again from the top. It now stays where you left it. Same fix on every page with a long text (Raid guides, Recruit,
+  Game Changes, Game mechanics, Companions, Profession guides, Disenchant, Camping, Tier 0.5, Reputation, Invasions).
+
 # Angry Owl Nest 0.52.0
 
 ## Fixed
