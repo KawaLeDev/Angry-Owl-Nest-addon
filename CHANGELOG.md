@@ -9,7 +9,17 @@
 - **Reserver not in the group**: an item reserved by someone who isn't there no longer stays stuck on that name. The others can roll.
 - **Request Roll (the game's own window)**: the item is no longer marked as given when someone wins. It waits for your **Give to** click.
 
+## Better
+- **Raid guides, new card for all 23 raid bosses.** Every ability now has its own row: its icon, its name, who it hits and when, what it does, what to do.
+  Bosses with several enemies (Council of Thorns, Time-Lost Battalion...) have one box each, with their aura on top. Then the fight step by step, your
+  role (tanks, healers, damage), and what is good to know. Hover an ability for the game's tooltip, Shift-click to link it in chat.
+- **All 23 bosses checked again on 29 December**: about 60 abilities had no name on the old cards, they are named now. Corrected: Old Gloomlurker,
+  Khalith, Umbrinoth, Sonya. The boss's health is shown when a source gives it.
+
 ## New
+- **Show to raid** (Encyclopedia > Raids, on each boss): the raid leader, an assistant or an officer clicks it before the pull, and the boss's
+  positions drawing opens on the screen of everyone in the group who has the add-on (0.53.0 or newer). Move it or close it; it closes by itself when a
+  fight starts.
 - **Who signed up, who withdrew** (officers only): click an event in the Calendar. Each name has its sign-up day, and those who
   withdrew are listed at the end with both days ("in Dec 22, out Dec 27"). Hover a name for the hours, in server time.
   Officers > Early sign-up shows the same dates for past events: hover a player.

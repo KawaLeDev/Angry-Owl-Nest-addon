@@ -1,14 +1,14 @@
 # WoW: Forever raids — our notes
 
 What the guild knows about the raids, first gathered on 10 December 2026, **checked again boss by boss
-on 24 December 2026** (after the last raid hotfix, 18 December) and compared with a third source on 27 December. These
+on 24 December 2026** (after the last raid hotfix, 18 December) and compared with a third source on 27 December, then checked again on 29 December. These
 notes feed the **Raid › Guides** page of the add-on (`AngryOwlNest/Data/Guides.lua`).
 
 **Warning: not checked by us in game.** It comes from kill logs and the game files, relayed by
 guide sites. Names, order and numbers may change. What we see in the raid wins: fix it in the add-on
 (Propose a change), an officer approves.
 
-The current text of each boss is in `AngryOwlNest/Data/Guides.lua`; the files below keep the sources and the history.
+The current text of each boss is in `AngryOwlNest/Data/RaidCards.lua`; the files below keep the sources and the history.
 
 - [Barrow Deeps](barrow-deeps.md) — 10 players, 8 bosses + 1 hidden
 - [Hyjal Summit](hyjal-summit.md) — 20 players, 13 bosses

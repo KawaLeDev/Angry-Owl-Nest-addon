@@ -222,6 +222,8 @@ Type `/nest reset`.
   3. Click **Publish to the raid**. Everyone in your group with the add-on gets the window opened on the same page:
      your reminders, the boss's positions drawing, your slides. In combat it waits until the fight is over.
   The right side shows what the raid sees. Your text is kept per boss for next time; **Back to the guide text** starts over.
+- **Show to raid** (Encyclopedia > Raids > a boss; raid leader, assistants and officers): one click opens the boss's positions
+  drawing on the screen of everyone in your group who has the add-on (0.53.0 or newer). They can move or close it. Not in combat.
 - **Tags** (User › My characters › Tags): Raider, PvP, PvE, RP, Crafter, Farmer, Leveling, Casual. The roster shows them
   and filters by tag.
 - **My characters / Roster**: characters grouped by account, summary, professions, gear. On top of the Roster, the

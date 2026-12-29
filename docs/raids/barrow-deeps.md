@@ -1,6 +1,14 @@
 # Barrow Deeps (10 players) — UNVERIFIED notes (2026-12-10)
 
-## Update 27 Dec 2026: compared with a third source (this wins over the notes below)
+## Update 29 Dec 2026: full recheck, new card format (this wins over the notes below)
+Sources: Umbral Market (kill logs, up to 28 Dec), Classic WoW Forever (22 Dec), ConquestCapped (29 Dec), Blizzard's hotfix list (nothing on raids since 18 Dec).
+- **Khalith**: cure the poison first, then heal (Umbral corrected itself on 28 Dec; Classic WoW Forever still says heal first).
+- **Umbrinoth**: 192 guilds, fastest 6:51. At 20% leave the imps alive: they explode only when they die. Might of the Legion: +15% attack speed.
+- **Sonya**: Blessing of Protection stops the Fan of Knives bleed (28 Dec); Blessing of Freedom frees from the traps; shadow pools ~470-520 per second.
+- Health: Chillhowl ~533k, Arrax ~463k + Khalith ~309k, Well of Sorrow ~842k, Del'lynar ~667k, Ravus and Darlissa ~583k shared, Sonya ~800k,
+  Umbrinoth ~2.25M. Tangleclaw and Amethrax: published nowhere.
+
+## Update 27 Dec 2026: compared with a third source
 Source added: [Classic WoW Forever](https://classicwowforever.com/boss-guides/) (CC BY 4.0, adapted). No raid hotfix after 18 Dec.
 - **Chillhowl**: Bitter Cold comes from normal hits (settled); come back only after the Smash; no enrage seen.
 - **Elder Tangleclaw**: Wind before Water in 2 of 3 guides; lightning 5 yd in 2 of 3. **Khalith**: two health bars (settled); Arrax first if needed.

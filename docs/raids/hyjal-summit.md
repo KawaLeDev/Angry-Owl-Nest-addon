@@ -1,6 +1,15 @@
 # Hyjal Summit (20 players)
 
-## Update 27 Dec 2026: compared with a third source (this wins over the notes below)
+## Update 29 Dec 2026: full recheck, new card format (this wins over the notes below)
+Sources: Umbral Market (kill logs, up to 28 Dec), Classic WoW Forever (22 Dec), ConquestCapped (29 Dec), Blizzard's hotfix list (nothing on raids since 18 Dec).
+- **Old Gloomlurker**: standing 30 yd away for Gruesome Wail is impossible, the mist hides everything beyond ~24 yd.
+- **Council**: the 4 auras, Sunfire, the cat's bleeds, the patch after Moonfire (+25% arcane), 25% more damage on Baelin while stunned.
+- **Anara**: damage of both Fires and both Marks, Collapsing Star. Her health (~1.16M) is our own sum. **Minderel**: Lucent Beam, Glaive, Sentinels, Wither, Cyclone.
+- **Stillwind**: Chilling Blade stacks. **Kathris**: Soul Vigor. **Battalion**: Fel Fire, Poison Spear. **Gharalis**: Miasma. **Sylvestris**: Shoot.
+- Health: Council ~2.1M shared, Wild King ~2.4M, Sylvestris ~2.0M shared, Stillwind ~1.6M, Battalion 486k / 529k / 429k, Minderel ~914k,
+  Gharalis ~600k twice. Bandalar, Ancient of Decay, Kathris and Nythus: published nowhere.
+
+## Update 27 Dec 2026: compared with a third source
 Source added: [Classic WoW Forever](https://classicwowforever.com/boss-guides/) (CC BY 4.0, adapted). No raid hotfix after 18 Dec.
 - **Gharalis**: Piercing Wail at 40% stuns the RAID, not Kathris (Umbral says the same). Pools: 40 s (Umbral) or all fight. No pull before the
   4th pearl, no Feign Death or Distract: stuck in combat.

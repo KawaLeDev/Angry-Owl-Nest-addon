@@ -21,7 +21,7 @@ You have nothing to fill in: the add-on reads what the game shows and shares it 
 - 💎 **Reserve your loot.** All your coming raids in one list, by raid and by date, with what is left to pick. Click a date,
   pick the items you want, Save. When one drops, everyone sees who reserved it.
   Lost the roll? You still earn a feather.
-- 📖 **Find your guide.** Raid and dungeon guides boss by boss (each raid boss with its face, the 4 things to do first, a positions drawing, then timers and tactics), ready-made macros for every class
+- 📖 **Find your guide.** Raid and dungeon guides boss by boss (each raid boss with its face, the 4 things to do first, a positions drawing, every ability with what to do, the fight by time, your role), ready-made macros for every class
   (one click puts it in your macros), spells, how stats and combat work (with graphs), hunter pets and warlock demons (hover a skill to see what it does), class mount quests (Felsteed, Dreadsteed, Warhorse, Charger), the full Tier 0.5 quest line for each class (steps, materials, gold), profession trainers, camping (every campfire and camp object, its buff and where its blueprint drops), what each item disenchants into, elemental invasions (bosses and loot), and every WoW: Forever patch note in short.
 - 🦉 **Farm for the guild without opening anything.** When your officers ask for an item, the mobs that drop it
   show the owl stamp and "Guild target", and the item glows gold in your bags.
@@ -37,7 +37,7 @@ Never use a menu? Hide it (My hub › My settings). The add-on stays as small as
 
 ## For raid leaders and officers
 
-Any member can post a raid and lead it: one-click buff, flask and food check, a raid briefing that opens on everyone's screen (reminders + positions drawing), a loot history,
+Any member can post a raid and lead it: one-click buff, flask and food check, a raid briefing that opens on everyone's screen (reminders + positions drawing), or just the boss's drawing on everyone's screen with **Show to raid**, a loot history,
 event and reserve settings, teams with their own raids, guild news and rules, ready-made recruitment messages, and the class specs you recruit
 (friends of the guild see them before they apply). Friends of the guild show as one line per person, with their other characters folded.
 **Master looter?** Open the corpse: the Loot window opens by itself with who reserved what. Click **Roll**, everyone gets a card with

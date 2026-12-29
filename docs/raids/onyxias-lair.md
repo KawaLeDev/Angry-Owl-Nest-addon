@@ -1,6 +1,10 @@
 # Onyxia's Lair (40 players) — UNVERIFIED notes (2026-12-10)
 
-## Update 27 Dec 2026 (this wins over the notes below)
+## Update 29 Dec 2026: full recheck, new card format (this wins over the notes below)
+Sources: Umbral Market (kill logs, up to 28 Dec), Classic WoW Forever (22 Dec), ConquestCapped (29 Dec), Blizzard's hotfix list (nothing on raids since 18 Dec).
+- No correction. Lava Eruption named. One source only (ConquestCapped): her Fireball wipes the threat of the player it hits.
+
+## Update 27 Dec 2026
 Source added: [Classic WoW Forever](https://classicwowforever.com/boss-guides/) (CC BY 4.0, adapted). No raid hotfix after 18 Dec.
 - Deep Breath: look where she faces, then run sideways (the lane can be diagonal). 3-5 tanks. Only the tank breaks her fear.
 - Open: slow down at 42% (Classic WoW Forever) or a short air phase (Umbral).

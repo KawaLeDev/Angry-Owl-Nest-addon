@@ -166,9 +166,22 @@ Kawa can add rules here: one line each, with the date.
 - Build them with `ns.GuideReader.Stack(parent)` (`:Begin()`, `:Card(icon, title, text, color)`, `:Finish()`).
   The optional `color` tints the title (e.g. status colours), never the box.
 
-## 5b. Raid boss cards and positions drawings (D153)
-- Same order on every boss: head box with four tiles, DO THIS (numbered, 16 px text, bright gold border), POSITIONS, LAST CHANGES,
-  FIGHT DATA (label on the left, text on the right, one band in two), TACTICS, GEAR, CONSUMABLES. `GuideReader.Rows` cuts the text.
+## 5b. Boss cards: THE STANDARD for every guide (Kawa 2026-12-29, D157)
+Kawa loved this card and wants the same for every guide from now on: raids, and dungeon bosses when their guide is written. One page that scrolls,
+no left / right split. Always this order:
+1. **Head box**: face, damage icons, five tiles (Health, Tanks, Healers, Kill time, Enrage; "Not known yet" when no source gives it).
+2. **DO THIS**: 4 numbered lines of at most 120 letters, 16 px, bright gold border. The Raid briefing starts from them.
+3. **POSITIONS**: our own drawing. **Show to raid** on it and, in gold, in the button bar under the page (always on screen, D158).
+4. **ABILITIES**: one dark box per boss of the fight (or per phase), its role under its name, its **aura first** (red band when it is the dangerous one).
+   Then **one row per ability**: the spell's own icon, its name as the game shows it, a tag (Interrupt, Magic, Poison, Curse, Disease, Tranq. Shot,
+   Purge, Tank swap, Burst), on the right who it hits and when, a grey line for what it does, a white line "> " for what to do. Hover = the game's tooltip,
+   Shift-click = link in chat. Every ability has its row; nothing is described in two places.
+5. **THE FIGHT**: by time or by health, the moment on the left. No description of an ability here, only what the raid does.
+6. **YOUR ROLE**: Tanks (n), Healers (n), Damage: three boxes side by side, stacked when narrow.
+7. **GOOD TO KNOW**: what to bring, tricks, quests, "Not sure:" when the sources disagree.
+8. **LAST CHANGES**: Blizzard's hotfixes on this boss.
+- Text: `Data/RaidCards.lua` (format in its header), read by `Guides.Abilities`, drawn by `UI/GuideReader.lua`. `tests/run.lua` checks the format of all cards.
+- An officer's Edit replaces the text (DO THIS, THE FIGHT, YOUR ROLE, GOOD TO KNOW); health, abilities and last changes come with the add-on.
 - Drawings: `tools/draw_raid_maps.py`, then `tools/make_raid_maps.py`. Room on the first line, fight in the middle, one key sentence and the
   legend at the bottom. Gold disc = boss, blue shield = tank, green cross = healer, red M / R = melee / ranged, purple diamond = add,
   red dashes = danger, green dashes = good spot, gold arrow = move. Only facts written on the boss card. A new boss needs its drawing and tiles.
