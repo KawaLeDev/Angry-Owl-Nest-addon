@@ -1739,7 +1739,7 @@ raid, data arrives all the time.
   withdrawal date, so they are not listed. Members don't see the dates, but the answers that hold them are shared with everyone's add-on.
   In the smallest window, on an event with many buttons, the whole card of who comes has no room (as before).
 
-## D157. One clear card for all 23 raid bosses, the standard from now on (Kawa 2026-12-29, 0.53.0)
+## D158. One clear card for all 23 raid bosses, the standard from now on (Kawa 2026-12-29, 0.53.0)
 - Kawa: descriptions messy, abilities mixed with the strategy, only 2 or 3 of the 4 Council druids' effects shown. Mock-up shown first; Kawa: "insanely
   nice", the same standard for everything from now on, one page that scrolls (no left / right split).
 - Order and rules: docs/UI.md 5b. Replaces the text format of D146, D152 and D153 (FIGHT DATA / TACTICS). Texts in Data/RaidCards.lua, about 200 abilities,
@@ -1748,7 +1748,7 @@ raid, data arrives all the time.
 - Health of Bandalar, Ancient of Decay, Kathris, Elder Tangleclaw, Amethrax and Nythus: no source gives it, the tile says "Not known yet".
 - `Guides.TEXT_MAX` 1500 -> 2000: an officer's Edit no longer cuts a card. Older versions already accept 2000.
 
-## D158. "Show to raid": the positions drawing on everyone's screen (Kawa 2026-12-29, 0.53.0)
+## D159. "Show to raid": the positions drawing on everyone's screen (Kawa 2026-12-29, 0.53.0)
 - Kawa: for the briefing before the pull, one click opens the drawing for everyone, without opening the add-on; slightly see-through but clear.
 - Who: raid leader, assistants, guild officers. Not in combat. Group only (raid or party); alone, it opens only on your screen.
 - Message `bmap` { b = boss page id } (open kind, RAID/PARTY): the picture is already in each add-on, only the boss's name travels. Believed from the

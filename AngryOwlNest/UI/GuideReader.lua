@@ -12,7 +12,7 @@
 --                   a head box (portrait, damage icons with their words, five
 --                   tiles: health, tanks, healers, kill time, enrage), DO THIS as big
 --                   numbered steps, POSITIONS (own drawing), ABILITIES (one row each,
---                   by boss or phase, D157), THE FIGHT, YOUR ROLE, GOOD TO KNOW,
+--                   by boss or phase, D158), THE FIGHT, YOUR ROLE, GOOD TO KNOW,
 --                   WHAT THE GAME SHOWS, LAST CHANGES
 --
 -- Pictures come from the game itself, never from a website:
@@ -425,7 +425,7 @@ function GuideReader.Cards(parent, onPick)
         end)
         c.zoom:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
         c.zoom:Hide()
-        -- Raid leader, assistants, officers: the drawing on everyone's screen, before the pull (D158).
+        -- Raid leader, assistants, officers: the drawing on everyone's screen, before the pull (D159).
         c.share = GuideReader.ShareButton(c, "ghost", function() return current and current.id end)
         c.share:SetSize(120, 24)
         c.share:SetPoint("TOPRIGHT", -PAD, -PAD + 4)
@@ -1039,7 +1039,7 @@ function GuideReader.ShowMap(map, title)
 end
 
 ----------------------------------------------------------------------
--- A drawing the raid leader shows to the group (Briefing.ShowMap, D158): a window anyone can move or close, a little
+-- A drawing the raid leader shows to the group (Briefing.ShowMap, D159): a window anyone can move or close, a little
 -- see-through, gone when a fight starts.
 ----------------------------------------------------------------------
 local shared

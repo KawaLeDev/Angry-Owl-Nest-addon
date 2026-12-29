@@ -19,7 +19,7 @@
 --     lines, GUILD, D55). New clients ignore a "brf" that has w = true
 --     (its "brf2" twin carries everything); an old leader's ready check
 --     still shows the small card.
---   * "bmap" (0.53.0, D158): "Show to raid" on a boss page: only the boss page id. Each group member with the add-on
+--   * "bmap" (0.53.0, D159): "Show to raid" on a boss page: only the boss page id. Each group member with the add-on
 --     sees that boss's drawing in a small window (UI/GuideReader.lua ShowShared), without the add-on opening.
 --   * Pull timer: C_PartyInfo.DoCountdown, from a button click only.
 --     Nothing goes to chat without a click.

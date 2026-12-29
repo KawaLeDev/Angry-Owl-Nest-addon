@@ -820,7 +820,7 @@ do
     end
     local mapOk = map ~= nil and map._shown ~= false
     print("guide positions drawing on a Hyjal boss page: " .. tostring(mapOk))
-    -- D153, D157: DO THIS = numbered steps, THE FIGHT = times, YOUR ROLE = boxes, doubts marked; the drawing opens in big.
+    -- D153, D158: DO THIS = numbered steps, THE FIGHT = times, YOUR ROLE = boxes, doubts marked; the drawing opens in big.
     local GRd = ns.GuideReader
     local text = ns.Guides.Get("barrow-deeps/well-of-sorrow").o
     local boxes = GRd.Sections(text, "THE FIGHT")

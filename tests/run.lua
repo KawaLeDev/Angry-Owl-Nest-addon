@@ -1453,7 +1453,7 @@ local boss = rA.ns.Briefing.Bosses()[1]
 check("guides give bosses for the briefing", boss ~= nil)
 check("briefing lines from the Encyclopedia", boss and #(rA.ns.Briefing.Text(boss.id) or {}) > 0)
 -- Every raid card opens with 4 short lines: they are what the raid reads at the ready check.
--- D157: one format for all: DO THIS, THE FIGHT, YOUR ROLE, GOOD TO KNOW; the abilities apart, one line each.
+-- D158: one format for all: DO THIS, THE FIGHT, YOUR ROLE, GOOD TO KNOW; the abilities apart, one line each.
 check("raid cards: one format, 4 briefing lines, abilities complete", (function()
     local bad, cards, rows = {}, 0, 0
     local TAG = rA.ns.GuideReader and rA.ns.GuideReader.TAGS or { I = 1, M = 1, P = 1, C = 1, D = 1, T = 1, G = 1, S = 1, B = 1 }
@@ -1523,7 +1523,7 @@ local got = rB.ns.Briefing.Last()
 check("briefing opens on a member's screen", opened == "guild/briefing" and got and got.b == boss.id
     and #got.x == 6 and got.x[1] == lines[1] and got.s[1] and got.s[1].h == "Phase 2")
 check("no old small card for a new member", shown == nil)
--- D158: "Show to raid" opens the drawing at every group member, from someone who leads the group, out of combat.
+-- D159: "Show to raid" opens the drawing at every group member, from someone who leads the group, out of combat.
 do
     local map, mapA
     rB.ns.Bus.On("Briefing.Map", function(_, m, title, by) map = { m, title, by } end)
@@ -1911,7 +1911,7 @@ do  -- Positions drawings: every boss map names a texture shipped in Media/Maps,
         for _, b in ipairs(inst.kind == "raid" and inst.bosses or {}) do
             if b.map then hy = hy + 1 end
             local ok = type(b.facts) == "table" and type(b.facts[1]) == "string" and type(b.facts[2]) == "string"
-            for i = 4, 4 do      -- the enrage; the kill time stands on its tile only (D157)
+            for i = 4, 4 do      -- the enrage; the kill time stands on its tile only (D158)
                 for t in tostring(ok and b.facts[i] or ""):gmatch("%d+:%d%d") do ok = ok and (b.o .. ns20.RaidCards[b.slug].abilities):find(t, 1, true) ~= nil end
             end
             if not ok then wrong[#wrong + 1] = b.name end

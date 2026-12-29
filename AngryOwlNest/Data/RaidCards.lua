@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- Angry Owl Nest - The cards of the 23 raid bosses (Encyclopedia > Raids, D157)
+-- Angry Owl Nest - The cards of the 23 raid bosses (Encyclopedia > Raids, D158)
 --
 -- One card per boss, in our own words, checked on 29 December 2026: Umbral Market (kill logs), Classic WoW Forever
 -- (classicwowforever.com/boss-guides/, CC BY 4.0, adapted), ConquestCapped, Blizzard's hotfixes. Sources: docs/raids/*.md.

@@ -67,7 +67,7 @@ local function fillRead()
     local officer = G.CanEdit()
     r.edit.label:SetText(officer and L["Edit"] or L["Propose a change"])
     r.addBoss:SetShown(p.kind ~= "boss")
-    -- Always on screen for whoever briefs the raid; the same button stands on the drawing (D158).
+    -- Always on screen for whoever briefs the raid; the same button stands on the drawing (D159).
     r.share:SetShown(p.map ~= nil and ns.RaidCheck.IsLeader())
     r.remove:SetShown(officer)
     local n = #G.Proposals()

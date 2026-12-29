@@ -166,12 +166,12 @@ Kawa can add rules here: one line each, with the date.
 - Build them with `ns.GuideReader.Stack(parent)` (`:Begin()`, `:Card(icon, title, text, color)`, `:Finish()`).
   The optional `color` tints the title (e.g. status colours), never the box.
 
-## 5b. Boss cards: THE STANDARD for every guide (Kawa 2026-12-29, D157)
+## 5b. Boss cards: THE STANDARD for every guide (Kawa 2026-12-29, D158)
 Kawa loved this card and wants the same for every guide from now on: raids, and dungeon bosses when their guide is written. One page that scrolls,
 no left / right split. Always this order:
 1. **Head box**: face, damage icons, five tiles (Health, Tanks, Healers, Kill time, Enrage; "Not known yet" when no source gives it).
 2. **DO THIS**: 4 numbered lines of at most 120 letters, 16 px, bright gold border. The Raid briefing starts from them.
-3. **POSITIONS**: our own drawing. **Show to raid** on it and, in gold, in the button bar under the page (always on screen, D158).
+3. **POSITIONS**: our own drawing. **Show to raid** on it and, in gold, in the button bar under the page (always on screen, D159).
 4. **ABILITIES**: one dark box per boss of the fight (or per phase), its role under its name, its **aura first** (red band when it is the dangerous one).
    Then **one row per ability**: the spell's own icon, its name as the game shows it, a tag (Interrupt, Magic, Poison, Curse, Disease, Tranq. Shot,
    Purge, Tank swap, Burst), on the right who it hits and when, a grey line for what it does, a white line "> " for what to do. Hover = the game's tooltip,
