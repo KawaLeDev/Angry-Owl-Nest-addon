@@ -9,7 +9,9 @@
 --   one bar       the next thing to do in gold: Roll, End the roll, Give to <winner>
 -- The bar never scrolls away (docs/UI.md 4b). Drag the window anywhere; its place
 -- is remembered. /nest loot opens it, /nest loot test shows an example.
--- Alt-click an item (loot window, bags) puts it in the list.
+-- Alt-click an item (loot window, bags) puts it in the list; Alt-right-click opens a
+-- small menu on it: ask the raid to roll (D156). Items in the looter's bags stay on
+-- the list with the time left to trade them (Modules/LootBags.lua).
 -- The rules are in Modules/MasterLoot.lua.
 ----------------------------------------------------------------------
 local _, ns = ...
@@ -74,8 +76,19 @@ local function reservers(d)
 end
 Loot.Reservers, Loot.Badge, Loot.ItemName = reservers, badge, itemName
 
+-- Is it me?
+local function isMe(name) return ML.SameName(name, ns.Transport.MyKey() or ns.Util.UnitName("player")) end
+
+-- "1 hour 43 min to trade" for an item in my bags, or "".
+local function timeText(d)
+    if not d.bag or d.state == "given" then return "" end
+    if d.gone then return L["no longer in your bags"] end
+    return d.left and string.format(L["%s to trade"], d.left) or L["in your bags"]
+end
+
 -- What the list says under the name of an item.
 function Loot.StateText(d)
+    if ML.Queued(d) then return Theme.Hex("goldBright", string.format(L["Next in line: %d"], ML.Queued(d))) end
     if d.state == "given" then return Theme.Hex("success", L["Given to "]) .. named(d.winner or "?") end
     if d.pending then return Theme.Hex("goldPale", L["Giving to "]) .. named(d.pending) end
     if d.state == "rolling" then
@@ -113,7 +126,8 @@ end
 local function waitFor(d)
     local r = ML.Rolling()
     if not r or r == d then return nil end
-    return string.format(L["Wait: %s is being rolled. End that roll first."], (info(r.id)))
+    return string.format(ML.Queued(d) and L["%s is being rolled: this one starts by itself after it."]
+        or L["%s is being rolled. Click Roll to put this one next."], (info(r.id)))
 end
 
 -- Why this player cannot use the buttons.
@@ -168,11 +182,22 @@ local function buttonsFor(d)
         return out
     end
     local kind, to = ML.Kind(d), target(d)
-    local busy = ML.Rolling() ~= nil
     local wait = waitFor(d)
+    if ML.Queued(d) then
+        add(L["Take it out of the line"], true, function() act(ML.RollOrQueue(d)) end, wait)
+        return out
+    end
     local how, why = ML.How(d)
-    local function roll(mode) return function() choose(d); st.to, st.names = nil, false; act(ML.StartRoll(d, mode)) end end
-    if to then
+    local function roll(mode) return function() choose(d); st.to, st.names = nil, false; act(ML.RollOrQueue(d, mode)) end end
+    if to and how == "bag" and not d.gone and isMe(to) then
+        add(L["Keep it"], true, give, L["You won it: it stays in your bags."])
+    elseif to and how == "bag" and not d.gone and ns.LootBags.TradeWith(to) then
+        add(L["Put it in the trade"], true, function() act(ns.LootBags.PutInTrade(d)) end,
+            L["Puts the item in the trade window. Then accept the trade as usual."])
+    elseif to and how == "bag" and not d.gone and not d.told then
+        add(string.format(L["Tell %s to come"], ns.Util.DisplayName(to) or to), true, function() act(ML.TellWinner(d, to)) end,
+            L["Says in the group chat who gets it, and to trade with you."])
+    elseif to then
         add(string.format(how == "bag" and L["Traded to %s"] or L["Give to %s"], ns.Util.DisplayName(to) or to), true, give,
             how == "bag" and L["The item is in your bags: trade it, then click here to note it."] or (why and L[why]) or nil, how == nil)
     end
@@ -184,18 +209,18 @@ local function buttonsFor(d)
     elseif kind == "sr" then
         if ML.Only(d) == nil then
             add(d.state == "rolled" and L["Roll again"] or L["Roll"], not to, roll("sr"),
-                wait or L["Announces the item and its reservers in the group: only they roll (main spec first)."], busy)
+                wait or L["Announces the item and its reservers in the group: only they roll (main spec first)."])
         end
         -- The reservers do not want it, or nobody rolled: never stuck without a roll (D155).
         if not st.to and (d.state == "open" and ML.Only(d) or d.state == "rolled" and not d.winner) then
-            add(L["Open roll"], false, roll("free"), wait or L["The reservers do not want it: one roll for everyone, /roll 100."], busy)
+            add(L["Open roll"], false, roll("free"), wait or L["The reservers do not want it: one roll for everyone, /roll 100."])
         end
     else
         add(d.state == "rolled" and L["Roll again"] or L["Roll"], not to, roll("free"),
-            wait or L["Nobody reserved it: one roll for everyone, /roll 100."], busy)
+            wait or L["Nobody reserved it: one roll for everyone, /roll 100."])
         if not st.to then
             add(L["Main / off spec"], false, roll("ms"),
-                wait or L["One roll: main spec /roll 100, off spec /roll 99. Main spec always wins."], busy)
+                wait or L["One roll: main spec /roll 100, off spec /roll 99. Main spec always wins."])
         end
     end
     add(st.names and L["Back"] or L["Someone else"], false, function()
@@ -281,9 +306,11 @@ local function fillDetail()
             or d.failed and Theme.Hex("danger", string.format(L["%s did not get it: bags full, or too far away?"], ns.Util.DisplayName(d.failed) or d.failed))
             or d.state == "given" and Loot.StateText(d) or d.pending and Loot.StateText(d)
             or not can and Theme.Hex("goldPale", notMine())
-            or d.state ~= "rolling" and how == "bag" and Theme.Hex("goldPale", L["In your bags: trade it to the winner."])
-            or d.state ~= "rolling" and not how and target(d) and Theme.Hex("goldPale", L[why])
+            or d.hidden and Theme.Hex("danger", L["The game hides the rolls from add-ons now: read them in the chat, then Someone else."])
             or waitFor(d) and Theme.Hex("goldPale", waitFor(d))
+            or d.state ~= "rolling" and how == "bag" and Theme.Hex("goldPale", d.gone and L["No longer in your bags. Who has it? Click Traded to, or Someone else."]
+                or (d.left and string.format(L["In your bags, %s left to trade."], d.left) or L["In your bags."]) .. " " .. L["Your trade is noted by itself."])
+            or d.state ~= "rolling" and not how and target(d) and Theme.Hex("goldPale", L[why])
             or d.game and d.state == "rolled" and Theme.Hex("goldPale", L["Won with the game's own roll (Request Roll)."]) or ""
         ui.hint:SetText(hint)
     end
@@ -334,6 +361,9 @@ fill = function()
     ui.none0:SetShown(#rows == 0)
     local ev = ns.Reserves.Running()
     local others = ML.OtherTools()
+    local corpse = false
+    for _, d in ipairs(rows) do corpse = corpse or (not d.demo and d.state ~= "given" and not d.bag and ML.OnCorpse(d.id)) end
+    ui.take:SetShown(corpse and ML.IsLooter())
     ui.sub:SetText(ML.IsDemo() and Theme.Hex("goldPale", L["Example: nothing is sent"])
         or #others > 0 and Theme.Hex("goldPale", string.format(L["%s is on too: use one tool only"], others[1]))
         or ev and Theme.Hex("muted", ev.title .. (ns.Reserves.Locked(ev) and "" or L[" (reserves still open)"])) or "")
@@ -361,9 +391,13 @@ local function build()
     local close = W.Button(f, "X", "ghost", function() f:Hide() end)
     close:SetSize(26, 24)
     close:SetPoint("TOPRIGHT", -8, -8)
+    ui.take = W.Button(f, L["Take all"], "ghost", function() act(ML.TakeAll()) end)
+    ui.take:SetSize(76, 24)
+    ui.take:SetPoint("RIGHT", close, "LEFT", -6, 0)
+    ui.take.tooltip = L["Takes every item of the corpse in your bags: roll and trade them later, while the raid moves on."]
     ui.sub = W.Text(f, "small", "inkMuted", "RIGHT")
     ui.sub:SetPoint("LEFT", title, "RIGHT", 12, 0)
-    ui.sub:SetPoint("RIGHT", close, "LEFT", -10, 0)
+    ui.sub:SetPoint("RIGHT", ui.take, "LEFT", -10, 0)
 
     -- The items.
     ui.list = W.List(f, ROW_H, function(row)
@@ -387,7 +421,7 @@ local function build()
             if not d then return end
             choose(d)
             st.to, st.names = nil, false
-            act(ML.Announce(d))
+            act(ML.RollOrQueue(d))
         end)
         row.roll:SetSize(76, 26)
         row.roll:SetPoint("RIGHT", -8, 0)
@@ -414,15 +448,15 @@ local function build()
         row.icon:SetTexture(icon)
         row.icon:SetAlpha(d.state == "given" and 0.5 or 1)
         row.name:SetText(itemName(d.id))
-        row.sub:SetText(badge(kind) .. "  " .. Loot.StateText(d))
+        local time = timeText(d)
+        row.sub:SetText((time ~= "" and Theme.Hex(d.gone and "danger" or "goldPale", time) .. "  " or "") .. badge(kind) .. "  " .. Loot.StateText(d))
         row.box:SetBorderColor(d == st.pick and "goldBright" or "lineGold")
         -- One click from the list: nothing decided yet, and there is somebody to ask.
         local on = d.state == "open" and not d.pending and ML.CanRun(d) and not (kind == "sr" and ML.Only(d))
         row.roll:SetShown(on)
         local wait = kind ~= "hr" and waitFor(d) or nil
-        row.roll.label:SetText(kind == "hr" and L["Announce"] or wait and L["Wait"] or L["Roll"])
-        row.roll.offTip = wait
-        row.roll:SetDisabled(wait ~= nil)
+        row.roll.label:SetText(kind == "hr" and L["Announce"] or ML.Queued(d) and L["Undo"] or wait and L["Roll next"] or L["Roll"])
+        row.roll.tooltip = wait
     end)
     ui.list:SetPoint("TOPLEFT", PAD, -HEAD_H)
     ui.list:SetPoint("RIGHT", -PAD, 0)
@@ -566,16 +600,37 @@ ns.Bus.On("MasterLoot.Corpse", function()
     if not ML.Rolling() then st.pick = nil end
     W.Safe(Loot.Open)()
 end)
+-- The time left to trade moves on while the window is open.
+ns.Ticker(30, function() if frame and frame:IsShown() then ns.LootBags.Scan() end end)
 local function redraw() if frame and frame:IsShown() then ns.Coalesce("loot.window", 0.05, W.Safe(function() fill() end)) end end
 for _, e in ipairs({ "MasterLoot.Drops", "Reserves.Changed", "GET_ITEM_INFO_RECEIVED", "GROUP_ROSTER_UPDATE" }) do ns.Bus.On(e, redraw) end
 
 -- Alt-click an item in the loot window, the bags or the chat: on the list, picked.
+-- Alt-right-click: a small menu to ask the raid to roll. Never a plain right-click:
+-- in the bags the game wears or uses the item, which ends its trade time.
 -- Not when another loot add-on is on (Gargul uses the same click).
+function Loot.BagMenu(d)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then return Loot.Open(d) end
+    local function run(mode) return W.Safe(function() Loot.Open(d); act(ML.RollOrQueue(d, mode)) end) end
+    MenuUtil.CreateContextMenu(UIParent, function(_, root)
+        root:CreateTitle((info(d.id)))
+        if d.state ~= "rolling" and not ML.Queued(d) and ML.Kind(d) ~= "hr" then
+            local kind = ML.Kind(d)
+            root:CreateButton(ML.Rolling() and L["Ask to roll, after the roll that runs"] or L["Ask to roll"], run(kind == "sr" and "sr" or "free"))
+            if kind == "free" then root:CreateButton(L["Ask to roll: main / off spec"], run("ms")) end
+        end
+        root:CreateButton(L["Open the loot window"], W.Safe(function() Loot.Open(d) end))
+    end)
+end
+
 if hooksecurefunc and _G.HandleModifiedItemClick then
     hooksecurefunc("HandleModifiedItemClick", function(link)
         if not (IsAltKeyDown and IsAltKeyDown()) or (IsShiftKeyDown and IsShiftKeyDown()) then return end
-        if type(link) ~= "string" or not ns.Util.Readable(link) or not Loot.Auto() or #ML.OtherTools() > 0 then return end
+        if type(link) ~= "string" or not ns.Util.Readable(link) or not ML.CanRun() or #ML.OtherTools() > 0 then return end
         local d = ML.AddLink(link)
-        if d then W.Safe(Loot.Open)(d) end
+        if not d then return end
+        if d.bag then ns.LootBags.Scan() end
+        local ok, button = pcall(function() return GetMouseButtonClicked and GetMouseButtonClicked() end)
+        W.Safe(ok and button == "RightButton" and Loot.BagMenu or Loot.Open)(d)
     end)
 end

@@ -235,11 +235,17 @@ local function look(who, w, h)
         for i = 1, 7 do ML._AddDrop(278200 + i, "|Hitem:" .. 278200 + i .. "|h[x]|h", 4, "Boss") end
         LW.Open(); check("loot window", "Roll")
         if #ML.Notes() == 0 or not ML.Notes()[1]:find("buttons: Roll", 1, true) then problem("%s: nothing in the loot log", who) end
-        -- Another item is rolling: the window says so, the button reads Wait (D155).
+        -- Another item is rolling: the button puts this one in line (D156).
         local rolling = ML.Rolling
         ML.Rolling = function() return ML.Drops()[3] end
-        LW.Refresh(); check("loot window, another item rolls", "Wait")
+        LW.Refresh(); check("loot window, another item rolls", "Roll next")
         ML.Rolling = rolling
+        -- In the looter's bags, won, the trade window open or not.
+        local bag = ML.Drops()[#ML.Drops()]
+        bag.bag, bag.left, bag.state, bag.winner, bag.rolls = true, "1 hour 43 min", "rolled", "Bob Doe", { ["Bob Doe"] = { n = 88, b = 0, k = "free", i = 1 } }
+        LW.Open(bag); check("loot window, in the bags", "Tell Bob Doe to come")
+        bag.told = true; LW.Refresh(); check("loot window, told", "Traded to Bob Doe")
+        bag.bag, bag.left, bag.state, bag.winner, bag.rolls, bag.told = nil, nil, "open", nil, nil, nil
         LW.Example(); check("loot window, example", "Roll")
         press("Roll"); check("loot window, rolling", "End the roll"); check("roll card", "Roll")
         world:run(12); check("loot window, winner", "Give to Ana Costa")

@@ -22,7 +22,7 @@ read_globals = {
   "UnitLevel", "UnitRace", "debugstack", "time", "unpack", "IsEncounterInProgress", "UnitIsVisible", "ITEM_CLASSES_ALLOWED",
   "issecretvalue", "UnitIsPlayer", "UnitIsEnemy", "UnitCanCooperate", "UnitFactionGroup", "UnitName", "UnitExists", "UnitIsGroupLeader", "UnitIsGroupAssistant", "DoReadyCheck", "GetNumGroupMembers", "IsInRaid", "PlaySound", "SOUNDKIT", "date", "IsMouseButtonDown", "Enum",
   "TradeFrame", "GetTradeTargetItemLink", "GetTradeTargetItemInfo", "GetTargetTradeMoney", "GetPlayerTradeMoney",
-  "GetTradePlayerItemLink", "ERR_TRADE_COMPLETE", "GetLocale", "ChatEdit_InsertLink", "GetCursorInfo", "ClearCursor",
+  "GetTradePlayerItemLink", "TradeFrame_GetAvailableSlot", "ClickTradeButton", "CursorHasItem", "MenuUtil", "GetMouseButtonClicked", "ERR_TRADE_COMPLETE", "GetLocale", "ChatEdit_InsertLink", "GetCursorInfo", "ClearCursor",
   "hooksecurefunc", "C_Item", "RaidNotice_AddMessage", "RaidWarningFrame", "ChatTypeInfo", "SendChatMessage", "C_PartyInfo", "GetInventoryItemDurability", "C_UnitAuras", "C_Spell", "GetSpellInfo", "InCombatLockdown", "GetTime", "IsShiftKeyDown", "GetItemInfo", "ChatFrame_OpenChat",
   "C_TooltipInfo", "ENCHANTED_TOOLTIP_LINE", "UnitGUID", "UnitClassification", "UnitHealthMax",
   "UnitPowerMax", "UnitCreatureType", "UnitCreatureFamily", "UnitIsBossMob", "GetInstanceInfo", "IsInGroup", "GetLootRollItemLink", "GetNumLootItems", "GetLootSlotLink",

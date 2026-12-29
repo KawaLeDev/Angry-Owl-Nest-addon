@@ -97,6 +97,7 @@ Modules\Reserves.lua
 Modules\ReserveImport.lua
 Modules\MasterLoot.lua
 Modules\LootRolls.lua
+Modules\LootBags.lua
 
 UI\Theme.lua
 UI\Widgets.lua

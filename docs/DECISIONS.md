@@ -1727,3 +1727,17 @@ raid, data arrives all the time.
 - Request Roll is Blizzard's (`DoMasterLootRoll`, GroupLootFrame.lua, branch `forever`). Our add-on never rolls or passes in it. Players say the game
   passes by itself for classes that cannot equip the item (forum, not Blizzard).
 - With master loot, winning gives nothing by itself: kept, Kawa likes being able to correct a mistake.
+
+## D156. Loot now, roll later: items in the looter's bags (Kawa 2026-12-29, 0.53.0)
+- Kawa: "I will most likely take the items on me ... then I have more time to ask people to roll"; "an action from the bag could be nice.
+  Right-click, roll ... just asking people to roll, not rolling dice for them".
+- A plain right-click in the bags wears or uses the item (and ends its trade time), so: Alt + right-click = small menu (Ask to roll), Alt +
+  left-click = the item in the Loot window. The game does nothing else on those clicks (ContainerFrame.lua, branch `forever`).
+- **Take all** = `GiveMasterLoot` to myself for each listed item, on one click.
+- Time to trade: no Blizzard text for Forever found. Two player guides say 2 hours, only for players at the kill; Kawa remembers 3 or 4. So the
+  window shows the game's own tooltip line (`TradeTimeRemaining`), never a time of ours.
+- Rolls wait in line (6 s between two). The message of each roll comes from the looter's click on that item. Stops during a boss fight:
+  the game hides system chat lines (`/roll` results) then. If lines are hidden at another moment, the window says so and `/nest loot log` keeps it.
+- Finished trade (`ERR_TRADE_COMPLETE`): the item is noted as given to the partner, nothing said in chat. Kept through a /reload on this computer.
+- Replaces the idea of linking our window to the game's loot window: with Take all the game's window is hardly used.
+- UNVERIFIED in game: Take all, the tooltip line, Put it in the trade, the bag menu.
