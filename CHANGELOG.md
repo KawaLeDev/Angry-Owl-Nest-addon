@@ -1,6 +1,9 @@
 # Angry Owl Nest 0.53.0
 
 ## Fixed
+- **Guides jumped back to the top while you read them.** Each time a guildmate's add-on sent something, the open page was
+  drawn again from the top. It now stays where you left it. Same fix on every page with a long text (Raid guides, Recruit,
+  Game Changes, Game mechanics, Companions, Profession guides, Disenchant, Camping, Tier 0.5, Reputation, Invasions).
 - **Loot window, grey Roll button**: it now reads **Wait** while another item is being rolled, and the line above the buttons says why
   a button can't be used.
 - **Reserver not in the group**: an item reserved by someone who isn't there no longer stays stuck on that name. The others can roll.

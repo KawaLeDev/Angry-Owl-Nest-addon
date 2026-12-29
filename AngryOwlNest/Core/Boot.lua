@@ -127,7 +127,7 @@ commands.raid = function()
 end
 
 -- /nest loot: the loot window (master looter). /nest loot test: an example, alone.
--- /nest loot log: what its buttons showed and why, ready to copy (D154).
+-- /nest loot log: what its buttons showed and why, ready to copy (D155).
 commands.loot = function(rest)
     if not ns.LootWindow then return end
     if rest == "log" then

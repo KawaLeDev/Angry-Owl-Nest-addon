@@ -186,7 +186,7 @@ local function buttonsFor(d)
             add(d.state == "rolled" and L["Roll again"] or L["Roll"], not to, roll("sr"),
                 wait or L["Announces the item and its reservers in the group: only they roll (main spec first)."], busy)
         end
-        -- The reservers do not want it, or nobody rolled: never stuck without a roll (D154).
+        -- The reservers do not want it, or nobody rolled: never stuck without a roll (D155).
         if not st.to and (d.state == "open" and ML.Only(d) or d.state == "rolled" and not d.winner) then
             add(L["Open roll"], false, roll("free"), wait or L["The reservers do not want it: one roll for everyone, /roll 100."], busy)
         end

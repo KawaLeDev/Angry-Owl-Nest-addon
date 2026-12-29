@@ -5450,7 +5450,7 @@ print("-- imported reserves in the loot window (D139 + D140)")
     local h = B.MasterLoot.History()[1]
     check("in the loot history", h and h.winner == "Kim Vale" and h.kind == "sr" and h.roll == 91, h and h.winner)
 
-    -- "Request Roll" in the game's own window (Kawa's raid, D154): the winner line gives nothing.
+    -- "Request Roll" in the game's own window (Kawa's raid, D155): the winner line gives nothing.
     item = 278204
     ana:event("LOOT_CLOSED"); ana:event("LOOT_OPENED", false, false)
     local g

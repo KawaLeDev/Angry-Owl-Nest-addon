@@ -241,7 +241,7 @@ local function isUnit(unit, other)
     if unit == other then return true end
     local ok, same = pcall(UnitIsUnit, unit, other)
     if ok and Util.Readable(same) then return same == true end
-    -- The game keeps the answer to itself: the names decide (D154).
+    -- The game keeps the answer to itself: the names decide (D155).
     local a, b = Util.CharKey(Util.UnitName(unit)), Util.CharKey(Util.UnitName(other))
     return a ~= nil and a == b
 end
@@ -339,7 +339,7 @@ local drops = {}                    -- { id, link, quality, boss, instance, at, 
 local lootOpen = false
 
 -- A short record of what the loot window showed, kept on this computer only, to
--- find out after a raid why a button was grey (/nest loot log, D154).
+-- find out after a raid why a button was grey (/nest loot log, D155).
 ML.NOTES = 80
 function ML.Notes()
     local a = Store.Account()
@@ -887,7 +887,7 @@ function ML.Holds(id, who)
 end
 
 -- "Request Roll" (the game's own roll, from its loot window): with master loot the winner
--- receives nothing by itself, so the item waits in our window, ready to give to them (D154).
+-- receives nothing by itself, so the item waits in our window, ready to give to them (D155).
 function ML._GameRollWon(id, who)
     for _, d in ipairs(drops) do
         if d.id == id and d.state == "open" and not d.demo and not d.pending then

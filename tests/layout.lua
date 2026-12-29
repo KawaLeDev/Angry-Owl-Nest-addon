@@ -7,7 +7,7 @@ ROOT = ROOT or "./"
 dofile(ROOT .. "tests/mock.lua")
 math.randomseed(3)
 
-local problems, checked, screens = {}, 0, 0
+local problems, checked, screens, scrolled = {}, 0, 0, 0
 local function problem(...) problems[#problems + 1] = string.format(...) end
 
 -- One guild (officer Tia, members Bob and Ann); `who` looks at the add-on in a window of w x h.
@@ -182,11 +182,33 @@ local function look(who, w, h)
         return
     end
 
+    -- What was scrolled stays where it was when a guildmate's data arrives (the page is drawn again: Window.Redraw).
+    local function staysPut(page)
+        local set = {}
+        for _, f in ipairs(F.all) do
+            local area = f._scroller
+            if area and area._kind == "ScrollFrame" and F.Visible(area) then
+                local at = math.min(60, math.floor((f:GetHeight() or 0) - (area:GetHeight() or 0)))
+                if at > 0 then area:SetVerticalScroll(at); set[area] = at end
+            end
+        end
+        if not next(set) then return end
+        ns.Bus.Emit("Replica.Changed", "bosshp")
+        ns.Bus.Emit("Guild.Changed")
+        for _ = 1, 3 do pump() end
+        for f, at in pairs(set) do
+            scrolled = scrolled + 1
+            if F.Visible(f) and f:GetVerticalScroll() ~= at then
+                problem("%s %dx%d %s: scrolled to %d, jumps to %s by itself", who, w, h, page, at, tostring(f:GetVerticalScroll()))
+            end
+        end
+    end
     for _, section in ipairs({ "character", "guild", "officers", "encyclopedia" }) do
         for _, def in ipairs(ns.Window.Pages(section)) do
             if not def.soon and not def.parked and ns.Window.PageVisible(def) then
                 show(section, def.key)
                 check(section .. "/" .. def.key)
+                if h == 620 then staysPut(section .. "/" .. def.key) end
             end
         end
     end
@@ -213,7 +235,7 @@ local function look(who, w, h)
         for i = 1, 7 do ML._AddDrop(278200 + i, "|Hitem:" .. 278200 + i .. "|h[x]|h", 4, "Boss") end
         LW.Open(); check("loot window", "Roll")
         if #ML.Notes() == 0 or not ML.Notes()[1]:find("buttons: Roll", 1, true) then problem("%s: nothing in the loot log", who) end
-        -- Another item is rolling: the window says so, the button reads Wait (D154).
+        -- Another item is rolling: the window says so, the button reads Wait (D155).
         local rolling = ML.Rolling
         ML.Rolling = function() return ML.Drops()[3] end
         LW.Refresh(); check("loot window, another item rolls", "Wait")
@@ -239,6 +261,7 @@ local function look(who, w, h)
     check("recipe", "Order")
     show("encyclopedia", "raids", { page = "hyjal-summit/bandalar" })
     check("raid guide", who == "tia" and "Edit" or "Propose a change")
+    staysPut("raid guide")
     if who ~= "tia" then return end
     show("guild", "calendar", { event = ev })
     press("Edit Part 1"); check("event form, edit", "Save")
@@ -274,4 +297,5 @@ for _, who in ipairs({ "tia", "bob", "friend" }) do
 end
 for _, p in ipairs(problems) do print("  " .. p) end
 print(string.format("main buttons visible without scrolling: %d screens, %d buttons, %d problems", screens, checked, #problems))
+print(string.format("scrolled areas that stay in place when data arrives: %d checked", scrolled))
 return #problems

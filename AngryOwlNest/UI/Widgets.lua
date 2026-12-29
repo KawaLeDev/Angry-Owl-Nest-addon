@@ -383,7 +383,7 @@ function W.Button(parent, text, kind, onClick)
     end
     b:SetScript("OnEnter", function(self)
         if self.disabled then
-            -- Why it is grey, when the page says so (D154).
+            -- Why it is grey, when the page says so (D155).
             if self.offTip then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:SetText(self.offTip, 1, 1, 1, 1, true)
@@ -967,6 +967,16 @@ function W.Safe(fn)
     end
 end
 
+-- After a scroll area was filled again (`height` = its content): keep = stay where the reader was, else back to
+-- the top. Pages are drawn again each time a guildmate's data arrives (Window.Redraw), many times a minute in a
+-- raid: going to the top each time made a long page unreadable (Kawa 2026-12-29).
+function W.KeepScroll(scroll, height, keep)
+    if not scroll.SetVerticalScroll then return end
+    if not keep then scroll:SetVerticalScroll(0) return end
+    local room = math.max(0, height - (scroll:GetHeight() or 0))
+    if (scroll:GetVerticalScroll() or 0) > room then scroll:SetVerticalScroll(room) end
+end
+
 -- Read-only text that scrolls (mouse wheel). :SetText(text)
 function W.ScrollText(parent, style, justify, centerV)
     local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
@@ -998,9 +1008,11 @@ function W.ScrollText(parent, style, justify, centerV)
     end
     scroll:SetScript("OnSizeChanged", fit)
     function scroll:SetText(t)
-        text:SetText(t or "")
+        local same = self.shown == (t or "")
+        self.shown = t or ""
+        text:SetText(self.shown)
         fit()
-        if self.SetVerticalScroll then self:SetVerticalScroll(0) end
+        W.KeepScroll(self, child:GetHeight() or 0, same or (ns.Window and ns.Window.redrawing))
     end
     -- In-game links in the text (W.SpellLink...): hover = the game's tooltip,
     -- shift-click = put the link in chat (docs/UI.md: hyperlinks wherever we can).

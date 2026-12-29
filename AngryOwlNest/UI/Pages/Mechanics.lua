@@ -338,7 +338,7 @@ local function fill(keep)
     for _, g in pairs(mp.graphs) do g:Hide() end
     s:Begin()
     SHOW[mp.key](s)
-    s:Finish(keep == true)
+    s:Finish(keep)
     if stats then
         mp.thread:Link(pickedButton(mp.col, mp.key), pickedButton(mp.col2, mp.class))
         mp.thread2:Link(pickedButton(mp.col2, mp.class), mp.hook)

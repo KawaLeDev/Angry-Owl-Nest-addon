@@ -484,7 +484,7 @@ function Reserves.Here(w)
     return false
 end
 
--- The ones who may roll for it now: in the group (D154), and not on trial in a full guild raid (D137).
+-- The ones who may roll for it now: in the group (D155), and not on trial in a full guild raid (D137).
 function Reserves.Rollers(key, itemID)
     local out = {}
     for _, w in ipairs(Reserves.WhoFor(key, itemID)) do
@@ -834,7 +834,7 @@ local function onLoot(_, text)
     local myName = UnitName and UnitName("player") or nil
     local who, id, _, won = Reserves._OnLootMessage(text, myName)
     if not who then return end
-    -- "Request Roll" in the game's window: the winner has nothing until the looter gives it (D154).
+    -- "Request Roll" in the game's window: the winner has nothing until the looter gives it (D155).
     if won and ns.MasterLoot and ns.MasterLoot.LooterUnit() then return end
     local ev = Reserves.Running()
     if not ev or Reserves.IsHard(ev, id) then return end

@@ -1062,7 +1062,9 @@ function Window.Redraw()
         Window.LayoutNav(frame)                      -- the gold dots follow what is done
         if frame.sections[section] then layoutColumn(frame.sections[section], section) end
         local def = findPage(section, key)
+        Window.redrawing = true                      -- same page again: long texts stay where they were scrolled
         if def then run(def, "show", frame.built[cur]) end
+        Window.redrawing = nil
     end)
 end
 
