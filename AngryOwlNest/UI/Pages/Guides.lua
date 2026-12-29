@@ -67,6 +67,8 @@ local function fillRead()
     local officer = G.CanEdit()
     r.edit.label:SetText(officer and L["Edit"] or L["Propose a change"])
     r.addBoss:SetShown(p.kind ~= "boss")
+    -- Always on screen for whoever briefs the raid; the same button stands on the drawing (D158).
+    r.share:SetShown(p.map ~= nil and ns.RaidCheck.IsLeader())
     r.remove:SetShown(officer)
     local n = #G.Proposals()
     r.review:SetShown(officer)
@@ -251,6 +253,7 @@ local function build(page)
         local p = G.Get(st.selected)
         if p then openEditor({ kind = "boss", parent = p.id, isNew = true }, {}) end
     end)
+    r.share = ns.GuideReader.ShareButton(c, "primary", function() return st.selected end)
     r.review = W.Button(c, "", "ghost", function() setMode("review") end)
     r.remove = W.Button(c, L["Remove"], "ghost", function()
         local p = G.Get(st.selected)
@@ -268,7 +271,7 @@ local function build(page)
     -- Only the buttons in use, on two lines when the card is narrow; the page's text ends above them.
     function r.layButtons()
         local on = {}
-        for _, b in ipairs({ r.edit, r.addBoss, r.review, r.remove }) do
+        for _, b in ipairs({ r.edit, r.share, r.addBoss, r.review, r.remove }) do
             b:SetSize(110, 28)
             if b == r.edit or b:IsShown() then on[#on + 1] = b end
         end

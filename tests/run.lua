@@ -1453,23 +1453,44 @@ local boss = rA.ns.Briefing.Bosses()[1]
 check("guides give bosses for the briefing", boss ~= nil)
 check("briefing lines from the Encyclopedia", boss and #(rA.ns.Briefing.Text(boss.id) or {}) > 0)
 -- Every raid card opens with 4 short lines: they are what the raid reads at the ready check.
-check("raid cards: 4 briefing lines, fight data, tactics", (function()
-    local bad = {}
+-- D157: one format for all: DO THIS, THE FIGHT, YOUR ROLE, GOOD TO KNOW; the abilities apart, one line each.
+check("raid cards: one format, 4 briefing lines, abilities complete", (function()
+    local bad, cards, rows = {}, 0, 0
+    local TAG = rA.ns.GuideReader and rA.ns.GuideReader.TAGS or { I = 1, M = 1, P = 1, C = 1, D = 1, T = 1, G = 1, S = 1, B = 1 }
     for _, inst in ipairs(rA.ns.GuideData) do
         for _, b in ipairs(inst.kind == "raid" and inst.bosses or {}) do
-            local text = b.o.o.en
-            local todo = text:match("^DO THIS\n(.-)\n\nLAST CHANGES\n")
+            cards = cards + 1
+            local why
+            local c = rA.ns.RaidCards[b.id] or { text = "", abilities = "" }
+            local todo = c.text:match("^DO THIS\n(.-)\n\nTHE FIGHT\n.-\n\nYOUR ROLE\n.-\n\nGOOD TO KNOW\n")
             local n = 0
             for line in ((todo or "") .. "\n"):gmatch("(.-)\n") do
                 if line:sub(1, 2) == "- " and #line <= rA.ns.Briefing.LINE_MAX then n = n + 1 end
             end
-            local sent = rA.ns.Briefing.Text(inst.id .. "/" .. b.id) or {}
-            if n ~= 4 or #sent ~= 4 or sent[1] == "DO THIS" or not text:find("\nFIGHT DATA", 1, true)
-                or not text:find("\nTACTICS\n", 1, true) then bad[#bad + 1] = b.id end
+            local page = rA.ns.Guides.Get(inst.id .. "/" .. b.id)
+            local sent = rA.ns.Briefing.Text(page.id) or {}
+            if n ~= 4 or #sent ~= 4 or sent[1] == "DO THIS" then why = "DO THIS" end
+            if #c.text > rA.ns.Guides.TEXT_MAX or page.o ~= c.text then why = "text" end
+            if (c.changes or "") == "" or page.changes ~= c.changes then why = "last changes" end
+            local lines = select(2, ("\n" .. c.abilities):gsub("\n%* ", ""))
+            local seen = 0
+            for _, g in ipairs(page.groups or {}) do
+                if g.aura == "" then why = "aura" end
+                for _, a in ipairs(g.rows) do
+                    seen = seen + 1
+                    if (a.name or "") == "" or (a.when or "") == "" or (a.what or "") == "" or not a.todo then
+                        why = "ability " .. tostring(a.name) end
+                    for _, t in ipairs(a.tags) do if not TAG[t] then why = "tag " .. t end end
+                end
+            end
+            rows = rows + seen
+            if seen == 0 or seen ~= lines then why = "abilities " .. seen .. "/" .. lines end
+            if why then bad[#bad + 1] = b.id .. " (" .. why .. ")" end
         end
     end
     if #bad > 0 then print("raid cards to fix: " .. table.concat(bad, ", ")) end
-    return #bad == 0
+    print("raid cards: " .. cards .. " cards, " .. rows .. " abilities")
+    return #bad == 0 and cards == 23
 end)())
 local shown, opened
 rB.ns.Bus.On("Briefing.Show", function(_, name, lines) shown = { name = name, lines = lines } end)
@@ -1502,6 +1523,34 @@ local got = rB.ns.Briefing.Last()
 check("briefing opens on a member's screen", opened == "guild/briefing" and got and got.b == boss.id
     and #got.x == 6 and got.x[1] == lines[1] and got.s[1] and got.s[1].h == "Phase 2")
 check("no old small card for a new member", shown == nil)
+-- D158: "Show to raid" opens the drawing at every group member, from someone who leads the group, out of combat.
+do
+    local map, mapA
+    rB.ns.Bus.On("Briefing.Map", function(_, m, title, by) map = { m, title, by } end)
+    rA.ns.Bus.On("Briefing.Map", function(_, m) mapA = m end)
+    local id = "hyjal-summit/council-of-thorns"
+    check("show to raid sent by the leader", rA.ns.Briefing.ShowMap(id) == true and mapA == "Hyjal-council-of-thorns")
+    W14:run(3)
+    check("the drawing opens at the member", map and map[1] == "Hyjal-council-of-thorns" and map[3] == "Ana Costa", map and map[3])
+    map = nil
+    check("no drawing for a page without one", rA.ns.Briefing.ShowMap("hyjal-summit") == false)
+    rA.env.InCombatLockdown = function() return true end
+    check("show to raid refused in combat", rA.ns.Briefing.ShowMap(id) == false)
+    rA.env.InCombatLockdown = nil
+    rB.env.InCombatLockdown = function() return true end
+    rA.ns.Briefing.ShowMap(id); W14:run(3)
+    check("nothing opens on a member who fights", map == nil)
+    rB.env.InCombatLockdown = nil
+    local lead = rB.env.UnitIsGroupLeader
+    rB.env.UnitIsGroupLeader = function() return false end
+    local off = rB.ns.Guild.IsOfficer
+    rB.ns.Guild.IsOfficer = function() return false end
+    rA.ns.Briefing.ShowMap(id); W14:run(3)
+    check("ignored from a plain member", map == nil)
+    check("a plain member cannot send", rB.ns.Briefing.ShowMap(id) == false)
+    rB.ns.Guild.IsOfficer = off
+    rB.env.UnitIsGroupLeader = lead
+end
 check("leader's draft kept per boss", #rA.ns.Briefing.Draft(boss.id).x == 6)
 rA.ns.Briefing.ResetDraft(boss.id)
 check("back to the guide text", #rA.ns.Briefing.Draft(boss.id).x == 4)
@@ -1842,7 +1891,7 @@ local G20 = gM.ns.Guides
 local ony = G20.Get("onyxias-lair/onyxia")
 check("unverified notes flagged, cleared by an officer's edit", G20.Get("barrow-deeps/chillhowl").unverified ~= nil)
 check("built-in pages", G20.Get("barrow-deeps") and #G20.Get("barrow-deeps").bosses == 9
-    and #G20.Get("hyjal-summit").bosses == 13 and ony and ony.o and ony.c)
+    and #G20.Get("hyjal-summit").bosses == 13 and ony and ony.o and #ony.groups > 0)
 check("raids listed first", G20.Instances()[1].kind == "raid" and G20.Instances()[4].kind == "dungeon")
 do  -- Positions drawings: every boss map names a texture shipped in Media/Maps, all 23 raid bosses have one (D153).
     local missing, n = {}, 0
@@ -1857,13 +1906,13 @@ do  -- Positions drawings: every boss map names a texture shipped in Media/Maps,
     end
     local hy = 0
     -- The four tiles repeat the card: a time written on a tile must stand in the boss's text.
-    local wrong = {}
+    local wrong, ns20 = {}, gM.ns
     for _, inst in ipairs(G20.Instances()) do
         for _, b in ipairs(inst.kind == "raid" and inst.bosses or {}) do
             if b.map then hy = hy + 1 end
             local ok = type(b.facts) == "table" and type(b.facts[1]) == "string" and type(b.facts[2]) == "string"
-            for i = 3, 4 do
-                for t in tostring(ok and b.facts[i] or ""):gmatch("%d+:%d%d") do ok = ok and b.o:find(t, 1, true) ~= nil end
+            for i = 4, 4 do      -- the enrage; the kill time stands on its tile only (D157)
+                for t in tostring(ok and b.facts[i] or ""):gmatch("%d+:%d%d") do ok = ok and (b.o .. ns20.RaidCards[b.slug].abilities):find(t, 1, true) ~= nil end
             end
             if not ok then wrong[#wrong + 1] = b.name end
         end

@@ -9,11 +9,11 @@
 --                   split into boxes at its CAPITAL headings, TIPS,
 --                   HOTFIXES, GEAR, CONSUMABLES
 --   boss page (the same on every raid boss, D153):
---                   a head box (portrait, damage icons with their words, four
---                   tiles: tanks, healers, kill time, enrage), DO THIS as big
---                   numbered steps, POSITIONS (own drawing), then the text in
---                   boxes: one row per line, FIGHT DATA as a table; GEAR,
---                   CONSUMABLES, WHAT THE GAME SHOWS
+--                   a head box (portrait, damage icons with their words, five
+--                   tiles: health, tanks, healers, kill time, enrage), DO THIS as big
+--                   numbered steps, POSITIONS (own drawing), ABILITIES (one row each,
+--                   by boss or phase, D157), THE FIGHT, YOUR ROLE, GOOD TO KNOW,
+--                   WHAT THE GAME SHOWS, LAST CHANGES
 --
 -- Pictures come from the game itself, never from a website:
 --   1. the boss's picture number (Data/BossPics.lua): the game draws its face
@@ -59,17 +59,28 @@ GuideReader.CARD_ICON = {
     warning = ICON .. "INV_Misc_QuestionMark",
     door = ICON .. "INV_Misc_Key_03",
     map = ICON .. "INV_Misc_Map_01",
+    abilities = ICON .. "INV_Misc_Book_11",
 }
+GuideReader.ROLE_ICON = { Tanks = ICON .. "INV_Shield_06", Healers = ICON .. "Spell_Holy_FlashHeal", Damage = ICON .. "INV_Sword_04" }
 -- A text box's icon from the start of its title (else CARD_ICON.text).
 GuideReader.SECTION_ICON = {
     { "DO THIS", ICON .. "INV_BannerPVP_01" }, { "LAST CHANGES", ICON .. "Trade_Engineering" },
     { "FIGHT DATA", ICON .. "INV_Misc_Spyglass_03" }, { "TACTICS", ICON .. "INV_Misc_Book_11" },
     { "HOW TO GET THERE", ICON .. "INV_Misc_Key_03" }, { "THE LOCKED DOOR", ICON .. "INV_Misc_Key_03" },
     { "DOOR STEPS", ICON .. "INV_Misc_Key_03" }, { "LAYOUT", ICON .. "INV_Misc_Map_01" },
+    { "THE FIGHT", ICON .. "INV_Misc_PocketWatch_01" }, { "YOUR ROLE", ICON .. "INV_Misc_GroupLooking" },
+    { "GOOD TO KNOW", ICON .. "INV_Misc_Note_01" },
     { "SUGGESTED ROUTE", ICON .. "INV_Misc_Map_01" }, { "NUMBERS", ICON .. "INV_Misc_Spyglass_03" },
 }
--- The four tiles of a raid boss (Data/Guides.lua t.facts, same order).
+-- The tags of an ability (Data/RaidCards.lua): what a player can do about it, and its colour.
+GuideReader.TAGS = {
+    I = { "Interrupt", "e0584f" }, M = { "Magic", "5a9be0" }, P = { "Poison", "5fae5a" }, C = { "Curse", "b07be0" },
+    D = { "Disease", "b98a4e" }, T = { "Tranq. Shot", "e08a3a" }, G = { "Purge", "5a9be0" }, S = { "Tank swap", "d9c7a0" },
+    B = { "Burst", "e8c15a" },
+}
+-- The tiles of a raid boss: health (Data/RaidCards.lua hp), then Data/Guides.lua t.facts, same order.
 GuideReader.FACTS = {
+    { label = "Health", icon = ICON .. "INV_Potion_54" },
     { label = "Tanks", icon = ICON .. "INV_Shield_06" },
     { label = "Healers", icon = ICON .. "Spell_Holy_FlashHeal" },
     { label = "Kill time", icon = ICON .. "INV_Misc_PocketWatch_01" },
@@ -152,7 +163,7 @@ function GuideReader.Rows(text, steps, table_)
                 if doubt then row.mark, row.text = "?", doubt end
             end
             if table_ and row.mark ~= "?" then
-                local label, value = row.text:match("^([^:]+): (.+)$")
+                local label, value = row.text:match("^(.-): (.+)$")
                 if label and #label <= 36 and not label:find("%. ") then
                     row.label, row.text, row.mark = label, value, nil
                 end
@@ -316,11 +327,12 @@ local function newRow(c)
 end
 
 -- Draws rows from `top` down in a card `w` wide; returns the height they take, and if one has links.
-local function drawRows(c, rows, w, top, big)
+-- labelW: the room of the labels, when they are all short (the times of THE FIGHT).
+local function drawRows(c, rows, w, top, big, labelW)
     c.rows = c.rows or {}
     local inner, y, links = w - 2 * PAD, top, false
-    local stacked = inner < 380          -- narrow card: the label above its text, not beside it
-    local labelW = stacked and inner - 12 or math.min(180, math.floor(inner * 0.27))
+    local stacked = not labelW and inner < 380          -- narrow card: the label above its text, not beside it
+    labelW = labelW or stacked and inner - 12 or math.min(180, math.floor(inner * 0.27))
     local banded = 0
     for i, d in ipairs(rows) do
         local r = c.rows[i]
@@ -375,8 +387,8 @@ function GuideReader.Cards(parent, onPick)
     local child = CreateFrame("Frame", nil, scroll)
     child:SetSize(10, 10)
     scroll:SetScrollChild(child)
-    local pools = { card = {}, tile = {} }
-    local used = { card = 0, tile = 0 }
+    local pools = { card = {}, tile = {}, group = {}, ability = {}, role = {} }
+    local used = { card = 0, tile = 0, group = 0, ability = 0, role = 0 }
     local current, shownId
 
     -- The page keeps the room of the scroll bar on the right of this frame.
@@ -413,12 +425,17 @@ function GuideReader.Cards(parent, onPick)
         end)
         c.zoom:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
         c.zoom:Hide()
+        -- Raid leader, assistants, officers: the drawing on everyone's screen, before the pull (D158).
+        c.share = GuideReader.ShareButton(c, "ghost", function() return current and current.id end)
+        c.share:SetSize(120, 24)
+        c.share:SetPoint("TOPRIGHT", -PAD, -PAD + 4)
+        c.share:Hide()
         return c
     end
 
     -- A box: icon + title, then text (or room for tiles: extraH); pic = a positions drawing under the text;
     -- rows = the text as rows (GuideReader.Rows), big = the steps of DO THIS.
-    local function card(y, icon, title, text, extraH, color, pic, rows, big)
+    local function card(y, icon, title, text, extraH, color, pic, rows, big, labelW)
         used.card = used.card + 1
         local c = pools.card[used.card]
         if not c then c = newCard(); pools.card[used.card] = c end
@@ -434,7 +451,7 @@ function GuideReader.Cards(parent, onPick)
         c.body:SetWidth(w - 2 * PAD)
         c.body:SetText(W.LinkText(text))
         c:SetBorderColor(big and "gold" or "lineGold")
-        local rh, links = drawRows(c, rows or {}, w, PAD + 24, big)
+        local rh, links = drawRows(c, rows or {}, w, PAD + 24, big, labelW)
         -- Mouse only on cards with links and no boss tiles (tiles stay clickable).
         W.LinksOn(c, (extraH or 0) == 0 and (links or W.HasLinks(c.body:GetText())))
         local th = rows and rh or ((text and text ~= "") and (c.body:GetStringHeight() or 0) or 0)
@@ -455,6 +472,10 @@ function GuideReader.Cards(parent, onPick)
             c.pic:Hide()
         end
         c.zoom:SetShown(pic ~= nil)
+        -- Narrow: only the gold button under the page (UI/Pages/Guides.lua).
+        local canShow = pic ~= nil and w >= 400 and ns.RaidCheck ~= nil and ns.RaidCheck.IsLeader()
+        c.head:SetPoint("RIGHT", canShow and -(PAD + 128) or -PAD, 0)
+        c.share:SetShown(canShow)
         local h = PAD + 26 + th + ph + (extraH or 0) + PAD
         c:SetHeight(h)
         c:Show()
@@ -547,9 +568,9 @@ function GuideReader.Cards(parent, onPick)
         return table.concat(parts, "\n\n")
     end
 
-    local function rowsCard(y, icon, title, text, steps, table_)
+    local function rowsCard(y, icon, title, text, steps, table_, labelW)
         local _
-        _, y = card(y, icon, title, nil, nil, nil, nil, GuideReader.Rows(text, steps, table_), steps)
+        _, y = card(y, icon, title, nil, nil, nil, nil, GuideReader.Rows(text, steps, table_), steps, labelW)
         return y
     end
 
@@ -560,15 +581,256 @@ function GuideReader.Cards(parent, onPick)
         return y
     end
 
-    -- The text in boxes. A boss's drawing comes right under DO THIS (first when the text has none).
+    -- A card that holds frames of its own (ability rows, role boxes): the next one of the pool, and where they start.
+    local function frameCard(y, icon, title)
+        local c = card(y, icon, title)
+        return c, PAD + 28
+    end
+
+    local function pooled(kind, make, parentCard)
+        local pool = pools[kind]
+        used[kind] = used[kind] + 1
+        local f = pool[used[kind]]
+        if not f then f = make(); pool[used[kind]] = f end
+        f:SetParent(parentCard)
+        f:ClearAllPoints()
+        f:Show()
+        return f
+    end
+
+    local function wrapText(on, style, color)
+        local t = W.Text(on, style, color)
+        t:SetWordWrap(true)
+        t:SetJustifyV("TOP")
+        if t.SetSpacing then t:SetSpacing(2) end
+        return t
+    end
+
+    -- One ability: icon, name, tags, who and when; then what it does, then what to do.
+    local function newAbility()
+        local r = CreateFrame("Button", nil, child)
+        r.line = r:CreateTexture(nil, "BACKGROUND")
+        r.line:SetTexture(Theme.WHITE)
+        local red, green, blue = Theme.Color("gold")
+        r.line:SetVertexColor(red, green, blue, 0.18)
+        r.line:SetHeight(1)
+        r.line:SetPoint("TOPLEFT", 8, 0)
+        r.line:SetPoint("TOPRIGHT", -8, 0)
+        r.icon = r:CreateTexture(nil, "ARTWORK")
+        r.icon:SetSize(30, 30)
+        r.icon:SetPoint("TOPLEFT", 10, -8)
+        r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        r.name = W.Text(r, "heading", "goldPale")
+        r.name:SetPoint("TOPLEFT", 50, -7)
+        r.when = wrapText(r, "small", "inkMuted")
+        r.what = wrapText(r, "body", "inkMuted")
+        r.todo = wrapText(r, "body", "ink")
+        -- The game's own tooltip of the spell; shift-click = its link in chat (docs/UI.md 7).
+        r:SetScript("OnEnter", function(self)
+            if not (GameTooltip and self.spell) then return end
+            GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+            if GameTooltip.SetSpellByID then pcall(GameTooltip.SetSpellByID, GameTooltip, self.spell) end
+            GameTooltip:Show()
+        end)
+        r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        r:SetScript("OnClick", function(self)
+            if self.spell and IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink then
+                ChatEdit_InsertLink(W.SpellLink(self.spell, self.title))
+            end
+        end)
+        return r
+    end
+
+    -- The game's icon of a spell, else the icon of its damage type.
+    local function spellIcon(id, school)
+        if id and C_Spell and C_Spell.GetSpellTexture then
+            local ok, t = pcall(C_Spell.GetSpellTexture, id)
+            if ok and t then return t end
+        end
+        return (GuideReader.DAMAGE[school] or GuideReader.DAMAGE.unknown).icon
+    end
+
+    -- Fills an ability row `w` wide; returns its height.
+    local function fillAbility(r, a, w, first)
+        r.spell, r.title = a.id, a.name
+        r.line:SetShown(not first)
+        r.icon:SetTexture(spellIcon(a.id, a.school))
+        local name = a.name
+        for _, k in ipairs(a.tags) do
+            local t = GuideReader.TAGS[k]
+            if t then name = name .. "  |cff" .. t[2] .. "[" .. L[t[1]] .. "]|r" end
+        end
+        r.name:SetText(name)
+        r.when:SetText(a.when or "")
+        local tw = w - 60
+        -- Who and when: at the right of the name when both fit, else under it.
+        local beside = (r.name:GetStringWidth() or 0) + (r.when:GetStringWidth() or 0) + 24 <= tw
+        r.when:ClearAllPoints()
+        local y = 7 + 17
+        if beside then
+            r.when:SetPoint("LEFT", r.name, "RIGHT", 12, 0)
+            r.when:SetPoint("RIGHT", -10, 0)
+            r.when:SetJustifyH("RIGHT")
+        else
+            r.when:SetJustifyH("LEFT")
+            r.when:SetWidth(tw)
+            r.when:SetPoint("TOPLEFT", 50, -y)
+            y = y + (r.when:GetStringHeight() or 0) + 2
+        end
+        for _, part in ipairs({ { r.what, a.what }, { r.todo, a.todo and (Theme.Hex("gold", "> ") .. a.todo) } }) do
+            part[1]:SetText(part[2] or "")
+            part[1]:SetWidth(tw)
+            part[1]:SetPoint("TOPLEFT", 50, -y)
+            if part[2] and part[2] ~= "" then y = y + (part[1]:GetStringHeight() or 0) + 2 end
+        end
+        return math.max(y + 5, 46)
+    end
+
+    -- A boss of the fight, or a part of it: its name, its role, its aura.
+    local function newGroup()
+        local g = CreateFrame("Frame", nil, child)
+        W.Box(g, "surfaceSunken", "line", "md")
+        g.icon = g:CreateTexture(nil, "ARTWORK")
+        g.icon:SetSize(30, 30)
+        g.icon:SetPoint("TOPLEFT", 10, -9)
+        g.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        g.name = W.Text(g, "title", "gold")
+        g.name:SetPoint("TOPLEFT", 50, -7)
+        g.name:SetPoint("RIGHT", -8, 0)
+        g.role = wrapText(g, "small", "inkMuted")
+        g.role:SetPoint("TOPLEFT", 50, -27)
+        g.band = g:CreateTexture(nil, "BACKGROUND", nil, 2)
+        g.band:SetTexture(Theme.WHITE)
+        g.aura = wrapText(g, "body", "ink")
+        return g
+    end
+
+    local function abilitiesCard(y, p)
+        local c, top = frameCard(y, GuideReader.CARD_ICON.abilities, L["ABILITIES"])
+        local w = width() - 2 * PAD
+        local at = top
+        for i, grp in ipairs(p.groups) do
+            local g = pooled("group", newGroup, c)
+            g:SetPoint("TOPLEFT", PAD, -at)
+            g:SetWidth(w)
+            local h = 2
+            g.icon:SetShown(grp.name ~= nil)
+            g.name:SetText(grp.name or "")
+            g.role:SetText(grp.role or "")
+            g.role:SetWidth(w - 60)
+            if grp.name then
+                g.icon:SetTexture(spellIcon(grp.icon))
+                h = math.max(46, 27 + (g.role:GetStringHeight() or 0) + 8)
+            end
+            g.band:SetShown(grp.aura ~= nil)
+            g.aura:SetShown(grp.aura ~= nil)
+            if grp.aura then
+                local color = grp.worst and "danger" or "gold"
+                g.aura:SetText(Theme.Hex(color, L["AURA"]) .. "  " .. grp.aura
+                    .. ((grp.auraDo or "") ~= "" and ("\n" .. Theme.Hex("gold", "> ") .. grp.auraDo) or ""))
+                g.aura:SetWidth(w - 24)
+                g.aura:SetPoint("TOPLEFT", 12, -(h + 6))
+                local ah = (g.aura:GetStringHeight() or 0) + 12
+                local red, green, blue = Theme.Color(color)
+                g.band:SetVertexColor(red, green, blue, grp.worst and 0.22 or 0.1)
+                g.band:ClearAllPoints()
+                g.band:SetPoint("TOPLEFT", 2, -h)
+                g.band:SetSize(w - 4, ah)
+                h = h + ah
+            end
+            for j, a in ipairs(grp.rows) do
+                local r = pooled("ability", newAbility, g)
+                r:SetPoint("TOPLEFT", 0, -h)
+                r:SetWidth(w)
+                local rh = fillAbility(r, a, w, j == 1 and (grp.aura ~= nil or not grp.name))
+                r:SetHeight(rh)
+                h = h + rh
+            end
+            g:SetHeight(h + 2)
+            at = at + h + 2 + (i < #p.groups and 8 or 0)
+        end
+        c:SetHeight(at + PAD)
+        return y + at + PAD + GAP
+    end
+
+    -- YOUR ROLE: a short line without a point opens a box (Tanks, Healers, Damage), its points follow.
+    function GuideReader.Roles(text)
+        local out = {}
+        for _, row in ipairs(GuideReader.Rows(text)) do
+            if not row.mark then
+                out[#out + 1] = { title = row.text, points = {} }
+            else
+                if #out == 0 then out[1] = { title = "", points = {} } end
+                local pts = out[#out].points
+                pts[#pts + 1] = row
+            end
+        end
+        return out
+    end
+
+    local function newRole()
+        local b = CreateFrame("Frame", nil, child)
+        W.Box(b, "surfaceSunken", "line", "md")
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetSize(18, 18)
+        b.icon:SetPoint("TOPLEFT", 10, -8)
+        b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        b.title = W.Text(b, "heading", "goldPale")
+        b.title:SetPoint("LEFT", b.icon, "RIGHT", 7, 0)
+        b.title:SetPoint("RIGHT", -8, 0)
+        return b
+    end
+
+    local function rolesCard(y, icon, title, text)
+        local roles = GuideReader.Roles(text)
+        local c, top = frameCard(y, icon, title)
+        local w = width() - 2 * PAD
+        local cols = #roles > 1 and w >= 540 and #roles <= 3 and #roles or 1
+        local bw = math.floor((w - (cols - 1) * 8) / cols)
+        local at, tallest, boxes = top, 0, {}
+        for i, role in ipairs(roles) do
+            local b = pooled("role", newRole, c)
+            boxes[i] = b
+            b:SetWidth(bw)
+            b.title:SetText(role.title)
+            b.icon:SetTexture(GuideReader.ROLE_ICON[role.title:match("^%a+") or ""] or GuideReader.CARD_ICON.text)
+            local rh, links = drawRows(b, role.points, bw, 30)
+            W.LinksOn(b, links)
+            local h = 30 + rh + 6
+            b:SetHeight(h)
+            b:SetPoint("TOPLEFT", PAD + (cols > 1 and (i - 1) * (bw + 8) or 0), -at)
+            if cols == 1 then at = at + h + (i < #roles and 8 or 0) else tallest = math.max(tallest, h) end
+        end
+        if cols > 1 then
+            for _, b in ipairs(boxes) do b:SetHeight(tallest) end
+            at = at + tallest
+        end
+        c:SetHeight(at + PAD)
+        return y + at + PAD + GAP
+    end
+
+    -- The text in boxes. A boss's drawing, then its abilities, come right under DO THIS (first when the text has none).
     local function textCards(y, p, firstTitle)
         local secs, map = GuideReader.Sections(p.o, firstTitle), p.map
         local function is(sec, name) return (sec.title or ""):sub(1, #name) == name end
-        if map and not (secs[1] and is(secs[1], "DO THIS")) then y = mapCard(y, p); map = nil end
+        local shown = false
+        local function extras()
+            if shown then return end
+            shown = true
+            if map then y = mapCard(y, p) end
+            if p.groups and #p.groups > 0 then y = abilitiesCard(y, p) end
+        end
+        if not (secs[1] and is(secs[1], "DO THIS")) then extras() end
         for _, sec in ipairs(secs) do
-            y = rowsCard(y, GuideReader.SectionIcon(sec.title), sec.title, sec.body, is(sec, "DO THIS"),
-                is(sec, "FIGHT DATA") or is(sec, "LAST CHANGES"))
-            if map then y = mapCard(y, p); map = nil end
+            local icon = GuideReader.SectionIcon(sec.title)
+            if is(sec, "YOUR ROLE") then
+                y = rolesCard(y, icon, sec.title, sec.body)
+            else
+                local times = p.kind == "boss" and is(sec, "THE FIGHT") and p.groups ~= nil
+                y = rowsCard(y, icon, sec.title, sec.body, is(sec, "DO THIS"),
+                    times or is(sec, "FIGHT DATA") or is(sec, "LAST CHANGES"), times and 76 or nil)
+            end
+            extras()
         end
         return y
     end
@@ -632,11 +894,12 @@ function GuideReader.Cards(parent, onPick)
     end
     head:Hide()
 
-    -- The four tiles under the picture: one line, or two by two when the card is narrow. Returns their height.
-    local function factTiles(facts, w)
+    -- The tiles under the picture: one line, or two or three to a line when the card is narrow. Returns their height.
+    local function factTiles(facts, hp, w)
         for i, t in ipairs(head.tiles) do t:SetShown(facts ~= nil and i <= #GuideReader.FACTS) end
         if not facts then return 0 end
-        local cols = (w - 2 * PAD) >= 4 * 128 and 4 or 2
+        local room = w - 2 * PAD
+        local cols = room >= 5 * 128 and 5 or room >= 3 * 128 and 3 or 2
         local tw = math.floor((w - 2 * PAD - (cols - 1) * TILE_GAP) / cols)
         for i, t in ipairs(head.tiles) do
             local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
@@ -648,16 +911,17 @@ function GuideReader.Cards(parent, onPick)
             t.icon:SetShown(x == 38)
             t.value:SetPoint("TOPLEFT", x, -6)
             t.label:SetPoint("BOTTOMLEFT", x, 5)
-            local v = facts[i]
+            local v
+            if i == 1 then v = hp else v = facts[i - 1] end
             t.value:SetText(v or L["Not known yet"])
             t.value:SetTextColor(Theme.Color(v and "ink" or "inkMuted"))
         end
-        return (4 / cols) * (TILE_H + TILE_GAP)
+        return math.ceil(#head.tiles / cols) * (TILE_H + TILE_GAP)
     end
 
     function scroll:Render(p, warning)
         current = p
-        used.card, used.tile = 0, 0
+        for kind in pairs(used) do used[kind] = 0 end
         head:Hide()
         local y = 0
         if p then
@@ -671,7 +935,7 @@ function GuideReader.Cards(parent, onPick)
                 head:ClearAllPoints()
                 head:SetPoint("TOPLEFT", 0, -y)
                 head:SetWidth(width())
-                local headH = 72 + 2 * PAD + factTiles(p.facts, width())
+                local headH = 72 + 2 * PAD + factTiles(p.facts, p.hp, width())
                 head:SetHeight(headH)
                 head.pic:SetBoss(p)
                 head.dmg:SetText(p.dmg and #p.dmg > 0 and GuideReader.DamageText(p.dmg, true, 22)
@@ -693,6 +957,9 @@ function GuideReader.Cards(parent, onPick)
                         Theme.Hex("muted", L["No strategy yet. You can propose one: it is checked by an officer first."]))
                 end
                 y = gameCard(y, p)
+                if p.changes then
+                    y = rowsCard(y, GuideReader.SectionIcon("LAST CHANGES"), L["LAST CHANGES"], p.changes, false, true)
+                end
             else
                 if #p.bosses > 0 then y = bossGrid(y, p) end
                 if p.entrances and #p.entrances > 0 then
@@ -721,8 +988,9 @@ function GuideReader.Cards(parent, onPick)
                 y = rowsCard(y, GuideReader.CARD_ICON.consumables, L["CONSUMABLES"], p.c)
             end
         end
-        for i = used.card + 1, #pools.card do pools.card[i]:Hide() end
-        for i = used.tile + 1, #pools.tile do pools.tile[i]:Hide() end
+        for kind, pool in pairs(pools) do
+            for i = used[kind] + 1, #pool do pool[i]:Hide() end
+        end
         child:SetWidth(width())
         child:SetHeight(math.max(10, y))
         local bar = scroll.ScrollBar
@@ -769,6 +1037,79 @@ function GuideReader.ShowMap(map, title)
     zoom.title:SetText(title or "")
     zoom:Show()
 end
+
+----------------------------------------------------------------------
+-- A drawing the raid leader shows to the group (Briefing.ShowMap, D158): a window anyone can move or close, a little
+-- see-through, gone when a fight starts.
+----------------------------------------------------------------------
+local shared
+GuideReader.SHARED_ALPHA = 0.9
+
+local function buildShared()
+    local f = CreateFrame("Frame", "AngryOwlNestSharedMap", UIParent)
+    f:SetFrameStrata("DIALOG")      -- above the add-on's own window
+    f:SetToplevel(true)
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+    f:SetPoint("CENTER", 0, 40)
+    W.Surface(f, "surface", "md")
+    W.Border(f, "gold", "md")
+    table.insert(UISpecialFrames, "AngryOwlNestSharedMap")
+    local close = W.Button(f, "X", "ghost", function() f:Hide() end)
+    close:SetSize(24, 24)
+    close:SetPoint("TOPRIGHT", -10, -9)
+    f.title = W.Text(f, "title", "gold")
+    f.title:SetPoint("TOPLEFT", 14, -9)
+    f.title:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    f.by = W.Text(f, "small", "inkMuted")
+    f.by:SetPoint("TOPLEFT", 14, -28)
+    f.by:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    f.pic = f:CreateTexture(nil, "ARTWORK")
+    f.pic:SetPoint("TOPLEFT", 14, -48)
+    f:Hide()
+    return f
+end
+
+-- "Show to raid": getId() = the boss page whose drawing goes on everyone's screen.
+function GuideReader.ShareButton(on, kind, getId)
+    local b = W.Button(on, L["Show to raid"], kind, function(self)
+        local ok, why = ns.Briefing.ShowMap(getId())
+        self:Confirm(ok and L["Shown"] or L[why or ""])
+    end)
+    b:HookScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L["Show to raid"])
+        GameTooltip:AddLine(L["Opens this boss's drawing on the screen of everyone in your group who has the add-on (0.53.0 "
+            .. "or newer). They can move or close it. It closes by itself when a fight starts."], 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    b:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    return b
+end
+
+function GuideReader.ShowShared(map, title, by)
+    if not map then return end
+    if not shared then shared = buildShared() end
+    -- Half of the screen's height, at most the drawing's own size and a bit more.
+    local h = math.max(240, math.min(480, math.floor((UIParent:GetHeight() or 768) * 0.5)))
+    local w = math.floor(h * GuideReader.MAP_W / GuideReader.MAP_H)
+    shared.pic:SetTexture(GuideReader.MAP_DIR .. map)
+    shared.pic:SetTexCoord(0, 1, 0, GuideReader.MAP_H / GuideReader.MAP_TEX)
+    shared.pic:SetSize(w, h)
+    shared:SetSize(w + 28, h + 62)
+    shared:SetAlpha(GuideReader.SHARED_ALPHA)
+    shared.title:SetText(title or "")
+    shared.by:SetText(by and string.format(L["Shown by %s. Drag to move it."], by) or L["Drag to move it."])
+    shared:Show()
+end
+
+ns.Bus.On("PLAYER_REGEN_DISABLED", function() if shared then shared:Hide() end end)
+ns.Bus.On("Briefing.Map", function(_, map, title, by) GuideReader.ShowShared(map, title, by) end)
 
 ----------------------------------------------------------------------
 -- A plain stack of boxes for other guide pages (Crafting > Guides):

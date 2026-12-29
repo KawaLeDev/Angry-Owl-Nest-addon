@@ -19,6 +19,8 @@
 --     lines, GUILD, D55). New clients ignore a "brf" that has w = true
 --     (its "brf2" twin carries everything); an old leader's ready check
 --     still shows the small card.
+--   * "bmap" (0.53.0, D158): "Show to raid" on a boss page: only the boss page id. Each group member with the add-on
+--     sees that boss's drawing in a small window (UI/GuideReader.lua ShowShared), without the add-on opening.
 --   * Pull timer: C_PartyInfo.DoCountdown, from a button click only.
 --     Nothing goes to chat without a click.
 ----------------------------------------------------------------------
@@ -222,6 +224,27 @@ local function onBrief2(msg)
     open()
 end
 
+-- Show one boss's positions drawing on everyone's screen (alone: only on mine).
+function Briefing.ShowMap(pageId)
+    if not ns.RaidCheck.IsLeader() then return false, "Leader only" end
+    if fighting() then return false, "Not in combat." end
+    local boss = pageId and ns.Guides.Get(pageId)
+    if not (boss and boss.map) then return false, "No drawing" end
+    local channel = groupChannel()
+    if channel then ns.Protocol.Send("bmap", { b = pageId }, { channel = channel, priority = "alert" }) end
+    Bus.Emit("Briefing.Map", boss.map, boss.name)
+    return true
+end
+
+-- Believed from the leader or an assistant of my group, or from an officer of my guild who is in it.
+local function onMap(msg)
+    if msg.senderKey == ns.Transport.MyKey() or fighting() then return end
+    if not leadsMyGroup(msg.senderKey)
+        and not (ns.RaidCheck.UnitOf(msg.senderKey) and Guild.IsOfficer(msg.senderKey)) then return end
+    local boss = ns.Guides.Get(msg.data.b)
+    if boss and boss.map then Bus.Emit("Briefing.Map", boss.map, boss.name, msg.sender) end
+end
+
 -- The older message (D55): only from a leader on a version before 0.50.0.
 local function onBrief(msg)
     local me = ns.Transport.MyKey()
@@ -253,5 +276,7 @@ function Briefing:OnInitialize()
         handler = onBrief })
     ns.Protocol.Register("brf2", { channels = { RAID = true, PARTY = true }, authority = "any", open = true,
         schema = Briefing.SCHEMA, handler = onBrief2 })
+    ns.Protocol.Register("bmap", { channels = { RAID = true, PARTY = true }, authority = "any", open = true,
+        schema = S.Obj({ b = S.Str(96) }), handler = onMap })
     Bus.On("Guides.Changed", function() Bus.Emit("Briefing.Changed") end)
 end

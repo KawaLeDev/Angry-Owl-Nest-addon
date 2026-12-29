@@ -820,17 +820,18 @@ do
     end
     local mapOk = map ~= nil and map._shown ~= false
     print("guide positions drawing on a Hyjal boss page: " .. tostring(mapOk))
-    -- D153: DO THIS = numbered steps, FIGHT DATA = labels, doubts marked; the drawing opens in big.
+    -- D153, D157: DO THIS = numbered steps, THE FIGHT = times, YOUR ROLE = boxes, doubts marked; the drawing opens in big.
     local GRd = ns.GuideReader
     local text = ns.Guides.Get("barrow-deeps/well-of-sorrow").o
     local boxes = GRd.Sections(text, "THE FIGHT")
     local steps = GRd.Rows(boxes[1].body, true)
-    local data = GRd.Rows(boxes[3].body, false, true)
+    local data = GRd.Rows("- 0:16: first adds\n- Before: get ready", false, true)
+    local roles = GRd.Roles(boxes[3].body)
     local doubt = GRd.Rows("- Not sure: a or b")[1]
     env.UIParent.GetHeight = env.UIParent.GetHeight or function() return 768 end
     GRd.ShowMap("Barrow-well-of-sorrow", "Well of Sorrow")
-    local rowsOk = boxes[1].title == "DO THIS" and #steps == 4 and steps[4].mark == "4" and data[1].label == "Health"
-        and data[1].text:find("842,000", 1, true) and doubt.mark == "?" and doubt.text == "a or b"
+    local rowsOk = boxes[1].title == "DO THIS" and #steps == 4 and steps[4].mark == "4" and data[1].label == "0:16"
+        and data[2].label == "Before" and #boxes == 4 and #roles == 3 and #roles[1].points > 0 and doubt.mark == "?" and doubt.text == "a or b"
         and env.AngryOwlNestMap and env.AngryOwlNestMap:IsShown()
     print("guide rows, steps and enlarged drawing: " .. tostring(rowsOk and true or false))
     if not rowsOk then errors = errors + 1 end

@@ -22,7 +22,7 @@ local Util, Schema, Bus, Store, Replica, Guild = ns.Util, ns.Schema, ns.Bus, ns.
 local Guides = ns:Module("Guides", { deps = { "Replica", "Players", "Export" } })
 ns.Guides = Guides
 
-Guides.TEXT_MAX = 1500
+Guides.TEXT_MAX = 2000      -- the raid cards fit in it (tests/run.lua): an officer's edit cuts nothing
 Guides.SHORT_MAX = 400
 Guides.MAX_PAGES = 300       -- official pages one officer may hold
 Guides.MAX_SUBS = 20         -- pending proposals per member
@@ -76,7 +76,45 @@ end
 -- page = { id, kind, name, where, size, level, o, g, c, bosses = {page}, parent,
 --          by (officer key) / at (time) when the guild changed it, builtin,
 --          shipped only: tips, hotfix, entrances, entrancesTitle, entrancesNote (instances),
---          dmg, door, slug, map (bosses) }
+--          dmg, door, slug, map, facts, hp, groups (Guides.Abilities), changes (bosses) }
+local CARD = {}       -- parsed once: the shipped cards never change
+
+-- The ability lines of a raid card (format: Data/RaidCards.lua) as groups:
+-- { { name, role, icon (spell id), aura, auraDo, worst, rows = { { name, id, school, tags = { "I" }, when, what, todo } } } }
+function Guides.Abilities(text)
+    local out = {}
+    local function fields(s)
+        local f = {}
+        for part in (s .. "|"):gmatch("(.-)|") do f[#f + 1] = part:match("^%s*(.-)%s*$") end
+        return f
+    end
+    for line in ((text or "") .. "\n"):gmatch("(.-)\n") do
+        local kind, rest = line:match("^([=@!%*])%s+(.+)$")
+        if kind == "=" then
+            local f = fields(rest)
+            out[#out + 1] = { name = f[1], role = f[2] ~= "" and f[2] or nil, icon = tonumber(f[3]), rows = {} }
+        elseif kind then
+            if #out == 0 then out[1] = { rows = {} } end
+            local g, f = out[#out], fields(rest)
+            if kind == "*" then
+                local tags = {}
+                for t in (f[4] or ""):gmatch("%u") do tags[#tags + 1] = t end
+                g.rows[#g.rows + 1] = { name = f[1], id = tonumber(f[2]), school = f[3], tags = tags, when = f[5],
+                    what = f[6], todo = f[7] }
+            else
+                g.aura, g.auraDo, g.worst = f[1], f[2], kind == "!"
+            end
+        end
+    end
+    return out
+end
+
+local function raidCard(id)
+    local c = ns.RaidCards and ns.RaidCards[id]
+    if c and not CARD[id] then CARD[id] = Guides.Abilities(c.abilities) end
+    return c or {}, CARD[id]
+end
+
 function Guides.Build()
     local instances, byId = {}, {}
     for _, inst in ipairs(ns.GuideData or {}) do
@@ -90,8 +128,9 @@ function Guides.Build()
         byId[page.id] = page
         for _, b in ipairs(inst.bosses or {}) do
             local t = b.o or {}
+            local rc, groups = raidCard(b.id)
             local bp = { id = inst.id .. "/" .. b.id, kind = "boss", name = b.name, parent = page,
-                o = pick(t.o), g = pick(t.g), c = pick(t.c), builtin = true, unverified = inst.unverified,
+                o = pick(t.o) or rc.text, hp = rc.hp, groups = groups, changes = rc.changes, g = pick(t.g), c = pick(t.c), builtin = true, unverified = inst.unverified,
                 dmg = b.dmg, door = b.door, slug = b.id, map = b.map, facts = b.facts }
             page.bosses[#page.bosses + 1] = bp
             byId[bp.id] = bp
