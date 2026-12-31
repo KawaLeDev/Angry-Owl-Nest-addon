@@ -13,7 +13,7 @@ read_globals = {
     "TakeInboxMoney", "AutoLootMailItem", "BuybackItem", "SendMail",
     "GetGuildBankItemInfo", "GetGuildBankItemLink", "GetGuildBankMoney", "GetGuildBankTabInfo",
     "GetNumGuildBankTabs", "QueryGuildBankTab",
-  "C_AddOns", "C_ChatInfo", "C_Container", "ChatFrame_OpenChat", "ChatFrameUtil", "C_ClassColor", "C_GuildInfo", "C_Item", "C_Spell", "C_Timer", "C_TradeSkillUI",
+  "C_AddOns", "C_ChatInfo", "C_Container", "Item", "GetQuestLink", "GetFixedLink", "ChatFrame_OpenChat", "ChatFrameUtil", "C_ClassColor", "C_GuildInfo", "C_Item", "C_Spell", "C_Timer", "C_TradeSkillUI",
   "CreateFrame", "DEFAULT_CHAT_FRAME", "GameTooltip", "GetAddOnMetadata", "GetAverageItemLevel", "GetCursorPosition",
   "GetGuildInfo", "GetGuildRosterInfo", "GetInventoryItemLink", "GetItemInfo", "GetLocale", "GetMoney",
   "GetNumGuildMembers", "GetProfessionInfo", "GetProfessions", "GetRealmName", "GetServerTime", "GetGameTime", "C_DateAndTime", "GetCurrentRegion", "GetTime",

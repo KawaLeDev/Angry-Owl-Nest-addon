@@ -35,7 +35,13 @@ local function fill()
 end
 
 local function whisper(key)
-    if ChatFrame_OpenChat then ChatFrame_OpenChat("/w " .. ns.Guild.WhisperName(key) .. " ") end
+    W.OpenChat("/w " .. ns.Guild.WhisperName(key) .. " ")
+end
+
+-- What an order row names: the crafted item, or the enchant's spell.
+local function ordered(row)
+    local o = row.item
+    if o then return (o.item or 0) > 0 and o.item or nil, o.recipe, ns.Crafting.RecipeName(o.recipe) end
 end
 
 local function build(page)
@@ -69,6 +75,7 @@ local function build(page)
         row.ws = W.Button(row, L["Whisper"], "ghost", function() if row.item then whisper(row.item.by) end end)
         row.ws:SetSize(76, 22)
         row.ws:SetPoint("RIGHT", row.take, "LEFT", -6, 0)
+        W.GameLink(row, ordered)
     end, function(row, o)
         row.icon:SetTexture(itemIcon(o))
         row.name:SetText(string.format("%s  x%d", ns.Crafting.RecipeName(o.recipe), o.qty))
@@ -126,6 +133,7 @@ local function build(page)
         end)
         row.close:SetSize(96, 20)
         row.close:SetPoint("BOTTOMRIGHT", -4, 4)
+        W.GameLink(row, ordered)
     end, function(row, o)
         row.icon:SetTexture(itemIcon(o))
         row.name:SetText(string.format("%s  x%d", ns.Crafting.RecipeName(o.recipe), o.qty))

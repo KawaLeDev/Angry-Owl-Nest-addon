@@ -114,9 +114,7 @@ local function build(page)
         end)
         -- A game link (docs: items are hyperlinks): shift-click puts it in chat.
         c:SetScript("OnClick", function(self)
-            if not (self.e and IsShiftKeyDown and IsShiftKeyDown()) then return end
-            local _, _, _, link = itemInfo(self.e.item)
-            if link and not (ChatEdit_InsertLink and ChatEdit_InsertLink(link)) and ChatFrame_OpenChat then ChatFrame_OpenChat(link) end
+            if self.e then W.ShiftLink(self.e.item) end
         end)
         row.cells[k] = c
         return c

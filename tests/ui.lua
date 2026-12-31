@@ -2459,6 +2459,97 @@ do
     print("small raid panel: " .. (ok and "ok" or tostring(err)))
     if not ok then errors = errors + 1 end
 end
+-- Shift-click = link in chat (D163), on the Forever client's own functions only (ChatFrameUtil): the old names are gone.
+do
+    local keep = { util = env.ChatFrameUtil, open = env.ChatFrame_OpenChat, mod = env.IsModifiedClick, item = env.C_Item.GetItemInfo,
+        spell = env.C_Spell.GetSpellLink, Item = env.Item }
+    local bad = 0
+    local function expect(what, got, want)
+        if got ~= want then bad = bad + 1; print("  link: " .. what .. ": got " .. tostring(got) .. ", want " .. tostring(want)) end
+    end
+    local chatOpen, inserted, openedWith, shift, cached, waiting = true, nil, nil, true, true, nil
+    env.ChatFrame_OpenChat = nil
+    env.ChatFrameUtil = {
+        InsertLink = function(l) if chatOpen then inserted = l end return chatOpen end,
+        OpenChat = function(l) openedWith = l end,
+    }
+    env.IsModifiedClick = function(k) return k == "CHATLINK" and shift end
+    env.C_Item.GetItemInfo = function(x)
+        local id = tostring(x):match("%d+")
+        if cached then return "Item" .. id, "|cnIQ3:|Hitem:" .. id .. "::|h[Item" .. id .. "]|h|r", 3 end
+    end
+    env.C_Spell.GetSpellLink = function(id) return "|cffffd000|Henchant:" .. id .. "|h[Enchant]|h|r" end
+    env.Item = { CreateFromItemID = function() return { ContinueOnItemLoad = function(_, fn) waiting = fn end } end }
+    local function itemLink(id) return "|cnIQ3:|Hitem:" .. id .. "::|h[Item" .. id .. "]|h|r" end
+
+    -- Guild recipes: every shown recipe and reagent row.
+    ns.Window.Show("guild", "recipes")
+    W:run(1)
+    -- Drop the filters left by the checks above.
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and f._shown and type(f.label) == "table" and tostring(f.label._text):find("^Crafter: ") then click(f) break end
+    end
+    if button("Skill 0-74") then
+        click(button("I know it"))
+        for _, t in ipairs({ "Skill 0-74", "Skill 75-149", "Skill 150-224", "Skill 225+" }) do click(button(t)) end
+    end
+    W:run(1)
+    local itemRow, reagents = nil, 0
+    for _, f in ipairs(tia.frames) do
+        local it = f.item
+        if f._kind == "Button" and f._shown and type(it) == "table" and it.id and ns.RecipeData.recipes[it.id] and f.who then
+            inserted = nil
+            click(f, "LeftButton")
+            local item = ns.RecipeData.recipes[it.id][2]
+            if item > 0 then itemRow = f; expect("recipe row", inserted, itemLink(item))
+            else expect("enchant row", inserted, env.C_Spell.GetSpellLink(it.id)) end
+        end
+    end
+    expect("a recipe row was found", itemRow ~= nil, true)
+    if itemRow then
+        local want = itemLink(ns.RecipeData.recipes[itemRow.item.id][2])
+        inserted, shift = nil, false
+        click(itemRow, "LeftButton")
+        expect("plain click links nothing", inserted, nil)
+        shift = true
+        for _, f in ipairs(tia.frames) do
+            if f._shown and type(f.item) == "table" and f.item.need and f.item.item then
+                inserted = nil
+                click(f, "LeftButton")
+                expect("reagent row", inserted, itemLink(f.item.item))
+                reagents = reagents + 1
+            end
+        end
+        expect("reagent rows found", reagents > 0, true)
+        chatOpen, openedWith = false, nil
+        click(itemRow, "LeftButton")
+        expect("no chat box open: opens with the link", openedWith, want)
+        cached, openedWith = false, nil
+        click(itemRow, "LeftButton")
+        expect("item not loaded: nothing yet", openedWith, nil)
+        cached = true
+        if waiting then waiting() end
+        expect("item loaded: link arrives", openedWith, want)
+        chatOpen = true
+    end
+    -- A link inside a text: the game hands it over without its colour, the chat gets the real one.
+    local fr = env.CreateFrame("Frame")
+    ns.Widgets.EnableLinks(fr)
+    local onLink = rawget(fr, "_scripts").OnHyperlinkClick
+    onLink(fr, "item:14137", "|Hitem:14137|h[Robe]|h")
+    expect("item in a text", inserted, itemLink(14137))
+    onLink(fr, "spell:133:0", "|Hspell:133:0|h[Fireball]|h")
+    expect("spell in a text", inserted, env.C_Spell.GetSpellLink(133))
+    inserted, shift = nil, false
+    onLink(fr, "item:14137", "|Hitem:14137|h[Robe]|h")
+    expect("plain click on a link", inserted, nil)
+    ns.Widgets.OpenChat("/w Bob-Doe ")
+    expect("whisper buttons", openedWith, "/w Bob-Doe ")
+    env.ChatFrameUtil, env.ChatFrame_OpenChat, env.IsModifiedClick = keep.util, keep.open, keep.mod
+    env.C_Item.GetItemInfo, env.C_Spell.GetSpellLink, env.Item = keep.item, keep.spell, keep.Item
+    print("shift-click links in chat: " .. (bad == 0 and "ok" or bad .. " wrong"))
+    errors = errors + bad
+end
 errors = errors + dofile(ROOT .. "tests/layout.lua")
 print(string.format("frames built: %d, pages opened: %d, tabs clicked: %d, rows clicked: %d, UI errors: %d", frameCount, opened, clicked or 0, rows or 0, errors))
 os.exit(errors == 0 and 0 or 1)

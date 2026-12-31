@@ -1384,7 +1384,7 @@ local function build(page)
     d.loot.tooltip = L["The instance's loot list: reserve your items (MS or OS), see who reserved what."]
     d.whisper = W.Button(c, L["Whisper the organiser"], "ghost", function()
         local ev = E.Get(st.selected)
-        if ev and ChatFrame_OpenChat then ChatFrame_OpenChat("/w " .. (ev.authorName and ev.authorName:gsub(" ", "-") or ns.Guild.WhisperName(ev.author)) .. " ") end
+        if ev then W.OpenChat("/w " .. (ev.authorName and ev.authorName:gsub(" ", "-") or ns.Guild.WhisperName(ev.author)) .. " ") end
     end)
     d.people = W.List(pc, 22, function(row)
         row.name = W.Text(row, "body")

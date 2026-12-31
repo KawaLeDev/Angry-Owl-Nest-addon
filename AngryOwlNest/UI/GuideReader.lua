@@ -634,9 +634,7 @@ function GuideReader.Cards(parent, onPick)
         end)
         r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
         r:SetScript("OnClick", function(self)
-            if self.spell and IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink then
-                ChatEdit_InsertLink(W.SpellLink(self.spell, self.title))
-            end
+            if self.spell then W.ShiftLink(nil, self.spell, self.title) end
         end)
         return r
     end

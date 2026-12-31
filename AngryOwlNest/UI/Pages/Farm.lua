@@ -55,16 +55,7 @@ local function itemTooltip(owner, id, extra)
     GameTooltip:Show()
 end
 
--- Put the item link in the chat box.
-local function linkToChat(id)
-    local _, _, _, link = itemInfo(id)
-    if not link then return end
-    if ChatEdit_InsertLink and ChatEdit_InsertLink(link) then return end
-    if ChatFrame_OpenChat then ChatFrame_OpenChat(link) end
-end
-
 -- An item field: type an id, paste or shift-click a link, or drop an item.
-local itemBoxes = {}
 local function itemBox(parent, placeholder)
     local box = W.Input(parent, placeholder)
     box:SetScript("OnReceiveDrag", function(self)
@@ -78,22 +69,12 @@ local function itemBox(parent, placeholder)
         local kind, id = GetCursorInfo()
         if kind == "item" and id then self:SetText(tostring(id)); ClearCursor() end
     end)
-    itemBoxes[#itemBoxes + 1] = box
+    W.LinkBox(box)
     return box
 end
 local function parseItem(text)
     text = text or ""
     return tonumber(text:match("item:(%d+)")) or tonumber(text:match("^%s*(%d+)%s*$"))
-end
--- Shift-click on an item while one of our item fields has the focus.
-if hooksecurefunc and ChatEdit_InsertLink then
-    hooksecurefunc("ChatEdit_InsertLink", function(link)
-        for _, box in ipairs(itemBoxes) do
-            if box:HasFocus() and type(link) == "string" and link:find("item:", 1, true) then
-                box:SetText(link)
-            end
-        end
-    end)
 end
 
 -- A copy box (Wowhead address): selected, ready for Ctrl+C.
@@ -228,7 +209,7 @@ local function buildFarm(page)
             GameTooltip:Hide()
         end)
         row:SetScript("OnClick", function(self)
-            if IsShiftKeyDown and IsShiftKeyDown() then linkToChat(self.item.item); return end
+            if self.item.item ~= F.GOLD and W.ShiftLink(self.item.item) then return end
             fs.selected = self.item.key
             fui.list:Refresh()
             farmMode("view")
@@ -278,7 +259,7 @@ local function buildFarm(page)
     d.icon:SetAllPoints()
     iconBtn:SetScript("OnEnter", function(self) if d.item then itemTooltip(self, d.item) end end)
     iconBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    iconBtn:SetScript("OnClick", function() if d.item then linkToChat(d.item) end end)
+    iconBtn:SetScript("OnClick", function() if d.item and d.item ~= F.GOLD then W.ItemToChat(d.item) end end)
     d.name = W.Text(c, "title")
     d.name:SetPoint("TOPLEFT", iconBtn, "TOPRIGHT", 10, -2)
     d.name:SetPoint("RIGHT")
@@ -295,7 +276,7 @@ local function buildFarm(page)
     d.note:SetWordWrap(true)
     d.note:SetJustifyV("TOP")
     d.note:SetHeight(48)
-    local chat = W.Button(c, L["Link in chat"], "ghost", function() if d.item then linkToChat(d.item) end end)
+    local chat = W.Button(c, L["Link in chat"], "ghost", function() if d.item and d.item ~= F.GOLD then W.ItemToChat(d.item) end end)
     chat:SetWidth(138)
     chat:SetPoint("TOPLEFT", d.note, "BOTTOMLEFT", 0, -6)
     local wh = W.Button(c, "Wowhead", "ghost", function()
@@ -540,6 +521,9 @@ local function buildDonations(page)
             if self.item and self.item.item ~= F.GOLD then itemTooltip(self, self.item.item) end
         end)
         row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        row:SetScript("OnClick", function(self)
+            if self.item and self.item.item ~= F.GOLD then W.ShiftLink(self.item.item) end
+        end)
     end, function(row, e)
         local _, icon = itemInfo(e.item)
         row.icon:SetTexture(icon)

@@ -9,6 +9,11 @@
 - **Umbrinoth's card**: Ravenlock's War Horn, the quest trinket that calls an ally against him, and how to get it.
 - **Companions, Swipe rank 5**: a warning that Ursius can lose the skill before you learn it, and how to avoid it.
 
+## Fixed
+- **Shift-click links in chat.** Shift-click an item, enchant or spell in the addon and its link goes in your chat box, ready to send. It was
+  missing in Guild recipes (recipes and reagents), Orders, Spells, professions and gear of a character, donations. If no chat box is open, it opens.
+- **Shift-click an item in your bags** to fill the item box of Guild farm, Loot & reserves and Officer tools: works again on the Forever client.
+
 # Angry Owl Nest 0.53.0
 
 ## Fixed

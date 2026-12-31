@@ -389,7 +389,7 @@ local function buildGear()
         end)
         r:SetScript("OnLeave", function() GameTooltip:Hide() end)
         r:SetScript("OnClick", function(self)
-            if self.link and IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink then ChatEdit_InsertLink(self.link) end
+            if self.link then W.ShiftLink(self.link:match("item:[%-%d:]+")) end
         end)
         c.rows[i] = r
     end

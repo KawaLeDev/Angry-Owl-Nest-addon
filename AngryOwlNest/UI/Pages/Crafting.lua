@@ -51,7 +51,7 @@ end
 -- Opens the chat box with "/w Name " ready; nothing is sent without the player.
 local function whisper(key)
     local name = ns.Guild.WhisperName(key)
-    if name and ChatFrame_OpenChat then ChatFrame_OpenChat("/w " .. name .. " ") end
+    if name then W.OpenChat("/w " .. name .. " ") end
 end
 
 ----------------------------------------------------------------------
@@ -111,14 +111,9 @@ local SKILLS = {
 
 -- The game's own tooltip for a recipe { id = spell, item = crafted item or 0 }:
 -- the item, or for an enchant the recipe spell, whose text says what it does.
-local function recipeTip(owner, it)
-    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    local ok
-    if (it.item or 0) > 0 then ok = pcall(GameTooltip.SetItemByID, GameTooltip, it.item)
-    elseif GameTooltip.SetSpellByID then ok = pcall(GameTooltip.SetSpellByID, GameTooltip, it.id)
-    else ok = pcall(GameTooltip.SetHyperlink, GameTooltip, "spell:" .. it.id) end
-    if ok then GameTooltip:Show() else GameTooltip:Hide() end
-end
+local function recipeTip(owner, it) W.GameTip(owner, it.item, it.id) end
+-- Shift-click: the same item (or enchant) as a link in chat.
+local function recipeLink(it) return W.ShiftLink(it.item, it.id, ns.Crafting.RecipeName(it.id)) end
 
 -- No recipe picked: the profession's crafters, ranked by skill.
 local function fillCrew()
@@ -308,6 +303,7 @@ local function buildRecipes(page)
             if self.item and self.item.id ~= R.selected then self.bg:SetAlpha(0) end
         end)
         row:SetScript("OnClick", function(self)
+            if recipeLink(self.item) then return end
             R.selected = (R.selected ~= self.item.id) and self.item.id or nil
             r.list:Refresh()
             fillDetail()
@@ -400,10 +396,12 @@ local function buildRecipes(page)
     d.icon = c:CreateTexture(nil, "ARTWORK")
     d.icon:SetSize(36, 36)
     d.icon:SetPoint("TOPLEFT")
-    -- Hovering the big icon shows the same tooltip as the list.
-    d.hover = CreateFrame("Frame", nil, c)
-    d.hover:SetAllPoints(d.icon)
-    d.hover:EnableMouse(true)
+    -- The big icon and the name beside it: same tooltip and shift-click as the list.
+    d.hover = CreateFrame("Button", nil, c)
+    d.hover:SetPoint("TOPLEFT", d.icon)
+    d.hover:SetPoint("BOTTOM", d.icon)
+    d.hover:SetPoint("RIGHT", c, "RIGHT", -28, 0)
+    d.hover:SetScript("OnClick", function(self) if self.item then recipeLink(self.item) end end)
     d.hover:SetScript("OnEnter", function(self) if self.item then recipeTip(self, self.item) end end)
     d.hover:SetScript("OnLeave", function() GameTooltip:Hide() end)
     d.name = W.Text(c, "heading")
@@ -452,13 +450,7 @@ local function buildRecipes(page)
         row.n:SetPoint("RIGHT", -2, 0)
         row.price = W.Text(row, "small", "goldPale", "RIGHT")
         row.price:SetPoint("RIGHT", -60, 0)
-        row:SetScript("OnEnter", function(self)
-            if not self.item then return end
-            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-            GameTooltip:SetItemByID(self.item.item)
-            GameTooltip:Show()
-        end)
-        row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        W.GameLink(row, function(self) return self.item and self.item.item end, "ANCHOR_LEFT")
     end, function(row, g)
         row.icon:SetTexture(itemIcon(g.item))
         row.name:SetText(itemName(g.item))

@@ -78,6 +78,10 @@ function Card.ItemButton(b, get)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
+    b:SetScript("OnClick", function()
+        local id, link = get()
+        if id then W.ShiftLink(link and link:match("item:[%-%d:]+") or id) end
+    end)
 end
 
 local function build()

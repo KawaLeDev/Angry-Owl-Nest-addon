@@ -1012,6 +1012,114 @@ function W.ScrollText(parent, style, justify, centerV)
     return scroll
 end
 
+----------------------------------------------------------------------
+-- Links in chat (D163): the ONE place that talks to the chat box. The Forever
+-- client's own functions are ChatFrameUtil.InsertLink / OpenChat; the old
+-- ChatEdit_InsertLink / ChatFrame_OpenChat are fallbacks the game can switch
+-- off (CVar loadDeprecationFallbacks). Nothing is sent: the player presses Enter.
+----------------------------------------------------------------------
+function W.OpenChat(text)
+    local open = (type(ChatFrameUtil) == "table" and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
+    if open then open(text) end
+end
+
+-- The game's "link in chat" click: shift-click, or the player's own key for it.
+function W.IsLinkClick()
+    return (IsModifiedClick and IsModifiedClick("CHATLINK")) or (IsShiftKeyDown and IsShiftKeyDown()) or false
+end
+
+-- Our own item fields: a shift-click on any item (bags, chat, our lists) fills
+-- the one that has the focus. The game itself only calls ChatFrameUtil.InsertLink.
+local linkBoxes, boxTook = {}, false
+local function onInsertLink(link)
+    if type(link) ~= "string" or not link:find("item:", 1, true) then return end
+    for _, box in ipairs(linkBoxes) do
+        if box:HasFocus() then box:SetText(link); boxTook = true end
+    end
+end
+if hooksecurefunc then
+    if type(ChatFrameUtil) == "table" and ChatFrameUtil.InsertLink then hooksecurefunc(ChatFrameUtil, "InsertLink", onInsertLink) end
+    if ChatEdit_InsertLink then hooksecurefunc("ChatEdit_InsertLink", onInsertLink) end
+end
+function W.LinkBox(box) linkBoxes[#linkBoxes + 1] = box end
+
+-- Put a link in the open chat box; no chat box open: open it with the link in it.
+function W.ToChat(link)
+    if type(link) ~= "string" or link == "" then return end
+    local insert = (type(ChatFrameUtil) == "table" and ChatFrameUtil.InsertLink) or ChatEdit_InsertLink
+    boxTook = false
+    if insert and insert(link) then return end
+    if not boxTook then W.OpenChat(link) end
+end
+
+-- An item (id or "item:..." string) in chat, always with the game's own link: the
+-- chat refuses home-made ones. Not loaded yet: ask the game, link it when it comes.
+function W.ItemToChat(item)
+    local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local id = tonumber(item) or tonumber(tostring(item):match("item:(%d+)"))
+    if not (get and id and id > 0) then return end
+    local function gameLink()
+        local ok, _, link = pcall(get, item)
+        return ok and type(link) == "string" and link or nil
+    end
+    local link = gameLink()
+    if link then return W.ToChat(link) end
+    if not (type(Item) == "table" and Item.CreateFromItemID) then return end
+    local asked = ns.Util.Now()
+    Item:CreateFromItemID(id):ContinueOnItemLoad(function()
+        local late = gameLink()
+        if late and ns.Util.Now() - asked <= 3 then W.ToChat(late) end     -- too late: the player moved on
+    end)
+end
+
+function W.SpellToChat(id, name)
+    local ok, link = false, nil
+    if C_Spell and C_Spell.GetSpellLink then ok, link = pcall(C_Spell.GetSpellLink, id) end
+    if not (ok and type(link) == "string" and link:find("|H", 1, true)) then link = W.SpellLink(id, name) end
+    W.ToChat(link)
+end
+
+-- In a click handler: true when it was a "link in chat" click (and the link is on its way).
+function W.ShiftLink(item, spell, name)
+    if not W.IsLinkClick() then return false end
+    if item and item ~= 0 then W.ItemToChat(item) elseif spell then W.SpellToChat(spell, name) else return false end
+    return true
+end
+
+-- A row or button that names an item or a spell: hover = the game's tooltip,
+-- shift-click = link in chat. get(self) = item id or nil, spell id, name.
+function W.GameTip(owner, item, spell, anchor)
+    if not (GameTooltip and ((item and item ~= 0) or spell)) then return end
+    GameTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
+    local ok
+    if item and item ~= 0 then ok = pcall(GameTooltip.SetItemByID, GameTooltip, item)
+    elseif GameTooltip.SetSpellByID then ok = pcall(GameTooltip.SetSpellByID, GameTooltip, spell)
+    else ok = pcall(GameTooltip.SetHyperlink, GameTooltip, "spell:" .. spell) end
+    if ok then GameTooltip:Show() else GameTooltip:Hide() end
+end
+function W.GameLink(b, get, anchor)
+    b:SetScript("OnEnter", function(self)
+        local item, spell = get(self)
+        W.GameTip(self, item, spell, anchor)
+    end)
+    b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    b:SetScript("OnClick", function(self) W.ShiftLink(get(self)) end)
+end
+
+-- A link clicked inside a text: the text the game hands over has lost its colour
+-- and the chat refuses that, so ask the game for the real link again.
+function W.HyperlinkToChat(link, text)
+    local kind, id = tostring(link):match("^(%a+):(%d+)")
+    if kind == "item" then return W.ItemToChat(link) end
+    if kind == "spell" then return W.SpellToChat(tonumber(id), text and text:match("|h%[(.-)%]|h")) end
+    if kind == "quest" and GetQuestLink then
+        local ok, quest = pcall(GetQuestLink, tonumber(id))
+        if ok and type(quest) == "string" then return W.ToChat(quest) end
+    end
+    if text and not text:find("|c", 1, true) and GetFixedLink then text = GetFixedLink(text) end
+    W.ToChat(text)
+end
+
 -- In-game links in any text of `frame` (W.SpellLink, W.ItemLink...): hover =
 -- the game's own tooltip, shift-click = put the link in chat (docs/UI.md:
 -- hyperlinks wherever we can). Safe to call twice.
@@ -1027,8 +1135,8 @@ function W.EnableLinks(frame)
         GameTooltip:Show()
     end)
     frame:SetScript("OnHyperlinkLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-    frame:SetScript("OnHyperlinkClick", function(_, _, linkText)
-        if IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink then ChatEdit_InsertLink(linkText) end
+    frame:SetScript("OnHyperlinkClick", function(_, link, linkText)
+        if W.IsLinkClick() then W.HyperlinkToChat(link, linkText) end
     end)
 end
 

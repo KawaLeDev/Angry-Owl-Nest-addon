@@ -57,14 +57,6 @@ local function itemTooltip(owner, id, extra)
     GameTooltip:Show()
 end
 
-local function linkToChat(id)
-    local _, _, _, link = itemInfo(id)
-    if not link then return false end
-    if ChatEdit_InsertLink and ChatEdit_InsertLink(link) then return true end
-    if ChatFrame_OpenChat then ChatFrame_OpenChat(link) end
-    return true
-end
-
 local function parseItem(text)
     text = text or ""
     return tonumber(text:match("item:(%d+)")) or tonumber(text:match("^%s*(%d+)%s*$"))
@@ -193,7 +185,7 @@ local function makeList(parent, ctxFn)
             if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
         end)
         row:SetScript("OnClick", function(self)
-            if self.item and self.item.id and IsShiftKeyDown and IsShiftKeyDown() then linkToChat(self.item.id) end
+            if self.item and self.item.id then W.ShiftLink(self.item.id) end
         end)
     end, function(row, it)
         local ctx = ctxFn()
@@ -1025,11 +1017,7 @@ local function build(page)
     local function fit() ui.other:SetWidth(math.max(110, math.min(300, (right:GetWidth() or 0) - 102))) end
     right:HookScript("OnSizeChanged", fit)
     fit()
-    if hooksecurefunc and ChatEdit_InsertLink then
-        hooksecurefunc("ChatEdit_InsertLink", function(link)
-            if ui.other:HasFocus() and type(link) == "string" and link:find("item:", 1, true) then ui.other:SetText(link) end
-        end)
-    end
+    W.LinkBox(ui.other)
     ui.other:HookScript("OnMouseDown", function(self)
         local kind, id = GetCursorInfo()
         if kind == "item" and id then self:SetText(tostring(id)); ClearCursor() end

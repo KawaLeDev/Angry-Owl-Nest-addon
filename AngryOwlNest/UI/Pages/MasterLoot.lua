@@ -56,14 +56,7 @@ local function itemRow(row)
     end)
 end
 
-local function shiftLink(id)
-    local _, _, _, link = info(id)
-    if link and IsShiftKeyDown and IsShiftKeyDown() then
-        if not (ChatEdit_InsertLink and ChatEdit_InsertLink(link)) and ChatFrame_OpenChat then ChatFrame_OpenChat(link) end
-        return true
-    end
-    return false
-end
+local function shiftLink(id) return W.ShiftLink(id) end
 
 ----------------------------------------------------------------------
 -- Fill

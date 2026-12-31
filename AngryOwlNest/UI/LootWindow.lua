@@ -434,11 +434,7 @@ local function build()
                 if d.state ~= "rolling" and not d.pending then ML.Remove(d) end
                 return
             end
-            if IsShiftKeyDown and IsShiftKeyDown() then
-                local _, _, _, link = info(d.id)
-                if link and not (ChatEdit_InsertLink and ChatEdit_InsertLink(link)) and ChatFrame_OpenChat then ChatFrame_OpenChat(link) end
-                return
-            end
+            if W.ShiftLink(d.link and d.link:match("item:[%-%d:]+") or d.id) then return end
             choose(d)
             fill()
         end)

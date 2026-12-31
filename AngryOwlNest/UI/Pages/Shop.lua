@@ -117,6 +117,7 @@ local function build(page)
             GameTooltip:Hide()
         end)
         row:SetScript("OnClick", function(self)
+            if self.item.item and W.ShiftLink(self.item.item) then return end
             st.selected = self.item.key
             ui.list:Refresh()
             setMode("view")

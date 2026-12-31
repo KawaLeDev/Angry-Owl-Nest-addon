@@ -16,6 +16,12 @@ local OFFICER_TIPS = "Guild > Guild farm: post what to farm.\n"
     .. "Feathers > Donations: record gifts (after a trade to you, the addon asks).\n"
     .. "Guild > Banlist: clear a name for the whole guild.\nMe > My settings: export everything for the Discord bot."
 
+-- The item a row names (gold and events have no link).
+local function realItem(row)
+    local id = row.item and row.item.item
+    if id and id ~= ns.Farm.GOLD then return id end
+end
+
 local function itemName(id)
     if id == ns.Farm.GOLD then return L["Gold"], "Interface\\Icons\\INV_Misc_Coin_01" end
     local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
@@ -164,6 +170,7 @@ local function buildPoints(page)
         row.what:SetPoint("RIGHT", -70, 0)
         row.pts = W.Text(row, "heading", "gold", "RIGHT")
         row.pts:SetPoint("RIGHT", -6, 0)
+        W.GameLink(row, realItem)
     end, function(row, x)
         if x.event then
             row.icon:SetTexture("Interface\\Icons\\INV_Misc_Note_01")
@@ -451,6 +458,7 @@ local function buildOfficers(page)
         local kind, id = GetCursorInfo()
         if kind == "item" and id then self:SetText(tostring(id)); ClearCursor() end
     end)
+    W.LinkBox(addItem)
     local addValue = W.Input(ci, L["feathers"], 70)
     addValue:SetPoint("LEFT", addItem, "RIGHT", 6, 0)
     local add = W.Button(ci, L["Add"], "ghost", function()
@@ -480,6 +488,7 @@ local function buildOfficers(page)
         end)
         row.del:SetSize(22, 20)
         row.del:SetPoint("RIGHT")
+        W.GameLink(row, realItem)
     end, function(row, x)
         local name, icon = itemName(x.item)
         row.icon:SetTexture(icon)

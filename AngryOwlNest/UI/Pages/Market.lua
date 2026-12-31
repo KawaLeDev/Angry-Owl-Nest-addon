@@ -44,15 +44,10 @@ local function itemTip(owner, o)
     pcall(GameTooltip.SetHyperlink, GameTooltip, M.ItemString(o.item, o.suffix))
     GameTooltip:Show()
 end
-local function linkToChat(o)
-    local _, link = getInfo(o)
-    if type(link) ~= "string" then return end
-    if ChatEdit_InsertLink and ChatEdit_InsertLink(link) then return end
-    if ChatFrame_OpenChat then ChatFrame_OpenChat(link) end
-end
+local function shiftLink(o) if o then W.ShiftLink(M.ItemString(o.item, o.suffix)) end end
 
 local function whisper(key)
-    if key and ChatFrame_OpenChat then ChatFrame_OpenChat("/w " .. ns.Guild.WhisperName(key) .. " ") end
+    if key then W.OpenChat("/w " .. ns.Guild.WhisperName(key) .. " ") end
 end
 
 local function names(list, max)
@@ -163,18 +158,6 @@ local function buildForm(page)
     return form
 end
 
--- Shift-click on an item while the box has the focus. The game calls
--- ChatEdit_InsertLink (ChatFrameUtil.InsertLink on newer clients): hook both.
-local function onInsertLink(link)
-    if ui.item and ui.item:HasFocus() and type(link) == "string" and link:find("item:", 1, true) then
-        ui.item:SetText(link)
-    end
-end
-if hooksecurefunc then
-    if ChatEdit_InsertLink then hooksecurefunc("ChatEdit_InsertLink", onInsertLink) end
-    if type(ChatFrameUtil) == "table" and ChatFrameUtil.InsertLink then hooksecurefunc(ChatFrameUtil, "InsertLink", onInsertLink) end
-end
-
 ----------------------------------------------------------------------
 -- The two lists
 ----------------------------------------------------------------------
@@ -198,9 +181,8 @@ local function itemRow(row)
     hot:SetPoint("BOTTOMRIGHT", row.icon, "BOTTOMRIGHT")
     hot:SetScript("OnEnter", function(self) itemTip(self, row.item) end)
     hot:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-    hot:SetScript("OnClick", function()
-        if row.item and IsModifiedClick and IsModifiedClick("CHATLINK") then linkToChat(row.item) end
-    end)
+    hot:SetScript("OnClick", function() shiftLink(row.item) end)
+    row:SetScript("OnClick", function(self) shiftLink(self.item) end)
     row:SetScript("OnEnter", function(self) itemTip(self, row.item) end)
     row:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 end

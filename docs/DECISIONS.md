@@ -1790,3 +1790,12 @@ raid, data arrives all the time.
 - War Horn (item 286014, quest 92545): the quest has two sources (Icy Veins, Endgame Tools), the numbers come from players (Icy Veins, Wowhead comment).
 - Warnings on a pet skill rank: `Enc.PET_WARNINGS` by spell id in Modules/Encyclopedia.lua, because Data/PetSkills.lua is generated. Shown under the
   rank in Beasts and in Beast training. Remove the Ursius one when Blizzard fixes the bug.
+
+## D163. Shift-click = link in chat, everywhere (Kawa 2026-12-31, 0.54.0)
+- Kawa: an item in the craft list shows its tooltip but shift-click doesn't link it. Cause: those rows had a hover and no link click.
+- One place talks to the chat box (UI/Widgets.lua): `W.ShiftLink(item, spell, name)` in a click handler, `W.GameLink(row, get)` for a row with
+  nothing else on it, `W.LinkBox(box)` for an item field, `W.OpenChat(text)` for whispers. Never call the game's chat functions from a page.
+- Forever client (Blizzard's UI code, 1.60.1.71619): `ChatFrameUtil.InsertLink / OpenChat`. `ChatEdit_InsertLink / ChatFrame_OpenChat` are only copies,
+  loaded when the CVar `loadDeprecationFallbacks` is on, and the game never calls them: a hook on the old name misses the bags.
+- The link sent is always the game's own (GetItemInfo, GetSpellLink, GetQuestLink): in a clicked text the link has lost its colour.
+- No chat box open: ours opens with the link (Blizzard's own windows do nothing there). Nothing is sent without Enter. Unseen in game.

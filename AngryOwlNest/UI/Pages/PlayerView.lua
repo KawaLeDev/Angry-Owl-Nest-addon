@@ -42,6 +42,12 @@ local function spellName(id)
     return "#" .. tostring(id)
 end
 
+-- What a recipe row names: the crafted item, or the spell of an enchant.
+local function recipeRef(id)
+    local rec = id and ns.RecipeData.recipes[id]
+    return rec and rec[2] > 0 and rec[2] or nil, id, id and spellName(id)
+end
+
 local function itemInfo(item)
     local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
     if not get then return nil end
@@ -659,13 +665,7 @@ function PlayerView.Create(page, opts)
             row.text = W.Text(row, "body")
             row.text:SetPoint("LEFT", 6, 0)
             row.text:SetPoint("RIGHT", -6, 0)
-            row:SetScript("OnEnter", function(self)
-                if not self.item then return end
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                if GameTooltip.SetSpellByID then GameTooltip:SetSpellByID(self.item) end
-                GameTooltip:Show()
-            end)
-            row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            W.GameLink(row, function(self) return recipeRef(self.item) end)
         end, function(row, id)
             row.text:SetText(spellName(id))
         end)
@@ -751,6 +751,7 @@ function PlayerView.Create(page, opts)
             row.gain = W.Text(row, "body", "gold", "RIGHT")
             row.gain:SetPoint("RIGHT", -4, 0)
             row.gain:SetWidth(150)
+            W.GameLink(row, function(self) return recipeRef(self.item and self.item.spell) end)
         end, function(row, r)
             local now = Util.Now()
             local info = ns.Players.CharInfo(r.char)
@@ -779,6 +780,7 @@ function PlayerView.Create(page, opts)
             row.req:SetPoint("LEFT", 270, 0)
             row.gain = W.Text(row, "body", "gold", "RIGHT")
             row.gain:SetPoint("RIGHT", -4, 0)
+            W.GameLink(row, function(self) return recipeRef(self.item and self.item.spell) end)
         end, function(row, m)
             row.what:SetText(spellName(m.spell) .. (ns.CooldownData[m.spell].check and Theme.Hex("muted", " *") or ""))
             row.req:SetText(ns.Professions.LineName(m.line))
@@ -845,6 +847,9 @@ function PlayerView.Create(page, opts)
                 GameTooltip:Show()
             end)
             row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            row:SetScript("OnClick", function(self)
+                if self.item and self.item.link then W.ShiftLink(self.item.link:match("item:[%-%d:]+")) end
+            end)
         end, function(row, it)
             row.slot:SetText(_G[SLOT_NAMES[it.slot]] or tostring(it.slot))
             local name, quality, ilvl, icon = itemInfo(it.link)
