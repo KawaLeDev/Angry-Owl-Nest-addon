@@ -2507,6 +2507,9 @@ do
     local bite
     for _, sk in ipairs(pets) do if sk.n == "Bite" then bite = sk end end
     check("bite rank 1 at level 10, taught by beasts", bite and bite.r[1].rank == 1 and bite.r[1].lvl == 10 and #bite.r[1].b > 0)
+    local warned = {}
+    for _, sk in ipairs(pets) do for _, r in ipairs(sk.r) do if E.PET_WARNINGS[r.id] then warned[#warned + 1] = sk.n .. r.rank .. (r.b[1] or "") end end end
+    check("the Ursius warning is on Swipe rank 5", #warned == 1 and warned[1]:find("^Swipe5Ursius") ~= nil, table.concat(warned, ", "))
     -- Warlock demons (AllTheThings MIT data + hand-written how-to-get)
     ;(function()
     local demons = E.Demons()

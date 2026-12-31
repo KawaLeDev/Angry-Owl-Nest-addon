@@ -262,6 +262,14 @@ end
 ----------------------------------------------------------------------
 -- Hunter pets
 ----------------------------------------------------------------------
+-- Warnings under a rank, by spell id. Here and not in Data/PetSkills.lua, which is generated.
+Enc.PET_WARNINGS = {
+    -- Swipe rank 5. Player reports 24 Nov - 27 Dec 2026 (US forum 2427424, 2461689), no answer from Blizzard.
+    [1264502] = "Ursius can lose this skill before you learn it (known bug, no fix from Blizzard yet): he is level 56, the skill needs 60. "
+        .. "Once he is tamed: no flight, no hearthstone, no stable, no logout, no talent change. Use Swipe in fights until the chat says you learned it. "
+        .. "Safer: Head Scratcher, level 60, keeps it. A quest makes him appear: if yours is done, ask a player who still has it.",
+}
+
 -- The pet skills matching a search (skill, family, beast or zone).
 function Enc.PetSkills(text)
     local q = Util.Lower(text or "")

@@ -1782,3 +1782,11 @@ raid, data arrives all the time.
 ## D161. "Addon" in one word (Kawa 2026-12-29, 0.54.0)
 - Every displayed text, README, player docs, CurseForge page and the Windows app's texts. Code comments, `docs/analysis/`, the export contract
   and older decisions keep the old spelling. The Windows app shows it from its next release.
+
+## D162. PvP gear and Rank 14, War Horn, Ursius warning (Kawa 2026-12-31, 0.54.0)
+- PvP gear is in the log as Undocumented, not in Coming soon: Blizzard announced it on 15 December, its hotfix notes never listed it, but Wowhead,
+  ForeverChanges and Endgame Tools all show the new numbers (High Warlord's Blade 272452: 65 -> 68). Nobody of the guild has looked in game yet.
+- Rank 14 in Europe since the 30 December reset: from datamined weekly caps. Blizzard only said "after Week 8 or 9".
+- War Horn (item 286014, quest 92545): the quest has two sources (Icy Veins, Endgame Tools), the numbers come from players (Icy Veins, Wowhead comment).
+- Warnings on a pet skill rank: `Enc.PET_WARNINGS` by spell id in Modules/Encyclopedia.lua, because Data/PetSkills.lua is generated. Shown under the
+  rank in Beasts and in Beast training. Remove the Ursius one when Blizzard fixes the bug.

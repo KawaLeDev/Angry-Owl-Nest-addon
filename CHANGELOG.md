@@ -4,6 +4,10 @@
 - **The guild's Discord links are at the top of the window, on every page**, each with its own **Copy link** button. They used to
   be only on My agenda. Friends of the guild see their own link there too.
 - "Addon" is now written in one word everywhere.
+- **Changelog page (Encyclopedia)**: the better epic PvP gear (item level 68 and 70), Rank 14 in Europe, and the other changes found up to
+  December 31. Each line says what is not proven.
+- **Umbrinoth's card**: Ravenlock's War Horn, the quest trinket that calls an ally against him, and how to get it.
+- **Companions, Swipe rank 5**: a warning that Ursius can lose the skill before you learn it, and how to avoid it.
 
 # Angry Owl Nest 0.53.0
 

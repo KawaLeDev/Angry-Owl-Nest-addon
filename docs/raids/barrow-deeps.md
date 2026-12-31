@@ -1,5 +1,9 @@
 # Barrow Deeps (10 players) — UNVERIFIED notes (2026-12-10)
 
+## Update 31 Dec 2026: Ravenlock's War Horn on the Umbrinoth card
+- Item 286014 (epic trinket, 5 min cooldown), reward of Ravenlock's Quest (92545) after the six Tier 1 quests of Loren Ravenlock, Mount Hyjal 68.5, 47.7.
+  Quest: Icy Veins (26 Dec), Endgame Tools (31 Dec). Numbers: Icy Veins and a Wowhead comment. Two horns in one raid: not known.
+
 ## Update 29 Dec 2026: full recheck, new card format (this wins over the notes below)
 Sources: Umbral Market (kill logs, up to 28 Dec), Classic WoW Forever (22 Dec), ConquestCapped (29 Dec), Blizzard's hotfix list (nothing on raids since 18 Dec).
 - **Khalith**: cure the poison first, then heal (Umbral corrected itself on 28 Dec; Classic WoW Forever still says heal first).

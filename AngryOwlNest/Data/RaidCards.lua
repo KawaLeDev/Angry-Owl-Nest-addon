@@ -1017,6 +1017,7 @@ GOOD TO KNOW
 - 192 guilds had killed him by 29 Dec, fastest 6:51. He gives 770 reputation with The Watchers and item level 72 epics.
 - Bring Fire Protection Potions, Fire Resistance Aura or Totem, Potion of Demon Slaying, Sapper Charges, stuns.
 - Mark of Chaos on a pet (reported 20 Dec)? Dismiss it before the pull.
+- {i:286014:Ravenlock's War Horn} (trinket) calls Loren Ravenlock: ~200 damage per second on the boss, 10% haste nearby for 15 s, about once a minute. Do his six Tier 1 quests (Mount Hyjal), then {q:92545:Ravenlock's Quest}. Numbers from players.
 - Quel'Shalla quest: equip the Darkened Glaive before the pull.]],
 abilities = [[
 = Umbrinoth | All fight. | 1295687

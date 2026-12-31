@@ -471,6 +471,8 @@ local function skillText(ranks, name)
         if #beasts == 0 then lines[#lines + 1] = Theme.Hex("muted", L["No beast known to teach it."]) end
         for _, b in ipairs(beasts) do lines[#lines + 1] = "  " .. b end
         if (r.more or 0) > 0 then lines[#lines + 1] = Theme.Hex("muted", "  " .. string.format(L["and %d more"], r.more)) end
+        local warning = Enc.PET_WARNINGS[r.id]
+        if warning then lines[#lines + 1] = "  " .. Theme.Hex("danger", L["Warning:"]) .. " " .. L[warning] end
         parts[#parts + 1] = table.concat(lines, "\n")
     end
     return table.concat(parts, "\n\n")
