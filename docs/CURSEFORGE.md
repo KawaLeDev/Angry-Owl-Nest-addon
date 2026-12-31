@@ -32,6 +32,8 @@ You have nothing to fill in: the addon reads what the game shows and shares it w
 - 🛡️ **Stay safe.** A shared banlist warns you when a known scammer or ninja looter joins your group or whispers you.
 - 🪶 **Earn feathers.** Help the guild, come to events, give to the guild: feathers reward you.
 - 💰 **Fund the guild, if you want.** Pick a percentage of what you earn; see your last 7 days and pay at the guild bank in one click.
+- 📊 **See where your gold goes.** My economy adds up all your characters by itself: what you earn, spend, sell, buy and craft, day by day,
+  and your gold per hour when you farm. It stays on your computer.
 - 🗓️ **Say when you play.** Paint your usual week once; your officers see the best time to raid.
 
 Never use a menu? Hide it (My hub › My settings). The addon stays as small as you want.

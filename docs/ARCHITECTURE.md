@@ -334,6 +334,12 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
 - `lhs`: officers' settings `{ u, keep (days, default 56), since (cleared at) }`; newest by `Rules.Trusted`.
 - Copies of the same loot (item, winner, within 3 min) count once. Export section `loot_history`.
 
+### My economy (D164): local only, no messages, not in the export
+
+- `Modules/Tax.lua` sees every coin and emits `Tax.Moved(side "i"/"x", source, copper, more)`. `Modules/Ledger.lua` writes the lines
+  (`account.ledger[charKey]`) and the gold each character holds (`account.purse[charKey] = { g, t }`); totals per day stay in `account.money`.
+- `Modules/FarmRuns.lua`: the run going on (`account.run`) and the past ones (`account.runs`, 100 at most).
+
 ## 11g. Early sign-up bonus (D138)
 
 - `Modules/EarlyBonus.lua` + `UI/Pages/EarlyBonus.lua` (Officers > Early sign-up).

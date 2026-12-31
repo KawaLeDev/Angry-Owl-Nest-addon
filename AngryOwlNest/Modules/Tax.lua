@@ -30,6 +30,7 @@ Tax.RECOMMENDED = 5            -- percent, until the officers save another one
 Tax.MAX_RATE = 50
 Tax.AUTO_MIN = 10000           -- the automatic payment waits for 1 gold due (short guild bank log)
 Tax.KEEP_DAYS = 62
+Tax.MONEY_DAYS = 400            -- income and spending per day, for My hub > My economy (D164)
 Tax.KEEP_STEPS = { 0, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000 }   -- gold always kept on me
 
 -- Income sources an officer can switch off; all count by default.
@@ -90,13 +91,13 @@ local function dayOf(t)
 end
 
 local function prune()
-    local first = Tax.DayKey(Util.Now() - Tax.KEEP_DAYS * 86400)
-    local function clean(days)
+    local function clean(days, keep)
+        local first = Tax.DayKey(Util.Now() - keep * 86400)
         for k in pairs(days) do if type(k) ~= "number" or k < first then days[k] = nil end end
     end
-    for _, days in pairs(Store.Sub(Store.Account(), "money")) do if type(days) == "table" then clean(days) end end
+    for _, days in pairs(Store.Sub(Store.Account(), "money")) do if type(days) == "table" then clean(days, Tax.MONEY_DAYS) end end
     for _, st in pairs(Store.Sub(Store.Account(), "tax")) do
-        if type(st) == "table" and type(st.days) == "table" then clean(st.days) end
+        if type(st) == "table" and type(st.days) == "table" then clean(st.days, Tax.KEEP_DAYS) end
     end
 end
 
@@ -229,23 +230,30 @@ local function addTax(source, copper)
     st.owed = math.max(0, st.owed + t)
 end
 
-local function earn(source, copper)
+-- Every move of gold, for My economy (Modules/Ledger.lua): side "i" (in) or "x" (out), what it is, copper
+-- (below 0 = given back), more = { who, s = item name, n = how many, f = "dep" | "back" }.
+local function moved(side, what, copper, more) Bus.Emit("Tax.Moved", side, what, copper, more) end
+
+local function earn(source, copper, more)
     local d = copper ~= 0 and dayOf()
     if not d then return end
+    moved("i", source, copper, more)
     d.i[source] = math.max(0, (d.i[source] or 0) + copper)
     addTax(source, copper)
     changed()
 end
 
-local function spend(what, copper)
+local function spend(what, copper, more)
     local d = copper ~= 0 and dayOf()
     if not d then return end
+    moved("x", what, copper, more)
     d.x[what] = (d.x[what] or 0) + copper          -- auction refunds come back as a negative amount
     changed()
 end
 
 -- Gold put in the guild bank: it pays the oldest days first; more than what is due is a gift.
 local function paid(copper)
+    if copper > 0 then moved("x", "guild", copper) end
     local st = state()
     local rec = st and mine(st)
     if not rec or copper <= 0 then return end
@@ -359,25 +367,27 @@ local function isMine(name)
     return key and Store.Account().chars[key] ~= nil or false
 end
 
--- What a mail with gold is: kind, and what was really earned (sales only).
+-- What a mail with gold is: kind, what was really earned (sales only), and what My economy shows of it.
 local function readMail(i)
     local ok, _, _, sender, subject, money, _, _, _, _, returned = pcall(GetInboxHeaderInfo, i)
     if not ok or not Util.Readable(sender, subject, money, returned) then return nil end
     if type(money) ~= "number" or money <= 0 then return nil end
     subject = type(subject) == "string" and subject or ""
     local key = tostring(sender) .. "|" .. subject .. "|" .. money
+    local more = { who = type(sender) == "string" and sender or nil }
     if GetInboxInvoiceInfo then
-        local ok2, kind, _, _, _, _, deposit = pcall(GetInboxInvoiceInfo, i)
+        local ok2, kind, item, buyer, _, _, deposit, _, _, _, _, count = pcall(GetInboxInvoiceInfo, i)
         if ok2 and Util.Readable(kind, deposit) and kind == "seller" then
             -- The mail holds the price, less the auction cut, plus the deposit given back.
-            return key, money, "sale", math.max(0, money - int(deposit))
+            if not Util.Readable(item, buyer, count) then item, buyer, count = nil, nil, nil end
+            return key, money, "sale", math.max(0, money - int(deposit)), { s = item, who = buyer, n = count }
         end
     end
     local G = _G
-    if subjectIs(subject, G.AUCTION_SOLD_MAIL_SUBJECT) then return key, money, "sale", money end
+    if subjectIs(subject, G.AUCTION_SOLD_MAIL_SUBJECT) then return key, money, "sale", money, {} end
     if returned or subjectIs(subject, G.AUCTION_OUTBID_MAIL_SUBJECT, G.AUCTION_REMOVED_MAIL_SUBJECT,
-        G.AUCTION_EXPIRED_MAIL_SUBJECT, G.AUCTION_WON_MAIL_SUBJECT) then return key, money, "back", 0 end
-    return key, money, isMine(sender) and "own" or "mail", 0
+        G.AUCTION_EXPIRED_MAIL_SUBJECT, G.AUCTION_WON_MAIL_SUBJECT) then return key, money, "back", 0, { f = "back" } end
+    return key, money, isMine(sender) and "own" or "mail", 0, more
 end
 
 local function scanInbox()
@@ -387,16 +397,16 @@ local function scanInbox()
     local before = {}
     for _, e in ipairs(pool) do if e.inbox then before[#before + 1] = e end end
     for i = 1, n do
-        local key, money, kind, net = readMail(i)
+        local key, money, kind, net, more = readMail(i)
         if key then
             local found
             for k, e in ipairs(before) do
                 if e.key == key then found = table.remove(before, k); break end
             end
             if found then
-                found.kind, found.net = kind, net          -- the invoice can load after the list
+                found.kind, found.net, found.more = kind, net, more          -- the invoice can load after the list
             else
-                pool[#pool + 1] = { key = key, amount = money, kind = kind, net = net, inbox = true }
+                pool[#pool + 1] = { key = key, amount = money, kind = kind, net = net, more = more, inbox = true }
             end
         end
     end
@@ -406,11 +416,11 @@ end
 
 -- The player (or a mail add-on) takes the gold of mail i.
 local function taking(i)
-    local key, _, kind, net = readMail(i)
+    local key, _, kind, net, more = readMail(i)
     if not key then return end
     for _, e in ipairs(pool) do
         if e.key == key and not e.taken and not e.done then
-            e.taken, e.kind, e.net = gameTime(), kind, net
+            e.taken, e.kind, e.net, e.more = gameTime(), kind, net, more
             return
         end
     end
@@ -460,12 +470,12 @@ local function mailGain(amount, takenOnly)
     for _, e in ipairs(mails) do
         e.done = true
         if e.kind == "sale" then
-            earn("auction", e.net)
-            spend("auction", -(e.amount - e.net))
+            earn("auction", e.net, e.more)
+            spend("auction", -(e.amount - e.net), { f = "dep" })
         elseif e.kind == "back" then
-            spend("auction", -e.amount)
+            spend("auction", -e.amount, e.more)
         elseif e.kind == "mail" then
-            earn("mail", e.amount)
+            earn("mail", e.amount, e.more)
         end                                        -- "own": moved between my characters
     end
     return true
@@ -479,6 +489,7 @@ local waiting = {}                  -- gold that arrived with no known source ye
 local pending                       -- { amount } while our payment is on its way
 local bankTabs, repairCost
 local buyback, toMyself = 0, 0
+local mailTo                        -- the last player I sent a mail to
 
 local function tabs() return GetNumGuildBankTabs and tonumber(GetNumGuildBankTabs()) or nil end
 local function repairAll()
@@ -490,10 +501,11 @@ end
 local function gained(copper)
     local w = where({ "guildbank", "bank", "trade", "mail", "auction", "quest", "merchant", "loot", "questmsg", "lootmsg" })
     if w ~= "mail" and mailGain(copper, true) then return end         -- taken just before the mailbox closed
-    if w == "guildbank" or w == "bank" then return end                -- a withdrawal
+    if w == "guildbank" then return moved("i", "guild", copper) end   -- a withdrawal: shown, never income
+    if w == "bank" then return end
     if w == "trade" then return earn("trade", copper) end
     if w == "mail" then return mailGain(copper) end
-    if w == "auction" then return spend("auction", -copper) end       -- a cancelled bid
+    if w == "auction" then return spend("auction", -copper, { f = "back" }) end       -- a cancelled bid
     if w == "quest" or w == "questmsg" then return earn("quest", copper) end
     if w == "merchant" then return earn("vendor", copper) end
     if w then return earn("loot", copper) end
@@ -541,12 +553,12 @@ local function lost(copper)
         end)
     elseif w == "trade" then spend("trade", copper)
     elseif w == "mail" then
-        if gameTime() >= toMyself then spend("mail", copper) end
+        if gameTime() >= toMyself then spend("mail", copper, { who = mailTo }) end
     elseif w == "auction" then spend("auction", copper)
     elseif w == "merchant" then
         if gameTime() < buyback then                -- an item bought back: that sale never happened
             buyback = 0
-            return earn("vendor", -copper)
+            return earn("vendor", -copper, { f = "undo" })
         end
         local before = repairCost
         ns.After(0.5, function()
@@ -718,7 +730,10 @@ function Tax:OnEnable()
         if AutoLootMailItem then hooksecurefunc("AutoLootMailItem", taking) end
         if BuybackItem then hooksecurefunc("BuybackItem", function() buyback = gameTime() + 2 end) end
         if SendMail then
-            hooksecurefunc("SendMail", function(to) if isMine(to) then toMyself = gameTime() + 5 end end)
+            hooksecurefunc("SendMail", function(to)
+                mailTo = type(to) == "string" and to or nil
+                if isMine(to) then toMyself = gameTime() + 5 end
+            end)
         end
     end
 

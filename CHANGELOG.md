@@ -1,5 +1,12 @@
 # Angry Owl Nest 0.54.0
 
+## New
+- **My economy (My hub)**: the gold of all your characters in one place, written down by itself. Filter by period and by character.
+  **Overview**: earned, spent, a bar per day, where it comes from and where it goes. **History**: every sale, purchase, repair, trade, mail
+  and quest reward, with a search. **Items**: what each item cost you and brought in. **Crafting**: value against materials, and your cooldowns.
+  **Farm runs**: coins, loot and gold per hour; dungeons and raids start by themselves. The lines start on the day you install 0.54.0.
+  Only you see it.
+
 ## Better
 - **The guild's Discord links are at the top of the window, on every page**, each with its own **Copy link** button. They used to
   be only on My agenda. Friends of the guild see their own link there too.

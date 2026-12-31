@@ -58,6 +58,7 @@ Window.MOVED = {
     ["raid/masterloot"] = "guild/masterloot", ["raid/check"] = "guild/check",
     ["crafting/recipes"] = "guild/recipes", ["crafting/orders"] = "guild/orders",
     ["shop/donations"] = "guild/donations",
+    ["character/passive"] = "character/economy",  -- My economy is back, rebuilt (D164)
     ["character/availability"] = "character/hub", -- 0.25.0: the week is the first card of My agenda
     ["pvp/kos"] = "guild/kos",                    -- 0.29.0: Kill on sight back, in Guild > People
 }
@@ -79,7 +80,7 @@ Window.PAGE_ICON = {
     ["guild/recipes"] = "Trade_BlackSmithing", ["guild/orders"] = "INV_Misc_Note_02", ["guild/market"] = "INV_Misc_Bag_10", ["guild/donations"] = "INV_Box_01",
     ["character/hub"] = "INV_Misc_Book_08", ["character/loot"] = "INV_Misc_Bag_09",
     ["character/mine"] = "INV_Misc_Head_Human_01",
-    ["character/contribution"] = "INV_Misc_Gem_Pearl_04", ["character/passive"] = "INV_Misc_Coin_02",
+    ["character/contribution"] = "INV_Misc_Gem_Pearl_04", ["character/economy"] = "INV_Misc_Coin_02",
     ["character/tax"] = "INV_Misc_Coin_01", ["officers/tax"] = "INV_Misc_Coin_01", ["officers/early"] = "INV_Misc_PocketWatch_02",
     ["character/notepad"] = "INV_Misc_Note_06",
     ["pvp/roster"] = "Ability_DualWield", ["pvp/kos"] = "Ability_Rogue_Ambush", ["guild/kos"] = "Ability_Rogue_Ambush",
@@ -214,7 +215,7 @@ function Window.RefreshNav()
 end
 
 -- def.parked = true: the page is set aside (D87: PvP roster, Kill on sight,
--- Bank, Prices, My economy, Rewards); its code stays, one line brings it back.
+-- Bank, Prices, Rewards); its code stays, one line brings it back.
 -- def.inColumn = false: reachable (header button, links) but no column button.
 -- def.group: the gold label it sits under (Window.GROUPS).
 function Window.AddPage(def)

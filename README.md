@@ -40,7 +40,7 @@ The addon is in English only.
 
 | Menu | Pages |
 |---|---|
-| **My hub** (the window opens on My agenda) | My agenda (your week, your events, your crafting orders) · My characters (with Tags) · My loot & reserves · My feathers · My guild tax · *Notes & settings:* My notepad · My settings |
+| **My hub** (the window opens on My agenda) | My agenda (your week, your events, your crafting orders) · My characters (with Tags) · My loot & reserves · My feathers · My economy · My guild tax · *Notes & settings:* My notepad · My settings |
 | **Guild** | *Home:* News · Calendar · Charter · *People:* Roster · Teams · Friends of the guild · Recruitment · Banlist · *Raid leading:* Leader panel · Master loot · *Craft:* Farm · Recipes · Orders · Market · Donations |
 | **Encyclopedia** | Raids · Dungeons · Macros · Spells · Professions · Camping · Disenchanting · Companions · Class quests · Tier 0.5 sets · Quest bags · Reputation · Elemental invasions · Useful items · Changelog |
 | **Officers** *(officers only)* | Inbox (applications, ideas, and the officers' conversation with each person) · Trials (new members: opinions and decision) · Class recruitment · Early sign-up · Guild tax · Officer tools · Announcements · Access · Most viewed (guild totals per page, no names) |
@@ -229,8 +229,16 @@ Type `/nest reset`.
   and filters by tag.
 - **My characters / Roster**: characters grouped by account, summary, professions, gear. On top of the Roster, the
   **level 60 summary**: how many 60s, tanks / healers / DPS, and per class its talent trees (hover a class: who).
-- **My economy**: profession cooldowns (Mooncloth, transmutes, Salt Shaker), countdowns, gain per month.
-  It opens on the total of all your characters; click a character card to see only that one, **All characters** to go back.
+- **My economy** (My hub › My economy): the gold of all your characters, written down by itself. Nothing to type.
+  Pick a period (**Today**, **7 days**, **30 days**, **All**) and a character with the arrows, on every view:
+  - **Overview**: gold now, earned, spent, a bar per day, where it comes from, where it goes, per character and per zone.
+    Click a source to see its lines, a character to see only that one.
+  - **History**: every sale, purchase, repair, trade, mail, quest... with the item, the person and the place. Search by name.
+  - **Items**: for each item, what it cost you and what it brought in.
+  - **Crafting**: what you crafted, value of the item against its materials (estimates, needs Auctionator or TradeSkillMaster),
+    and your profession cooldowns.
+  - **Farm runs**: click **Start** before you farm, **Stop** after: coins, loot and gold per hour. Dungeons and raids start by themselves.
+  - The lines are kept 90 days, the totals per day about a year. All of it stays on your computer, the guild doesn't see it.
 - Recipes are read **without opening the profession window**.
 - `/nest` opens the window; also `/nest event`, `/nest check`, `/nest loot`, `/nest ban`, `/nest kos`, `/nest status`,
   `/nest log`, `/nest sync`, `/nest reset` (window back to normal size, in the middle of the screen).
@@ -334,5 +342,6 @@ Part of the raid boss cards (`Data/Guides.lua`) is adapted (reworded, shortened,
 [Classic WoW Forever](https://classicwowforever.com/boss-guides/), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The guild tax's gold tracking is adapted from [Guild Coffers](https://github.com/FoobyGitHub/guild-coffers) (MIT, Copyright (c) 2026 FoobyGitHub).
+The idea of My economy comes from the addon ForeverGold by WolfyAddons (none of its code is used).
 
 Built with [Claude Code](https://claude.com/claude-code) by Anthropic.

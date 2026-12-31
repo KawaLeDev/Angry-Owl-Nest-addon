@@ -1,6 +1,6 @@
 ----------------------------------------------------------------------
 -- Angry Owl Nest - Economy section
---   My economy    this account's player: cooldowns and their income
+--   My economy    UI/Pages/Ledger.lua (D164)
 --   Guild bank    UI/Pages/Bank.lua (guild points: Points > Guild points)
 --   Prices        prices typed by hand (Auctionator or TSM otherwise)
 ----------------------------------------------------------------------
@@ -97,9 +97,5 @@ local function showPrices()
     ui.prices:SetItems(priceItems())
 end
 
-local passive
-ns.Window.AddPage({ section = "character", key = "passive", title = "My economy", order = 15, parked = true,  -- D87
-    build = function(f) passive = ns.PlayerView.Create(f, { mine = true, tabs = { "economy" } }) end,
-    show = function(_, args) passive.Show(args) end })
 ns.Window.AddPage({ section = "crafting", key = "prices", title = "Prices", order = 40, parked = true,  -- D87: price addons do it
     build = buildPrices, show = showPrices })

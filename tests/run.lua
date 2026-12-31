@@ -2319,6 +2319,153 @@ check("not taking part: nothing due, no automatic payment", T.Mine().owed == 0 a
 end
 
 ----------------------------------------------------------------------
+section("my economy: ledger and farm runs (D164, Kawa 2026-12-31)")
+----------------------------------------------------------------------
+;(function()          -- a function: this file has as many locals as Lua allows
+local WL = World.new()
+local ann = WL:client("Ledger Ann", { rank = 4 })
+WL:run(150)
+local env, LG, T, R = ann.env, ann.ns.Ledger, ann.ns.Tax, ann.ns.FarmRuns
+env.date = os.date
+env.time = function(t) return t and os.time(t) or math.floor(WL.now) end
+local ITEMS = { [2589] = { "Linen Cloth", 13 }, [2592] = { "Wool Cloth", 33 }, [2320] = { "Coarse Thread", 2 }, [2318] = { "Light Leather", 15 },
+    [2302] = { "Handstitched Leather Boots", 30 }, [769] = { "Boar Meat", 3 } }
+env.C_Item = { GetItemInfo = function(x)
+    for id, it in pairs(ITEMS) do if x == id or x == it[1] then return it[1], "|Hitem:" .. id .. "|h[" .. it[1] .. "]|h", 1, 1, 1, "", "", 20, "", 1, it[2] end end
+end }
+local bag = {}
+env.C_Container = { GetContainerNumSlots = function(b) return b == 0 and 16 or 0 end,
+    GetContainerItemInfo = function(_, slot) local s = bag[slot]; return s and { itemID = s[1], stackCount = s[2] } or nil end }
+local inbox, zoneName = {}, "Durotar"
+env.GetRealZoneText = function() return zoneName end
+env.GetInboxNumItems = function() return #inbox end
+env.GetInboxHeaderInfo = function(i) local m = inbox[i]; if m then return nil, nil, m.from, m.subject, m.money, 0, 30, nil, nil, false end end
+env.GetInboxInvoiceInfo = function(i)
+    local m = inbox[i]
+    if m and m.inv then return m.inv, m.item, m.who, m.bid, 0, m.deposit or 0, 0, 0, 0, 0, m.n, false end
+end
+env.UnitExists = function() return true end
+local uname = env.UnitName
+env.UnitName = function(u) if u == "NPC" then return "Bob", "Doe" end return uname(u) end
+local function gold(d) ann.money = (ann.money or 0) + d; ann:event("PLAYER_MONEY") end
+local function ev(...) ann:event(...) end
+local function rows(kind, text) return LG.Rows({ days = 1, kind = kind or "all", text = text }) end
+gold(100000); WL:run(5)                                    -- the first look at the purse
+
+-- Coins mob after mob: one line. Another zone: another line.
+for _ = 1, 3 do ev("LOOT_OPENED"); gold(100); ev("LOOT_CLOSED"); WL:run(30) end
+check("coins of the same farm share a line", #rows("loot") == 1 and rows("loot")[1].row.v == 300 and rows("loot")[1].row.r == 3)
+zoneName = "The Barrens"
+ev("LOOT_OPENED"); gold(50); ev("LOOT_CLOSED"); WL:run(5)
+check("another zone, another line", #rows("loot") == 2 and #rows("loot", "barrens") == 1)
+
+-- A vendor: two items sold at once, one bought, one bought back.
+bag = { { 2589, 20 }, { 2592, 10 }, { 769, 4 } }
+ev("MERCHANT_SHOW")
+bag[1], bag[2] = nil, nil; ev("BAG_UPDATE_DELAYED"); gold(260); gold(330); WL:run(5)
+local sold = rows("sold")
+check("sales named by the bags and the vendor price", #sold == 2 and LG.Rows({ days = 1, kind = "sold", text = "linen" })[1].row.v == 260
+    and LG.Rows({ days = 1, kind = "sold", text = "wool" })[1].row.n == 10, #sold)
+gold(-10); bag[1] = { 2320, 5 }; ev("BAG_UPDATE_DELAYED"); WL:run(5)
+local b = rows("bought")[1]
+check("purchase named", b and b.row.i == 2320 and b.row.n == 5 and b.row.v == -10)
+gold(12345); WL:run(5)
+check("gold the bags do not explain: no item invented", rows("sold")[1].row.v == 12345 and rows("sold")[1].row.i == nil)
+ev("MERCHANT_CLOSED"); WL:run(5)
+
+-- The auction house: bought (event before or after the gold), a deposit, bought and named by the mail.
+ev("AUCTION_HOUSE_SHOW")
+ev("COMMODITY_PURCHASED", 2589, 40); gold(-800); WL:run(1)
+check("auction purchase, the game tells first", rows("bought", "linen")[1].row.v == -800 and rows("bought", "linen")[1].row.n == 40)
+gold(-900); ev("ITEM_PURCHASED", 2592); WL:run(1)
+check("auction purchase, the gold leaves first", rows("bought", "wool")[1].row.v == -900)
+gold(-15); ev("AUCTION_HOUSE_AUCTION_CREATED", 1); WL:run(15)
+gold(-5000); WL:run(1)
+local dep = 0
+for _, e in ipairs(rows("bought")) do if e.row.f == "dep" then dep = dep + e.row.v end end
+check("deposit told apart", dep == -15, dep)
+ev("AUCTION_HOUSE_CLOSED"); WL:run(5)
+inbox = { { from = "Auction House", subject = "Won", money = 0, inv = "buyer", item = "Light Leather", who = "Sel Ler", bid = 5000, n = 7 },
+    { from = "Auction House", subject = "Sold", money = 9600, inv = "seller", item = "Linen Cloth", who = "Buy Er", bid = 10000, deposit = 100, n = 40 } }
+ev("MAIL_SHOW"); ev("MAIL_INBOX_UPDATE"); WL:run(1)
+local lea = rows("bought", "leather")
+check("the mail names what was bought", #lea == 1 and lea[1].row.v == -5000 and lea[1].row.n == 7 and lea[1].row.w == "Sel Ler")
+ev("MAIL_INBOX_UPDATE"); WL:run(1)
+check("the same mail names nothing twice", #rows("bought", "leather") == 1)
+gold(9600); inbox = {}; ev("MAIL_CLOSED"); WL:run(5)
+local au = LG.Rows({ days = 1, kind = "sold", text = "buy er" })
+check("auction sale: item, buyer, price without the deposit", #au == 1 and au[1].row.v == 9500 and au[1].row.n == 40 and LG.ItemId(au[1].row) == 2589)
+local linen
+for _, it in ipairs(LG.Items({ days = 1 })) do if it.name == "Linen Cloth" then linen = it end end
+check("item by item: sold less bought", linen and linen.inV == 9760 and linen.inN == 60 and linen.outV == 800 and linen.net == 8960, linen and linen.net)
+
+-- A trade, the guild bank (moves, never income).
+ev("TRADE_SHOW"); ev("TRADE_CLOSED"); gold(700); WL:run(5)
+check("trade with whom", rows("people")[1].row.v == 700 and rows("people")[1].row.w ~= nil, rows("people")[1].row.w)
+local before = LG.Summary({ days = 1 })
+ev("GUILDBANKFRAME_OPENED"); WL:run(3); gold(-2000); WL:run(3); gold(500); ev("GUILDBANKFRAME_CLOSED"); WL:run(5)
+local after = LG.Summary({ days = 1 })
+check("guild bank shown, not counted", #rows("guild") == 2 and after.guild.x == 2000 and after.guild.i == 500 and after.net == before.net, #rows("guild"))
+
+-- Everything adds up: what the lines say, the totals, the purse.
+local sum = 0
+for _, e in ipairs(rows()) do sum = sum + (e.row.v or 0) end
+check("the lines add up to the gold on me", 100000 + sum == ann.money, 100000 + sum - ann.money)
+check("the totals too", after.net + after.guild.i - after.guild.x == sum, after.net)
+check("gold now", after.gold == ann.money and after.unknown == 0 and after.chars[1].gold == ann.money)
+check("zones: coins and quests only", after.zones[1].name == "Durotar" and after.zones[1].v == 300 and #after.zones == 2)
+check("the graph: a week at least, today last", #after.bars == 7 and after.bars[7].income == after.income and after.bars[7].spent == after.spent)
+check("everything: a bar per month", #LG.Summary({ days = LG.ALL }).bars == 12 and LG.Summary({ days = LG.ALL }).bars[12].income >= after.income)
+
+-- Crafting: written with its cost, never gold.
+ann.ns.Economy.SetPrice(2318, 100); ann.ns.Economy.SetPrice(2320, 10); ann.ns.Economy.SetPrice(2302, 1000)
+ev("UNIT_SPELLCAST_SUCCEEDED", "player", "x", 2149); ev("UNIT_SPELLCAST_SUCCEEDED", "player", "x", 2149); ev("UNIT_SPELLCAST_SUCCEEDED", "player", "x", 133)
+WL:run(3)
+local crafts, total = LG.Crafts({ days = 1 })
+check("crafts counted with their materials", #crafts == 1 and crafts[1].n == 2 and crafts[1].mats == 420 and crafts[1].worth == 1900 and total.n == 2,
+    crafts[1] and crafts[1].mats)
+check("a craft is not income", LG.Summary({ days = 1 }).net == after.net)
+
+-- Farm runs.
+ann.money = ann.money; WL:run(5)
+R.Start(); WL:run(600)
+ev("LOOT_OPENED"); gold(1000); ev("LOOT_CLOSED")
+ev("CHAT_MSG_LOOT", "You receive loot: |Hitem:769|h[Boar Meat]|hx4."); ev("CHAT_MSG_LOOT", "You receive loot: |Hitem:2589|h[Linen Cloth]|h.")
+ev("CHAT_MSG_LOOT", "Bob receives loot: |Hitem:2589|h[Linen Cloth]|h.")
+R.Pause(true); WL:run(600); R.Pause(false); WL:run(1200)
+local run = R.Now()
+check("a run: time without the pause, coins, my loot only", math.abs(run.seconds - 1800) < 2 and run.coin == 1000 and run.items == 5 and run.loot == 25, run.seconds)
+check("per hour", math.abs(run.hour - 2050) <= 3 and math.abs(run.coinHour - 2000) <= 3, run.hour)
+R.Stop()
+check("run kept", R.Now() == nil and #R.List({ days = 1 }) == 1)
+-- A dungeon by itself; back within ten minutes = the same run; away longer = over.
+local dungeon = false
+env.IsInInstance = function() return dungeon, dungeon and "party" or "none" end
+dungeon, zoneName = true, "Deadmines"
+ev("PLAYER_ENTERING_WORLD"); WL:run(300)
+check("dungeon run starts by itself", R.Now() and R.Now().auto and R.Now().place == "Deadmines")
+dungeon, zoneName = false, "Westfall"
+ev("ZONE_CHANGED_NEW_AREA"); WL:run(120)
+check("waits outside", R.Now() and R.Now().paused)
+dungeon, zoneName = true, "Deadmines"
+ev("ZONE_CHANGED_NEW_AREA"); WL:run(60)
+check("goes on inside", R.Now() and not R.Now().paused)
+dungeon, zoneName = false, "Westfall"
+ev("ZONE_CHANGED_NEW_AREA"); WL:run(700)
+check("over after ten minutes outside", R.Now() == nil and #R.List({ days = 1 }) == 2)
+check("the best first", R.List({ days = 1 }, true)[1].coin == 1000)
+
+-- Limits, another character, nothing shared.
+for i = 1, LG.MAX_ROWS + 200 do LG._Add({ k = "xother", v = -1, s = "n" .. i }) end
+check("lines are limited", #rows() <= LG.MAX_ROWS + 50, #rows())
+ann.ns.Store.Account().ledger["old alt"] = { { t = WL.now, k = "iquest", v = 5 } }
+check("other characters too, or one alone", #LG.Chars() == 2 and #LG.Rows({ days = 1, char = "old alt", kind = "all" }) == 1)
+local leaked
+for _, s in ipairs(WL.sent) do if s.text:find("Linen", 1, true) or s.text:find("Durotar", 1, true) then leaked = true end end
+check("nothing of it is sent", not leaked)
+end)()
+
+----------------------------------------------------------------------
 section("charter")
 ----------------------------------------------------------------------
 do

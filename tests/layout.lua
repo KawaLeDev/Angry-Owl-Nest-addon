@@ -232,6 +232,17 @@ local function look(who, w, h)
     show("character", "settings"); check("my settings", "Save settings")
     show("character", "tax"); check("my guild tax", "Save my choice"); check("my guild tax, pay", "Pay now")
     press("I take part"); check("my guild tax, answer picked", "Save my choice")
+    do      -- My economy (D164): every view, with lines, a long name and a run going on
+        local LG = ns.Ledger
+        ns.Bus.Emit("Tax.Moved", "i", "loot", 1234567); ns.Bus.Emit("Tax.Moved", "i", "quest", 45600); ns.Bus.Emit("Tax.Moved", "x", "repair", 98700)
+        LG._Add({ k = "iauction", v = 1500000, s = "Recipe: Transmute Something Very Long Indeed", n = 20, w = "Somebody Withalongname", z = "The Barrens" })
+        LG._Crafted(2149)
+        for view, need in pairs({ overview = "7 days", history = "Everything", items = "30 days", crafts = "Today" }) do
+            show("character", "economy", { view = view }); check("my economy, " .. view, need ~= "Everything" and need or nil)
+        end
+        show("character", "economy", { view = "runs" }); check("my economy, farm runs", "Start")
+        press("Start"); check("my economy, run going on", "Stop"); press("Stop"); check("my economy, run done", "Start")
+    end
     show("character", "loot", { event = ev }); check("reserves", "Save my reserves")
     if who == "tia" then press("Loot rules"); check("loot rules", "Save loot rules"); press("Import a list"); check("import reserves", "Save the list"); press("Back") end
     press("Loot tables"); check("loot tables"); press("Coming events"); check("coming events", "Save my reserves")

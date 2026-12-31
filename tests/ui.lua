@@ -202,7 +202,7 @@ do
     local me = {}
     for i, def in ipairs(ns.Window.Pages("character")) do me[i] = def.key end
     print("me tabs: " .. table.concat(me, ","))
-    if table.concat(me, ",") ~= "hub,mine,loot,contribution,tax,notepad,settings,feedback" then errors = errors + 1 end
+    if table.concat(me, ",") ~= "hub,mine,loot,contribution,economy,tax,notepad,settings,feedback" then errors = errors + 1 end
     local enc = {}
     -- Four labelled parts (Kawa 2026-12-17): changes & classes, dungeons & raids, craft, quests & items.
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
@@ -570,13 +570,29 @@ end
 print(string.format("window: kept inside the screen %s, full screen and back %s, /nest reset %s",
     tostring(fitOk), tostring(fullOk), tostring(resetOk)))
 if not (fitOk and fullOk and resetOk) then errors = errors + 1 end
--- User > My economy: the total of every character, or the picked card only (D71).
-ns.Window.Show("character", "passive")
-W:run(1)
-local allB = button("All characters")
-if allB then click(allB) end
--- My economy is parked (D87): the page does not open, nothing to check until it comes back.
-print(string.format("my economy (parked): All characters button %s", tostring(allB ~= nil)))
+-- My hub > My economy (D164): every view opens, the filters answer, a source opens its lines, a run starts and stops.
+do
+    local LG, me = ns.Ledger, ns.Transport.MyKey()
+    ns.Bus.Emit("Tax.Moved", "i", "loot", 12345)
+    ns.Bus.Emit("Tax.Moved", "x", "repair", 300)
+    LG._Add({ k = "iauction", v = 50000, s = "Copper Bar", n = 20 })
+    LG._Crafted(2149)
+    ns.Window.Show("character", "passive")           -- the old id still opens it
+    W:run(3)
+    local there = ns.Window.Current() == "character/economy"
+    local seen = 0
+    for _, v in ipairs({ "History", "Items", "Crafting", "Farm runs", "Overview" }) do
+        local b = button(v)
+        if b then click(b); W:run(1); seen = seen + 1 end
+    end
+    for _, p in ipairs({ "Today", "30 days", "All" }) do local b = button(p); if b then click(b); W:run(1); seen = seen + 1 end end
+    click(button("Farm runs")); click(button("Start")); W:run(120)
+    local going = ns.FarmRuns.Now()
+    click(button("Stop")); W:run(3)
+    local ran = going and going.seconds >= 119 and not ns.FarmRuns.Now() and #ns.FarmRuns.List({ days = 1, char = me }) == 1
+    print(string.format("my economy: opens %s, views and periods %d, run %s", tostring(there), seen, tostring(ran)))
+    if not (there and seen >= 8 and ran) then errors = errors + 1 end
+end
 -- Availability (in My agenda): paint three hours, save, look at the guild, export.
 ns.Window.Show("character", "hub")
 local painted = 0

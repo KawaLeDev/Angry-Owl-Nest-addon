@@ -1799,3 +1799,19 @@ raid, data arrives all the time.
   loaded when the CVar `loadDeprecationFallbacks` is on, and the game never calls them: a hook on the old name misses the bags.
 - The link sent is always the game's own (GetItemInfo, GetSpellLink, GetQuestLink): in a clicked text the link has lost its colour.
 - No chat box open: ours opens with the link (Blizzard's own windows do nothing there). Nothing is sent without Enter. Unseen in game.
+
+## D164. My economy: the gold of all my characters (Kawa 2026-12-31, 0.54.0)
+- Kawa: "my economy panel in my hub, a compilation of the whole economy of all characters, filter system and whatnot", after the addon
+  ForeverGold (WolfyAddons, CurseForge 1721260). Only its description page was read; its licence is not shown, so no code opened or reused.
+- Replaces the My economy page parked in D87. Page `character/economy`, five views: Overview, History, Items, Crafting, Farm runs.
+- One counter only: `Tax.lua` (D131) already sees every coin; it now emits `Tax.Moved` (side, source, copper, what it knows). `Ledger.lua` turns
+  that into lines. Still NO hook on the auction, vendor or guild bank functions: D131's bug (the game then refuses other addons) must not come back.
+- Where a name comes from: sale = the auction house's mail; purchase = the game's `ITEM_PURCHASED` / `COMMODITY_PURCHASED` events, else the
+  buyer's mail; vendor = bags compared before and after; mail and trade = the other player. Not known: the line stays, without a name.
+- Same thing again within 30 minutes = one line that grows. 90 days, 1500 lines per character; totals per day 400 days (`Tax.MONEY_DAYS`).
+- The guild bank is shown apart, never as earned or spent. Crafts and loot are estimates (Auctionator / TradeSkillMaster price that day), never
+  added to the gold.
+- Farm run: one at a time for the account, dungeons and raids start by themselves and end 10 minutes after leaving.
+- `account.ledger`, `account.purse`, `account.run(s)`: on this computer only, not shared with the guild, not in the export.
+- Left out, to ask Kawa: gold goal, small on-screen counter, gold per enemy, figures in item tooltips.
+- UNVERIFIED in game: the two purchase events on Forever, vendor names, whole page.
