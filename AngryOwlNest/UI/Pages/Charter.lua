@@ -27,7 +27,7 @@ local function fillGuild()
     g.accept:SetShown(not accepted)
     g.ok:SetShown(accepted)
     g.banner:SetText(accepted and L["The rules every member of the guild has accepted."]
-        or L["Read the guild rules and accept them to use the add-on."])
+        or L["Read the guild rules and accept them to use the addon."])
     g.editBtn:SetShown(C.CanEdit())
 end
 

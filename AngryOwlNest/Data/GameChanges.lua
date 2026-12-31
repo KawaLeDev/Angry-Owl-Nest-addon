@@ -7,7 +7,7 @@ ns.Data.GameChanges = {
     updated = "2026-12-23",
     upcoming = {
         { due = "January 2027", a = { "System" }, t = "Blizzard expects more class changes in January. No class or number named yet.", src = { "Blizzard forum" } },
-        { due = "Not dated", a = { "System" }, t = "Patch 1.60.2 is on the test realm since Dec 15 (Dec 16 in Europe). No live date yet, and the player-facing content is not published. Add-ons will need an update for it (Interface 16002).", src = { "Blizzard forum", "Warcraft Wiki" } },
+        { due = "Not dated", a = { "System" }, t = "Patch 1.60.2 is on the test realm since Dec 15 (Dec 16 in Europe). No live date yet, and the player-facing content is not published. Addons will need an update for it (Interface 16002).", src = { "Blizzard forum", "Warcraft Wiki" } },
         { due = "Not dated", a = { "Economy" }, t = "Auction house deposit change, announced for Nov 10-11, delayed to a later maintenance. Not seen live since.", src = { "warcraftmaps aggregator" } },
         { due = "2027-02-05", a = { "System" }, t = "Hardcore mode opens Feb 4, 3 pm PST (Feb 5, 00:01 Paris). Permanent death (no Reincarnation or Soulstone), no automatic PvP flag, no battlegrounds, dungeons below 60 locked, new Duel to the Death. A dead character can transfer to another ruleset but never come back.", src = { "Blizzard announcement", "Kami Labs" } },
         { due = "Spring 2027", a = { "Raid", "Dungeon", "World" }, t = "2 new raids, 2 new dungeons, new zone and quests, new legendary questline, PvP season refresh.", src = { "Blizzard announcement", "Kami Labs" } },

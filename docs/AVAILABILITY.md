@@ -11,7 +11,7 @@ grids travel through the guild like everything else; everyone sees the heat map 
 3. Paste it into a file `availability.json`, or straight into Claude.
 
 **2. The saved variables file (automatic)**
-After a `/reload` or a logout, everything your add-on received is written to:
+After a `/reload` or a logout, everything your addon received is written to:
 `World of Warcraft\_forever_\WTF\Account\<YOUR ACCOUNT>\SavedVariables\AngryOwlNest.lua`
 (`AngryOwlNestDB.export.json`: the full export). Claude Code can read this file directly.
 

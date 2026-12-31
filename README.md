@@ -1,8 +1,8 @@
-# Angry Owl Nest — the in-game add-on
+# Angry Owl Nest — the in-game addon
 
-The guild add-on of **Angry Owl** (Horde, RP-PvP) on WoW: Forever. Free and open source (GPL v2 or later): other guilds may use and
+The guild addon of **Angry Owl** (Horde, RP-PvP) on WoW: Forever. Free and open source (GPL v2 or later): other guilds may use and
 adapt it. It also prepares its data for the guild's Discord bot (format in `contracts/`).
-One add-on for guild life, black and gold, that asks nothing of anyone.
+One addon for guild life, black and gold, that asks nothing of anyone.
 
 **Version 0.9.0: Characters, Economy, Crafting, Banlist, Calendar, Farm, Donations, Feathers,
 Availability, Officers.**
@@ -14,14 +14,15 @@ Availability, Officers.**
 2. Close WoW. Delete the old `AngryOwlNest` folder if there is one.
 3. Unzip into `World of Warcraft\_forever_\Interface\AddOns\`. You must get
    `AddOns\AngryOwlNest\AngryOwlNest.toc`.
-4. Start the game and type `/nest`. If the add-on list says "out of date", tick "Load out of date AddOns".
+4. Start the game and type `/nest`. If the addon list says "out of date", tick "Load out of date AddOns".
 
-Once the add-on is approved on **CurseForge**, search "Angry Owl Nest" there for automatic updates.
+Once the addon is approved on **CurseForge**, search "Angry Owl Nest" there for automatic updates.
 When a guild member has a newer version, a big window tells you at login: update in the CurseForge app, then
 type /reload.
 
 **Guild Discord**: officers paste the links in Officers › Officer tools (one for members, one for friends of the
-guild) and click Save. Players find theirs on My agenda (friends: Connection page) and click **Copy the link**.
+guild) and click Save. The links show at the top of the window, on every page: click **Copy link**.
+Friends of the guild only see their own link.
 
 **Events on Discord too**: with the guild's bot, a member who signs up on Discord pastes the bot's line in the Discord
 channel linked to the guild, and the Calendar shows it. For the other way, officers tick **Send events and sign-ups to
@@ -35,7 +36,7 @@ roster's level 60 summary counts them.
 
 ## The menu
 
-The add-on is in English only.
+The addon is in English only.
 
 | Menu | Pages |
 |---|---|
@@ -75,7 +76,7 @@ Type `/nest reset`.
 - **Charter** (Guild › Charter): the guild rules, the raid roster rules and Raiding elsewhere. You accept the
   guild rules **once**: one click on **I have read and accept the guild rules**. When officers change them
   later, User › My agenda shows a card to read them again (nothing is locked). Officers edit them with **Edit the charter**.
-- **First open**: the add-on opens by itself when you log in, on the guild rules. Accept them, read the tips
+- **First open**: the addon opens by itself when you log in, on the guild rules. Accept them, read the tips
   (the **?** at the top right opens them again), and you're in. Your usual week (My hub › My agenda) is
   not forced: My agenda and a gold dot on **User** remind you until you fill it (+1 feather).
 - **Saving**: a click on a choice (Yes / Maybe / No, a role, a tag, a setting, MS / OS) only picks it.
@@ -87,7 +88,7 @@ Type `/nest reset`.
 - **Raiding elsewhere** (Guild › Charter): you're free to raid outside the guild; tell an officer here at least one week
   before. Officers see the list, with **LATE** when it is less than a week.
 - **Orders** (Crafting): on a recipe, click **Order**. Guild crafters who know it are told; one clicks
-  **I'll make it**, then **Done**. You are told, you click **Received**. The next time a crafter opens the add-on after an
+  **I'll make it**, then **Done**. You are told, you click **Received**. The next time a crafter opens the addon after an
   order, a big panel sums up the orders they can make (once per order; off with the order alerts in My settings). Your
   orders and those you can make are also on My hub › My agenda, card **My orders**.
 - **Market** (Guild › Market): offer an item you don't need. Click the box, shift-click the item in your bags, set
@@ -95,7 +96,7 @@ Type `/nest reset`.
   click **Ask**; you are told in chat and see who asked under **My items**. **Whisper** them, give the item by mail or
   trade, then click **Remove**. Offers disappear after 30 days.
 - **My guild tax** (My hub › My guild tax): not mandatory. Click **I take part**, pick your percentage, click
-  **Save my choice**. The add-on follows your income and shows the last 7 days and the **total due**. At the guild bank,
+  **Save my choice**. The addon follows your income and shows the last 7 days and the **total due**. At the guild bank,
   click **Pay now** (or tick automatic payment). Officers: **Officers › Guild tax** for the recommended percentage, the
   income that counts, the presentation text and who takes part.
 - **Early sign-up bonus** (Officers › Early sign-up): off until an officer ticks **Give the bonus** and clicks **Save for the
@@ -105,7 +106,7 @@ Type `/nest reset`.
 - **Who signed up, who withdrew** (Guild › Calendar, officers only): click an event. Each name has its sign-up day, and those
   who withdrew are at the end of the list with both days. Hover a name for the hours.
 - **Spells** (Encyclopedia): pick a class in the left column, see its spells, levels and tooltips. Read from the game: each
-  member's add-on reads its own spellbook and shares what the guild lacks. Nothing to do.
+  member's addon reads its own spellbook and shares what the guild lacks. Nothing to do.
 - **Macros** (Encyclopedia): pick a class in the left column, pick a macro. **Make the macro** puts it in your character's macros
   (Esc › Macros), ready to drag to a bar. **Copy** shows it for Ctrl+C. Spell names follow your game's language.
 - **Companions** (Encyclopedia): Beasts and Beast training (hunter pet skills, their ranks and the beasts that teach them); Demons (warlock), how to get each one, their skills and Grimoires.
@@ -135,7 +136,7 @@ Type `/nest reset`.
   - When a member meets them (nameplate, mouse-over, target): a sound, an on-screen message, and the whole
     guild gets "X seen at this place".
   - One alert per name every 2 minutes. Can be turned off in Settings.
-  - No automatic skull: WoW Forever forbids add-ons from marking targets.
+  - No automatic skull: WoW Forever forbids addons from marking targets.
 - **Farm**: officers post what to farm (item, quantity, where it drops), or a crafted item with all
   its reagents. Everyone sees the item's real tooltip, links it in chat (Shift+click), opens its Wowhead page,
   and sees the progress and who gave. The item's tooltip, anywhere in the game, shows "Farm: 120 / 500".
@@ -153,15 +154,15 @@ Type `/nest reset`.
   Times in AM/PM.
   - Post a dungeon, farm, raid… in a few clicks: the type, a day in the month, the time with < and > (or
     **Now**). Every online member with
-    the add-on is told (message and sound), then reminded 15 min before if they come.
+    the addon is told (message and sound), then reminded 15 min before if they come.
   - Posting an event does not sign you up: open it and answer like everyone else.
   - Click a day in the month: its event opens on the right. Sign up: click **Yes** / **Maybe** / **No**, then
     **Tank** / **Healer** / **DPS**, then **Save my answer**. Any of your characters can come: click
-    **Sign up as** to switch to another one (it must have been logged in once with the add-on). The organiser announces in guild chat
+    **Sign up as** to switch to another one (it must have been logged in once with the addon). The organiser announces in guild chat
     and invites with one click per person. `/nest event` opens the form.
   - **Friends** (in the form): players outside the guild may sign up too (see Friend of the guild).
 - **Friend of the guild** (for a pug, in another guild or in none):
-  1. The player installs the add-on.
+  1. The player installs the addon.
   2. You right-click their name (in chat, on their portrait, in your group) › **Invite as friend of the guild**
      (or `/nest invite First Surname`). They get a card on screen: one click and they are connected.
      Other way: they type your name in **Friend of the guild › Connection** and click **Connect**.
@@ -175,7 +176,7 @@ Type `/nest reset`.
      week to pick a time for their own events. In Recruitment they see which class specs the guild recruits
      (green tick) and which are locked (padlock), then can apply: **Apply** shows the trial rules first,
      **I accept, send my application** sends it.
-     How it works: a friend's add-on asks a guild member it knows (online, with the add-on) at login, every
+     How it works: a friend's addon asks a guild member it knows (online, with the addon) at login, every
      15 minutes, when the window opens and after each Save. If none is online, the answer waits and the
      event card says "not sent yet".
      Not in a guild: `/nest` opens it. In another guild: `/nest friend`.
@@ -200,9 +201,9 @@ Type `/nest reset`.
 - **Shop**: officers offer rewards at a price in feathers, with a stock if needed. A member clicks
   "Ask"; the officer hands it over in game, then clicks "Delivered": feathers are taken at that moment.
 - **Bank** (Guild › Bank): everything the guild owns, without typing anything. When a member opens the guild
-  bank, the add-on reads and shares it. Officers can also name **banker characters** (Officers › Officer tools):
+  bank, the addon reads and shares it. Officers can also name **banker characters** (Officers › Officer tools):
   their bags and bank count in the stock.
-- **Officers**: the feathers scale (officers edit, everyone reads) and who runs which add-on version.
+- **Officers**: the feathers scale (officers edit, everyone reads) and who runs which addon version.
 - **Export everything (JSON)** (Settings): all shared data as JSON, in the format the Discord bot will read
   (`contracts/export-1.schema.json`). Also written to the saved variables at logout.
 - **Availability**: everyone paints their usual week, hour by hour (Available, If needed, Unavailable),
@@ -210,8 +211,8 @@ Type `/nest reset`.
   to see the difference). "Whole guild" shows how many players are there each hour.
   **Export (JSON)**: see [docs/AVAILABILITY.md](docs/AVAILABILITY.md).
 - **Leader panel** (Raid, `/nest check`; raid leader, assistants and officers only): out of combat, click
-  **Run the check**. Buffs, flask and food are read on everyone, even without the add-on (missing
-  Fortitude, Mark, Intellect, Blessing). Members with the add-on also send durability and item level.
+  **Run the check**. Buffs, flask and food are read on everyone, even without the addon (missing
+  Fortitude, Mark, Intellect, Blessing). Members with the addon also send durability and item level.
   **Ready check** and **Pull in 10** (countdown). Chat only on a click.
 - **Small raid panel** (`/nest raid`, or the Leader panel's **Small raid panel** button; leader and assistants):
   Ready check, Pull in 10, Check buffs, Raid briefing, and the check's result in a few lines. It opens by itself when
@@ -219,11 +220,11 @@ Type `/nest reset`.
 - **Raid briefing** (Guild > Raid briefing): before a pull, between fights.
   1. Raid leader (or assistant, or officer): pick the boss with < >. The reminders start from the boss's DO THIS lines.
   2. Change the reminders as you like (one per line, 8 at most). **Add a slide** for an extra page (a title and lines, 3 at most).
-  3. Click **Publish to the raid**. Everyone in your group with the add-on gets the window opened on the same page:
+  3. Click **Publish to the raid**. Everyone in your group with the addon gets the window opened on the same page:
      your reminders, the boss's positions drawing, your slides. In combat it waits until the fight is over.
   The right side shows what the raid sees. Your text is kept per boss for next time; **Back to the guide text** starts over.
 - **Show to raid** (Encyclopedia > Raids > a boss; raid leader, assistants and officers): one click opens the boss's positions
-  drawing on the screen of everyone in your group who has the add-on (0.53.0 or newer). They can move or close it. Not in combat.
+  drawing on the screen of everyone in your group who has the addon (0.53.0 or newer). They can move or close it. Not in combat.
 - **Tags** (User › My characters › Tags): Raider, PvP, PvE, RP, Crafter, Farmer, Leveling, Casual. The roster shows them
   and filters by tag.
 - **My characters / Roster**: characters grouped by account, summary, professions, gear. On top of the Roster, the
@@ -240,7 +241,7 @@ Everything that comes from other clients is treated as hostile: limits everywher
 schemas, and **a record is believed only if it comes from its author** (or an officer vouches for it).
 Details: [docs/ARCHITECTURE.md §5](docs/ARCHITECTURE.md).
 
-Follows Blizzard's add-on policy: free, readable code, no donation requests, no protected actions, nothing
+Follows Blizzard's addon policy: free, readable code, no donation requests, no protected actions, nothing
 sent to chat without a click.
 
 ## Develop
@@ -255,7 +256,7 @@ luacheck .               # 0 warnings
 GitHub CI (`.github/workflows/ci.yml`) runs all three on every push, then refreshes the `dev` pre-release.
 
 - `docs/ARCHITECTURE.md`: the technical reference. `docs/DECISIONS.md`: the choices and their reasons.
-- `docs/analysis/`: GuildOS, other open add-ons, crafting, banlist, bank, orders and points.
+- `docs/analysis/`: GuildOS, other open addons, crafting, banlist, bank, orders and points.
 - `tools/gen_recipes.py` regenerates the recipe catalogue; `tools/make_emblem.py` the emblem from
   `docs/design/angry-owl-logo.png`.
 
@@ -277,17 +278,17 @@ For everyone (members and friends of the guild):
 2. Click **MS** (main spec) or **OS** (off spec) on the items you want (click again to take it back), then
    **Save my reserves**.
 3. When a reserved item drops, a gold card shows who reserved it. Main spec reservers roll first. If you reserved an item and someone else gets it, you earn **+1 feather**
-   (an officer must be in the group: their add-on writes it down by itself).
+   (an officer must be in the group: their addon writes it down by itself).
 
-**Pick-up players without the add-on** reserve on a website, and you import their list:
+**Pick-up players without the addon** reserve on a website, and you import their list:
 1. Open [softres.it](https://softres.it), pick the edition **Forever**, create your raid, give its link to the players. They write
    their full character name.
 2. When they are done, open that page, click **Gargul** (or **CSV**) and copy the text it shows.
 3. In game: **My hub > My loot & reserves**, click your event, **Loot rules**, **Import a list**, click in the box, Ctrl+V.
 4. Check the players (what to check is on top), then **Save the list**. Someone reserved later? Copy and paste again: the new
-   list replaces the old one. A reserve made in the add-on wins over the website.
+   list replaces the old one. A reserve made in the addon wins over the website.
 
-Friends of the guild can reserve with the add-on. SR+ is not built yet (shown greyed out).
+Friends of the guild can reserve with the addon. SR+ is not built yet (shown greyed out).
 
 ## Master loot (for the loot master)
 

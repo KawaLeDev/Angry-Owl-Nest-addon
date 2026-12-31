@@ -40,7 +40,7 @@ local function build(page)
     W.FitWidth(ui.locked, 460)
     ui.locked:SetWordWrap(true)
     ui.locked:SetText(
-        L["Lead a group or a raid (or be an assistant) to use this panel: buffs, flasks, food, repairs, briefing and pull timer. When someone else leads, your add-on answers their checks by itself."])
+        L["Lead a group or a raid (or be an assistant) to use this panel: buffs, flasks, food, repairs, briefing and pull timer. When someone else leads, your addon answers their checks by itself."])
 
     local body = CreateFrame("Frame", nil, page)
     body:SetAllPoints()
@@ -144,7 +144,7 @@ local function build(page)
     ui.none:SetPoint("TOP", head, "BOTTOM", 0, -40)
     W.FitWidth(ui.none, 460)
     ui.none:SetWordWrap(true)
-    ui.none:SetText(L["Out of combat: run the check. Buffs, flask and food are read on everyone; members with the add-on also send durability and item level."])
+    ui.none:SetText(L["Out of combat: run the check. Buffs, flask and food are read on everyone; members with the addon also send durability and item level."])
 end
 
 local function isOpen() return ns.Window.Current and ns.Window.Current() == "guild/check" end

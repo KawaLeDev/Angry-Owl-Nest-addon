@@ -291,7 +291,7 @@ function BossHealth.Report()
     elseif last.why == "in combat" then
         ns.Print(string.format(L["Last boss: %s. In combat: target it again out of combat."], last.name))
     else
-        ns.Print(string.format(L["Last boss: %s. The game hides its health from add-ons here."], last.name))
+        ns.Print(string.format(L["Last boss: %s. The game hides its health from addons here."], last.name))
     end
 end
 

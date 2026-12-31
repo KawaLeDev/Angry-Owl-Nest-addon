@@ -172,7 +172,7 @@ function RI.Read(text)
         out = bytes and readJson(bytes:sub(1, 1) == "{" and bytes or Unpack.Zlib(bytes) or "")
     end
     if not out then
-        return nil, "This is not a reserve list the add-on can read. On the website, click Gargul or CSV and copy the whole text."
+        return nil, "This is not a reserve list the addon can read. On the website, click Gargul or CSV and copy the whole text."
     end
     if #out.players == 0 then return nil, "Nobody has reserved anything in this list yet." end
     if #out.players > RI.MAX_PLAYERS then return nil, "Too many players in this list." end
@@ -317,7 +317,7 @@ function RI.Check(ev, players, hr)
             row.items[i] = it
         end
         if taken[m.key] or (Guild.IsMember(m.key) and taken[playerOf(m.key)]) then
-            row.word = "Reserved in the add-on: that one counts"
+            row.word = "Reserved in the addon: that one counts"
         elseif m.twins then row.word, row.bad, row.badName = "Several players have this first name", true, true
         elseif m.where == "group" then row.word, row.ok = "In your group", true
         elseif inGroup then row.word, row.bad, row.badName = "Not in your group: check the name", true, true

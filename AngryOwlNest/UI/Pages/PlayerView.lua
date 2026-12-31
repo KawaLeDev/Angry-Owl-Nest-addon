@@ -615,7 +615,7 @@ function PlayerView.Create(page, opts)
         f.note:SetPoint("TOPLEFT", 0, -44 - 12)
         W.FitWidth(f.note, 560)
         f.note:SetWordWrap(true)
-        f.note:SetText(L["Players pick their specs on My characters. Otherwise the add-on reads their talents."])
+        f.note:SetText(L["Players pick their specs on My characters. Otherwise the addon reads their talents."])
     end
     local function fillTalents(f, key)
         local i = ns.Players.CharInfo(key)

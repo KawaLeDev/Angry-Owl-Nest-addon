@@ -334,7 +334,7 @@ function RaidCheck.Summary()
     if #repair > 0 then parts[#parts + 1] = L["Repair: "] .. table.concat(repair, ", ") end
     if #flask > 0 then parts[#parts + 1] = L["No flask: "] .. table.concat(flask, ", ") end
     if #food > 0 then parts[#parts + 1] = L["Not fed: "] .. table.concat(food, ", ") end
-    if #none > 0 then parts[#parts + 1] = L["No add-on: "] .. table.concat(none, ", ") end
+    if #none > 0 then parts[#parts + 1] = L["No addon: "] .. table.concat(none, ", ") end
     if #parts == 0 then return L["[Angry Owl] Check: everyone is ready."] end
     return "[Angry Owl] " .. table.concat(parts, ". ") .. "."
 end

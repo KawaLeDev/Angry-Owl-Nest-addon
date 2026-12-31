@@ -88,11 +88,11 @@ function LootImport.Build(page, onBack)
     local remove = W.Button(bar, L["Remove the list"], "ghost", function()
         local ok, err = RI.Remove(st.key, st.at)
         v:Fill()
-        bar.state:SetText(ok and Theme.Hex("success", L["List removed: only the reserves made in the add-on count."]) or Theme.Hex("danger", L[err]))
+        bar.state:SetText(ok and Theme.Hex("success", L["List removed: only the reserves made in the addon count."]) or Theme.Hex("danger", L[err]))
     end)
     remove:SetSize(130, 28)
     remove:SetPoint("RIGHT", -10, 0)
-    remove.tooltip = L["Takes the imported reserves out of this event. Reserves made in the add-on stay."]
+    remove.tooltip = L["Takes the imported reserves out of this event. Reserves made in the addon stay."]
     bar.state:ClearAllPoints()
     bar.state:SetPoint("LEFT", bar.save, "RIGHT", 12, 0)
     bar.state:SetPoint("RIGHT", remove, "LEFT", -10, 0)
@@ -190,7 +190,7 @@ function LootImport.Build(page, onBack)
         self:Fill()
     end
     paste.box:SetScript("OnTextChanged", function(self, byUser)
-        if not byUser then return end                 -- emptied by the add-on after a save
+        if not byUser then return end                 -- emptied by the addon after a save
         ns.Coalesce("loot.import", 0.3, function() if v:IsShown() then v:Read(self:GetText()) end end)
     end)
 

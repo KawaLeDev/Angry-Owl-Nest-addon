@@ -1,7 +1,14 @@
+# Angry Owl Nest 0.54.0
+
+## Better
+- **The guild's Discord links are at the top of the window, on every page**, each with its own **Copy link** button. They used to
+  be only on My agenda. Friends of the guild see their own link there too.
+- "Addon" is now written in one word everywhere.
+
 # Angry Owl Nest 0.53.0
 
 ## Fixed
-- **Guides jumped back to the top while you read them.** Each time a guildmate's add-on sent something, the open page was
+- **Guides jumped back to the top while you read them.** Each time a guildmate's addon sent something, the open page was
   drawn again from the top. It now stays where you left it. Same fix on every page with a long text (Raid guides, Recruit,
   Game Changes, Game mechanics, Companions, Profession guides, Disenchant, Camping, Tier 0.5, Reputation, Invasions).
 - **Loot window, grey Roll button**: Roll no longer goes grey while another item is being rolled, it puts the item next in line. When a
@@ -18,7 +25,7 @@
 
 ## New
 - **Show to raid** (Encyclopedia > Raids, on each boss): the raid leader, an assistant or an officer clicks it before the pull, and the boss's
-  positions drawing opens on the screen of everyone in the group who has the add-on (0.53.0 or newer). Move it or close it; it closes by itself when a
+  positions drawing opens on the screen of everyone in the group who has the addon (0.53.0 or newer). Move it or close it; it closes by itself when a
   fight starts.
 - **Who signed up, who withdrew** (officers only): click an event in the Calendar. Each name has its sign-up day, and those who
   withdrew are listed at the end with both days ("in Dec 22, out Dec 27"). Hover a name for the hours, in server time.
@@ -34,7 +41,7 @@
 # Angry Owl Nest 0.52.0
 
 ## Fixed
-- **Event hours**: if a computer's clock or time zone was changed while the game was running, the add-on could show events an
+- **Event hours**: if a computer's clock or time zone was changed while the game was running, the addon could show events an
   hour or more off. On European servers, every computer now shows the same server hour.
 - **Gharalis**: at 40% it is the whole raid that is stunned for 8 seconds, not Kathris. Heal everyone up before.
 - **Umbrinoth**: the imps can be interrupted before they explode, and the raid can also share Infernal Slash in two groups.
@@ -54,14 +61,14 @@
 
 ## New
 - **Guild > Raid briefing**: before a pull, the raid leader picks the boss, adjusts the reminders (they start from the
-  boss's DO THIS lines), adds extra slides if needed, and clicks **Publish to the raid**. The add-on opens on everyone's
+  boss's DO THIS lines), adds extra slides if needed, and clicks **Publish to the raid**. The addon opens on everyone's
   screen with the reminders in big letters and the boss's positions drawing. Between pulls only.
 - **Small raid panel** for raid leaders and assistants: Ready check, Pull in 10, Check buffs and Raid briefing, without
-  opening the add-on. It opens by itself at a ready check and shows who has no flask, no food, a missing class buff or
+  opening the addon. It opens by itself at a ready check and shows who has no flask, no food, a missing class buff or
   needs to repair. Type `/nest raid` to open or close it.
 - The ready check no longer sends the briefing by itself: use **Publish to the raid**.
 
-- **No roll card for items your class can't use** (plate for a mage, a wand for a warrior...): the add-on passes for you.
+- **No roll card for items your class can't use** (plate for a mage, a wand for a warrior...): the addon passes for you.
   Tokens, recipes and materials still show. Turn it off in My settings > Loot.
 
 ## Fixed

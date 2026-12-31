@@ -1769,3 +1769,16 @@ raid, data arrives all the time.
   leader or an assistant of my group, or an officer of my guild who is in my group. A player in combat ignores it. Versions before 0.53.0 ignore it.
 - Window `AngryOwlNestSharedMap`: 90% opaque, half the screen high, drag to move, X or Escape to close, closes by itself when a fight starts.
 - Unseen in game.
+
+## D160. Discord links in the window's header, on every page (Kawa 2026-12-31, 0.54.0)
+- Kawa: "move the Discord link, copy link, to the top of the window, so anyone opening the addon on any page would see the links".
+- Moved, not copied: the cards on My agenda (D105) and on the friends' Connection page (D101) are gone.
+- `W.DiscordLinks` in `Window.lua`'s header, left of Feedback, 400 px: "Discord, members" and "Discord, friends", each with the link and
+  **Copy link** (same copy box). What to share with whom is in the button's tooltip. A link not set is left out; none set: nothing shows.
+- Friends of the guild still get only their own link (`gev.dc`); the header is redrawn at once when the player leaves the guild.
+- The guild line under the title is cut before the links instead of running under them.
+- tests/layout.lua checks it on every page, at 1120 x 620 and 1690 x 885. Unseen in game.
+
+## D161. "Addon" in one word (Kawa 2026-12-29, 0.54.0)
+- Every displayed text, README, player docs, CurseForge page and the Windows app's texts. Code comments, `docs/analysis/`, the export contract
+  and older decisions keep the old spelling. The Windows app shows it from its next release.

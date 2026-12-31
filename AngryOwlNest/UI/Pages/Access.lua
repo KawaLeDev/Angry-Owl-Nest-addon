@@ -32,7 +32,7 @@ local function build(page)
     t:SetPoint("RIGHT", -12, 0)
     t:SetJustifyH("LEFT")
     t:SetWordWrap(true)
-    t:SetText(L["Every guild add-on ignores a revoked player: no sync, no events, no sign-ups. Their add-on shows "
+    t:SetText(L["Every guild addon ignores a revoked player: no sync, no events, no sign-ups. Their addon shows "
         .. "\"Access removed\". Players an officer put on the banlist are revoked too, until the report is cleared. "
         .. "Officers cannot be revoked. To remove someone for good, remove them from the guild."])
     ui.name = W.Input(card, L["Character name, e.g. Bob Doe"], 260)

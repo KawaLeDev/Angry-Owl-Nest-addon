@@ -306,7 +306,7 @@ local function fillDetail()
             or d.failed and Theme.Hex("danger", string.format(L["%s did not get it: bags full, or too far away?"], ns.Util.DisplayName(d.failed) or d.failed))
             or d.state == "given" and Loot.StateText(d) or d.pending and Loot.StateText(d)
             or not can and Theme.Hex("goldPale", notMine())
-            or d.hidden and Theme.Hex("danger", L["The game hides the rolls from add-ons now: read them in the chat, then Someone else."])
+            or d.hidden and Theme.Hex("danger", L["The game hides the rolls from addons now: read them in the chat, then Someone else."])
             or waitFor(d) and Theme.Hex("goldPale", waitFor(d))
             or d.state ~= "rolling" and how == "bag" and Theme.Hex("goldPale", d.gone and L["No longer in your bags. Who has it? Click Traded to, or Someone else."]
                 or (d.left and string.format(L["In your bags, %s left to trade."], d.left) or L["In your bags."]) .. " " .. L["Your trade is noted by itself."])

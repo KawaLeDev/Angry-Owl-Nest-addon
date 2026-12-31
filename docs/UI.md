@@ -6,7 +6,7 @@ invent a new look. If the direction changes, change this page first, then redraw
 
 ## 0. First rule: understood at first glance (Kawa 2026-12-14)
 - **User comfort comes first.** A player who opens a page must understand how to use it at once, without
-  reading help. If they don't, they skip it, and the add-on is only useful when everyone uses it.
+  reading help. If they don't, they skip it, and the addon is only useful when everyone uses it.
 - So: one obvious thing to click first, the result right next to the click, short labels, icons with words,
   no hidden steps. When in doubt, choose the simpler screen.
 
@@ -33,7 +33,8 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
    check box (`W.Tick`), never "[x]" typed in the text.
 
 ## 1. Language and words
-- **English only**: add-on UI, data texts, docs (Kawa 2026-12-10). No translations, no locale switch.
+- **English only**: addon UI, data texts, docs (Kawa 2026-12-10). No translations, no locale switch.
+- Always "addon", one word, never with a hyphen (Kawa 2026-12-29).
 - Short, plain sentences. Name buttons and pages exactly as the game shows them.
 - Times in 12 h (`8:30 PM`), dates in English (`Dec 11`) (D40). Every date and hour is server time, said next to
   it ("9:00 PM server time") (D68, D133).
@@ -107,7 +108,8 @@ reviews/hud-menu-design-advice.md). They decide where a page goes and what it sh
   gold line (`f.navCard`, buttons 8 px inside it). The card ends 8 px after the last button, never at the
   window's bottom. The space above the seal equals the space between the seal and that card
   (`Window.SEAL_GAP`, 12 px).
-- Header, top right, from right to left: close `X`, full screen, `?` (tips), gear (My hub > My settings), Feedback.
+- Header, top right, from right to left: close `X`, full screen, `?` (tips), gear (My hub > My settings), Feedback, then the
+  guild's Discord links with **Copy link** (every page, D160; one line for members, one for friends of the guild).
   No Settings button in the left menu (Kawa 2026-12-14).
 - **Text always wraps inside its card** (Kawa 2026-12-14): a wrapped text is anchored LEFT and RIGHT to its
   card, or sized with `W.FitWidth(text, maxWidth)` (never wider than its parent, re-measured on resize).
@@ -181,7 +183,7 @@ no left / right split. Always this order:
 7. **GOOD TO KNOW**: what to bring, tricks, quests, "Not sure:" when the sources disagree.
 8. **LAST CHANGES**: Blizzard's hotfixes on this boss.
 - Text: `Data/RaidCards.lua` (format in its header), read by `Guides.Abilities`, drawn by `UI/GuideReader.lua`. `tests/run.lua` checks the format of all cards.
-- An officer's Edit replaces the text (DO THIS, THE FIGHT, YOUR ROLE, GOOD TO KNOW); health, abilities and last changes come with the add-on.
+- An officer's Edit replaces the text (DO THIS, THE FIGHT, YOUR ROLE, GOOD TO KNOW); health, abilities and last changes come with the addon.
 - Drawings: `tools/draw_raid_maps.py`, then `tools/make_raid_maps.py`. Room on the first line, fight in the middle, one key sentence and the
   legend at the bottom. Gold disc = boss, blue shield = tank, green cross = healer, red M / R = melee / ranged, purple diamond = add,
   red dashes = danger, green dashes = good spot, gold arrow = move. Only facts written on the boss card. A new boss needs its drawing and tiles.
@@ -196,7 +198,7 @@ no left / right split. Always this order:
   `GuideReader.Inline(path, size)` (an icon inside a line of text).
 
 ## 7. Hyperlinks (standing rule, Kawa 2026-12-13)
-- Wherever the add-on names an item, spell, recipe or quest, show it as the **game's own link** whenever
+- Wherever the addon names an item, spell, recipe or quest, show it as the **game's own link** whenever
   the id is known: hover = game tooltip, shift-click = link in chat.
 - Hovering an item anywhere shows the game's full tooltip (enchants included).
 - When the id is not known yet (e.g. text summaries), plain text is fine; add ids when we have them.
@@ -207,7 +209,7 @@ no left / right split. Always this order:
   "Saved" for 2 s, and a line next to it says "Not saved yet" or "Saved". Leaving with unsaved picks shows a
   card. Navigation, filters and opening things are not choices: they act at once. Only exception: My notepad
   saves as you type.
-- **Members do (almost) nothing** (D29): no manual entries, no sync button. The add-on reads the game.
+- **Members do (almost) nothing** (D29): no manual entries, no sync button. The addon reads the game.
 - Nothing goes to chat without a click (Blizzard policy).
 - Chosen ghost buttons show it: gold border, bronze fill, bright gold text.
 - Tips for players live behind the `?` button; keep `Welcome.TIPS` true to the code.

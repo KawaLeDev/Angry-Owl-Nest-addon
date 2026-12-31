@@ -93,7 +93,7 @@ Guests.EVENTS_SCHEMA = S.Obj({
     -- text (Officers > Announcements, the message named "Recruitment"); the
     -- version of my application the guild holds.
     tf = S.Opt(S.Bool()), ra = S.Opt(S.Text(255)), apu = S.Opt(STAMP),
-    vr = S.Opt(S.Str(24, "^[%w%.%-]+$")),             -- 0.32.0 on: the answering member's add-on version
+    vr = S.Opt(S.Str(24, "^[%w%.%-]+$")),             -- 0.32.0 on: the answering member's addon version
     dc = S.Opt(S.Str(100, "^https://[%w%.%-/_]+$")),   -- 0.32.0 on: the Discord link for friends
     -- 0.32.0 on (Kawa 2026-12-17): the whole guild's week, to plan events: players
     -- counted (n), then per hour (server time, Monday 0 AM first) how many are
@@ -829,7 +829,7 @@ local function onEvents(msg)
     st.rc = msg.data.rc or st.rc                         -- the specs the guild recruits (0.40.0 on)
     st.eb = msg.data.eb                                  -- the early sign-up bonus (D138), nil = off
     st.av = msg.data.av or st.av                         -- the whole guild's week (0.32.0 on)
-    st.gv = msg.data.vr or st.gv                         -- the guild's add-on version (out-of-date window)
+    st.gv = msg.data.vr or st.gv                         -- the guild's addon version (out-of-date window)
     -- The Discord link: a 0.32.0+ member (who sends vr) without one means "removed".
     if msg.data.vr then st.dc = msg.data.dc else st.dc = msg.data.dc or st.dc end
     local me = ns.Transport.MyKey()                      -- the guild holds my application of then
@@ -1012,7 +1012,7 @@ function Guests.Invite(name)
     if not (w and Guild.InGuild()) or Guild.IsMember(w) then return false end
     w = w:gsub(" ", "-")
     local ok = ns.Protocol.Send("ginv", { g = Guild.Name() }, { channel = "WHISPER", target = w })
-    if ok then ns.Print(ns.L["Invitation sent to %s. If they have the add-on, they get a card to connect."], Util.DisplayName(w) or w) end
+    if ok then ns.Print(ns.L["Invitation sent to %s. If they have the addon, they get a card to connect."], Util.DisplayName(w) or w) end
     return ok and true or false
 end
 

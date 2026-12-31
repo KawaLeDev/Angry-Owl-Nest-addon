@@ -548,7 +548,7 @@ local function build()
     local help = W.Button(header, "", "ghost", function() if ns.Welcome then ns.Welcome.Toggle() end end)
     help:SetSize(26, 26)
     help:SetPoint("RIGHT", full, "LEFT", -6, 0)
-    help.tooltip = L["Tips: how the add-on works"]
+    help.tooltip = L["Tips: how the addon works"]
     local hic = help:CreateTexture(nil, "ARTWORK")
     hic:SetSize(18, 18)
     hic:SetPoint("CENTER")
@@ -572,8 +572,12 @@ local function build()
     local idea = W.Button(header, L["Feedback"], "ghost", function() Window.Show("character", "feedback") end)
     idea:SetSize(96, 26)
     idea:SetPoint("RIGHT", gear, "LEFT", -8, 0)
-    idea.tooltip = L["An idea or a problem with the add-on? Tell the officers."]
+    idea.tooltip = L["An idea or a problem with the addon? Tell the officers."]
     f.ideaButton = idea
+    -- The guild's Discord links, on every page (Kawa 2026-12-31, D160). Placed by RefreshHeader.
+    f.discord = W.DiscordLinks(header)
+    sub:SetJustifyH("LEFT")
+    sub:SetWordWrap(false)
 
     local content = CreateFrame("Frame", nil, f)
     content:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, 0)
@@ -667,6 +671,19 @@ function Window.RefreshHeader()
     -- A friend of the guild: whose friend, and the connection; no member tools.
     local guest = Window.GuestOnly()
     for _, b in ipairs({ frame.ideaButton, frame.gearButton, frame.helpButton }) do if b then b:SetShown(not guest) end end
+    -- The Discord links, left of the buttons; the guild line ends before them.
+    local d, buttons = frame.discord, guest and frame.fullButton or frame.ideaButton
+    d:ClearAllPoints()
+    d:SetPoint("RIGHT", buttons, "LEFT", -14, 0)
+    if guest then                                   -- a friend only ever has the friends' link
+        d:Fill({ { label = L["Guild Discord"], url = ns.Guests.State().dc } })
+    else
+        d:Fill({ { label = L["Discord, members"], url = ns.Rules.Discord(),
+                tip = L["The guild's Discord, for members only. Don't share this link outside the guild."] },
+            { label = L["Discord, friends"], url = ns.Rules.Discord(true),
+                tip = L["To invite a friend of the guild to the Discord, give them this link."] } })
+    end
+    frame.sub:SetPoint("RIGHT", d:IsShown() and d or buttons, "LEFT", -14, 0)
     if guest then
         local gs = ns.Guests.State()
         local status = ns.GuestView and ns.GuestView.Status and ns.GuestView.Status() or ""
@@ -743,7 +760,7 @@ function Window.ShowRevoked()
         b:SetPoint("TOPLEFT", 20, -52)
         b:SetPoint("TOPRIGHT", -20, -52)
         b:SetWordWrap(true)
-        b:SetText(L["The officers removed your access to the guild's add-on. Talk to an officer if you think it is a mistake."])
+        b:SetText(L["The officers removed your access to the guild's addon. Talk to an officer if you think it is a mistake."])
         local close = W.Button(f, L["Close"], "ghost", function() f:Hide() end)
         close:SetSize(120, 26)
         close:SetPoint("BOTTOM", 0, 14)
@@ -771,7 +788,7 @@ function Window.ShowOutdated(v)
         icon:SetTexture("Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew")
         local t = W.Text(f, "title", "gold")
         t:SetPoint("LEFT", icon, "RIGHT", 12, 0)
-        t:SetText(L["Be careful: your add-on is out of date"])
+        t:SetText(L["Be careful: your addon is out of date"])
         f.body = W.Text(f, "body", "ink")
         f.body:SetPoint("TOPLEFT", 20, -72)
         f.body:SetPoint("TOPRIGHT", -20, -72)
@@ -1071,6 +1088,9 @@ end
 function Window:OnEnable()
     ns.Bus.On("Players.Changed", Window.Redraw)
     ns.Bus.On("Replica.Changed", Window.Redraw)
+    ns.Bus.On("Rules.Changed", Window.RefreshHeader)
+    ns.Bus.On("Guests.Changed", Window.RefreshHeader)
+    ns.Bus.On("Guild.Changed", Window.RefreshHeader)   -- left the guild: the members' link goes at once
     ns.Bus.On("Economy.PricesChanged", Window.Redraw)
     -- A new resolution or UI scale: keep the window inside the screen.
     local function refit() if frame then fit(frame); Window.Redraw() end end

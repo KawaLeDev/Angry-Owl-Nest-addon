@@ -216,7 +216,7 @@ local function syncSend()
     if T.Pending() then
         text, off = L["Sending..."], true
     elseif T.Lockdown() then
-        text, color, off = L["In a dungeon, raid or battleground the game hides whispers from add-ons. Answer once you are out."], "danger", true
+        text, color, off = L["In a dungeon, raid or battleground the game hides whispers from addons. Answer once you are out."], "danger", true
     elseif ui.failed and ui.failed.key == p.key then
         text, color = L[ui.failed.why], "danger"
     elseif online == false then

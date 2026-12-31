@@ -1047,7 +1047,7 @@ GuideReader.SHARED_ALPHA = 0.9
 
 local function buildShared()
     local f = CreateFrame("Frame", "AngryOwlNestSharedMap", UIParent)
-    f:SetFrameStrata("DIALOG")      -- above the add-on's own window
+    f:SetFrameStrata("DIALOG")      -- above the addon's own window
     f:SetToplevel(true)
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
@@ -1084,7 +1084,7 @@ function GuideReader.ShareButton(on, kind, getId)
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L["Show to raid"])
-        GameTooltip:AddLine(L["Opens this boss's drawing on the screen of everyone in your group who has the add-on (0.53.0 "
+        GameTooltip:AddLine(L["Opens this boss's drawing on the screen of everyone in your group who has the addon (0.53.0 "
             .. "or newer). They can move or close it. It closes by itself when a fight starts."], 1, 1, 1, true)
         GameTooltip:Show()
     end)

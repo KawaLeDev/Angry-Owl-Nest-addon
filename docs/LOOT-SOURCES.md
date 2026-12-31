@@ -5,7 +5,7 @@ It is built by `tools/gen_loot.lua`. Last refresh of the base: **2026-12-19**. L
 
 ## Sources (the 3 Forever raids: Barrow Deeps, Hyjal Summit, Onyxia's Lair)
 1. **AtlasLoot Classic Forever** v1.7.4 (Sliccer, GPL v2): the base list.
-2. **Dungeon Journal** add-on 3.0.13 (Exehn): boss by boss lists, checked in game by its community.
+2. **Dungeon Journal** addon 3.0.13 (Exehn): boss by boss lists, checked in game by its community.
 3. **Wowhead Forever**: which boss (or boss chest, e.g. "Del'lynar's Effects") players really looted the item from.
 
 4. **softres.it** (since 2026-12-24): its Forever raid item list, boss by boss (raids only).
@@ -26,7 +26,7 @@ Only item numbers are used (facts). No text, picture or description is copied.
 - Barrow Deeps: 8 new epics seen in game since Dec 18 (listed by Kami Labs and ForeverChanges), all on Umbrinoth.
   Item numbers checked on Wowhead Forever. Wowhead shows Warhide Vest (278973) and Defiance Waistcord (278986)
   dropped by Umbrinoth. Fallen World Girdle (278926, the 9th item) was already in the list.
-- The other six have no boss in any source yet. They sit on Umbrinoth (the tusks name it) and the add-on shows them
+- The other six have no boss in any source yet. They sit on Umbrinoth (the tusks name it) and the addon shows them
   **"(To be confirmed)"**: the `tbc` list in `RAID_FIXES` (tools/gen_loot.lua) writes `tbc` in Data/Loot.lua.
   Left Tusk of Umbrinoth 278990, Right Tusk of Umbrinoth 280573, Pauldrons of Shattered Summits 278915,
   Drape of the Black March 278917, Legion Commander Mantle 278922, Dreadbound Sabatons 278974.
@@ -59,10 +59,10 @@ Wowhead Forever zone pages (its named drops, all 31 zones), Wowhead's raid loot 
   Refractory Scaleguards also on the Mana Devourer (City of Dalaran). Wowhead names only the Unstable Sentinel: kept.
 - **On Umbrinoth**: only 9 kills counted, so an item missing there proves nothing. Wowhead now names him for Drazhuul, Deepburn Mantle and
   Worldbreaker Belt.
-- **Drop chances** are not in the add-on: the counts are Wowhead's, and its terms forbid copying them (D153). Don't add them without permission.
+- **Drop chances** are not in the addon: the counts are Wowhead's, and its terms forbid copying them (D153). Don't add them without permission.
 
 ### Still open
-| Item | In the add-on | State |
+| Item | In the addon | State |
 |---|---|---|
 | Dreadbound Sabatons 278974 | Umbrinoth, "(To be confirmed)" | Wowhead's page names no source; no loot list has it |
 | Legplates of Predatory Instinct 278411 | Council of Thorns | Wowhead, softres.it, method.gg: Council. wowfdb, pullplan.net, AtlasLoot: Tracker Stillwind |

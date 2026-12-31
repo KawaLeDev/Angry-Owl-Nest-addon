@@ -153,7 +153,7 @@ local function build(page)
     openBtn:SetParent(inter)
     openBtn:SetSize(220, ROW)
     openBtn.label:SetText(L[OPEN_LABEL[s.window.open or "last"] or OPEN_LABEL.last])
-    openBtn.tooltip = L["The size of the window each time you open the add-on. The largest fills the screen."]
+    openBtn.tooltip = L["The size of the window each time you open the addon. The largest fills the screen."]
     stack(inter, {
         toggle(inter, L["Minimap button"],
             function() return not s.minimap.hide end,

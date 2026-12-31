@@ -1431,7 +1431,7 @@ rA.ns.RaidCheck.Rescan()
 res = {}
 for _, r in ipairs(rA.ns.RaidCheck.Results()) do res[r.key] = r end
 local function missing(k) return table.concat(res[k].missing or {}, ",") end
-check("buffs read on a member without the add-on", res["zog gredin"].scanned and res["zog gredin"].flask == true
+check("buffs read on a member without the addon", res["zog gredin"].scanned and res["zog gredin"].flask == true
     and missing("zog gredin") == "", missing("zog gredin"))
 check("warrior lacks Fortitude, not Intellect", missing("bob doe") == "Fortitude", missing("bob doe"))
 check("mage lacks Fortitude and Intellect", missing("cid roux") == "Fortitude,Intellect", missing("cid roux"))
@@ -2228,7 +2228,7 @@ inbox = { { from = "Horde Auction House", subject = "Auction successful: A", mon
     { from = "Bob Friend", subject = "hi", money = 333 }, { from = "Horde Auction House", subject = "Auction successful: B", money = 2020, deposit = 20 } }
 ev("MAIL_SHOW")
 env.TakeInboxMoney(3); env.TakeInboxMoney(2); env.TakeInboxMoney(1)
-env.TakeInboxMoney(1)                                   -- a mail add-on trying again
+env.TakeInboxMoney(1)                                   -- a mail addon trying again
 inbox = {}; ev("MAIL_INBOX_UPDATE"); ev("MAIL_CLOSED"); WT:run(4)
 gold(3363)                                              -- all three at once, after the mailbox closed
 check("take all, in one go, late: each mail once", got("auction") == 12500 and got("mail") == 9933, got("auction") .. "/" .. got("mail"))
@@ -3105,7 +3105,7 @@ section("soft reserves imported from a website (D140)")
 ;(function()
     local Wr = World.new()
     local rO = Wr:client("Ana Costa", { rank = 0 })            -- officer
-    local rB = Wr:client("Bob Doe", { rank = 4 })              -- organiser, reserves in the add-on
+    local rB = Wr:client("Bob Doe", { rank = 4 })              -- organiser, reserves in the addon
     local rC = Wr:client("Cid Roux", { rank = 4 })
     for _, c in ipairs({ rO, rB, rC }) do c.env.date, c.env.time = os.date, os.time end
     Wr:run(120)
@@ -3149,7 +3149,7 @@ section("soft reserves imported from a website (D140)")
     end
     -- Bob reserved another item in the add-on: his line in the list does not count.
     check("everyone sees the imported reserves", names(rC, 278212) == "Cid Roux, Mira*, Pug Lifeless*", names(rC, 278212))
-    check("the add-on's own reserve wins", names(rO, 278203) == "Bob Doe, Pug Lifeless*", names(rO, 278203))
+    check("the addon's own reserve wins", names(rO, 278203) == "Bob Doe, Pug Lifeless*", names(rO, 278203))
     check("two each: the third item does not count", names(rO, 278204) == "Mira*" and #rO.ns.Reserves.Of(key).list == 5, names(rO, 278204))
     check("the website's hard reserve joins the event", rO.ns.Reserves.IsHard(rO.ns.Events.Get(key), 278509))
     local rows = RI.Check(rB.ns.Events.Get(key), list.players, list.hr)
@@ -3158,7 +3158,7 @@ section("soft reserves imported from a website (D140)")
     check("what to check comes first", rows[1].bad and rows[2].bad and not rows[3].bad)
     check("item of another raid flagged", by["Wro Ngname"].items[1].unknown == true)
     check("one item too many flagged", by.Mira.items[3].off == "limit" and not by.Mira.items[2].off)
-    check("reserved in the add-on: said", by["Bob Doe"].word:find("add-on", 1, true) ~= nil)
+    check("reserved in the addon: said", by["Bob Doe"].word:find("addon", 1, true) ~= nil)
     check("before the raid: guild or not", by["Cid Roux"].word == "Guild member" and by["Pug Lifeless"].word == "Not in the guild")
     -- In the raid: a first name alone finds its player, an unknown name is told.
     local raid = { "Bob Doe", "Mira Sun", "Pug Lifeless", "Cid Roux" }
@@ -3411,7 +3411,7 @@ section("loot tables and reserves (D78)")
     ML.EndRoll(cards[2])
     check("anyone may roll on a free item", cards[2].winner == "Gus Pug", cards[2].winner)
     check("given item: no announce", ML.Announce({ id = 1, state = "given" }) == false)
-    check("other loot add-ons listed", type(ML.OtherTools()) == "table")
+    check("other loot addons listed", type(ML.OtherTools()) == "table")
     e.GetLootMethod = function() return "group" end
     e.IsInRaid, e.IsInGroup = function() return false end, function() return false end
     -- Roll pattern.
@@ -3511,7 +3511,7 @@ section("revoked access (D84)")
     check("officer revokes Bob", o.ns.Rules.Revoke("Bob Doe", true) == true)
     Wr:run(20)
     check("everyone ignores Bob's records", #c.ns.Events.Get(ev).going == 0 and c.ns.Rules.Revoked("bob doe") == "officer")
-    check("Bob's add-on knows", b.ns.Rules.MeRevoked() == true)
+    check("Bob's addon knows", b.ns.Rules.MeRevoked() == true)
     local held = 0
     for _ in b.ns.Replica.EachRaw("evt") do held = held + 1 end
     local rulesKept = next(b.ns.Replica.Bucket("rules")) ~= nil
@@ -3558,7 +3558,7 @@ section("forgery: records named after someone else (dev review v0.19.0, #1-#3)")
     local Wf = World.new()
     local o  = Wf:client("Ana Costa", { rank = 0 })   -- officer who edits the rules
     local o2 = Wf:client("Eve Noir",  { rank = 0 })   -- officer who never edited them
-    local m  = Wf:client("Bob Doe",   { rank = 4 })   -- member with a modified add-on
+    local m  = Wf:client("Bob Doe",   { rank = 4 })   -- member with a modified addon
     local c  = Wf:client("Cid Roux",  { rank = 4 })   -- innocent member
     Wf:run(120)
     o.ns.Rules.Edit(function(r) r.pts = r.pts or {}; r.pts.gold = 100 end)
@@ -3593,11 +3593,11 @@ section("forgery: records named after someone else (dev review v0.19.0, #1-#3)")
 end)()
 
 ----------------------------------------------------------------------
-section("the add-on is ours: another guild never uses it (security, Kawa 2026-12-15)")
+section("the addon is ours: another guild never uses it (security, Kawa 2026-12-15)")
 ----------------------------------------------------------------------
 ;(function()
     local Wo = World.new({ guild = "Other Guild" })
-    local mate = Wo:client("Mia Mate", { rank = 0 })        -- their guild master, add-on on
+    local mate = Wo:client("Mia Mate", { rank = 0 })        -- their guild master, addon on
     local pal = Wo:client("Pal Friend", { rank = 4 })
     Wo:run(120)
     check("player of another guild: friend panel only", pal.ns.Window.GuestOnly() == true)
@@ -5079,7 +5079,7 @@ section("trial period of new members (D137, Kawa 2026-12-23)")
     for _, c in ipairs({ o1, o2 }) do c:event("CHAT_MSG_SYSTEM", "Bob Alt has joined the guild.") end
     W:run(1000)
     check("the entry exists", o1.ns.Replica.Get("trial", "tia fil").d.m["bob alt"] ~= nil or o1.ns.Replica.Get("trial", "ola kern").d.m["bob alt"] ~= nil)
-    check("their own add-on knows the alt", alt.ns.Trial.Of("Bob Alt") == nil)
+    check("their own addon knows the alt", alt.ns.Trial.Of("Bob Alt") == nil)
     W:client("Bob Doe", { rank = 3, saved = alt:logout() })
     W:run(1000)
     check("a member's alt is not on trial, once both have logged in", o1.ns.Trial.Of("Bob Alt") == nil)
@@ -5478,7 +5478,7 @@ print("-- imported reserves in the loot window (D139 + D140)")
     local key = A.Events.Post({ kind = "raid", title = "Hyjal pug", at = A.Util.Now() + 60, instance = "MountHyjal", reserves = 2 })
     W:run(20)
     B.Events.Answer(key, "yes", "dps")
-    check("Bob reserves in the add-on", B.Reserves.SetSpec(key, item, "ms") == true)
+    check("Bob reserves in the addon", B.Reserves.SetSpec(key, item, "ms") == true)
     check("the website list is saved", A.ReserveImport.Save(key, A.ReserveImport.Read(
         "ItemId,Name\n278212,Zed Webb\n278212,Kim\n278203,Kim")) == true)
     for _, c in ipairs({ ana, bob }) do c:event("GROUP_ROSTER_UPDATE") end      -- the game says so on every join
@@ -5492,7 +5492,7 @@ print("-- imported reserves in the loot window (D139 + D140)")
     check("roll started", ML.Announce(d) == true and d.state == "rolling")
     check("the chat line names them", said[1] and said[1]:find("Zed Webb", 1, true) and said[1]:find("Kim Vale", 1, true), said[1])
     W:run(1)
-    check("the add-on reserver gets the card", B.LootRolls.Current() ~= nil)
+    check("the addon reserver gets the card", B.LootRolls.Current() ~= nil)
     line("Zed Other rolls 100 (1-100)")
     check("same first name, no reserve: not counted", next(d.rolls) == nil)
     line("Kim Vale rolls 91 (1-100)")

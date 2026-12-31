@@ -106,14 +106,15 @@ local function look(who, w, h)
     local function check(name, need)
         pump()
         screens = screens + 1
-        local controls, found = {}, false
+        local controls, found, links = {}, false, 0
         for _, f in ipairs(F.all) do
             if (f._kind == "Button" and f.kind or f._kind == "EditBox") and F.Visible(f) then controls[#controls + 1] = f end
         end
         for _, b in ipairs(controls) do
             if need and text(b):find(need, 1, true) then found = true end
-            if b.kind == "primary" then
+            if b.kind == "primary" or b.always then
                 checked = checked + 1
+                if b.always then links = links + 1 end
                 local r, cut = seen(b)
                 if cut then problem("%s %dx%d %s: \"%s\" %s", who, w, h, name, text(b), cut) end
                 for _, o in ipairs(controls) do
@@ -123,6 +124,18 @@ local function look(who, w, h)
                     end
                 end
             end
+        end
+        -- The Discord links of the header, on every page (D160): two for members, one for friends.
+        local win = env.AngryOwlNestWindow
+        if who == "friend" and win and F.Visible(win) and win.discord.rows[1].url ~= "https://discord.gg/abc" then
+            problem("friend %dx%d %s: not the friends' Discord link", w, h, name)
+        end
+        if win and F.Visible(win) and links ~= (who == "friend" and 1 or 2) then
+            problem("%s %dx%d %s: %d Discord links in the header", who, w, h, name, links)
+        end
+        if win and F.Visible(win) then
+            local s, d = F.Rect(win.sub), F.Rect(win.discord)
+            if s and d and s.r > d.l then problem("%s %dx%d %s: the guild line runs under the Discord links", who, w, h, name) end
         end
         if need and not found then problem("%s %dx%d %s: \"%s\" is not on screen", who, w, h, name, need) end
     end
@@ -158,6 +171,7 @@ local function look(who, w, h)
         ns.Window.GuestOnly = function() return true end
         ns.Guests.Refresh = function() return true end
         ns.Guild.InGuild = function() return false end
+        ns.Bus.Emit("Guild.Changed")
         ns.GuestView._Page("rules")
         check("rules to accept", "I have read and accept these rules")
         press("I have read and accept these rules")

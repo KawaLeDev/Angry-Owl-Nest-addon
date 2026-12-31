@@ -253,7 +253,7 @@ end
 -- button never fails silently (review 2026-12-14).
 function ns.Chat(text, channel, target)
     local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-    if not (send and text and channel) then return nil, "The game does not let the add-on talk in chat here." end
+    if not (send and text and channel) then return nil, "The game does not let the addon talk in chat here." end
     local ok, err = pcall(send, text, channel, nil, target)
     if not ok then
         ns.Log("warn", "chat %s refused: %s", tostring(channel), tostring(err))

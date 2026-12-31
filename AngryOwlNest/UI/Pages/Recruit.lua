@@ -50,7 +50,7 @@ local function fill()
     s:Begin()
     s:Card(I .. "INV_Crown_01", L["WE ARE LOOKING FOR OFFICERS"],
         L["Angry Owl grows, and the officers need help. Interested in one of the roles below? Apply "
-            .. "here: the officers read it in the add-on."])
+            .. "here: the officers read it in the addon."])
     s:Place(ui.card, APPLY_H)          -- first, so Apply shows without scrolling (Kawa 2026-12-23)
     for _, r in ipairs(ROLES) do s:Card(I .. r[1], L[r[2]], L[r[3]]) end
     s:Card(GR.CARD_ICON.tips, L["WHAT WE ASK"], Theme.Hex("goldPale", L["Be there regularly, be fair, and keep "

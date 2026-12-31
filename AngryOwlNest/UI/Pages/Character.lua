@@ -299,7 +299,7 @@ local function fillSpecs(c, key)
         b:SetBorderColor(pos and "gold" or "line")
         b:SetShown(names[i] ~= nil)
     end
-    c.state:SetText(#list == 0 and Theme.Hex("muted", L["Not picked: the add-on reads your talents."]) or "")
+    c.state:SetText(#list == 0 and Theme.Hex("muted", L["Not picked: the addon reads your talents."]) or "")
 end
 
 local PROF_ROW = 50
@@ -584,7 +584,7 @@ local function build(page)
     ui.thread = W.GoldThread(page)
     ui.none = W.Text(page, "body", "inkMuted")
     ui.none:SetPoint("TOPLEFT", ui.col, "TOPRIGHT", W.COL_GAP, -10)
-    ui.none:SetText(L["Your characters show here once the add-on has seen them."])
+    ui.none:SetText(L["Your characters show here once the addon has seen them."])
     ui.stack:HookScript("OnVerticalScroll", function() ns.Coalesce("chars.thread", 0.05, CharPage.Link) end)
     local function redraw() if page:IsVisible() then ns.Coalesce("chars.page", 0.5, CharPage.Fill) end end
     ns.Bus.On("GET_ITEM_INFO_RECEIVED", redraw)

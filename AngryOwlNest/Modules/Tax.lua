@@ -589,7 +589,7 @@ function Tax.Pay()
     if pending then return nil, "A payment is already on its way." end
     if st.owed < 1 then return nil, "Nothing to pay." end
     if not Tax.AtBank() then return nil, "Open the guild bank first, then click Pay now." end
-    if not DepositGuildBankMoney then return nil, "The game does not let the add-on pay: put the gold in by hand, it counts too." end
+    if not DepositGuildBankMoney then return nil, "The game does not let the addon pay: put the gold in by hand, it counts too." end
     local amount = Tax.Payable()
     if amount < 1 then return nil, "You would go below the gold you keep on you." end
     local mineToo = { amount = amount }

@@ -87,7 +87,7 @@ local function fill()
     end
     s:Card(GR.CARD_ICON.game, L["ABOUT THIS LIST"], Theme.Hex("muted",
         string.format(L["Our own short summaries of Blizzard's WoW Forever patch notes and hotfixes, plus changes found by "
-            .. "players. Updated with each version of the add-on (last check: %s). Horde side."], GC.Date(GC.Updated() or ""))))
+            .. "players. Updated with each version of the addon (last check: %s). Horde side."], GC.Date(GC.Updated() or ""))))
     s:Finish()
 end
 

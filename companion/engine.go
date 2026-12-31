@@ -96,7 +96,7 @@ func (e *engine) set(ctx context.Context, game, code string, auto bool) error {
 		return err
 	}
 	if tocValue(game, "Version") == "" {
-		return errors.New("The Angry Owl Nest add-on is not in this game folder. Install it first, with CurseForge.")
+		return errors.New("The Angry Owl Nest addon is not in this game folder. Install it first, with CurseForge.")
 	}
 	var k *key
 	var sealed []byte

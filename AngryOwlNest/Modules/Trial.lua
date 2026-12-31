@@ -42,7 +42,7 @@ Trial.DECISIONS = { "on", "renew", "full", "no", "skip" }
 
 local S = Schema
 local STAMP = S.Int(0, 2 ^ 40)
-Trial.TEXT = S.Obj({ u = STAMP, t = S.Opt(S.Text(1800)) })     -- t absent = the add-on's own text
+Trial.TEXT = S.Obj({ u = STAMP, t = S.Opt(S.Text(1800)) })     -- t absent = the addon's own text
 Trial.SCHEMA = S.Obj({ u = STAMP, m = S.Map(S.Str(64), S.Obj({ at = STAMP, u = STAMP, s = S.Tag() }), 200),
     ap = S.Opt(Trial.TEXT) })
 Trial.OPINION_SCHEMA = S.Obj({ u = STAMP,

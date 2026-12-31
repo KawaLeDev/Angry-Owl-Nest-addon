@@ -373,7 +373,7 @@ local function checkVersion()
     local v = Players.NewerVersion()
     if v and v ~= told then
         told = v
-        ns.Print(string.format(ns.L["Your add-on is out of date (the guild uses %s, you have %s). Update it in the CurseForge app, then type /reload."],
+        ns.Print(string.format(ns.L["Your addon is out of date (the guild uses %s, you have %s). Update it in the CurseForge app, then type /reload."],
             v, tostring(ns.VERSION)))
         if ns.Window and ns.Window.ShowOutdated then ns.OutOfCombat(function() ns.Window.ShowOutdated(v) end) end
     end

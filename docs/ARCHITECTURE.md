@@ -1,10 +1,10 @@
 # Angry Owl Nest — Architecture
 
-All-in-one guild add-on for **Angry Owl** (WoW: Forever, Horde, RP-PvP).
+All-in-one guild addon for **Angry Owl** (WoW: Forever, Horde, RP-PvP).
 GPL-2.0-or-later license. Interface `16001`. Lua 5.1. No external library.
 
 This document is the technical reference. Decisions and their reasons are in `docs/DECISIONS.md`, the
-study of existing add-ons in `docs/analysis/`.
+study of existing addons in `docs/analysis/`.
 
 ---
 
@@ -20,7 +20,7 @@ study of existing add-ons in `docs/analysis/`.
    automation. Chat actions only happen on a click.
 5. **Quiet.** No pop-ups, sounds or spam beyond the alerts a player can turn off. A window you open,
    tooltip lines.
-6. **Zero effort for members.** A member types nothing and clicks no "sync": the add-on reads what the game
+6. **Zero effort for members.** A member types nothing and clicks no "sync": the addon reads what the game
    already shows (professions, bags, bank, trades) and shares it on its own, unseen. Only officers make a
    few settings.
 7. **Tested outside the game.** Every logic module has `lua5.1` tests with a simulated client, including
@@ -125,7 +125,7 @@ StoredRecord = {
 ## 5. Security model
 
 ### Threats
-A guild member with a modified add-on; a player outside the guild who whispers; an old version; corrupted
+A guild member with a modified addon; a player outside the guild who whispers; an old version; corrupted
 data in the SavedVariables; a client that floods memory or CPU.
 
 ### Defences
@@ -247,7 +247,7 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
 - `idea` (D47): a player's last ideas `{ u, e = { {t, at} } }`, read by officers (Settings > Feedback).
 - `talk` (D132): an officer's conversation with someone from the inbox, one record per officer, person and page
   (`<officer>|<checksum of the person's key>#<page>`): `{ u, p, n, e = { {at, t, o = by the officer} } }`. **Officers only**
-  (`officers = true` in `Replica.Kind`): published on the OFFICER add-on channel, named only in officers' hellos, given to
+  (`officers = true` in `Replica.Kind`): published on the OFFICER addon channel, named only in officers' hellos, given to
   and taken from officers only, wiped when the player is no longer one. `days = 90`: dropped everywhere after that. Not exported.
 - `trial` (D137): officers' word on new members `{ u, m = { [char key] = { at = joined, u = decided, s = on | renew | full | no |
   skip } }, ap = { u, t = the rules shown before applying } }`, newest entry per character. An entry made from a join has
@@ -322,7 +322,7 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
   `lootTimer`, 30 s) or everyone answered; one roll at a time. First roll per player; modes `sr` (main spec reservers,
   1-100), `free` (1-100), `ms` (1-100 main and 1-99 off spec together, main first). Give = `GiveMasterLoot(slot, candidate)` on
   click, while the corpse is open (unverified in game).
-- Messages on the RAID / PARTY add-on channel, open kinds (pick-up players hear them), believed only from the player who
+- Messages on the RAID / PARTY addon channel, open kinds (pick-up players hear them), believed only from the player who
   runs the loot (`ML.RunsLoot`): `lroll { n = roll id, i, l = item string, m = mode, s = seconds, w = who may roll }` (same id
   again = new time left), `lrend { n, w, r, b }`. `lpass { n }`: whisper to the looter. Nothing stored. An unknown mode shows no card.
 - `Reserves.Here(w)`: only reservers in the group may roll. `d.game`: won with the game's Request Roll, still to give. `ML.Note`: local loot log, `/nest loot log` (D155).
@@ -330,7 +330,7 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
 - `Modules/LootBags.lua` (D157): finds the drops in my bags (`d.bag`, `d.left`, `d.where`, `d.gone`), saves them in `account.lootBags`, follows the trade
   window. `ML.RollOrQueue(d, mode)`: roll now or in line. `ML.TakeAll`, `ML.TellWinner`, `ML.Traded`.
 - `lh`: officers' history pages `{ u, e = { at, i, b, it, w, r, k } }` written from the loot message by the
-  master looter's add-on (officers only). Own entries past the time kept are dropped when a page is rewritten.
+  master looter's addon (officers only). Own entries past the time kept are dropped when a page is rewritten.
 - `lhs`: officers' settings `{ u, keep (days, default 56), since (cleared at) }`; newest by `Rules.Trusted`.
 - Copies of the same loot (item, winner, within 3 min) count once. Export section `loot_history`.
 
@@ -357,7 +357,7 @@ arriving) must not overwrite typed, unsaved text. Only exception: the Notepad sa
 
 ## 12. The contract with the outside (bot, website)
 
-An add-on cannot reach the Internet. It gives its data in **one versioned JSON format**, described by
+An addon cannot reach the Internet. It gives its data in **one versioned JSON format**, described by
 `contracts/export-1.schema.json` (JSON Schema) and checked by the tests on a real output.
 
 - **Envelope**: `{ format: "angry-owl-nest/export", version: 1, addon_version, guild, exported_at,
@@ -374,7 +374,7 @@ An add-on cannot reach the Internet. It gives its data in **one versioned JSON f
 - **Way back (bot → game)**: a line pasted on Discord (D121) or the Windows app's file (D143, app-mailbox.md),
   **validated like network data** (never taken on trust).
 
-## 13. Compatibility between add-on versions
+## 13. Compatibility between addon versions
 
 A guild will always have members on different versions. Rules:
 
@@ -389,9 +389,9 @@ A guild will always have members on different versions. Rules:
   don't catch up on them by hello (they still get live posts, and ignore them).
 - **Protocol**: `Protocol.VERSION` changes only for a break in the envelope; a message from a newer version
   is ignored.
-- **Local database**: `Store.SCHEMA` + migrations; a database newer than the add-on is set aside, never
+- **Local database**: `Store.SCHEMA` + migrations; a database newer than the addon is set aside, never
   overwritten.
-- Each character publishes its add-on version: Guild › Officers shows who must update.
+- Each character publishes its addon version: Guild › Officers shows who must update.
 - **Open kinds** (D58): `gq` / `gev` (+ `ginv`; optional `fv` / `fc` carry the friends' rules, D67) are the only messages heard from players outside the guild
   (`open = true`): whisper only, authority "any", the handler trusts nothing but the sender's name.
 - **Inventory requests**: the limit per asker grows with the number of record kinds (2 per kind), otherwise
@@ -400,6 +400,6 @@ A guild will always have members on different versions. Rules:
 ## 14. Names for whispers and invites
 
 Forever names have a space; a whisper target cannot. `Guild.WhisperName` replaces spaces with hyphens
-("Bob-Doe", "Bob-Doe-12"), like GuildOS (`WhisperTarget`). Used for `/w`, invitations and add-on whispers.
+("Bob-Doe", "Bob-Doe-12"), like GuildOS (`WhisperTarget`). Used for `/w`, invitations and addon whispers.
 The test simulator now refuses a target with a space: the old form broke all catch-up by whisper. A copy
 received second-hand (unconfirmed) is asked again from its author if they are online.

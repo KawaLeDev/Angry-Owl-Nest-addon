@@ -198,8 +198,8 @@ local function build(page)
         end
     end
 
-    -- My week: brushes, note, save. Above the grid: Save shows without scrolling, also
-    -- under the Discord card on the smallest window (Kawa 2026-12-23).
+    -- My week: brushes, note, save. Above the grid: Save shows without scrolling
+    -- on the smallest window (Kawa 2026-12-23).
     local bar = W.Card(page)                 -- brushes, note and Save in one card (docs/UI.md 5)
     bar:SetPoint("TOPLEFT", 16, -BAR_TOP)
     bar:SetPoint("RIGHT", -16, 0)

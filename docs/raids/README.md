@@ -2,10 +2,10 @@
 
 What the guild knows about the raids, first gathered on 10 December 2026, **checked again boss by boss
 on 24 December 2026** (after the last raid hotfix, 18 December) and compared with a third source on 27 December, then checked again on 29 December. These
-notes feed the **Raid › Guides** page of the add-on (`AngryOwlNest/Data/Guides.lua`).
+notes feed the **Raid › Guides** page of the addon (`AngryOwlNest/Data/Guides.lua`).
 
 **Warning: not checked by us in game.** It comes from kill logs and the game files, relayed by
-guide sites. Names, order and numbers may change. What we see in the raid wins: fix it in the add-on
+guide sites. Names, order and numbers may change. What we see in the raid wins: fix it in the addon
 (Propose a change), an officer approves.
 
 The current text of each boss is in `AngryOwlNest/Data/RaidCards.lua`; the files below keep the sources and the history.

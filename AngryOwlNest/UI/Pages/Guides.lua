@@ -59,7 +59,7 @@ local function fillRead()
     r.sub:SetText(table.concat(sub, "  -  "))
     r.by:SetText(p.at and Theme.Hex("muted", string.format(L["Written by %s, %s"],
         (ns.Players.CharInfo(p.by) or {}).name or p.by, W.Ago(p.at)))
-        or (p.builtin and Theme.Hex("muted", L["Text shipped with the add-on."]) or ""))
+        or (p.builtin and Theme.Hex("muted", L["Text shipped with the addon."]) or ""))
     local warn = p.unverified and (L["Notes gathered from the first kills and the game files ("]
         .. p.unverified .. L["). Check in game; propose a fix if it is wrong."]) or nil
     r.body.warning = warn

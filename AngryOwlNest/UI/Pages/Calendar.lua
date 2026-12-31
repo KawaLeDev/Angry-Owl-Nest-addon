@@ -1197,7 +1197,7 @@ local function build(page)
     ui.none:SetPoint("CENTER", ui.list, "CENTER")
     W.FitWidth(ui.none, 380)
     ui.none:SetWordWrap(true)
-    ui.none:SetText(L["Nothing planned from this day. Post an event: everyone online with the add-on is told."])
+    ui.none:SetText(L["Nothing planned from this day. Post an event: everyone online with the addon is told."])
 
     local panel = W.Panel(page, "surfaceRaised")
     panel:SetPoint("TOPRIGHT", create, "BOTTOMRIGHT", 0, -6)
@@ -1816,7 +1816,7 @@ local function build(page)
         st.form.guests = not st.form.guests
         syncForm()
     end)
-    f.guests.tooltip = L["Players outside the guild who have the add-on see this event and can sign up (Friend of the guild). On by default for every kind; untick for a guild-only event."]
+    f.guests.tooltip = L["Players outside the guild who have the addon see this event and can sign up (Friend of the guild). On by default for every kind; untick for a guild-only event."]
     W.Row({ f.weekly, f.audience, f.guests }, INNER, 26, 6, function(b) b:SetPoint("TOPLEFT", f.avail, "BOTTOMLEFT", 0, -8) end)
     local ls = label(L["GROUP SIZE"], f.weekly)
     f.sizes = {}

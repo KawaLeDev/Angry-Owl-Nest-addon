@@ -101,7 +101,7 @@ func TestGameFolder(t *testing.T) {
 		t.Error("an unrelated folder must be refused")
 	}
 	if _, err := writeInbox(t.TempDir(), "Angry Owl", nil); err == nil {
-		t.Error("no add-on, no file")
+		t.Error("no addon, no file")
 	}
 }
 

@@ -12,7 +12,7 @@ import (
 
 const (
 	addon  = "AngryOwlNest"
-	bridge = "AngryOwlNest_App" // our own small add-on folder: updates of the add-on never touch it
+	bridge = "AngryOwlNest_App" // our own small addon folder: updates of the addon never touch it
 	oldest = 14 * 24 * time.Hour
 )
 
@@ -74,11 +74,11 @@ func tocValue(game, name string) string {
 // The game loads it at login or /reload. True = the file changed.
 func writeInbox(game, guild string, lines []string) (bool, error) {
 	if tocValue(game, "Version") == "" {
-		return false, errors.New("The Angry Owl Nest add-on is not installed in this game folder.")
+		return false, errors.New("The Angry Owl Nest addon is not installed in this game folder.")
 	}
 	face := tocValue(game, "Interface")
 	if !regexp.MustCompile(`^[0-9]+(, ?[0-9]+)*$`).MatchString(face) {
-		return false, errors.New("The Angry Owl Nest add-on looks damaged: install it again.")
+		return false, errors.New("The Angry Owl Nest addon looks damaged: install it again.")
 	}
 	dir := filepath.Join(game, "Interface", "AddOns", bridge)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -90,7 +90,7 @@ func writeInbox(game, guild string, lines []string) (bool, error) {
 		return false, err
 	}
 	var b strings.Builder
-	b.WriteString("-- Written by the Angry Owl Nest app. Data only: the add-on checks every line.\n")
+	b.WriteString("-- Written by the Angry Owl Nest app. Data only: the addon checks every line.\n")
 	b.WriteString("AngryOwlNestInbox = {\n    guild = " + luaString(guild) + ",\n    lines = {\n")
 	for _, l := range lines {
 		if goodLine(l) {

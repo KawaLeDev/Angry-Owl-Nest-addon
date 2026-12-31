@@ -38,7 +38,7 @@ Characters.SCHEMA = S.Obj({
     alts = S.List(KEY, 24),
     main = S.Opt(KEY),
     nick = S.Opt(S.Text(24)),               -- what the guild calls this player (D86, 0.19.0)
-    v = S.Opt(S.Str(16, "^[%w%.%-]+$")),    -- add-on version (officers see who should update)
+    v = S.Opt(S.Str(16, "^[%w%.%-]+$")),    -- addon version (officers see who should update)
     tags = S.Opt(S.List(S.Tag(), 16)),      -- THIS character's tags (Characters.TAGS); before 0.9: the player's
     -- The tags of every character of the account in this guild (key -> tags), so a
     -- player can tag an alt without logging it in. Only counted for the player's own

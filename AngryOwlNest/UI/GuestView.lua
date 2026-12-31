@@ -37,7 +37,7 @@ local function statusText()
         return Theme.Hex("goldPale", ns.Guests.Receiving() and L["The guild is answering. This can take up to a minute..."]
             or L["Asking the guild..."])
     end
-    local why = s == "nobody" and L["No reply yet. Your contact needs the add-on, and cannot reply during a boss fight."]
+    local why = s == "nobody" and L["No reply yet. Your contact needs the addon, and cannot reply during a boss fight."]
         or s == "offline" and L["Not online, or the name is misspelled."]
         or s == "partial" and L["The guild's reply stopped halfway."]
         or s == "unsent" and L["Your question could not be sent. Wait a moment."]
@@ -147,7 +147,7 @@ local function fillEvents()
         .. (e.p and ("   " .. Theme.Hex("muted", string.format(L["T %d  H %d  D %d"], roles.tank, roles.heal, roles.dps))) or ""))
     f.people:SetItems(people)
     f.noPeople:SetShown(#people == 0)
-    f.noPeople:SetText(e.p and L["Nobody yet."] or L["The list shows once a member updates the add-on."])
+    f.noPeople:SetText(e.p and L["Nobody yet."] or L["The list shows once a member updates the addon."])
 end
 
 local function instances()
@@ -767,9 +767,8 @@ local function fillConnect()
     local f = ui
     f.status:SetText(statusText())
     local gs = ns.Guests.State()
-    f.discord:Fill({ { label = L["Your link"], url = gs.dc } })
     f.specCard:ClearAllPoints()
-    f.specCard:SetPoint("TOPLEFT", f.discord:IsShown() and f.discord or f.connectCard, "BOTTOMLEFT", 0, -W.COL_GAP)
+    f.specCard:SetPoint("TOPLEFT", f.connectCard, "BOTTOMLEFT", 0, -W.COL_GAP)
     f.contacts:SetText(#gs.contacts > 0 and (L["Asked first: "] .. table.concat(gs.contacts, ", "))
         or Theme.Hex("muted", L["Nobody yet."]))
     -- The card grows with its two texts (a long status, many contacts).
@@ -828,10 +827,7 @@ local function buildConnect(pg)
     f.contacts:SetJustifyH("LEFT")
     f.contacts:SetWordWrap(true)
 
-    -- The guild's Discord link (Kawa 2026-12-17), when its officers set one.
     f.connectCard = c
-    f.discord = W.DiscordCard(pg, 520, 90)
-    f.discord:SetPoint("TOPLEFT", c, "BOTTOMLEFT", 0, -W.COL_GAP)
 
     -- My specs: the 2 I play of my class's 3; the guild sees them on its friends list.
     local sc = card(pg)

@@ -88,7 +88,7 @@ local function build(page)
     ui.open = {}
     local head = W.Text(page, "heading", "gold")
     head:SetPoint("TOPLEFT", 16, -8)
-    head:SetText(L["Players outside the guild who sign up to our events with the add-on."])
+    head:SetText(L["Players outside the guild who sign up to our events with the addon."])
     ui.count = W.Text(page, "label", "inkMuted")
     ui.count:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -6)
     ui.search = W.Input(page, L["Search a name or a guild"], 220)

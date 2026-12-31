@@ -13,7 +13,7 @@ local GR = ns.GuideReader
 
 local DETAIL_W = 310
 local OFFICER_TIPS = "Guild > Guild farm: post what to farm.\n"
-    .. "Feathers > Donations: record gifts (after a trade to you, the add-on asks).\n"
+    .. "Feathers > Donations: record gifts (after a trade to you, the addon asks).\n"
     .. "Guild > Banlist: clear a name for the whole guild.\nMe > My settings: export everything for the Discord bot."
 
 local function itemName(id)
@@ -199,7 +199,7 @@ local function versionsText()
     local parts = {}
     for v, n in pairs(byVersion) do parts[#parts + 1] = string.format("%s : %d", v, n) end
     table.sort(parts)
-    local text = string.format(L["%d of %d characters have the add-on."], with, total) .. "\n"
+    local text = string.format(L["%d of %d characters have the addon."], with, total) .. "\n"
         .. string.format(L["Versions: %s"], #parts > 0 and table.concat(parts, ", ") or "-")
     if #old > 0 then
         table.sort(old)
@@ -387,8 +387,8 @@ local function buildOfficers(page)
     oui.item = field(L["Feathers per item not listed"], -80)
     oui.bonus = field(L["Farm list multiplier (1 = none)"], -112)
 
-    -- The guild's Discord invite link (Kawa 2026-12-17): members see it on My agenda,
-    -- friends of the guild on their Connection page.
+    -- The guild's Discord invite link (Kawa 2026-12-17): shown at the top of the window
+    -- on every page (D160); friends of the guild only get theirs.
     local cd = card(L["Discord links (members, friends of the guild)"])
     oui.cDiscord = cd
     oui.discord = box(typed(W.Input(cd, L["Members: https://discord.gg/..."])))
@@ -490,7 +490,7 @@ local function buildOfficers(page)
     oui.items:SetPoint("TOPLEFT", addItem, "BOTTOMLEFT", 0, -8)
     oui.items:SetPoint("BOTTOMRIGHT", -14, 8)
 
-    local cw = card(L["Add-on in the guild"])
+    local cw = card(L["Addon in the guild"])
     oui.cVersions = cw
     oui.versions = W.Text(cw, "small", "ink")
     oui.versions:SetPoint("TOPLEFT", 14, -38)

@@ -268,7 +268,7 @@ ns.Window.Show("guild", "news")
 local hiddenOnPick = not ns.Welcome.Shown()
 local helpButton
 for _, f in ipairs(tia.frames) do
-    if f._kind == "Button" and f.tooltip == "Tips: how the add-on works" then helpButton = f end
+    if f._kind == "Button" and f.tooltip == "Tips: how the addon works" then helpButton = f end
 end
 click(helpButton)
 local helpOpens = ns.Welcome.Shown()
@@ -1208,18 +1208,19 @@ do
         tostring(grid ~= nil), saved, tostring(shown)))
     if not (grid and saved == 3 and shown) then errors = errors + 1 end
 end
--- Discord links (Kawa 2026-12-17): officers save them, My agenda shows the members' one.
+-- Discord links (Kawa 2026-12-17): officers save them, every page shows both in the header (D160).
 do
     ns.Window.Show("officers", "tools")
     W:run(1)
     local okSet = ns.Rules.SetDiscord("discord.gg/owls", "discord.gg/owlfriends")
-    ns.Window.Show("character", "hub")
+    ns.Window.Show("encyclopedia", "macros")
     W:run(1)
-    local shown
+    local n = 0
     for _, f in ipairs(tia.frames) do
-        if f.url == "https://discord.gg/owls" and f._shown then shown = true end
+        if (f.url == "https://discord.gg/owls" or f.url == "https://discord.gg/owlfriends") and f._shown then n = n + 1 end
     end
-    print("discord card on My agenda: " .. tostring(okSet) .. " " .. tostring(shown))
+    local shown = n == 2
+    print("discord links in the header: " .. tostring(okSet) .. " " .. tostring(shown))
     if not (okSet and shown) then errors = errors + 1 end
     ns.Rules.SetDiscord("", "")
 end

@@ -20,7 +20,7 @@ Welcome.TIPS = {
       "Type /nest or click the owl on the minimap. It opens on My hub > My agenda: your next event, what waits "
         .. "for your answer, your reserves and feathers. The ? at the top right opens these tips again." },
     { I .. "INV_Misc_Gear_01", "NOTHING ELSE TO FILL IN",
-      "The add-on reads your gear and professions by itself and shares them with the guild. "
+      "The addon reads your gear and professions by itself and shares them with the guild. "
         .. "Log in each of your characters once so they all appear." },
     { I .. "INV_Misc_PocketWatch_01", "GUILD CALENDAR",
       "Guild > Calendar shows the month, with each raid's icon on its day. Click a day: its event opens on "
@@ -29,7 +29,7 @@ Welcome.TIPS = {
       "When an event uses reserves, open My hub > My loot & reserves and click MS (main spec) or OS (off spec) "
         .. "on the items you want, then Save my reserves. Lose your roll on a reserved item and you get +1 feather." },
     { I .. "INV_Misc_Coin_01", "FEATHERS",
-      "Coming to events, giving to the guild and your first steps in the add-on earn feathers. "
+      "Coming to events, giving to the guild and your first steps in the addon earn feathers. "
         .. "See them in My hub > My feathers." },
     { I .. "INV_Misc_Gear_01", "A SMALLER ADD-ON",
       "Two menus do it all: Me is about you, Guild is what you do with the guild. "
@@ -38,7 +38,7 @@ Welcome.TIPS = {
       "Report a player to the banlist. "
         .. "Invite a player outside the guild to our events with \"Invite as friend of the guild\"." },
     { I .. "INV_Misc_Note_01", "COMMANDS",
-      "/nest opens the window. /nest event: post an event. /nest options: the add-on in Esc > Options > AddOns. "
+      "/nest opens the window. /nest event: post an event. /nest options: the addon in Esc > Options > AddOns. "
         .. "/nest reset: the window back to its size. /nest log: something wrong? Send it to an officer." },
 }
 

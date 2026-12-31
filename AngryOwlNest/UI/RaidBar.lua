@@ -57,7 +57,7 @@ function Bar.Lines()
     add(L["Repair:"], repair)
     if #lines == 0 and #unknown < #list then lines[1] = Theme.Hex("success", L["Everyone checked is ready."]) end
     if #unknown > 0 then
-        lines[#lines + 1] = Theme.Hex("muted", L["Not checked (too far, or no add-on):"]) .. " " .. names(unknown)
+        lines[#lines + 1] = Theme.Hex("muted", L["Not checked (too far, or no addon):"]) .. " " .. names(unknown)
     end
     if waiting then lines[#lines + 1] = Theme.Hex("muted", L["Waiting for answers..."]) end
     return lines
