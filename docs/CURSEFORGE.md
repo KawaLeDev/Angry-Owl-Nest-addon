@@ -11,7 +11,7 @@ Last rewrite: 2026-12-14 (v0.21.0: kill on sight parked), short and friendly for
 **Your guild's home in WoW: Forever.**
 
 Type `/nest`, and everything your guild shares is in one black and gold window.
-You have nothing to fill in: the addon reads what the game shows and shares it with your guild by itself.
+You only fill in three things: your spec, the hours you usually play, and your answer to the coming raids. The addon asks for them. Everything else it reads from the game and shares with your guild by itself.
 
 ## What you can do
 

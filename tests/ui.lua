@@ -202,7 +202,7 @@ do
     local me = {}
     for i, def in ipairs(ns.Window.Pages("character")) do me[i] = def.key end
     print("me tabs: " .. table.concat(me, ","))
-    if table.concat(me, ",") ~= "hub,mine,loot,contribution,economy,tax,notepad,settings,feedback" then errors = errors + 1 end
+    if table.concat(me, ",") ~= "hub,mine,loot,contribution,economy,tax,notepad,settings,feedback,mustdo" then errors = errors + 1 end
     local enc = {}
     -- Four labelled parts (Kawa 2026-12-17): changes & classes, dungeons & raids, craft, quests & items.
     for i, def in ipairs(ns.Window.Pages("encyclopedia")) do enc[i] = def.key end
@@ -217,6 +217,7 @@ end
 -- click on the Guild section stays on them.
 ns.Store.Settings().welcomeSeen = false
 ns.Window._ResetAutoOpen()
+ns.MustDoCard._Reset()
 local auto = ns.Window.AutoOpen()
 local onRules = ns.Window.Current() == "guild/charter"
 ns.Window.Show("guild")
@@ -232,24 +233,54 @@ if ns.Charter.MustSign() then
 else
     ns.Window.Show("guild")
 end
--- "I accept" opens the tips, then Home. The week is not forced (Kawa 2026-12-14): a card on Home
--- and a gold dot on User until it is filled.
-local notGated = ns.Window.Gate() == nil and not ns.Availability.Filled()
-print("I accept lets the member in, week not forced: " .. tostring(notGated))
-if not notGated then errors = errors + 1 end
--- 0.25.0 (Kawa): the week grid is the first card of My agenda; the old page id leads there.
+-- D166 (Kawa 2027-01-02): then the spec, the usual week and the raids of the next 7 days; the window stays there.
+-- First spec; the week is painted below, on the must-fill page; the raid after it.
+local MD = ns.MustDo
 W:run(1)
-ns.Window.Show("character", "availability")
+local function pressed(text)
+    for _, f in ipairs(tia.frames) do
+        if f._kind == "Button" and type(f.label) == "table" and f._shown ~= false and tostring(f.label._text):find(text, 1, true) == 1 then
+            click(f); W:run(1); return true
+        end
+    end
+    print("no button: " .. text); errors = errors + 1
+end
+local function onMust(step) return ns.Window.Current() == "character/mustdo" and MD.List()[1] == step end
+local specFirst = onMust("spec")
+ns.Window.Show("guild", "calendar"); ns.Window.Show("character", "settings")
+local stays = onMust("spec")
+pressed("Demonology"); pressed("Save my spec")
+print(string.format("must fill in: spec first %s, no other page opens %s, saved %s, then the week %s", tostring(specFirst), tostring(stays),
+    tostring(ns.Characters.Specs(ns.Characters.Me().key)[1] == 2), tostring(onMust("week"))))
+if not (specFirst and stays and onMust("week")) or ns.Characters.Specs(ns.Characters.Me().key)[1] ~= 2 then errors = errors + 1 end
+-- The card on the screen once the window is closed; neither in a fight.
+env.AngryOwlNestWindow = env.AngryOwlNestWindow or ns.Window.Content():GetParent()
+env.AngryOwlNestWindow:Hide(); W:run(20); ns.MustDoCard.Refresh()      -- (the mock's Hide fires no OnHide)
+local cardOn = ns.MustDoCard.Shown()
+local lockdown = env.InCombatLockdown
+env.InCombatLockdown = function() return true end
+local free = ns.Window.Gate() == nil
+tia:event("PLAYER_REGEN_DISABLED")
+local cardOff = not ns.MustDoCard.Shown()
+env.InCombatLockdown = lockdown
+tia:event("PLAYER_REGEN_ENABLED"); W:run(2)
+print(string.format("reminder card: window closed %s, fight: gone %s and page free %s, after: back %s", tostring(cardOn), tostring(cardOff),
+    tostring(free), tostring(ns.MustDoCard.Shown())))
+if not (cardOn and cardOff and free and ns.MustDoCard.Shown()) then errors = errors + 1 end
+ns.Window.Show("guild"); ns.MustDoCard.Refresh()
+if ns.MustDoCard.Shown() then print("reminder card over the window"); errors = errors + 1 end
+W:run(1)
 local cells = 0
 for _, f in ipairs(tia.frames) do if f.index and f.day and f._shown ~= false then cells = cells + 1 end end
-print(string.format("my hub holds the week: page %s, %d cells", tostring(ns.Window.Current()), cells))
-if ns.Window.Current() ~= "character/hub" or cells < 7 * 24 then errors = errors + 1 end
--- Save with nothing painted: nothing saved.
+print(string.format("the must-fill page holds the week: page %s, %d cells", tostring(ns.Window.Current()), cells))
+if ns.Window.Current() ~= "character/mustdo" or cells < 7 * 24 then errors = errors + 1 end
 local function clickSave()
     for _, f in ipairs(tia.frames) do
         if f._kind == "Button" and type(f.label) == "table" and f.label._text == "Save" and f._shown then click(f) end
     end
 end
+clickSave()
+if ns.Availability.Filled() or not onMust("week") then print("empty week accepted"); errors = errors + 1 end
 env.IsMouseButtonDown = function() return true end
 for _, f in ipairs(tia.frames) do
     if f.index and f.day == 2 and f.hour == 20 then rawget(f, "_scripts").OnMouseDown(f) end
@@ -258,6 +289,12 @@ clickSave()
 W:run(1)
 print("week saved: " .. tostring(ns.Availability.Filled()))
 if not ns.Availability.Filled() then errors = errors + 1 end
+-- Nothing missing: My agenda (its week card: tests/layout.lua), then the tips once.
+ns.Window.Show("character", "availability")
+print("all filled in: " .. tostring(ns.Window.Current()))
+if ns.Window.Current() ~= "character/hub" then errors = errors + 1 end
+-- The pages below are tested one by one: the raids they post and the specs they clear must not take the window back (tested in tests/layout.lua).
+MD.List = function() return {} end
 local welcomeOk = ns.Welcome.Seen() and not ns.Welcome.Due()
 print("tips open once after the rules: " .. tostring(welcomeOk))
 if not welcomeOk then errors = errors + 1 end
@@ -445,6 +482,7 @@ do
     local function treeButton(i)
         for _, f in ipairs(tia.frames) do if f._kind == "Button" and f.tree == i and f._shown then return f end end
     end
+    ns.Characters.SetSpecs(me, {})
     W:run(3)                                      -- "Saved" is over: the button has its name back
     click(treeButton(3))
     local pickOnly = #ns.Characters.Specs(me) == 0

@@ -94,6 +94,7 @@ Modules\Briefing.lua
 Modules\Recruitment.lua
 Modules\EarlyBonus.lua
 Modules\Trial.lua
+Modules\MustDo.lua
 Modules\Guests.lua
 Modules\Talks.lua
 Modules\Reserves.lua
@@ -130,6 +131,7 @@ UI\Pages\Banlist.lua
 UI\Pages\Kos.lua
 UI\Pages\PvpRoster.lua
 UI\Pages\Availability.lua
+UI\Pages\MustDo.lua
 UI\Pages\Farm.lua
 UI\Pages\Officers.lua
 UI\Pages\Recruit.lua
@@ -145,6 +147,7 @@ UI\Pages\Calendar.lua
 UI\Pages\Loot.lua
 UI\Pages\LootImport.lua
 UI\RollCard.lua
+UI\MustDoCard.lua
 UI\LootWindow.lua
 UI\Pages\MasterLoot.lua
 UI\Pages\Raid.lua

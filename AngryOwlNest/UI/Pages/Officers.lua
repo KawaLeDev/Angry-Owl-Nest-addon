@@ -246,7 +246,7 @@ end
 -- scrolls, whatever was changed above it. Nothing typed or picked applies before.
 local function unsaved()
     if oui.gold.typed or oui.item.typed or oui.bonus.typed or oui.discord.typed or oui.discordF.typed
-        or oui.tell.pick ~= nil or next(oui.permPick) then return true end
+        or oui.tell.pick ~= nil or next(oui.permPick) or next(oui.mustPick) then return true end
     for _, box in pairs(oui.eventPts) do if box.typed then return true end end
     return false
 end
@@ -281,10 +281,11 @@ local function saveAll(self)
         for k, who in pairs(oui.permPick) do c.perm[k] = who end
         c.dc, c.df = dc or nil, df or nil
         if tell ~= nil then c.dl = tell or nil end
+        for f, off in pairs(oui.mustPick) do c.mu[f] = off or nil end
     end)
     if not ok then return fail(L[err3] or err3) end
     for _, box in ipairs(oui.boxes) do box.typed = nil end
-    oui.tell.pick, oui.permPick = nil, {}
+    oui.tell.pick, oui.permPick, oui.mustPick = nil, {}, {}
     self:Confirm()
     oui.fill()
     oui.err:SetText(Theme.Hex("success", L["Saved."]))
@@ -312,12 +313,18 @@ local function fillOfficers()
         b:SetBorderColor(oui.permPick[k] and "gold" or "line")
         put(oui.eventPts[k], P.Format(r.pts.event[k] or 0))
     end
+    for f, b in pairs(oui.must) do
+        local off = oui.mustPick[f]
+        if off == nil then off = r.mu[f] == true end
+        b.label:SetText(W.Tick(not off, b.text))
+    end
     local text = versionsText()
     if ns.Charter.CanEdit() then text = text .. "\n\n" .. charterText() end
     -- The cards, one under the other, each as tall as what it holds.
     local st = oui.stack
     st:Begin()
     st:Place(oui.cEvents, 40 + #ns.Events.KINDS * 28 + 8)
+    st:Place(oui.cMust, 104)
     st:Place(oui.cValues, 154)
     st:Place(oui.cDiscord, 130)
     st:Place(oui.cBankers, 76 + math.min(BANKER_ROWS, #(r.bankers or {})) * 24 + 8)
@@ -344,7 +351,7 @@ local function buildOfficers(page)
         if page:IsVisible() then ns.Coalesce("officers.fit", 0.1, fillOfficers) end
     end)
     oui.stack = st
-    oui.boxes, oui.permPick = {}, {}
+    oui.boxes, oui.permPick, oui.mustPick = {}, {}, {}
     local function box(b)
         b:HookScript("OnTextChanged", function(_, user) if user then syncSave() end end)
         oui.boxes[#oui.boxes + 1] = b
@@ -375,6 +382,26 @@ local function buildOfficers(page)
         e:SetPoint("LEFT", b, "RIGHT", 8, 0)
         e:SetHeight(24)
         oui.perm[k], oui.eventPts[k] = b, e
+    end
+
+    -- What members must fill in before the rest of the addon opens (D166).
+    local cm = card(L["Members must fill in"])
+    oui.cMust, oui.must = cm, {}
+    for n, x in ipairs({ { "nw", L["Their spec and their usual week"] }, { "nr", L["An answer to every raid of the next 7 days"] } }) do
+        local f = x[1]
+        local b = W.Button(cm, "", "ghost", function()
+            local saved = R.Get().mu[f] == true
+            local off = oui.mustPick[f]
+            if off == nil then off = saved end
+            off = not off
+            if off == saved then oui.mustPick[f] = nil else oui.mustPick[f] = off end
+            fillOfficers()
+        end)
+        b:SetSize(360, 24)
+        b:SetPoint("TOPLEFT", 14, -38 - (n - 1) * 30)
+        b.tooltip = L["On: the window stays on that page until it is filled in, and a small card stays on their screen. Never in combat, in an instance or in a raid group."]
+        b.text = x[2]
+        oui.must[f] = b
     end
 
     local cv = card(L["Feather values"])

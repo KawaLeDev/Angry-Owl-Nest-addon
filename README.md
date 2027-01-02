@@ -76,9 +76,11 @@ Type `/nest reset`.
 - **Charter** (Guild › Charter): the guild rules, the raid roster rules and Raiding elsewhere. You accept the
   guild rules **once**: one click on **I have read and accept the guild rules**. When officers change them
   later, User › My agenda shows a card to read them again (nothing is locked). Officers edit them with **Edit the charter**.
-- **First open**: the addon opens by itself when you log in, on the guild rules. Accept them, read the tips
-  (the **?** at the top right opens them again), and you're in. Your usual week (My hub › My agenda) is
-  not forced: My agenda and a gold dot on **User** remind you until you fill it (+1 feather).
+- **First open**: the addon opens by itself when you log in, on the guild rules. Accept them, pick your
+  spec, paint your usual week, read the tips (the **?** at the top right opens them again), and you're in.
+- **To fill in**: your spec, your usual week, and an answer to every raid of the next 7 days (**Can't** is an answer too).
+  Until it is done, the addon's window stays on that page and a small gold card stays on your screen. Never in a fight, in an
+  instance or in a raid group. Officers switch it off in Officers › Officer tools, **Members must fill in**.
 - **Saving**: a click on a choice (Yes / Maybe / No, a role, a tag, a setting, MS / OS) only picks it.
   Click the gold **Save** button next to it (**Save my answer**, **Save settings**...) to send it: the button
   reads **Saved** for 2 seconds and the line next to it says **Saved**. My notepad saves as you type.

@@ -12,8 +12,9 @@
 --
 -- Window.Show(section, page, args) opens a page; args go to its show().
 --
--- First open (Kawa, 2026-12-11): the guild rules, then the availability
--- week, and only then the rest (Window.Gate). The window opens by itself on
+-- First open: the guild rules; then what a member must fill in (spec, week,
+-- raids of the next 7 days: Modules/MustDo.lua), and only then the rest
+-- (Window.Gate). The window opens by itself on
 -- that step at login (Window.AutoOpen, D64). Players outside any guild get
 -- the Friend of the guild panel instead (UI/GuestView.lua).
 ----------------------------------------------------------------------
@@ -660,8 +661,10 @@ local function build()
         end
         -- Out of date: the warning each time the add-on opens (Kawa 2026-12-17).
         if ns.Players and ns.Players.NewerVersion() then Window.ShowOutdated() end
+        ns.Bus.Emit("Window.Toggled")
     end)
     f:SetScript("OnHide", function()
+        ns.Bus.Emit("Window.Toggled")
         if current.section then leaving(nil, current.section .. "/" .. (current.page[current.section] or "")) end
     end)
     return f
@@ -717,9 +720,9 @@ local function run(def, what, pf, args)
 end
 
 -- The step a member must finish before using the add-on, as section, page;
--- nil when there is none. 1. accept the guild rules, 2. fill the week.
--- Only the guild rules, once (Kawa 2026-12-14). The week is not forced any
--- more: Home shows a card and the menu a gold dot until it is filled.
+-- nil when there is none. 1. accept the guild rules, once. 2. spec, usual week
+-- and an answer to the raids of the next 7 days (Kawa 2027-01-02, D166), never
+-- in combat, in an instance or in a raid group.
 function Window.Gate()
     if Window.GuestOnly() then
         -- A friend of the guild: the friends' rules first (D67), once a member sent them.
@@ -727,6 +730,7 @@ function Window.Gate()
         return nil
     end
     if ns.Charter and ns.Charter.MustSign() then return "guild", "charter" end
+    if ns.MustDo and ns.MustDo.Locked() then return "character", "mustdo" end
     return nil
 end
 
@@ -932,11 +936,14 @@ end
 -- never in combat, never for players outside a guild.
 Window.LOGIN_DELAY = 6          -- seconds after login: the guild roster has arrived
 local autoOpened = {}
+local loginOver = false         -- 3 minutes after login
 function Window.AutoOpen()
     if Window.GuestOnly() then return false end
     local gs, gp = Window.Gate()
     if not gs then return false end
     local step = gs .. "/" .. gp
+    -- Later in the session a raid comes due: a warning and the small card, never a window in the player's face.
+    if gp == "mustdo" and loginOver then return false end
     if autoOpened[step] then return false end
     if Window.Current() == step then autoOpened[step] = true; return false end
     autoOpened[step] = true
@@ -946,7 +953,7 @@ function Window.AutoOpen()
     return true
 end
 
-function Window._ResetAutoOpen() autoOpened = {} end   -- tests
+function Window._ResetAutoOpen(over) autoOpened, loginOver = {}, over == true end   -- tests
 
 local function autoOpenSoon() ns.Coalesce("window.autoopen", 1, Window.AutoOpen) end
 
@@ -1100,6 +1107,7 @@ function Window:OnEnable()
     ns.Bus.On("Professions.Updated", Window.Redraw)
     -- First-open steps (D64): open on them after login, and when they come
     -- back (the officers changed the rules, the guild became known later).
+    ns.After(180, function() loginOver = true end)
     ns.After(Window.LOGIN_DELAY, function()
         Window.AutoOpen()
         ns.Bus.On("Guild.Changed", autoOpenSoon)

@@ -243,6 +243,8 @@ end
 
 local function fillHub()
     if not ui.hub then return end
+    ui.avail = ns.AvailabilityView.Card(ui.hub)      -- back from the must-fill page (D166)
+    ui.fit()
     ns.AvailabilityView.Show()
     -- MY EVENTS
     local evs = NewsView.MyEvents(8)
@@ -311,11 +313,7 @@ local function buildHub(page)
     scroll:SetScrollChild(hub)
     ui.hub, ui.evRows, ui.todo = hub, {}, 0
     -- 1. Availability: one big card.
-    local avail = W.Card(hub)
-    ui.avail = avail
-    avail:SetPoint("TOPLEFT", 0, 0)
-    avail:SetSize(ns.AvailabilityView.WIDTH, ns.AvailabilityView.HEIGHT)
-    ns.AvailabilityView.Build(avail)
+    ui.avail = ns.AvailabilityView.Card(hub)
     -- 2. My events.
     local ev = W.Card(hub)
     ev:SetWidth(ns.AvailabilityView.WIDTH)
@@ -333,10 +331,12 @@ local function buildHub(page)
     -- 3. My orders (D126).
     ui.orders = ns.OrdersView.Card(hub, ns.AvailabilityView.WIDTH)
     -- Every card as wide as the room there is (nothing cut at the smallest window).
-    scroll:HookScript("OnSizeChanged", function(self)
-        local w = ns.AvailabilityView.Fit(self:GetWidth())
-        for _, c in ipairs({ hub, avail, ev }) do c:SetWidth(w) end
+    function ui.fit()
+        local w = ns.AvailabilityView.Fit(scroll:GetWidth())
+        for _, c in ipairs({ hub, ui.avail, ev }) do c:SetWidth(w) end
         ui.orders:Fit(w)
+    end
+    scroll:HookScript("OnSizeChanged", function()
         if page:IsShown() and ui.cards then fillHub() end
     end)
     -- 4. To do.

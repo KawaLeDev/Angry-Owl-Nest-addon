@@ -5813,5 +5813,61 @@ print("-- loot in the looter's bags (D157, Kawa 2026-12-29)")
     check("history: the trade and the kept one", #h == 2, #h)
 end)()
 
+section("must fill in: spec, week, raids of the next 7 days (D166)")
+;(function()
+    local W = World.new()
+    local off = W:client("Ana Costa", { rank = 0 })
+    local bob = W:client("Bob Doe", { rank = 3, class = "MAGE" })
+    local low = W:client("Low Doe", { rank = 3, level = 8 })
+    W:run(90)
+    local B, M, now = bob.ns, bob.ns.MustDo, off.ns.Util.Now()
+    local function days(n) W.now = W.now + n * 86400 end      -- a jump, without playing every second
+    local function list(m) return table.concat((m or M).List(), ",") end
+    local function raid(o) o.kind = o.kind or "raid"; local k = off.ns.Events.Post(o); W:run(20); return k end
+    check("spec, then week", list() == "spec,week", list())
+    check("level 8: no spec asked", list(low.ns.MustDo) == "week", list(low.ns.MustDo))
+    B.Charter.MustSign = function() return false end       -- the rules are signed
+    B.Characters.SetSpecs("bob doe", { 2 }); B.Availability.Save(string.rep("2", B.Availability.CELLS))
+    check("both filled: nothing left", list() == "" and not M.Locked(), list())
+    local far = raid({ title = "Far", at = now + 9 * 86400, max = 40 })
+    raid({ kind = "dungeon", title = "Dungeon", at = now + 86400 })
+    check("9 days away, or a dungeon: not asked", list() == "", list())
+    check("the raid came closer: asked", (function() days(2); W:run(70); return list() end)() == "raids", list())
+    check("the officer who posted it is not", not (list(off.ns.MustDo)):find("raids"), list(off.ns.MustDo))
+    local said = {}
+    B.Events._notify = function(t) said[#said + 1] = t end
+    local fresh = World.new and M.Warn()
+    check("warned already, once", fresh == 0 and #said == 0, #said)
+    -- Never while playing with others.
+    bob.env.IsInRaid = function() return true end
+    check("in a raid group: free", not M.Locked() and B.Window.Gate() == nil)
+    bob.env.IsInRaid = function() return false end
+    bob.env.IsInInstance = function() return true, "party" end
+    check("in an instance: free", not M.Locked())
+    bob.env.IsInInstance = function() return false, "none" end
+    check("out again: held", M.Locked() and select(2, B.Window.Gate()) == "mustdo")
+    check("Can't come is an answer", B.Events.Answer(far, "no") and list() == "", list())
+    -- A weekly raid asks every week, unless Every week was ticked.
+    now = off.ns.Util.Now()
+    local wk = raid({ title = "Weekly", at = now + 2 * 86400, max = 40, weekly = true })
+    check("weekly: asked", list() == "raids", list())
+    B.Events.Answer(wk, "yes", "dps"); days(4); W:run(70)
+    check("next week: asked again", list() == "raids", list())
+    B.Events.Answer(wk, "yes", "dps", nil, nil, true); days(7); W:run(70)
+    check("every week: not asked", list() == "", list())
+    off.ns.Events.Cancel(wk)
+    local hi = raid({ title = "High", at = off.ns.Util.Now() + 86400, max = 40 })
+    check("a new raid: asked", list() == "raids", list())
+    off.ns.Events.Cancel(hi); W:run(20)
+    check("cancelled: no longer", list() == "", list())
+    raid({ title = "Sixty", at = off.ns.Util.Now() + 86400, max = 40, minLevel = 60 })
+    check("level 60 raid: not asked of a level 8", not list(low.ns.MustDo):find("raids") and list() == "raids", list())
+    -- Officers switch it off.
+    off.ns.Rules.Edit(function(c) c.mu.nr = true end); W:run(20)
+    check("raids switched off by an officer", list() == "", list())
+    off.ns.Rules.Edit(function(c) c.mu.nw = true end); W:run(20)
+    check("spec and week too, the first switch kept", list(low.ns.MustDo) == "" and B.Rules.Get().mu.nr == true, list(low.ns.MustDo))
+end)()
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

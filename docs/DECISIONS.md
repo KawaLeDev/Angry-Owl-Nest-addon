@@ -1824,3 +1824,19 @@ raid, data arrives all the time.
   with a range instead of an average. When raid purples are counted, fix the row and drop the flag.
 - Disagreeing: the addon AuctionSuite (85% crystals, 15% Large Brilliant Shards, no sample size). Not used.
 - Research: project file knowledge/professions/disenchanting-forever.md. UNVERIFIED in game.
+
+## D166. Members must fill in their spec, their week and the raids of the next 7 days (Kawa 2027-01-02, 0.55.0)
+- Kawa: "people are mandatory to fill in the schedule availability plus spec", a warning one week before an event, "force to arrive on the page
+  and they cannot leave until they fill in". Replaces the "week is not forced" part of D86.
+- `Modules/MustDo.lua` says what is missing, in this order: spec (the character played, level 10 or more), usual week (at least one hour), an
+  answer to each raid within 7 calendar days. `Window.Gate` then keeps the window on `character/mustdo` (UI/Pages/MustDo.lua), one thing at a time.
+- **The addon's window is held, never the game.** It can still be closed: a small gold card (UI/MustDoCard.lua) then stays on the screen until all
+  is filled in. Nothing in combat, in an instance or in a raid group, so a raid leader always reaches the loot and raid pages.
+- At login the window opens by itself on the page. Later in the session: only the warning (chat, screen, sound; `eventAlerts` setting) and the card.
+- Raids only, not dungeons or farm runs: any member can post those. "Can't" counts as an answer. Not asked: the one who posted the raid, a team or
+  tag the player is not in, a raid above the level of all their characters. "Every week" answers a weekly raid once for all.
+- Little work: the spec read from the talents is picked already; role and character (the main first) are picked already for a raid.
+- Officers: Officer tools > **Members must fill in**, two switches, both on by default (Rules field `mu`: nw, nr = switched off). An officer on a
+  version before 0.55.0 who saves Officer tools puts both back on.
+- Friends of the guild are not held. Rewards for answering early and the balance of feathers: part 2, not decided.
+- UNVERIFIED in game.

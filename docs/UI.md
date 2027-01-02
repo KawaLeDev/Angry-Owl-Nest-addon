@@ -210,6 +210,7 @@ no left / right split. Always this order:
   card. Navigation, filters and opening things are not choices: they act at once. Only exception: My notepad
   saves as you type.
 - **Members do (almost) nothing** (D29): no manual entries, no sync button. The addon reads the game.
+  Three exceptions, asked until filled in (D166): spec, usual week, an answer to the raids of the next 7 days.
 - Nothing goes to chat without a click (Blizzard policy).
 - Chosen ghost buttons show it: gold border, bronze fill, bright gold text.
 - Tips for players live behind the `?` button; keep `Welcome.TIPS` true to the code.

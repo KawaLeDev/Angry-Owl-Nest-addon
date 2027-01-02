@@ -57,13 +57,8 @@ local function redraw()
         ui.info:SetText(string.format(players > 1 and L["%d players filled in their week"]
             or L["%d player filled in their week"], players))
     else
-        local gated = ns.Window.Gate() == "character"
-        if gated then
-            ui.info:SetText(Theme.Hex("goldBright", L["Last step: paint the hours you usually play, then click Save. No time now? Click Later."]))
-        else
-            ui.info:SetText(st.dirty and Theme.Hex("goldBright", L["Not saved yet"])
-                or (A.Mine().u > 0 and string.format(L["Saved %s"], W.Ago(A.Mine().u)) or L["Paint your usual week, then save."]))
-        end
+        ui.info:SetText(st.dirty and Theme.Hex("goldBright", L["Not saved yet"])
+            or (A.Mine().u > 0 and string.format(L["Saved %s"], W.Ago(A.Mine().u)) or L["Paint your usual week, then save."]))
     end
     for _, cell in ipairs(ui.cells) do paintCell(cell) end
     for k, b in pairs(ui.modes) do b:SetBorderColor(st.mode == k and "gold" or "line") end
@@ -237,15 +232,15 @@ local function build(page)
     ui.note:SetText(A.Mine().n or "")
     ui.note:HookScript("OnTextChanged", function(self, user) if user then st.dirty = true end end)
     local save = W.Button(bar, L["Save"], "primary", function()
-        local wasGated = ns.Window.Gate() ~= nil
-        if wasGated and not st.draft:find("[12]") then        -- the gate needs at least one hour
+        local wasGated = ns.Window.Current() == "character/mustdo"
+        if wasGated and not st.draft:find("[12]") then        -- D166: at least one hour
             ui.info:SetText(Theme.Hex("danger", L["Paint at least one hour first, then click Save."]))
             return
         end
         if A.Save(st.draft, ui.note:GetText()) then
             st.dirty = false
             redraw()
-            if wasGated then ns.Window.Next() end      -- first open: on to the tips
+            if wasGated then ns.Window.Next() end      -- on to what is missing next, or My agenda
         end
     end)
     save:SetWidth(150)
@@ -308,10 +303,30 @@ local function show()
     redraw()
 end
 
+-- The members' one card: My agenda holds it, the must-fill page borrows it (D166).
+local shared
+local function sharedCard(parent)
+    if not shared then
+        shared = W.Card(parent)
+        shared:SetSize(ns.AvailabilityView.WIDTH, ns.AvailabilityView.HEIGHT)
+        shared:SetPoint("TOPLEFT", 0, 0)
+        build(shared)
+    end
+    if shared:GetParent() ~= parent then
+        shared:SetParent(parent)
+        shared:ClearAllPoints()
+        shared:SetPoint("TOPLEFT", 0, 0)
+    end
+    shared:Show()
+    return shared
+end
+-- Only my own week (not the whole guild's view).
+local function mineOnly() st.mode = "mine" end
+
 -- My agenda embeds it (UI/Pages/News.lua). Fit(width): call it when the room changes.
-ns.AvailabilityView = { Build = build, Show = show, Fit = fit,
+ns.AvailabilityView = { Build = build, Show = show, Fit = fit, Card = sharedCard, Mine = mineOnly,
     HEIGHT = GRID_TOP + 18 + 7 * CELL_H + 16, WIDTH = 16 + LABEL_W + 24 * CELL_W + 16 }
 ns.Bus.On("Availability.Changed", function()
     local cur = ns.Window.Current and ns.Window.Current()
-    if ui.cells and (cur == "character/hub" or cur == "friend/availability") and not st.dirty then show() end
+    if ui.cells and (cur == "character/hub" or cur == "character/mustdo" or cur == "friend/availability") and not st.dirty then show() end
 end)

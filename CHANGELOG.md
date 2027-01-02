@@ -1,5 +1,13 @@
 # Angry Owl Nest 0.55.0
 
+## New
+- **Three things to fill in, for every member**: your spec, your usual week, and an answer to every raid of the next 7 days. The addon opens on
+  that page when you log in and stays on it until it is done. It takes a minute: your spec, role and character are picked already. **Can't** is a
+  good answer too.
+- **Warning one week before a raid** you have not answered: on the screen, in chat, and a small gold card that stays until you answer.
+  Click it to answer. Nothing of this in a fight, in an instance or in a raid group.
+- **Officers**: Officer tools, **Members must fill in**: switch the spec and week, or the raids, on or off.
+
 ## Fixed
 - **Disenchanting page (Encyclopedia)**: a purple of item level 61, like Ironfeather Leggings, gives **one** Nexus Crystal on Forever, not 1-2.
   Above item level 61 nobody has published a count yet: the page keeps the original game's 1-2 and says "not confirmed".

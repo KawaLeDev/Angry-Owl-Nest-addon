@@ -39,6 +39,7 @@ local function look(who, w, h)
     env.GameTooltip = env.CreateFrame("GameTooltip", nil, root)
     env.GameTooltip:Hide()
     env.UISpecialFrames = {}
+    ns.MustDoCard._Reset()
     env.GetCursorPosition = function() return 0, 0 end
     env.SetPortraitTexture = function() end
     env.CLASS_ICON_TCOORDS = { WARLOCK = { 0, 1, 0, 1 }, MAGE = { 0, 1, 0, 1 }, PRIEST = { 0, 1, 0, 1 } }
@@ -141,10 +142,21 @@ local function look(who, w, h)
     end
     local function show(...) ns.Window.Show(...); pump() end
 
+    C.tia.ns.Rules.SetDiscord("discord.gg/owls", "discord.gg/owlfriends")
+    world:run(10)
     ns.Charter.Accept()
     ns.Window.Show("guild", "charter")
     pump()
     press("I have read and accept the guild rules")
+    -- What a member must fill in (D166): spec, week, and further down a raid.
+    if who ~= "friend" then
+        check("must fill in, spec", "Save my spec")
+        press(who == "tia" and "Demonology" or "Fire"); press("Save my spec")
+        check("must fill in, week", "Save")
+        ns.Availability.Save(string.rep("2", ns.Availability.CELLS))
+        ns.Window.Next(); pump()
+        if ns.Window.Current() ~= "character/hub" then problem("%s: not on My agenda: %s", who, tostring(ns.Window.Current())) end
+    end
     if who ~= "friend" then C.bob.ns.Charter.Accept() end
 
     -- The fullest event there is: 2 days, every week, for a team, with reserves and a long note.
@@ -158,6 +170,15 @@ local function look(who, w, h)
         weekly = true, team = team, note = note, instance = raid, reserves = 2, at2 = now + 176400 })
     officer.Rules.SetDiscord("discord.gg/owls", "discord.gg/owlfriends")
     world:run(30)
+    if who == "bob" then
+        show("guild", "calendar"); check("must answer a raid", "Save my answers")
+        if ns.Window.Current() ~= "character/mustdo" or #ns.MustDo.Raids() ~= 2 then
+            problem("bob: the raid does not hold the window: %s, %d raids", tostring(ns.Window.Current()), #ns.MustDo.Raids())
+        end
+        press("I'm in"); press("Every week"); press("Save my answers"); check("must answer, the other raid", "Save my answers")
+        press("Can't"); press("Save my answers")
+        if ns.Window.Current() ~= "character/hub" then problem("bob: answered, still held: %s", tostring(ns.Window.Current())) end
+    end
     for _, c in ipairs({ C.bob, C.ann }) do c.ns.Events.Answer(ev, "yes", "dps") end
     world:run(30)
 
@@ -195,6 +216,8 @@ local function look(who, w, h)
         end
         return
     end
+
+    ns.MustDo.Raids = function() return {} end       -- the other pages, one by one
 
     -- What was scrolled stays where it was when a guildmate's data arrives (the page is drawn again: Window.Redraw).
     local function staysPut(page)

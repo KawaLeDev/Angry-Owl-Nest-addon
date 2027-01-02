@@ -54,6 +54,9 @@ Rules.SCHEMA = S.Obj({
     -- Guild tax (0.46.0 on, Modules/Tax.lua): r recommended percentage, off = income
     -- sources that do not count (all count by default), s = the officers' own presentation text.
     tx = S.Opt(S.Obj({ r = S.Opt(S.Int(0, 100)), s = S.Opt(S.Text(1200)), off = S.Opt(S.Map(S.Tag(), S.Bool(), 16)) })),
+    -- What members must fill in (0.55.0 on, Modules/MustDo.lua): on unless switched off.
+    -- nw = spec and week not required, nr = raids of the next 7 days not required.
+    mu = S.Opt(S.Obj({ nw = S.Opt(S.Bool()), nr = S.Opt(S.Bool()) })),
     -- Later: shop, tasks per rank... (new optional fields; older versions ignore them)
 })
 Rules.REVOKE_MAX = 100
@@ -106,6 +109,7 @@ function Rules.Get()
         tf = Util.Copy(d.tf or {}),
         dc = d.dc, df = d.df, dl = d.dl == true,
         tx = { r = d.tx and d.tx.r or nil, s = d.tx and d.tx.s or nil, off = Util.Copy(d.tx and d.tx.off or {}) },
+        mu = { nw = d.mu and d.mu.nw or nil, nr = d.mu and d.mu.nr or nil },
         author = current and current.author or nil, at = current and current.at or nil,
     }
 end
@@ -163,7 +167,7 @@ function Rules.Edit(fn)
     local cur = Rules.Get()
     local copy = { u = 0, pts = Util.Copy(cur.pts), perm = Util.Copy(cur.perm), bankers = Util.Copy(cur.bankers),
         keep = Util.Copy(cur.keep), rv = Util.Copy(cur.rv),
-        tf = Util.Copy(cur.tf), dc = cur.dc, df = cur.df, dl = cur.dl or nil, tx = Util.Copy(cur.tx) }
+        tf = Util.Copy(cur.tf), dc = cur.dc, df = cur.df, dl = cur.dl or nil, tx = Util.Copy(cur.tx), mu = Util.Copy(cur.mu) }
     fn(copy)
     local n = 0
     for _ in pairs(copy.pts.items or {}) do n = n + 1 end
