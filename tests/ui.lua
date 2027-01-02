@@ -1672,6 +1672,19 @@ do
             if f._kind == "Button" and f.key == key then click(f) end
         end
         W:run(1)
+        if key == "purple" then           -- one crystal at 61, "not confirmed" above (D165)
+            local function bracket(lo)
+                for _, f in ipairs(tia.frames) do
+                    if f._kind == "Button" and f.key == lo and f:IsShown() then click(f) end
+                end
+                W:run(1)
+                return bodyWith("WHAT YOU GET") or ""
+            end
+            local one, more = bracket(61), bracket(62)
+            ok = ok and one:find("50 Ironfeather Leggings", 1, true) ~= nil and more:find("10-20", 1, true) ~= nil
+                and more:find("Not confirmed on Forever", 1, true) ~= nil
+            if os.getenv("SHOW") then print(one); print(more) end
+        end
     end
     local rules = bodyWith("WHAT DECIDES THE RESULT")
     ok = ok and rules ~= nil and rules:find("Hspell:13262", 1, true) ~= nil and rules:find("Hitem:279985", 1, true) ~= nil

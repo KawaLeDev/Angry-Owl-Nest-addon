@@ -57,7 +57,7 @@ local function rowOf(mode, lo)
     for _, row in ipairs(DE.Brackets(mode)) do if row.lo == lo then return row end end
 end
 
-local function rangeText(row) return row.lo .. "-" .. row.hi end
+local function rangeText(row) return row.lo == row.hi and tostring(row.lo) or (row.lo .. "-" .. row.hi) end
 
 -- The main material of a bracket: its icon in column 2.
 local function mainMat(mode, row)
@@ -85,7 +85,13 @@ local function bracketText(mode, row)
     lines[#lines + 1] = ""
     lines[#lines + 1] = Theme.Hex("gold", L["ON AVERAGE, 10 ITEMS GIVE"])
     local parts = {}
-    for _, a in ipairs(DE.Average(results)) do
+    if row.unsure then                    -- no Forever count: a range, never a made-up average
+        for _, r in ipairs(results) do
+            parts[#parts + 1] = Theme.Hex("goldPale", r[3] * 10 .. "-" .. r[4] * 10) .. " " .. inline(r[1], 16) .. " " .. link(r[1])
+                .. " " .. Theme.Hex("muted", L["(not confirmed)"])
+        end
+    end
+    for _, a in ipairs(row.unsure and {} or DE.Average(results)) do
         local n = a[2] * 10
         local s = n >= 10 and string.format("%d", math.floor(n + 0.5)) or string.format("%.1f", n)
         s = s:gsub("%.0$", "")
@@ -101,6 +107,7 @@ local function bracketText(mode, row)
         for _, r in ipairs(res) do
             bits[#bits + 1] = inline(r[1], 14) .. " " .. link(r[1]) .. " " .. Theme.Hex("muted", count(r[3], r[4]) .. " " .. pctText(r[2]))
         end
+        if other.unsure then bits[#bits + 1] = Theme.Hex("muted", L["(not confirmed)"]) end
         local head = other == row and Theme.Hex("goldBright", rangeText(other)) or Theme.Hex("muted", rangeText(other))
         lines[#lines + 1] = head .. "   " .. table.concat(bits, "   ")
     end

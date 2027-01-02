@@ -7,6 +7,8 @@
 -- Forever client table ItemDisenchantLoot, build 1.60.1), forevergoldcraft.com. All agree.
 -- Item ids checked in the Forever 1.60.1 item database (AllTheThings, MIT).
 -- Drop chances are server-side: these are the published averages, not read from the game.
+-- Nexus Crystals per purple (D165, 2027-01-02): item level 61 gives 1 on Forever, never 2. Above 61 no
+-- Forever count exists: `unsure` rows keep the original game's numbers and the page says so.
 -- Research notes: project file knowledge/professions/disenchanting-forever.md.
 local _, ns = ...
 
@@ -80,8 +82,10 @@ local PURPLE = {
     { lo = 46, hi = 50, r = { { M.L_RADIANT, 100, 2, 4 } } },
     { lo = 51, hi = 55, r = { { M.S_BRILL, 100, 2, 4 } } },
     { lo = 56, hi = 60, r = { { M.NEXUS, 100, 1, 1 } } },
-    { lo = 61, hi = 88, r = { { M.NEXUS, 100, 1, 2 } },
-      note = "Raid and level 60 dungeon purples. Weapons of item level 76-80 give 2 crystals two times out of three." },
+    { lo = 61, hi = 61, r = { { M.NEXUS, 100, 1, 1 } },
+      note = "Seen on Forever: 50 Ironfeather Leggings out of 50 gave one crystal. The original game could give two." },
+    { lo = 62, hi = 88, r = { { M.NEXUS, 100, 1, 2 } }, unsure = true,
+      note = "Not confirmed on Forever: 1-2 is the original game's number. Item level 61 gives only one here, so count on one." },
 }
 
 ns.DisenchantData = {

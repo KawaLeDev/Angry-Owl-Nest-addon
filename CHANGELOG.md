@@ -1,3 +1,9 @@
+# Angry Owl Nest 0.55.0
+
+## Fixed
+- **Disenchanting page (Encyclopedia)**: a purple of item level 61, like Ironfeather Leggings, gives **one** Nexus Crystal on Forever, not 1-2.
+  Above item level 61 nobody has published a count yet: the page keeps the original game's 1-2 and says "not confirmed".
+
 # Angry Owl Nest 0.54.0
 
 ## New

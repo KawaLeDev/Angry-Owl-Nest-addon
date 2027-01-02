@@ -1815,3 +1815,12 @@ raid, data arrives all the time.
 - `account.ledger`, `account.purse`, `account.run(s)`: on this computer only, not shared with the guild, not in the export.
 - Left out, to ask Kawa: gold goal, small on-screen counter, gold per enemy, figures in item tooltips.
 - UNVERIFIED in game: the two purchase events on Forever, vendor names, whole page.
+
+## D165. One Nexus Crystal at item level 61 (Kawa 2027-01-02, 0.55.0)
+- Kawa asked for the real rate of 1 or 2 Nexus Crystals per purple. Every Forever count found at item level 61 gives 1: Ironfeather Leggings 50 of 50
+  and Mark of the Dragon Lord 5 of 5 (Wowhead Forever, as quoted by brilliance-git/auctionhouse PR 35 and Havokzz/Auctionator_VendorSniper
+  da77a46; the Wowhead tab itself could not be opened), two Warbear Helms in game. 0 doubles in 50 = a double is under 6% (95% confidence).
+- The 1-2 (D93) was the original game's table (warcraft.wiki.gg). No Forever count above item level 61: that row is `unsure`, shown "(not confirmed)",
+  with a range instead of an average. When raid purples are counted, fix the row and drop the flag.
+- Disagreeing: the addon AuctionSuite (85% crystals, 15% Large Brilliant Shards, no sample size). Not used.
+- Research: project file knowledge/professions/disenchanting-forever.md. UNVERIFIED in game.
